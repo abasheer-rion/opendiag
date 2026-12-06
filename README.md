@@ -15,6 +15,8 @@ pnpm install
 pnpm cli dtc                              # simulated car
 pnpm cli live --count 3
 pnpm cli vin --adapter elm:192.168.0.10:35000      # WiFi ELM327
+pnpm cli ble-scan                                  # list nearby Bluetooth LE devices (needs the optional @stoprocent/noble)
+pnpm cli vin --adapter "ble:OBDLink CX"             # OBDLink CX over BLE. UNTESTED on real hardware, see docs/research/sprint/rd12-ble-obdlink.md
 pnpm cli dtc --adapter enet:169.254.1.1 --target 0x12   # BMW ENET cable
 pnpm cli scan --adapter enet:169.254.1.1                     # all module addresses (--quick: 0x10-0x7f)
 ```

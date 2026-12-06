@@ -34,3 +34,4 @@ export * from "./vpic.ts";
 export * from "./vehicles.ts";
 export * from "./module-names.ts";
 export * from "./vehicle-order.ts";
+export * from "./ble.ts";

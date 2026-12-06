@@ -7,6 +7,7 @@ import {
   MODULE_NAME_NOTE,
   ClearingClient,
   DoipTransport,
+  BleTransport,
   Elm327Transport,
   HsfzTransport,
   SimTransport,
@@ -31,6 +32,8 @@ import {
   worstCaseScanMs,
 } from "../../core/src/index.ts";
 import type { BlockSpec, DiagTransport, ModuleFamily, Pack } from "../../core/src/index.ts";
+import { nobleLink } from "./ble-noble.ts";
+import { bleScanCommand } from "./ble-cmd.ts";
 import { SessionRefused, runSession } from "./session.ts";
 import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
 import { modulesReport } from "./modules-cmd.ts";
@@ -43,6 +46,7 @@ const HELP = `opendiag - open-source vehicle diagnostics
 usage: opendiag <command> [--adapter <spec>] [--target <addr>] [--json]
 
 commands
+  ble-scan        list nearby Bluetooth LE devices (reads nothing from any car)
   vin             read the VIN
   vehicle         identify the car from its VIN: reads the VIN (read-only), decodes it offline
           [--vin STRING]  decode a VIN you type instead, no car needed
@@ -107,6 +111,8 @@ read-only coding tools (never write to the car)
 adapter specs
   sim                       built-in simulated car (default)
   elm:HOST[:PORT]           WiFi ELM327 adapter (default 192.168.0.10:35000)
+  ble:NAME_OR_ADDRESS       Bluetooth LE adapter (OBDLink CX), read-only. UNTESTED on real hardware.
+                            Needs the optional package @stoprocent/noble. Find names with: opendiag ble-scan
   enet:HOST[:PORT]          BMW ENET cable, HSFZ (default port 6801)
   doip:HOST[:PORT]          ISO 13400 DoIP (default port 13400)
 `;
@@ -202,6 +208,10 @@ function parseArgs(argv: string[]): Args {
 }
 
 async function makeTransport(spec: string): Promise<{ t: DiagTransport; kind: "obd" | "uds"; target: number }> {
+  if (spec.startsWith("ble:")) {
+    // Addresses contain colons, so take everything after "ble:" as one value.
+    return { t: new BleTransport({ link: await nobleLink(), device: spec.slice(4) }), kind: "obd", target: 0x7e0 };
+  }
   const [kind, host, port] = spec.split(":");
   const p = (d: number) => (port ? Number(port) : d);
   if (kind === "sim") {
@@ -372,6 +382,11 @@ async function main(): Promise<void> {
       ...(args.did !== undefined ? { did: args.did } : {}),
     };
     return void (await (args.cmd === "backups" ? backupsCommand(s) : packCommand(s)));
+  }
+
+  if (args.cmd === "ble-scan") {
+    process.exitCode = await bleScanCommand({ link: await nobleLink(), json: args.json, log: (l) => console.log(l) });
+    return;
   }
 
   // Work out the scan before connecting, so a bad --range sends nothing.

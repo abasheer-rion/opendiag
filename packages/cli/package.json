@@ -1,0 +1,9 @@
+{
+  "name": "@opendiag/cli",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "optionalDependencies": {
+    "@stoprocent/noble": "2.8.0"
+  }
+}
