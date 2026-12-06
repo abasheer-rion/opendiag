@@ -24,6 +24,7 @@ import type { BlockSpec, DiagTransport, Pack } from "../../core/src/index.ts";
 import { SessionRefused, runSession } from "./session.ts";
 import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
 import { backupsCommand, defaultStore, packCommand } from "./store-cmds.ts";
+import { vehicleCommand } from "./vehicle-cmd.ts";
 
 const HELP = `opendiag - open-source vehicle diagnostics
 
@@ -31,6 +32,10 @@ usage: opendiag <command> [--adapter <spec>] [--target <addr>] [--json]
 
 commands
   vin             read the VIN
+  vehicle         identify the car from its VIN: reads the VIN (read-only), decodes it offline
+          [--vin STRING]  decode a VIN you type instead, no car needed
+          [--online]      also ask NHTSA (US) for model and engine. Prints what will be sent
+                          first. The serial number and check digit are never sent.
   dtc             read fault codes: exact code, hex bytes as received, status flags, meaning
           [--freeze]    also freeze frame / snapshot data (reads only)
           [--readiness] also emissions readiness monitors (information only)
@@ -106,6 +111,8 @@ interface Args {
   store?: string;
   current?: string;
   includeSerials: boolean;
+  vin?: string;
+  online: boolean;
   shareAlike: boolean;
   fromDiff?: string;
 }
@@ -114,7 +121,7 @@ function parseArgs(argv: string[]): Args {
   const a: Args = {
     cmd: "", adapter: "sim", json: false, yes: false, count: 5, range: [0x10, 0x7f],
     rangeSet: false, files: [], dids: [], suggest: false, ignore: [],
-    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, shareAlike: false,
+    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, shareAlike: false, online: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i] as string;
@@ -142,6 +149,8 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--freeze") a.freeze = true;
     else if (t === "--readiness") a.readiness = true;
     else if (t === "--explain") a.explain = val();
+    else if (t === "--vin") a.vin = val();
+    else if (t === "--online") a.online = true;
     else if (t === "--store") a.store = val();
     else if (t === "--current") a.current = val();
     else if (t === "--include-serials") a.includeSerials = true;
@@ -265,12 +274,24 @@ async function sessionCmd(args: Args): Promise<void> {
   }
 }
 
+async function vehicle(args: Args, vin: string): Promise<void> {
+  process.exitCode = await vehicleCommand({
+    vin,
+    online: args.online,
+    json: args.json,
+    fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+    log: (l) => console.log(l),
+    note: (l) => console.error(l),
+  });
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (!args.cmd || args.cmd === "help") return void console.log(HELP);
   if (args.cmd === "inspect") return void (await inspect(args));
   if (args.cmd === "diff") return void (await diff(args));
   if (args.cmd === "session") return void (await sessionCmd(args));
+  if (args.cmd === "vehicle" && args.vin !== undefined) return void (await vehicle(args, args.vin));
   if (args.cmd === "dtc" && args.explain !== undefined) {
     const r = explainReport(args.explain);
     out(args, r.data, r.text);
@@ -290,7 +311,7 @@ async function main(): Promise<void> {
   }
 
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter);
-  const READ_ONLY_CMDS = ["did", "probe", "backup"];
+  const READ_ONLY_CMDS = ["did", "probe", "backup", "vehicle"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
   const target = args.target ?? defaultTarget;
   await t.open();
@@ -338,6 +359,10 @@ async function main(): Promise<void> {
       case "vin": {
         const vin = kind === "obd" ? await c.readVinObd(target) : await c.readVinUds(target);
         out(args, { vin }, `VIN: ${vin}`);
+        break;
+      }
+      case "vehicle": {
+        await vehicle(args, kind === "obd" ? await c.readVinObd(target) : await c.readVinUds(target));
         break;
       }
       case "dtc": {

@@ -19,6 +19,16 @@ pnpm cli dtc --adapter enet:169.254.1.1 --target 0x12   # BMW ENET cable
 pnpm cli scan --adapter enet:169.254.1.1 --range 0x10-0x7f
 ```
 
+Which car is this (the VIN is read, never written):
+
+```bash
+pnpm cli vehicle                              # reads the VIN, decodes it offline
+pnpm cli vehicle --vin WBAZZZZZ0LZ000000      # no car needed (made-up VIN)
+pnpm cli vehicle --online                     # opt-in: also ask NHTSA for model and engine
+```
+
+Offline it gives the maker (short list), the possible model years and the check digit. It does not give the chassis code. `--online` prints the exact web address first and sends only characters 1-8 and 10-11 of the VIN, never the serial number. Nothing is cached. NHTSA's data mostly covers cars sold in the US. Details: [docs/research/sprint/rd9-vin-decoding.md](docs/research/sprint/rd9-vin-decoding.md).
+
 Fault codes, exactly as the car says them (reads only):
 
 ```bash
