@@ -43,6 +43,7 @@ const pending = (sid: number): Bytes => Uint8Array.of(0x7f, sid, 0x78);
 /** Fake ENET gateway speaking HSFZ on 127.0.0.1. */
 export function startSimHsfzServer(vehicle: SimVehicle, opts: SimServerOptions = {}): Promise<SimServer> {
   const server = net.createServer((sock) => {
+    sock.setNoDelay(true); // two small writes per reply: without this Linux holds the second about 40 ms
     const dec = new HsfzDecoder();
     sock.on("data", (chunk) => {
       for (const f of dec.push(chunk)) {
@@ -62,6 +63,7 @@ export function startSimHsfzServer(vehicle: SimVehicle, opts: SimServerOptions =
 /** Fake DoIP entity on 127.0.0.1. */
 export function startSimDoipServer(vehicle: SimVehicle, opts: SimServerOptions = {}): Promise<SimServer> {
   const server = net.createServer((sock) => {
+    sock.setNoDelay(true); // two small writes per reply: without this Linux holds the second about 40 ms
     const dec = new DoipDecoder();
     sock.on("data", (chunk) => {
       for (const f of dec.push(chunk)) {
