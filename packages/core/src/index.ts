@@ -28,3 +28,5 @@ export * from "./freeze.ts";
 export * from "./readiness.ts";
 export * from "./dtc-text.ts";
 export * from "./dtc-lint.ts";
+export * from "./vin.ts";
+export * from "./vpic.ts";
