@@ -1157,14 +1157,16 @@ Cited through the UX teardown (not re-fetched here): NN/g confirmation dialogs h
 
 ## Style direction (owner, 2026-12-06): soft, tile home, info buttons, minimal words
 
-Supersedes the 2026-11-21 plain black and white list look, and any harsher look elsewhere in this spec and in `ui-library-decision.md`. The web site stays raw and dense, ISTA-like; this section is about the app (`packages/app`, browser and Mac app).
+Supersedes the 2026-11-21 plain black and white list look, and any harsher look elsewhere in this spec and in `ui-library-decision.md`. The web site stays raw and dense, ISTA-like, in the same font; this section is about both the app (`packages/app`, browser and Mac app) and the website.
 
-- **Soft.** Off-white and dark-grey surfaces, rounded corners, comfortable spacing, calm system type. Light and dark follow the system. Motion is a short press scale only and is switched off for reduced motion.
+- **Flat and tidy (owner, 2026-12-06, supersedes boxed panels).** No cards, bordered panels, boxed banners or notes, boxed code blocks, nested containers, outlines or shadows. Content is flat sections split by whitespace and thin dividers, with one left edge. Spacing comes from one scale. The only coloured shapes are the home tiles and the primary button. The info dialog is a plain floating sheet over a dimmed screen. The same applies to the website.
+- **One font.** IBM Plex Mono (SIL OFL 1.1), self-hosted as two latin woff2 files, weights 400 and 600, `font-display: swap`, for the app and the website, for everything including words, fault codes, VINs, hex and numbers. Chosen because its zero is dotted and its digits are tabular, so 0 and O and 1 and l are never confused. No other `font-family` is allowed; `packages/app/test/font.test.ts` fails if one appears or a remote font is requested. The Mac app policy already allows only same-origin fonts, so it did not change.
+- **Soft.** Off-white and dark-grey surfaces, rounded corners on tiles and buttons only, comfortable spacing. Light and dark follow the system. Motion is a short press scale only and is switched off for reduced motion.
 - **Tile home.** After connecting, the home screen is a grid of coloured tiles, one per area (Faults, Modules, Live, Vehicle, Ready, Backups), each with its own colour, a line icon we drew ourselves, a one-word label and a small count where one makes sense. Tap opens the area. Back is one tap. Areas a connection cannot do are left out, not greyed. Text on every tile passes WCAG AA in light and dark (checked by a test), and colour is never the only signal: words and icons carry the meaning.
 - **Minimal words.** Labels are one or two words. No sentences on screen, no explanatory paragraphs, no banners. One small badge in the header says Simulator or Read only.
 - **Info buttons.** Anything that needs explaining goes behind a small "i in a circle" button in the header. It is a real button with an accessible name, opens a modal dialog, closes with Escape, the close button or a tap outside, and returns focus. Never a tooltip.
-- **Fault rows keep the exact code and the plain message.** Code in the monospace font, message beside it, state on the right.
+- **Fault rows keep the exact code and the plain message.** Code in bold, message beside it, same font, state on the right.
 - **Read-only is unchanged.** No clear, no write and no disabled clear button. The info dialog says clearing is not available.
 - Copy interaction patterns only from BimmerLink and BimmerCode. No logos, icons, names, text or assets from any other product.
-- No dashboard clutter, no hero numbers, no gradients, no shadows. Live data is plain rows of numbers.
+- No dashboard clutter, no hero numbers, no gradients, no shadows, no card look. Live data is plain rows of numbers.
 - Component libraries are used only for accessible behaviour. The native `dialog` element does the info dialog.
