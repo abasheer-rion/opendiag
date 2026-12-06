@@ -16,6 +16,7 @@ import {
   createBackup,
   decodeOption,
   describeModule,
+  demoCar,
   demoVehicle,
   diffBackups,
   loadModules,
@@ -207,7 +208,7 @@ async function makeTransport(spec: string): Promise<{ t: DiagTransport; kind: "o
   if (kind === "sim") {
     // sim or sim:ambient=2,welcome=1 (lets you try backup/diff by "changing a setting")
     const o = Object.fromEntries((host ?? "").split(",").filter(Boolean).map((kv) => kv.split("=")));
-    const v = demoVehicle({ ambient: Number(o.ambient ?? 1), welcome: Number(o.welcome ?? 0) });
+    const v = host === "car" ? demoCar() : demoVehicle({ ambient: Number(o.ambient ?? 1), welcome: Number(o.welcome ?? 0) });
     return { t: new SimTransport(v), kind: "obd", target: 0x12 };
   }
   if (kind === "elm") {

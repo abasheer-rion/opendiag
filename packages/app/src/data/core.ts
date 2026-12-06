@@ -18,3 +18,11 @@ export type { ModuleRow as ModuleTableRow } from "../../../core/src/vehicles.ts"
 export { NegativeResponse } from "../../../core/src/uds.ts";
 export { TimeoutError, toHex } from "../../../core/src/util.ts";
 export type { PidValue } from "../../../core/src/obd.ts";
+export { demoCar, DEMO_CAR_CODING_MODULE, DEMO_CAR_ENGINE, DEMO_CAR_ORDER_DID } from "../../../core/src/demo-car.ts";
+export { parseVehicleOrder, chassisFromOrder } from "../../../core/src/vehicle-order.ts";
+export type { SaCodeRow, VehicleOrder, OrderChassis } from "../../../core/src/vehicle-order.ts";
+export type { ChassisRow } from "../../../core/src/vehicles.ts";
+export { readObdFreezeFrame } from "../../../core/src/freeze.ts";
+export { readReadiness } from "../../../core/src/readiness.ts";
+export { readUdsDtcDetails } from "../../../core/src/dtc-detail.ts";
+export type { DtcDetail } from "../../../core/src/dtc-detail.ts";
