@@ -29,6 +29,12 @@ pnpm cli dtc --explain P0301      # offline lookup, no car needed; also takes 03
 pnpm lint:dtc                     # checks the fault text data in packages/core/data/dtc
 ```
 
+BMW control-unit names, offline, from public pages and not yet checked on a car ([sources and gaps](docs/research/sprint/rd10-bmw-modules.md)):
+
+```bash
+pnpm cli modules --family F --address 0x29
+```
+
 Fault meanings are written in our own words (`reviewed: false` until a person checks them). A code with no line of its own gets a basic description from its shape. Manufacturer-specific codes we do not know say so and show the raw code. This project does not build features that hide faults or switch off the warning lamp or any emissions check. The text linter and the policy tests reject them. Clearing stored codes stays behind the existing `clear` gates.
 
 Read-only coding tools (these refuse to send any write, by construction):

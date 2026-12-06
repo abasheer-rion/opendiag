@@ -23,6 +23,7 @@ import {
 import type { BlockSpec, DiagTransport, Pack } from "../../core/src/index.ts";
 import { SessionRefused, runSession } from "./session.ts";
 import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
+import { modulesReport } from "./modules-cmd.ts";
 import { backupsCommand, defaultStore, packCommand } from "./store-cmds.ts";
 
 const HELP = `opendiag - open-source vehicle diagnostics
@@ -38,6 +39,8 @@ commands
   clear --yes     clear fault codes (erases freeze frame data too)
   live [--count N] live engine data (OBD-II PIDs)
   pids            list supported OBD-II PIDs
+  modules [--family E|F|G] [--address 0x12]
+                  offline BMW control-unit names with sources, no car needed
   scan [--range 0x10-0x7f]  find modules that answer (UDS, ENET/DoIP)
 
 capture session (one command for the research sprint, see docs/research/sprint/session-runbook.md)
@@ -103,6 +106,8 @@ interface Args {
   freeze: boolean;
   readiness: boolean;
   explain?: string;
+  family?: string;
+  address?: string;
   store?: string;
   current?: string;
   includeSerials: boolean;
@@ -142,6 +147,8 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--freeze") a.freeze = true;
     else if (t === "--readiness") a.readiness = true;
     else if (t === "--explain") a.explain = val();
+    else if (t === "--family") a.family = val();
+    else if (t === "--address") a.address = val();
     else if (t === "--store") a.store = val();
     else if (t === "--current") a.current = val();
     else if (t === "--include-serials") a.includeSerials = true;
@@ -273,6 +280,12 @@ async function main(): Promise<void> {
   if (args.cmd === "session") return void (await sessionCmd(args));
   if (args.cmd === "dtc" && args.explain !== undefined) {
     const r = explainReport(args.explain);
+    out(args, r.data, r.text);
+    if (!r.ok) process.exitCode = 1;
+    return;
+  }
+  if (args.cmd === "modules") {
+    const r = modulesReport(args.family, args.address);
     out(args, r.data, r.text);
     if (!r.ok) process.exitCode = 1;
     return;
