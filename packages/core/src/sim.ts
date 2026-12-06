@@ -293,6 +293,13 @@ export class SimVehicle {
   }
 }
 
+/**
+ * Simulator only. Not a real BMW identifier: no public source gives the real one (see rd11).
+ */
+export const SIM_ORDER_DID = 0xd0da;
+/** Made-up sample order text for the simulator. The type key and layout are invented. */
+export const SIM_ORDER_TEXT = "F30 KX99 #0415 WBA00000000000001 $255 $258 $851 $0Q9 HO0001 E1234 ?junk";
+
 /** A demo car: engine ECU at 0x7E0 (OBD-II) and mirrored at 0x12 (BMW-style logical address). */
 export function demoVehicle(opts: { ambient?: number; welcome?: number } = {}): SimVehicle {
   const ascii = asciiBytes;
@@ -322,7 +329,7 @@ export function demoVehicle(opts: { ambient?: number; welcome?: number } = {}): 
       0x42: [0x38, 0x4e],
     },
   };
-  return new SimVehicle().add(0x7e0, engine).add(0x12, engine).add(0x40, { vin: "WBA00000000000001" });
+  return new SimVehicle().add(0x7e0, engine).add(0x12, engine).add(0x40, { vin: "WBA00000000000001", dids: { [SIM_ORDER_DID]: asciiBytes(SIM_ORDER_TEXT) } });
 }
 
 export class SimTransport implements DiagTransport {

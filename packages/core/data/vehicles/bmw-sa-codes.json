@@ -1,0 +1,5 @@
+[
+  {"code": "255", "name": "leather steering wheel", "source": {"url": "https://antoniovazquezblanco.github.io/BMW-Hacking/general_info/vehicle_order", "licence": "hobby wiki, no licence seen; fact restated in our own words"}, "confidence": "low", "single_source": true, "notes": "Example in the equipment table of one hobby page. Exact trim not stated. Meaning may differ between eras."},
+  {"code": "258", "name": "run-flat tyres", "source": {"url": "https://antoniovazquezblanco.github.io/BMW-Hacking/general_info/vehicle_order", "licence": "hobby wiki, no licence seen; fact restated in our own words"}, "confidence": "low", "single_source": true, "notes": "Example in the equipment table of one hobby page. Meaning may differ between eras."},
+  {"code": "851", "name": "German language for the car's menus", "source": {"url": "https://antoniovazquezblanco.github.io/BMW-Hacking/general_info/vehicle_order", "licence": "hobby wiki, no licence seen; fact restated in our own words"}, "confidence": "low", "single_source": true, "notes": "Example of a setting-type entry (a language for a unit), not physical equipment."}
+]
