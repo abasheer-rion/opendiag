@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import {
   DEMO_PACK,
+  SIM_ORDER_DID,
   MODULE_FAMILIES,
   MODULE_NAME_NOTE,
   ClearingClient,
@@ -21,6 +22,7 @@ import {
   formatDuration,
   parsePack,
   readOnly,
+  readVehicleOrder,
   saveBackup,
   scanModules,
   scanPlan,
@@ -34,6 +36,7 @@ import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
 import { modulesReport } from "./modules-cmd.ts";
 import { backupsCommand, defaultStore, packCommand } from "./store-cmds.ts";
 import { vehicleCommand } from "./vehicle-cmd.ts";
+import { orderReadCommand, orderTextCommand, saveOrderJson } from "./order-cmd.ts";
 
 const HELP = `opendiag - open-source vehicle diagnostics
 
@@ -45,6 +48,13 @@ commands
           [--vin STRING]  decode a VIN you type instead, no car needed
           [--online]      also ask NHTSA (US) for model and engine. Prints what will be sent
                           first. The serial number and check digit are never sent.
+  order           read the vehicle order (the car's own list of options), read-only
+          --adapter enet:HOST --target 0xNN --did 0xNNNN [--out DIR]
+                          you must give the module and the identifier. No public source
+                          names them, so nothing is guessed or swept. The method is
+                          UNCONFIRMED. --out saves DIR/order.json (private, never overwritten).
+          --adapter sim   practice run with a made-up order
+          --text "STRING" decode an order text offline, no car needed [--vin STRING]
   dtc             read fault codes: exact code, hex bytes as received, status flags, meaning
           [--freeze]    also freeze frame / snapshot data (reads only)
           [--readiness] also emissions readiness monitors (information only)
@@ -133,6 +143,7 @@ interface Args {
   current?: string;
   includeSerials: boolean;
   vin?: string;
+  text?: string;
   online: boolean;
   shareAlike: boolean;
   fromDiff?: string;
@@ -173,6 +184,7 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--readiness") a.readiness = true;
     else if (t === "--explain") a.explain = val();
     else if (t === "--vin") a.vin = val();
+    else if (t === "--text") a.text = val();
     else if (t === "--online") a.online = true;
     else if (t === "--family") a.family = val();
     else if (t === "--address") a.address = val();
@@ -366,10 +378,22 @@ async function main(): Promise<void> {
   const scheme = ["enet", "sim"].includes(args.adapter.split(":")[0] ?? "") ? "enet" : "other";
   const plan = args.cmd === "scan" ? scanPlan(scheme, { range: scanRange(args), quick: args.quick }) : undefined;
 
+  if (args.cmd === "order" && args.text !== undefined) {
+    process.exitCode = orderTextCommand({ text: args.text, vin: args.vin, json: args.json, log: (l) => console.log(l) });
+    return;
+  }
+  if (args.cmd === "order") {
+    const adapterKind = args.adapter.split(":")[0] ?? "";
+    if (adapterKind !== "enet" && adapterKind !== "sim") throw new Error("order needs --adapter enet:HOST (or sim for practice), or --text STRING");
+    if (adapterKind === "enet" && (args.target === undefined || args.did === undefined)) {
+      throw new Error("order needs --target 0xNN and --did 0xNNNN. No public source gives them, so none is assumed. See docs/research/sprint/rd11-vehicle-order.md");
+    }
+  }
+
   const family = args.cmd === "scan" || args.cmd === "dtc" ? familyArg(args.family) : undefined;
 
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter);
-  const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle"];
+  const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle", "order"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
   const target = args.target ?? defaultTarget;
   await t.open();
@@ -421,6 +445,16 @@ async function main(): Promise<void> {
       }
       case "vehicle": {
         await vehicle(args, kind === "obd" ? await c.readVinObd(target) : await c.readVinUds(target));
+        break;
+      }
+      case "order": {
+        const isSim = args.adapter.split(":")[0] === "sim";
+        const r = await readVehicleOrder(t, {
+          target: args.target ?? (isSim ? 0x40 : Number.NaN),
+          did: args.did ?? (isSim ? SIM_ORDER_DID : Number.NaN),
+        });
+        process.exitCode = orderReadCommand(r, { json: args.json, log: (l) => console.log(l) });
+        if (args.out !== undefined) console.error(`saved ${saveOrderJson(args.out, r)}`);
         break;
       }
       case "dtc": {

@@ -29,6 +29,16 @@ pnpm cli vehicle --online                     # opt-in: also ask NHTSA for model
 
 Offline it gives the maker (short list), the possible model years and the check digit. It does not give the chassis code. `--online` prints the exact web address first and sends only characters 1-8 and 10-11 of the VIN, never the serial number. Nothing is cached. NHTSA's data mostly covers cars sold in the US. Details: [docs/research/sprint/rd9-vin-decoding.md](docs/research/sprint/rd9-vin-decoding.md).
 
+Vehicle order (the list of options the car was built with), read-only and **method unconfirmed**:
+
+```bash
+pnpm cli order --text 'F30 #0415 $255 $258'                 # decode a text offline, no car needed
+pnpm cli order --adapter sim                                # practice read with a made-up order
+pnpm cli order --adapter enet:169.254.1.1 --target 0x40 --did 0xNNNN --out DIR   # saves DIR/order.json
+```
+
+No public source gives the identifier, the module for every generation or the text layout, so the real read needs `--target` and `--did` from the owner's own lawful capture. Nothing is guessed or swept, and only read requests can be sent. Unknown entries are kept as read. Codes have a name only where a public page gives one (three so far, low confidence). The chassis comes only from a chassis code written in the text, never from the type key. Output contains the VIN: keep it local. Details: [docs/research/sprint/rd11-vehicle-order.md](docs/research/sprint/rd11-vehicle-order.md).
+
 `scan`, `dtc` and `session` show module names from our table when using `enet` or `sim`. Add `--family E`, `F` or `G` (your car's generation) to narrow them. Without it every candidate is listed. Names come from public pages and are not verified on a car.
 
 Fault codes, exactly as the car says them (reads only):

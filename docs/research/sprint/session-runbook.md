@@ -60,11 +60,25 @@ The flags are checked before anything is sent to the car, so a typo shows up str
 | `session.shareable.odtrace` | The request and answer trace with VINs hashed and addresses removed | Yes after you read it |
 | `session.odtrace` | Raw trace, has the real VIN | Never |
 | `dtc.json` | Faults, saved first | Never (private) |
+| `order.json` | Vehicle order read, has the VIN (only if you ran the optional step) | Never |
 | `clear.json` | Faults before and after the clear | Never (private) |
 | `backups/` | Identification backups, has the VIN | Never |
 | `salt.private` | Secret used for the hashes | Never |
 
 Keep the whole folder private. Do not back it up to a shared cloud folder.
+
+## Optional: read the vehicle order (read-only)
+
+Only if you want to test the vehicle order read (see [rd11](rd11-vehicle-order.md)). The method is **unconfirmed**: no public source gives the identifier, so you must supply the module address and identifier from a lawful capture of your own tool talking to your own car. Nothing is guessed or swept. Run it after the session, with the car still connected and the battery held:
+
+```bash
+pnpm cli order --adapter enet:ADDRESS --target 0xNN --did 0xNNNN --out ~/Projects/opendiag-captures-private/2026-11-24-capA
+```
+
+- It sends one read request (and one VIN read) to one module, and writes `order.json` into the session folder (private, mode 600, never overwritten).
+- A refusal or silence is a valid result: it is printed and saved. Do not retry with other identifiers.
+- `order.json` holds the VIN and the raw reply. Never share it. Practice first with `--adapter sim`.
+- Tell me in chat: did it answer, how long was the reply, did the date match the door sticker month, did the chassis match.
 
 ## What to send back
 
