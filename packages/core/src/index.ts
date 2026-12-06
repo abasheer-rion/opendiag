@@ -30,3 +30,4 @@ export * from "./dtc-text.ts";
 export * from "./dtc-lint.ts";
 export * from "./vin.ts";
 export * from "./vpic.ts";
+export * from "./vehicles.ts";
