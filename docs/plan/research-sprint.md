@@ -89,7 +89,7 @@ If a car session cannot happen on its night, it moves to the next evening and th
 6. **Ignition state.** Engine off, ignition on (the position that lights the dashboard), car stationary, handbrake on, in park or neutral, doors closed, key fob inside the car. Nothing running that draws large current: lights off, climate off, radio off. Do not start the engine during a session.
 7. **Place.** Parked outdoors or in a well-ventilated space. If you must end a session, turn the ignition off and wait 30 seconds before unplugging the adapter.
 8. **Stop rules.** Stop at once and unplug if: any new warning lamp stays lit after you finish; the cluster restarts or behaves strangely; you smell or see anything hot at the OBD socket; the adapter becomes hot; voltage falls below 12.0 V; or anything surprises you. Then write down what happened before doing anything else. Do not retry the same day.
-9. **Rate.** The CLI sends one request at a time. Do not loop a command. Keep each module range small (listed below).
+9. **Rate.** The CLI sends one request at a time. Do not loop a command. Keep read ranges small (listed below). The module scan range is set in 4.2.
 10. **Privacy.** Do not photograph the VIN plate or paste the VIN anywhere. Keep Wi-Fi and BLE names out of notes shared outside the private folder.
 
 ### 4.2 Allowed requests
@@ -99,7 +99,7 @@ If a car session cannot happen on its night, it moves to the next evening and th
 | Read the VIN | `pnpm cli vin --adapter ...` | Standard read of the VIN identifier |
 | Read fault codes | `pnpm cli dtc ...` | Standard read of stored faults |
 | List supported live values and read ten | `pnpm cli pids ...`, `pnpm cli live --count 5 ...` | Standard live-data reads |
-| Find modules | `pnpm cli scan --range 0x10-0x7f ...` | A "tester present" ping to each address, one at a time, 300 ms timeout each |
+| Find modules (widened, owner approved 2026-12-05) | `pnpm cli scan ...` or the `session` command; `--quick` for the old 0x10-0x7F | On ENET only: a "tester present" (0x3E) ping to each address 0x00-0xEF except 0xDF, one at a time, 300 ms timeout each. 0xDF and 0xF0-0xFF are never sent. Other requests to modules do not widen with it |
 | Read one identification item from a module that answered | `pnpm cli did --target A --did 0xF190 ...` | Standard read of one identifier |
 | List readable identification items on a few modules | `pnpm cli probe --target A --range 0xF180-0xF19F ...` for at most 5 modules | Standard reads, 32 identifiers each |
 | Adapter identity (WiFi ELM only) | Open a plain TCP terminal to the dongle and send identity commands only (`ATZ`, `ATI`, `AT@1`, `ATRV`) | Adapter-only commands, nothing goes to the car |
@@ -125,7 +125,7 @@ In the car, in order:
 3. Plug the WiFi ENET adapter into the OBD socket. Ignition on, engine off.
 4. Wait 30 seconds. Join the dongle's Wi-Fi from the laptop. Note the address the laptop gets and the dongle's address. Do not browse the internet; turn off background sync.
 5. In one terminal start the capture on the whole interface: `sudo tcpdump -i <wifi interface> -w capA.pcap -s 0 'tcp port 6801 or udp port 6811 or udp port 13400 or udp port 67 or udp port 68'`. Leave it running.
-6. In another terminal run, one after the other, noting the wall-clock time with `time` before each: `vin`, `dtc`, `pids`, `scan --range 0x10-0x7f`, then for up to 5 modules that answered: `did --did 0xF190`, then `probe --range 0xF180-0xF19F`. Use `--adapter enet:<dongle address>`. Save each command's `--json` output to a file (`vin.json`, `dtc.json`, and so on).
+6. In another terminal run, one after the other, noting the wall-clock time with `time` before each: `vin`, `dtc`, `pids`, `scan --quick`, then for up to 5 modules that answered: `did --did 0xF190`, then `probe --range 0xF180-0xF19F`. Use `--adapter enet:<dongle address>`. Save each command's `--json` output to a file (`vin.json`, `dtc.json`, and so on).
 7. Repeat `vin` and `scan` once more, for a second timing sample. Then stay connected and idle for 5 minutes (nothing sent), then run `vin` once more. Keep the whole session under 25 minutes if no maintainer is connected.
 8. Stop the capture. Turn ignition off. Wait 30 seconds. Unplug the adapter.
 9. Note the voltage again and any new lamps or faults.

@@ -22,7 +22,7 @@ Read `docs/plan/research-sprint.md` section 4.1 (safety rules) first. This page 
 pnpm cli session --adapter enet:ADDRESS --out ~/Projects/opendiag-captures-private/2026-11-24-capA --idle 300 --backup
 ```
 
-   It prints one line per step. It takes about 10 minutes with the 5 minute idle gap. Do not touch anything else while it runs.
+   It prints one line per step, and a progress line during the module scan. It says up front how long the scan can take (at most 1 min 12 s). With the 5 minute idle gap, car time is capped at 10 minutes: past the limit it skips optional reads and says so. Typing `CLEAR` is your own time on top. Do not touch anything else while it runs.
 
 5. If it prints `STOPPED`, it has already saved what it had. Turn the ignition off, wait 30 seconds, unplug, write down what happened. Do not retry the same day. Do not clear.
 
@@ -42,7 +42,11 @@ The flags are checked before anything is sent to the car, so a typo shows up str
 
 ## What to expect
 
-- `vin`, `dtc`, `pids`, `scan` (about 112 quick pings), `did`, `probe` (32 reads on up to 5 modules), then `vin_2` and `scan_2`, the idle gap, `vin_after_idle`.
+- `vin`, `dtc`, `pids`, `scan` (239 quick pings, 0x00 to 0xEF without 0xDF), `did`, `probe` (32 reads on up to 5 modules), then `vin_2` and `scan_2` (pings only the modules that answered), the idle gap, `vin_after_idle`.
+- A ping is "tester present" only, one at a time. Addresses 0xDF (all modules at once) and 0xF0 to 0xFF (testers) are never sent.
+- Modules found outside 0x10 to 0x7F are listed but only ever pinged. Nothing is read from them and they cannot be cleared.
+- `--quick` scans the old 0x10 to 0x7F range. `--range 0x00-0x3f` scans just that. `--idle` plus the scan must fit in the 10 minutes.
+- If modules that answered go silent, or the connection closes, the scan stops and the run prints `STOPPED`.
 - Failed steps do not always stop the run. A module saying "not supported" is normal. It stops on: a lost connection, no answer to the first VIN or fault read, or an odd refusal such as "busy", "conditions not correct" or "voltage" from the car.
 - `--backup` saves identification data only (part and software numbers and similar). We do not yet know the real coding identifiers, so this is not a coding backup.
 
