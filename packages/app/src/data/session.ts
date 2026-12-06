@@ -21,11 +21,12 @@ import {
   readOnly,
   verifyBackupHash,
 } from "./core.ts";
-import type { Backup, ChassisRow, DidDiff, DiagTransport, ModuleName, ModuleTableRow, SaCodeRow } from "./core.ts";
+import type { Backup, ChassisRow, DidDiff, DiagTransport, DtcDetail, ModuleName, ModuleTableRow, OrderChassis, SaCodeRow, VehicleOrder } from "./core.ts";
 import MODULE_TABLE from "../../../core/data/vehicles/bmw-modules.json" with { type: "json" };
 import CHASSIS_TABLE from "../../../core/data/vehicles/bmw-chassis.json" with { type: "json" };
 import SA_CODES from "../../../core/data/vehicles/bmw-sa-codes.json" with { type: "json" };
 import { faultText } from "./dtc-text.ts";
+import type { DiagSource, OrderResult } from "./source.ts";
 import type { FaultText } from "./dtc-text.ts";
 
 /** The engine module of the simulated car (BMW-style logical address). */
@@ -43,6 +44,16 @@ export interface ModuleRow {
   name: string;
   safetyCritical: boolean;
   faultCount: number;
+  /** The module answered the scan but would not list its faults. faultCount is 0 then, not "none". */
+  faultsUnreadable?: boolean;
+}
+
+/** Scan progress: first the addresses are tried, then each module that answered is asked for its faults. */
+export interface ScanProgress {
+  phase: "addresses" | "faults";
+  done: number;
+  total: number;
+  found: number;
 }
 
 export interface VinFact {
@@ -122,9 +133,60 @@ export function backupLabel(b: Backup): string {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** Live numbers as plain text: whole rpm and speed, one decimal for the rest. */
-function liveText(pid: number, value: number, unit: string): string {
+export function liveText(pid: number, value: number, unit: string): string {
   const whole = pid === 0x0c || pid === 0x0d || pid === 0x05;
   return `${whole ? Math.round(value) : value.toFixed(1)} ${unit}`;
+}
+
+/** Read a vehicle order text with our own option table. The VIN only helps pick a chassis. */
+export function orderFromText(text: string | Uint8Array, vin: string): { order: VehicleOrder; chassis: OrderChassis } {
+  const order = parseVehicleOrder(text, { codes: SA_CODES as unknown as SaCodeRow[], chassisCodes: (CHASSIS_TABLE as unknown as ChassisRow[]).map((r) => r.code) });
+  return { order, chassis: chassisFromOrder(order, { vin }, CHASSIS_TABLE as unknown as ChassisRow[]) };
+}
+
+export function summarizeOrder(order: VehicleOrder, ch: OrderChassis, origin: string): OrderSummary {
+  const b = order.buildDate;
+  return {
+    origin,
+    typeKey: order.typeKey ? `${order.typeKey} (meaning unknown)` : "none",
+    build: b ? `${MONTHS[b.month - 1]} ${b.year}` : "not in the order",
+    chassis: ch.candidates.map((c) => ({
+      code: c.code,
+      models: c.models.join(", "),
+      years: `${c.years.from} to ${c.years.to ?? "now"}`,
+      confidence: c.confidence,
+      basis: c.basis,
+    })),
+    options: order.options.map((o) => ({ code: o.code, text: o.description ?? "no description in our table" })),
+    notes: [...ch.notes, ...order.warnings, ...order.errors],
+    layoutNote: order.layoutNote,
+  };
+}
+
+export function vinFactsOf(d: ReturnType<typeof decodeVin>, first: OrderSummary["chassis"][number] | undefined): VinFact[] {
+  if (!d.ok) return [{ label: "Decode", value: "not possible", sub: d.problems.join("; ") }];
+  const y = d.modelYear;
+  return [
+    { label: "Maker", value: d.maker ? d.maker.manufacturer : `unknown code ${d.wmi}`, ...(d.maker ? { sub: `${d.maker.make}, ${d.maker.vehicleType}` } : {}) },
+    { label: "Model year", value: y.candidates.length ? String(y.usRuleYear ?? y.candidates.join(" or ")) : "not encoded", sub: y.note },
+    { label: "Check digit", value: d.checkDigit.matches ? "matches" : "does not match", sub: d.checkDigit.note },
+    first
+      ? { label: "Chassis candidate", value: first.code, sub: `${first.models}, ${first.years}. From the order text, ${first.confidence} confidence. The VIN alone does not give it.` }
+      : { label: "Chassis", value: "not known", sub: "The VIN does not give the BMW chassis code here." },
+  ];
+}
+
+export function faultRowFromDetail(address: number, d: DtcDetail): FaultRow {
+  const names = d.flags.filter((f) => f.set).map((f) => f.name);
+  const kind = names.includes("pending") && !names.includes("confirmed") ? "pending" : "stored";
+  return {
+    address,
+    code: d.code,
+    kind,
+    info: faultText(d.code),
+    rawHex: d.udsHex ?? d.rawHex,
+    statusLines: d.flags.filter((f) => f.set).map((f) => f.line),
+  };
 }
 
 export interface SessionOptions {
@@ -133,8 +195,10 @@ export interface SessionOptions {
 }
 
 /** Everything the screens need, over the built-in simulator. Every request goes through the read-only guard. */
-export class SimSession {
-  readonly adapter = "Simulator";
+export class SimSession implements DiagSource {
+  readonly label = "Simulator";
+  readonly kind = "browser-sim" as const;
+  readonly caps = { live: true, readiness: true, settings: true, backups: true } as const;
   readonly backups: Backup[] = [];
   /** Exposed so tests can prove writes are refused. */
   transport: DiagTransport;
@@ -165,78 +229,53 @@ export class SimSession {
     return this.ambient;
   }
 
+  get sim(): SimSession {
+    return this;
+  }
+
+  async disconnect(): Promise<void> {}
+
   async readVin(): Promise<string> {
     return this.client.readVinUds(ENGINE);
+  }
+
+  async order(): Promise<OrderResult> {
+    return { ok: true, summary: await this.orderSummary() };
   }
 
   /** What the car's made-up order says, joined with the VIN. Simulator only: the real method is unconfirmed. */
   async orderSummary(): Promise<OrderSummary> {
     const raw = await this.client.readDataByIdentifier(BODY, DEMO_CAR_ORDER_DID);
-    const order = parseVehicleOrder(raw, { codes: SA_CODES as unknown as SaCodeRow[], chassisCodes: (CHASSIS_TABLE as unknown as ChassisRow[]).map((r) => r.code) });
-    const ch = chassisFromOrder(order, { vin: await this.readVin() }, CHASSIS_TABLE as unknown as ChassisRow[]);
-    const b = order.buildDate;
-    return {
-      origin: "Made-up order from the simulator. The real read method is unconfirmed.",
-      typeKey: order.typeKey ? `${order.typeKey} (meaning unknown)` : "none",
-      build: b ? `${MONTHS[b.month - 1]} ${b.year}` : "not in the order",
-      chassis: ch.candidates.map((c) => ({
-        code: c.code,
-        models: c.models.join(", "),
-        years: `${c.years.from} to ${c.years.to ?? "now"}`,
-        confidence: c.confidence,
-        basis: c.basis,
-      })),
-      options: order.options.map((o) => ({ code: o.code, text: o.description ?? "no description in our table" })),
-      notes: [...ch.notes, ...order.warnings, ...order.errors],
-      layoutNote: order.layoutNote,
-    };
+    const { order, chassis } = orderFromText(raw, await this.readVin());
+    return summarizeOrder(order, chassis, "Made-up order from the simulator. The real read method is unconfirmed.");
   }
 
   /** What the VIN alone says, decoded on this device. Nothing is sent anywhere. */
   async vinFacts(): Promise<VinFact[]> {
     const vin = await this.readVin();
     const d = decodeVin(vin);
-    if (!d.ok) return [{ label: "Decode", value: "not possible", sub: d.problems.join("; ") }];
-    const y = d.modelYear;
-    const order = await this.orderSummary();
-    const first = order.chassis[0];
-    return [
-      { label: "Maker", value: d.maker ? d.maker.manufacturer : `unknown code ${d.wmi}`, ...(d.maker ? { sub: `${d.maker.make}, ${d.maker.vehicleType}` } : {}) },
-      { label: "Model year", value: y.candidates.length ? String(y.usRuleYear ?? y.candidates.join(" or ")) : "not encoded", sub: y.note },
-      { label: "Check digit", value: d.checkDigit.matches ? "matches" : "does not match", sub: d.checkDigit.note },
-      first
-        ? { label: "Chassis candidate", value: first.code, sub: `${first.models}, ${first.years}. From the order text, ${first.confidence} confidence. The VIN alone does not give it.` }
-        : { label: "Chassis", value: "not known", sub: "The VIN does not give the BMW chassis code here." },
-    ];
+    if (!d.ok) return vinFactsOf(d, undefined);
+    return vinFactsOf(d, (await this.orderSummary()).chassis[0]);
   }
 
-  async scan(): Promise<ModuleRow[]> {
+  async scan(onProgress?: (p: ScanProgress) => void): Promise<ModuleRow[]> {
     const list: number[] = [];
     for (let a = 0x00; a <= 0x7f; a++) list.push(a);
     const alive = await this.client.scanUds(list);
     const rows: ModuleRow[] = [];
+    onProgress?.({ phase: "faults", done: 0, total: alive.length, found: alive.length });
     for (const address of alive) {
       const dtcs = await this.client.readUdsDtcs(address);
       const n = moduleName(address);
       rows.push({ address, name: n.label, safetyCritical: n.safetyCritical, faultCount: dtcs.length });
+      onProgress?.({ phase: "faults", done: rows.length, total: alive.length, found: alive.length });
     }
     return rows;
   }
 
   async faults(address: number): Promise<FaultRow[]> {
     const rows = await readUdsDtcDetails(this.transport, address);
-    return rows.map((d) => {
-      const names = d.flags.filter((f) => f.set).map((f) => f.name);
-      const kind = names.includes("pending") && !names.includes("confirmed") ? "pending" : "stored";
-      return {
-        address,
-        code: d.code,
-        kind,
-        info: faultText(d.code),
-        rawHex: d.udsHex ?? d.rawHex,
-        statusLines: d.flags.filter((f) => f.set).map((f) => f.line),
-      };
-    });
+    return rows.map((d) => faultRowFromDetail(address, d));
   }
 
   /** Values saved when the fault happened (engine module only, OBD-II freeze frame). Empty when none match this code. */

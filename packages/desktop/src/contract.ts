@@ -15,6 +15,7 @@ export const CHANNELS = {
   faults: "faults:read",
   vehicleInfo: "vehicle:info",
   vehicleOrder: "vehicle:order",
+  live: "live:read",
 } as const;
 
 export type ChannelName = (typeof CHANNELS)[keyof typeof CHANNELS];
@@ -35,16 +36,26 @@ export class IpcRejected extends Error {
   }
 }
 
-export type AdapterId = "sim" | "enet";
+export type AdapterId = "sim" | "demo" | "enet";
 
 export interface ConnectArgs {
   adapter: AdapterId;
   /** ENET only. A private network address, for example 169.254.1.1 or 192.168.0.10. */
   host?: string;
+  /** ENET only. Left out means the standard ENET port (6801). */
+  port?: number;
 }
 export interface ScanArgs {
   quick: boolean;
+  /** Optional slice of the scan, so the window can show progress. Inside 0x00 to 0xEF. */
+  range?: [number, number];
 }
+export interface LiveArgs {
+  pids: number[];
+}
+
+/** The only live values the window may ask for: engine speed, road speed and a few plain gauges. */
+export const LIVE_PIDS: readonly number[] = Object.freeze([0x04, 0x05, 0x0c, 0x0d, 0x0f, 0x11, 0x42]);
 export interface FaultsArgs {
   /** Module address. Left out means the adapter's default module. */
   target?: number;
@@ -63,7 +74,8 @@ export interface AdapterInfo {
 }
 
 export const ADAPTERS: readonly AdapterInfo[] = Object.freeze([
-  { id: "sim", label: "Simulator", needs: [], note: "Pretend car for trying things. Nothing leaves this computer." },
+  { id: "demo", label: "Simulator: demo car", needs: [], note: "Pretend car with 15 modules, faults and live data. Nothing leaves this computer." },
+  { id: "sim", label: "Simulator: basic", needs: [], note: "Smallest pretend car. Nothing leaves this computer." },
   { id: "enet", label: "WiFi or cable ENET", needs: ["host"], note: "BMW ENET adapter on your local network. Reads only." },
 ]);
 
@@ -100,25 +112,42 @@ export function isLocalIpv4(host: string): boolean {
 
 export function parseConnect(v: unknown): ConnectArgs {
   const o = plainObject(v, "connect");
-  onlyKeys(o, ["adapter", "host"], "connect");
-  if (o.adapter === "sim") {
-    if (o.host !== undefined) throw new IpcRejected("connect: the simulator takes no host");
-    return { adapter: "sim" };
+  onlyKeys(o, ["adapter", "host", "port"], "connect");
+  if (o.adapter === "sim" || o.adapter === "demo") {
+    if (o.host !== undefined || o.port !== undefined) throw new IpcRejected("connect: the simulator takes no host");
+    return { adapter: o.adapter };
   }
   if (o.adapter === "enet") {
     if (typeof o.host !== "string" || !isLocalIpv4(o.host)) {
       throw new IpcRejected("connect: ENET needs a local network address such as 169.254.1.1 or 192.168.0.10");
     }
-    return { adapter: "enet", host: o.host };
+    if (o.port === undefined) return { adapter: "enet", host: o.host };
+    return { adapter: "enet", host: o.host, port: int(o.port, "port", 1, 65535) };
   }
   throw new IpcRejected("connect: unknown adapter");
 }
 
 export function parseScan(v: unknown): ScanArgs {
   const o = plainObject(v ?? {}, "scan");
-  onlyKeys(o, ["quick"], "scan");
+  onlyKeys(o, ["quick", "range"], "scan");
   if (o.quick !== undefined && typeof o.quick !== "boolean") throw new IpcRejected("scan: quick must be true or false");
-  return { quick: o.quick === true };
+  if (o.range === undefined) return { quick: o.quick === true };
+  if (o.quick === true) throw new IpcRejected("scan: give a range or quick, not both");
+  if (!Array.isArray(o.range) || o.range.length !== 2) throw new IpcRejected("scan: range must be two numbers");
+  const lo = int(o.range[0], "range start", 0, 0xef);
+  const hi = int(o.range[1], "range end", 0, 0xef);
+  if (lo > hi) throw new IpcRejected("scan: range start is after its end");
+  return { quick: false, range: [lo, hi] };
+}
+
+export function parseLive(v: unknown): LiveArgs {
+  const o = plainObject(v, "live");
+  onlyKeys(o, ["pids"], "live");
+  const p = o.pids;
+  if (!Array.isArray(p) || p.length === 0 || p.length > LIVE_PIDS.length) throw new IpcRejected("live: pids must be a short list");
+  const pids = p.map((x) => int(x, "pid", 0, 0xff));
+  for (const x of pids) if (!LIVE_PIDS.includes(x)) throw new IpcRejected(`live: value 0x${x.toString(16)} is not on the allowed list`);
+  return { pids: [...new Set(pids)] };
 }
 
 /** The same one-byte read range the command line uses for reads. */
@@ -126,10 +155,20 @@ export function parseTarget(v: unknown, what: string): number {
   return int(v, what, 0x10, 0x7f);
 }
 
+/**
+ * Any module the full scan can find: 0x00 to 0xEF, minus the broadcast address 0xDF. The tester
+ * range (0xF0 and up) is never a module. Reading faults is one request each, so this is safe.
+ */
+export function parseModuleAddress(v: unknown, what: string): number {
+  const n = int(v, what, 0x00, 0xef);
+  if (n === 0xdf) throw new IpcRejected(`${what} must be a whole number from 0 to 239, not 223`);
+  return n;
+}
+
 export function parseFaults(v: unknown): FaultsArgs {
   const o = plainObject(v ?? {}, "faults");
   onlyKeys(o, ["target"], "faults");
-  return o.target === undefined ? {} : { target: parseTarget(o.target, "target") };
+  return o.target === undefined ? {} : { target: parseModuleAddress(o.target, "target") };
 }
 
 export function parseOrder(v: unknown): OrderArgs {

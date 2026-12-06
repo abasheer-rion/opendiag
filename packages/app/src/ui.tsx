@@ -1,7 +1,16 @@
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { plainError } from "./data/errors.ts";
+
+/** The line under every title. It never goes away: this build only reads. */
+export interface BannerText {
+  tag: string;
+  text: string;
+}
+export const BannerContext = createContext<BannerText>({ tag: "SIMULATOR", text: "Pretend car. Read-only build. No car connected." });
 
 export function Header({ title, onBack }: { title: string; onBack?: (() => void) | undefined }) {
+  const banner = useContext(BannerContext);
   const h = useRef<HTMLHeadingElement>(null);
   // Move focus to the new screen's title so keyboard and screen reader users are not left on a removed button.
   useEffect(() => {
@@ -18,7 +27,7 @@ export function Header({ title, onBack }: { title: string; onBack?: (() => void)
         <h1 ref={h} tabIndex={-1}>{title}</h1>
         <span className="spacer" />
       </header>
-      <div className="banner"><b>SIMULATOR</b> Pretend car. Read-only build. No car connected.</div>
+      <div className="banner" role="status"><b>{banner.tag}</b> {banner.text}</div>
     </>
   );
 }
@@ -74,7 +83,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: readonly unknown[]): Load
     setState({ data: undefined, error: undefined });
     fn().then(
       (data) => live && setState({ data, error: undefined }),
-      (e: unknown) => live && setState({ data: undefined, error: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => live && setState({ data: undefined, error: plainError(e) }),
     );
     return () => {
       live = false;
@@ -94,7 +103,7 @@ export function usePoll<T>(fn: () => Promise<T>, ms: number): Loaded<T> {
         const data = await fn();
         if (live) setState({ data, error: undefined });
       } catch (e) {
-        if (live) setState({ data: undefined, error: e instanceof Error ? e.message : String(e) });
+        if (live) setState({ data: undefined, error: plainError(e) });
       }
       if (live) timer = setTimeout(tick, ms);
     };

@@ -1,8 +1,13 @@
 import {
+  DEMO_CAR_CODING_MODULE,
+  DEMO_CAR_ORDER_DID,
   DiagClient,
   HsfzTransport,
+  NegativeResponse,
+  SIM_ORDER_DID,
   SimTransport,
   decodeVin,
+  demoCar,
   demoVehicle,
   describeModule,
   loadModules,
@@ -13,8 +18,8 @@ import {
 } from "../../core/src/index.ts";
 import type { DiagTransport } from "../../core/src/index.ts";
 import { collectDtcReport } from "../../cli/src/dtc-cmd.ts";
-import { ADAPTERS, CHANNELS, IpcRejected, isAllowedChannel, parseConnect, parseFaults, parseNoArgs, parseOrder, parseScan } from "./contract.ts";
-import type { ConnectArgs } from "./contract.ts";
+import { ADAPTERS, CHANNELS, IpcRejected, isAllowedChannel, parseConnect, parseFaults, parseLive, parseNoArgs, parseOrder, parseScan } from "./contract.ts";
+import type { ConnectArgs, ScanArgs } from "./contract.ts";
 
 /** Same cap the capture session uses for car time. */
 export const MAX_SCAN_MS = 10 * 60 * 1000;
@@ -24,7 +29,18 @@ export type OpenTransport = (a: ConnectArgs) => DiagTransport;
 
 /** The only place a real adapter is created. Every transport is wrapped read-only before use. */
 export const openTransport: OpenTransport = (a) =>
-  a.adapter === "sim" ? new SimTransport(demoVehicle()) : new HsfzTransport({ host: a.host ?? "" });
+  a.adapter === "sim"
+    ? new SimTransport(demoVehicle())
+    : a.adapter === "demo"
+      ? new SimTransport(demoCar())
+      : new HsfzTransport({ host: a.host ?? "", ...(a.port === undefined ? {} : { port: a.port }) });
+
+/** Where the pretend cars keep their (made-up) vehicle order. A real car has no known place, so none is offered. */
+function orderHint(adapter: ConnectArgs["adapter"]): { target: number; did: number } | null {
+  if (adapter === "demo") return { target: DEMO_CAR_CODING_MODULE, did: DEMO_CAR_ORDER_DID };
+  if (adapter === "sim") return { target: 0x40, did: SIM_ORDER_DID };
+  return null;
+}
 
 /**
  * One connection at a time, one request at a time. Every transport is wrapped in the read-only
@@ -59,7 +75,7 @@ export class DesktopSession {
       await t.open();
       this.transport = t;
       this.adapter = a.adapter;
-      return { connected: true as const, adapter: a.adapter, name: t.name, readOnly: true as const };
+      return { connected: true as const, adapter: a.adapter, name: t.name, readOnly: true as const, orderHint: orderHint(a.adapter) };
     });
   }
 
@@ -77,10 +93,10 @@ export class DesktopSession {
     });
   }
 
-  scan(quick: boolean) {
+  scan(a: ScanArgs) {
     return this.serial(async () => {
       const { t } = this.need();
-      const plan = scanPlan("enet", { quick });
+      const plan = scanPlan("enet", a.range ? { range: a.range } : { quick: a.quick });
       const started = Date.now();
       const out = await scanModules(new DiagClient(t), plan.addresses, { shouldStop: () => Date.now() - started > MAX_SCAN_MS });
       const rows = loadModules();
@@ -107,6 +123,24 @@ export class DesktopSession {
       const { t } = this.need();
       const vin = await new DiagClient(t).readVinUds(DEFAULT_MODULE);
       return { vin, decoded: decodeVin(vin), online: false as const };
+    });
+  }
+
+  /** A few plain engine gauges, one request each. A module that does not have one is skipped. */
+  live(pids: number[]) {
+    return this.serial(async () => {
+      const { t } = this.need();
+      const c = new DiagClient(t);
+      const rows: { pid: number; name: string; value: number; unit: string }[] = [];
+      for (const pid of pids) {
+        try {
+          const v = await c.readPid(pid, DEFAULT_MODULE);
+          if (v) rows.push({ pid, name: v.name, value: v.value, unit: v.unit });
+        } catch (e) {
+          if (!(e instanceof NegativeResponse)) throw e;
+        }
+      }
+      return rows;
     });
   }
 
@@ -145,12 +179,14 @@ export function createDispatcher(session: DesktopSession = new DesktopSession())
           parseNoArgs(args, "session:disconnect");
           return plain(await session.disconnect());
         case CHANNELS.scan:
-          return plain(await session.scan(parseScan(args).quick));
+          return plain(await session.scan(parseScan(args)));
         case CHANNELS.faults:
           return plain(await session.faults(parseFaults(args).target));
         case CHANNELS.vehicleInfo:
           parseNoArgs(args, "vehicle:info");
           return plain(await session.vehicleInfo());
+        case CHANNELS.live:
+          return plain(await session.live(parseLive(args).pids));
         case CHANNELS.vehicleOrder: {
           const o = parseOrder(args);
           return plain(await session.vehicleOrder(o.target, o.did));
