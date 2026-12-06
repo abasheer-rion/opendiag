@@ -28,3 +28,4 @@ export * from "./freeze.ts";
 export * from "./readiness.ts";
 export * from "./dtc-text.ts";
 export * from "./dtc-lint.ts";
+export * from "./vehicles.ts";
