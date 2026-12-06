@@ -1,14 +1,16 @@
-/* Soft, calm, few words. Off-white and dark-grey surfaces, rounded corners, one tile colour per area. */
+/* Flat and tidy: sections split by whitespace and hairlines, no boxes. One font (IBM Plex Mono, self-hosted). Coloured home tiles only. */
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
 :root {
   --bg: #f3f2ef; --surface: #fbfaf8; --fg: #23262b; --dim: #5b616a; --line: #e4e2dd;
   --accent: #2a5fa8; --accent-fg: #fff; --bad: #a8261c; --ok: #1d6b34; --press: #ecebe6;
-  --radius: 18px; color-scheme: light dark;
+  color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #16181c; --surface: #20232a; --fg: #e8eaed; --dim: #a3a9b2; --line: #2d3139; --accent: #8ab4f0; --accent-fg: #0f1722; --bad: #ff9b92; --ok: #7fd89a; --press: #292d35; }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: "zero" 1, "tnum" 1; -webkit-font-smoothing: antialiased; }
 #root > main { max-width: 720px; margin: 0 auto; min-height: 100vh; padding: 0 14px 40px; }
 
 header { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 0; position: sticky; top: 0; z-index: 2; background: var(--bg); }
@@ -16,46 +18,44 @@ header h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 600;
 header .end { display: flex; align-items: center; gap: 6px; }
 header .slot { display: inline-block; width: 44px; }
 header .end .slot { width: 0; }
-.badge { font-size: 12px; color: var(--dim); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.badge { font-size: 12px; color: var(--dim); white-space: nowrap; }
 button.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--fg); cursor: pointer; padding: 0; }
 button.icon:hover { background: var(--press); }
 
-h2.section { margin: 22px 4px 8px; font-size: 13px; font-weight: 500; color: var(--dim); }
-.list { background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); font: inherit; text-align: left; }
-.list > :last-child { border-bottom: 0; }
+h2.section { margin: 28px 0 4px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.list { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); font: inherit; text-align: left; }
 button.row, label.row { cursor: pointer; }
 button.row:active, label.row:active { background: var(--press); }
 .row .l { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row .sub { color: var(--dim); font-size: 13px; }
 .row .r { color: var(--dim); text-align: right; }
-.mono, .code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
 .code { font-weight: 600; color: var(--fg); margin-right: 4px; }
 .row .chev { display: inline-flex; color: var(--dim); }
 .row input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
-.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 2px 9px 2px 7px; border-radius: 999px; background: var(--press); }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .pill.ok { color: var(--ok); }
 .pill.bad { color: var(--bad); }
 .bad { color: var(--bad); }
-.note { padding: 12px 4px; margin: 0; color: var(--dim); font-size: 14px; }
-pre { margin: 0; padding: 14px 16px; font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.note { padding: 12px 0; margin: 0; color: var(--dim); font-size: 14px; }
+pre { margin: 0; padding: 12px 0; font: inherit; font-size: 14px; line-height: 1.5; white-space: pre-wrap; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 
 .actions { display: flex; gap: 10px; margin: 14px 0; }
 .actions .act { flex: 1; }
-button.act { min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; }
+button.act { min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; }
 button.act:disabled { background: var(--press); color: var(--dim); cursor: not-allowed; }
 .form { padding: 4px 0 0; }
-.form .act { width: calc(100% - 24px); margin: 8px 12px 12px; }
-.field { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 16px; border-bottom: 1px solid var(--line); }
+.form .act { width: 100%; margin: 14px 0; }
+.field { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .field span { min-width: 64px; color: var(--dim); }
-.field input { flex: 1; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: 15px ui-monospace, Menlo, monospace; }
+.field input { flex: 1; min-width: 0; background: none; color: var(--fg); border: 0; border-bottom: 1px solid var(--dim); border-radius: 0; padding: 9px 0; font: inherit; }
 
-.scan { display: flex; align-items: center; gap: 10px; margin: 4px 4px 12px; color: var(--dim); font-size: 13px; }
+.scan { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; color: var(--dim); font-size: 13px; }
 progress { flex: 1; height: 8px; accent-color: var(--accent); }
 
 .tiles { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
-.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; width: 100%; aspect-ratio: 1 / 0.88; padding: 16px; border: 0; border-radius: 22px; background: var(--bg-l); color: var(--fg-l); font: inherit; text-align: left; cursor: pointer; }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; width: 100%; aspect-ratio: 1 / 0.88; padding: 16px; border: 0; border-radius: 16px; background: var(--bg-l); color: var(--fg-l); font: inherit; text-align: left; cursor: pointer; }
 @media (prefers-color-scheme: dark) { .tile { background: var(--bg-d); color: var(--fg-d); } }
 .tile svg { width: 36px; height: 36px; }
 .tile-label { font-size: 17px; font-weight: 600; }
@@ -66,8 +66,8 @@ progress { flex: 1; height: 8px; accent-color: var(--accent); }
   .tile:active { transform: scale(.97); }
 }
 
-dialog.info { width: min(420px, calc(100vw - 32px)); padding: 6px 18px 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--fg); }
-dialog.info::backdrop { background: rgba(0, 0, 0, .4); }
+dialog.info { width: min(420px, calc(100vw - 32px)); padding: 6px 20px 20px; border: 0; border-radius: 16px; background: var(--surface); color: var(--fg); }
+dialog.info::backdrop { background: rgba(0, 0, 0, .35); }
 .info-head { display: flex; align-items: center; justify-content: space-between; }
 .info-head h2 { margin: 0; font-size: 18px; }
 .info-body p { margin: 0 0 10px; color: var(--dim); font-size: 15px; }
