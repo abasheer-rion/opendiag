@@ -80,3 +80,12 @@ test("a short readiness answer is reported as unavailable, not a crash", async (
   const r = await collectDtcReport(t, "obd", 0x7e0, { freeze: false, readiness: true });
   assert.match(formatDtcReport(r), /readiness: this module did not answer the readiness request/);
 });
+
+test("dtc output: module name from the table when the target is an ENET address", async () => {
+  const t = new SimTransport(demoVehicle());
+  const r = await collectDtcReport(t, "uds", 0x12, { freeze: false, readiness: false, names: {} });
+  assert.match(formatDtcReport(r), /module DME \(0x12/);
+  const plain = await collectDtcReport(t, "uds", 0x12, { freeze: false, readiness: false });
+  assert.equal(plain.moduleName, undefined);
+  assert.match(formatDtcReport(plain), /module 0x12/);
+});

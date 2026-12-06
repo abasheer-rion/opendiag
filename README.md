@@ -16,8 +16,20 @@ pnpm cli dtc                              # simulated car
 pnpm cli live --count 3
 pnpm cli vin --adapter elm:192.168.0.10:35000      # WiFi ELM327
 pnpm cli dtc --adapter enet:169.254.1.1 --target 0x12   # BMW ENET cable
-pnpm cli scan --adapter enet:169.254.1.1 --range 0x10-0x7f
+pnpm cli scan --adapter enet:169.254.1.1                     # all module addresses (--quick: 0x10-0x7f)
 ```
+
+Which car is this (the VIN is read, never written):
+
+```bash
+pnpm cli vehicle                              # reads the VIN, decodes it offline
+pnpm cli vehicle --vin WBAZZZZZ0LZ000000      # no car needed (made-up VIN)
+pnpm cli vehicle --online                     # opt-in: also ask NHTSA for model and engine
+```
+
+Offline it gives the maker (short list), the possible model years and the check digit. It does not give the chassis code. `--online` prints the exact web address first and sends only characters 1-8 and 10-11 of the VIN, never the serial number. Nothing is cached. NHTSA's data mostly covers cars sold in the US. Details: [docs/research/sprint/rd9-vin-decoding.md](docs/research/sprint/rd9-vin-decoding.md).
+
+`scan`, `dtc` and `session` show module names from our table when using `enet` or `sim`. Add `--family E`, `F` or `G` (your car's generation) to narrow them. Without it every candidate is listed. Names come from public pages and are not verified on a car.
 
 Fault codes, exactly as the car says them (reads only):
 
@@ -27,6 +39,12 @@ pnpm cli dtc --freeze             # freeze frame (OBD-II mode 02) or snapshot an
 pnpm cli dtc --readiness          # readiness monitors, information only
 pnpm cli dtc --explain P0301      # offline lookup, no car needed; also takes 0301 or 030100
 pnpm lint:dtc                     # checks the fault text data in packages/core/data/dtc
+```
+
+BMW control-unit names, offline, from public pages and not yet checked on a car ([sources and gaps](docs/research/sprint/rd10-bmw-modules.md)):
+
+```bash
+pnpm cli modules --family F --address 0x29
 ```
 
 Fault meanings are written in our own words (`reviewed: false` until a person checks them). A code with no line of its own gets a basic description from its shape. Manufacturer-specific codes we do not know say so and show the raw code. This project does not build features that hide faults or switch off the warning lamp or any emissions check. The text linter and the policy tests reject them. Clearing stored codes stays behind the existing `clear` gates.

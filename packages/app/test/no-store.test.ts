@@ -22,3 +22,9 @@ test("app: loads packs only through the checked loader", () => {
   const text = all(src).filter((x) => /\.(ts|tsx)$/.test(x)).map((f) => readFileSync(f, "utf8")).join("\n");
   assert.ok(!/JSON\.parse\([^)]*pack/i.test(text) || /parsePack/.test(text));
 });
+
+test("app: the online VIN lookup is never imported or called, and nothing fetches", () => {
+  for (const f of all(src).filter((x) => /\.(ts|tsx)$/.test(x))) {
+    assert.ok(!/vpic|fetch\s*\(|XMLHttpRequest|WebSocket/i.test(readFileSync(f, "utf8")), f);
+  }
+});

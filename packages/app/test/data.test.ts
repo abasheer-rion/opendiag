@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DTC_GENERIC, explainDtc } from "../src/data/dtc-generic.ts";
-import { ENGINE, SimSession } from "../src/data/session.ts";
+import { ENGINE, SimSession, backupLabel, moduleName } from "../src/data/session.ts";
 import { WriteBlockedError } from "../src/data/core.ts";
 
 test("dictionary: about 40 own-words entries, no duplicates", () => {
@@ -66,4 +66,21 @@ test("session: every write is refused by the read-only guard", async () => {
   await assert.rejects(async () => s.transport.request(ENGINE, Uint8Array.of(0x14, 0xff, 0xff, 0xff)), WriteBlockedError);
   await assert.rejects(async () => s.transport.request(ENGINE, Uint8Array.of(0x2e, 0x30, 0x00, 0x01)), WriteBlockedError);
   await assert.rejects(async () => s.transport.request(ENGINE, Uint8Array.of(0x04)), WriteBlockedError);
+});
+
+test("session: vehicle facts come from the offline decode of the simulator VIN", async () => {
+  const facts = await new SimSession().vinFacts();
+  const by = Object.fromEntries(facts.map((x) => [x.label, x.value]));
+  assert.equal(by.Maker, "BMW AG");
+  assert.equal(by["Model year"], "not encoded");
+  assert.equal(by.Chassis, "not known");
+});
+
+test("session: module names come from the table, safety-critical labelled, unknown stays raw", async () => {
+  const s = new SimSession();
+  const mods = await s.scan();
+  assert.deepEqual(mods.map((m) => [m.name.includes("DME") || m.name.includes("BDC"), m.safetyCritical]), [[true, false], [true, true]]);
+  assert.match(mods[1]?.name ?? "", /BDC on G.*\[safety-critical\]/);
+  assert.equal(moduleName(0x7a).label, "0x7A");
+  assert.match(backupLabel(await s.makeBackup()), /^DME \(0x12/);
 });

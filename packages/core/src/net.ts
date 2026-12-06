@@ -55,6 +55,7 @@ export class HsfzTransport implements DiagTransport {
   readonly name: string;
   private opts: NetOptions;
   private socket: net.Socket | undefined;
+  private lost = false;
   private decoder = new HsfzDecoder();
   private inbox = new Inbox<HsfzFrame>();
 
@@ -68,7 +69,10 @@ export class HsfzTransport implements DiagTransport {
     s.on("data", (chunk) => {
       for (const f of this.decoder.push(chunk)) if (f.control === HSFZ_CTRL.DIAG) this.inbox.push(f);
     });
-    const fail = () => this.inbox.fail(new Error("ENET connection closed"));
+    const fail = () => {
+      this.lost = true;
+      this.inbox.fail(new Error("ENET connection closed"));
+    };
     s.on("close", fail);
     s.on("error", fail);
     this.socket = s;
@@ -80,6 +84,8 @@ export class HsfzTransport implements DiagTransport {
 
   async request(target: number, data: Bytes, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Bytes> {
     if (!this.socket) throw new Error("transport not open");
+    // A connection that dropped between requests must not look like a module that did not answer.
+    if (this.lost) throw new Error("ENET connection closed");
     const tester = this.opts.tester ?? HSFZ_DEFAULT_TESTER;
     this.inbox.clear();
     this.socket.write(diagFrame(tester, target, data));
@@ -97,6 +103,7 @@ export class DoipTransport implements DiagTransport {
   readonly name: string;
   private opts: NetOptions;
   private socket: net.Socket | undefined;
+  private lost = false;
   private decoder = new DoipDecoder();
   private inbox = new Inbox<DoipFrame>();
 
@@ -114,7 +121,10 @@ export class DoipTransport implements DiagTransport {
     s.on("data", (chunk) => {
       for (const f of this.decoder.push(chunk)) this.inbox.push(f);
     });
-    const fail = () => this.inbox.fail(new Error("DoIP connection closed"));
+    const fail = () => {
+      this.lost = true;
+      this.inbox.fail(new Error("DoIP connection closed"));
+    };
     s.on("close", fail);
     s.on("error", fail);
     this.socket = s;
@@ -130,6 +140,7 @@ export class DoipTransport implements DiagTransport {
 
   async request(target: number, data: Bytes, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Bytes> {
     if (!this.socket) throw new Error("transport not open");
+    if (this.lost) throw new Error("DoIP connection closed");
     this.inbox.clear();
     this.socket.write(diagMessage(this.tester, target, data));
     for (let pending = 0; ; pending++) {

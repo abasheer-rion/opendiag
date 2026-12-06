@@ -6,29 +6,37 @@ import {
   blockBytes,
   createBackup,
   decodeOption,
+  decodeVin,
   demoVehicle,
+  describeModule,
   diffBackups,
   readOnly,
   verifyBackupHash,
 } from "./core.ts";
-import type { Backup, DidDiff, DiagTransport } from "./core.ts";
+import type { Backup, DidDiff, DiagTransport, ModuleName, ModuleTableRow } from "./core.ts";
+import MODULE_TABLE from "../../../core/data/vehicles/bmw-modules.json" with { type: "json" };
 import { explainDtc } from "./dtc-generic.ts";
 import type { DtcInfo } from "./dtc-generic.ts";
 
 /** The engine module of the simulated car (BMW-style logical address). */
 export const ENGINE = 0x12;
 
-const MODULE_NAMES: Record<number, string> = {
-  0x12: "Engine control",
-  0x40: "Body module",
-};
+/** The simulated car has no chassis code, so no family is assumed and every candidate is shown. */
+export const moduleName = (address: number): ModuleName => describeModule(address, MODULE_TABLE as unknown as ModuleTableRow[]);
 
 const LIVE_PIDS = [0x0c, 0x05, 0x0f, 0x42, 0x11, 0x0d, 0x04];
 
 export interface ModuleRow {
   address: number;
   name: string;
+  safetyCritical: boolean;
   faultCount: number;
+}
+
+export interface VinFact {
+  label: string;
+  value: string;
+  sub?: string;
 }
 
 export interface FaultRow {
@@ -57,7 +65,7 @@ export interface Comparison {
 export const hexAddr = (a: number): string => "0x" + a.toString(16).toUpperCase().padStart(2, "0");
 
 export function backupLabel(b: Backup): string {
-  return `${MODULE_NAMES[b.module_addr] ?? hexAddr(b.module_addr)} · ${b.created_utc.slice(0, 16).replace("T", " ")}`;
+  return `${moduleName(b.module_addr).label} · ${b.created_utc.slice(0, 16).replace("T", " ")}`;
 }
 
 /** Everything the screens need, over the built-in simulator. Every request goes through the read-only guard. */
@@ -93,6 +101,19 @@ export class SimSession {
     return this.client.readVinUds(ENGINE);
   }
 
+  /** What the VIN alone says, decoded on this device. Nothing is sent anywhere. */
+  async vinFacts(): Promise<VinFact[]> {
+    const d = decodeVin(await this.readVin());
+    if (!d.ok) return [{ label: "Decode", value: "not possible", sub: d.problems.join("; ") }];
+    const y = d.modelYear;
+    return [
+      { label: "Maker", value: d.maker ? d.maker.manufacturer : `unknown code ${d.wmi}`, ...(d.maker ? { sub: `${d.maker.make}, ${d.maker.vehicleType}` } : {}) },
+      { label: "Model year", value: y.candidates.length ? String(y.usRuleYear ?? y.candidates.join(" or ")) : "not encoded", sub: y.note },
+      { label: "Check digit", value: d.checkDigit.matches ? "matches" : "does not match", sub: d.checkDigit.note },
+      { label: "Chassis", value: "not known", sub: "The VIN does not give the BMW chassis code here." },
+    ];
+  }
+
   async scan(): Promise<ModuleRow[]> {
     const list: number[] = [];
     for (let a = 0x10; a <= 0x7f; a++) list.push(a);
@@ -100,7 +121,8 @@ export class SimSession {
     const rows: ModuleRow[] = [];
     for (const address of alive) {
       const dtcs = await this.client.readUdsDtcs(address);
-      rows.push({ address, name: MODULE_NAMES[address] ?? `Module ${hexAddr(address)}`, faultCount: dtcs.length });
+      const n = moduleName(address);
+      rows.push({ address, name: n.label, safetyCritical: n.safetyCritical, faultCount: dtcs.length });
     }
     return rows;
   }

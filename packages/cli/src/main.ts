@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import {
   DEMO_PACK,
+  MODULE_FAMILIES,
+  MODULE_NAME_NOTE,
   ClearingClient,
   DoipTransport,
   Elm327Transport,
@@ -12,18 +14,26 @@ import {
   connectTcpStream,
   createBackup,
   decodeOption,
+  describeModule,
   demoVehicle,
   diffBackups,
+  loadModules,
+  formatDuration,
   parsePack,
   readOnly,
   saveBackup,
+  scanModules,
+  scanPlan,
   suggestField,
   verifyBackupHash,
+  worstCaseScanMs,
 } from "../../core/src/index.ts";
-import type { BlockSpec, DiagTransport, Pack } from "../../core/src/index.ts";
+import type { BlockSpec, DiagTransport, ModuleFamily, Pack } from "../../core/src/index.ts";
 import { SessionRefused, runSession } from "./session.ts";
 import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
+import { modulesReport } from "./modules-cmd.ts";
 import { backupsCommand, defaultStore, packCommand } from "./store-cmds.ts";
+import { vehicleCommand } from "./vehicle-cmd.ts";
 
 const HELP = `opendiag - open-source vehicle diagnostics
 
@@ -31,17 +41,29 @@ usage: opendiag <command> [--adapter <spec>] [--target <addr>] [--json]
 
 commands
   vin             read the VIN
+  vehicle         identify the car from its VIN: reads the VIN (read-only), decodes it offline
+          [--vin STRING]  decode a VIN you type instead, no car needed
+          [--online]      also ask NHTSA (US) for model and engine. Prints what will be sent
+                          first. The serial number and check digit are never sent.
   dtc             read fault codes: exact code, hex bytes as received, status flags, meaning
           [--freeze]    also freeze frame / snapshot data (reads only)
           [--readiness] also emissions readiness monitors (information only)
           [--explain CODE]  look a code up offline, no car needed (P0301, 0301 or 030100)
+          [--family E|F|G]  narrow the module name shown (enet and sim)
   clear --yes     clear fault codes (erases freeze frame data too)
   live [--count N] live engine data (OBD-II PIDs)
   pids            list supported OBD-II PIDs
-  scan [--range 0x10-0x7f]  find modules that answer (UDS, ENET/DoIP)
+  modules [--family E|F|G] [--address 0x12]
+                  offline BMW control-unit names with sources, no car needed
+  scan [--range LOW-HIGH | --quick]
+                  find modules that answer a "tester present" ping
+                  enet and sim: 0x00-0xEF except 0xDF (--quick: 0x10-0x7F)
+                  other adapters: 0x10-0x7F
+                  [--family E|F|G] narrows the module names shown (enet and sim)
 
 capture session (one command for the research sprint, see docs/research/sprint/session-runbook.md)
   session --adapter enet:HOST --out DIR [--idle SECONDS] [--backup]
+          [--range LOW-HIGH | --quick] [--family E|F|G]
           [--clear-target 0xNN --battery-volts N --yes-clear]
                                      reads only: vin, faults, pids, module scan with timing,
                                      identifiers, a second timing sample, an idle gap, and a
@@ -88,6 +110,8 @@ interface Args {
   count: number;
   range: [number, number];
   rangeSet: boolean;
+  rangeText?: string;
+  quick: boolean;
   files: string[];
   dids: string[];
   did?: number;
@@ -103,9 +127,13 @@ interface Args {
   freeze: boolean;
   readiness: boolean;
   explain?: string;
+  family?: string;
+  address?: string;
   store?: string;
   current?: string;
   includeSerials: boolean;
+  vin?: string;
+  online: boolean;
   shareAlike: boolean;
   fromDiff?: string;
 }
@@ -113,8 +141,8 @@ interface Args {
 function parseArgs(argv: string[]): Args {
   const a: Args = {
     cmd: "", adapter: "sim", json: false, yes: false, count: 5, range: [0x10, 0x7f],
-    rangeSet: false, files: [], dids: [], suggest: false, ignore: [],
-    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, shareAlike: false,
+    rangeSet: false, quick: false, files: [], dids: [], suggest: false, ignore: [],
+    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, shareAlike: false, online: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i] as string;
@@ -125,10 +153,12 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--yes") a.yes = true;
     else if (t === "--count") a.count = Number(val());
     else if (t === "--range") {
-      const [lo, hi] = val().split("-").map(Number);
+      a.rangeText = val();
+      const [lo, hi] = a.rangeText.split("-").map(Number);
       a.range = [lo ?? 0x10, hi ?? 0x7f];
       a.rangeSet = true;
-    } else if (t === "--did") {
+    } else if (t === "--quick") a.quick = true;
+    else if (t === "--did") {
       const v = val();
       a.dids.push(v);
       a.did = Number(v.split(":")[0]);
@@ -142,6 +172,10 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--freeze") a.freeze = true;
     else if (t === "--readiness") a.readiness = true;
     else if (t === "--explain") a.explain = val();
+    else if (t === "--vin") a.vin = val();
+    else if (t === "--online") a.online = true;
+    else if (t === "--family") a.family = val();
+    else if (t === "--address") a.address = val();
     else if (t === "--store") a.store = val();
     else if (t === "--current") a.current = val();
     else if (t === "--include-serials") a.includeSerials = true;
@@ -171,6 +205,22 @@ async function makeTransport(spec: string): Promise<{ t: DiagTransport; kind: "o
   if (kind === "enet") return { t: new HsfzTransport({ host: host ?? "", port: p(6801) }), kind: "uds", target: 0x12 };
   if (kind === "doip") return { t: new DoipTransport({ host: host ?? "", port: p(13400) }), kind: "uds", target: 0x1000 };
   throw new Error(`unknown adapter "${spec}"`);
+}
+
+/** --range for scan and session: exactly LOW-HIGH, so a typo never widens a scan. */
+function scanRange(args: Args): [number, number] | undefined {
+  if (args.rangeText === undefined) return undefined;
+  const m = args.rangeText.match(/^(0x[0-9a-f]+|[0-9]+)-(0x[0-9a-f]+|[0-9]+)$/i);
+  if (!m) throw new Error(`bad --range "${args.rangeText}" (give LOW-HIGH, for example 0x10-0x7f)`);
+  return [Number(m[1]), Number(m[2])];
+}
+
+/** --family for scan, dtc and session. Checked before anything is opened or sent. */
+function familyArg(input: string | undefined): ModuleFamily | undefined {
+  if (input === undefined) return undefined;
+  const f = MODULE_FAMILIES.find((x) => x === input.toUpperCase());
+  if (!f) throw new Error(`unknown family "${input}". Use ${MODULE_FAMILIES.join(", ")}.`);
+  return f;
 }
 
 function out(args: Args, data: unknown, text: string): void {
@@ -239,8 +289,10 @@ async function sessionCmd(args: Args): Promise<void> {
   if (kind !== "enet" && kind !== "sim") throw new Error("session needs --adapter enet:HOST (sim works for practice)");
   const host = args.adapter.split(":")[1] ?? "";
   if (kind === "enet" && !host) throw new Error("session needs --adapter enet:HOST");
+  const family = familyArg(args.family);
   const { t, target } = await makeTransport(args.adapter);
   const wantsClear = args.clearTargets.length > 0 || args.batteryVolts !== undefined || args.yesClear;
+  const range = scanRange(args);
   try {
     const r = await runSession({
       transport: t,
@@ -248,8 +300,11 @@ async function sessionCmd(args: Args): Promise<void> {
       redact: [host],
       outDir: args.out ?? "",
       target: args.target ?? target,
+      family,
       idleSeconds: args.idle,
       backup: args.backup,
+      quick: args.quick,
+      ...(range ? { range } : {}),
       ...(wantsClear ? { clear: { targets: args.clearTargets, batteryVolts: args.batteryVolts, yes: args.yesClear } } : {}),
       confirm: typedLine,
       log: (l) => console.log(l),
@@ -265,14 +320,32 @@ async function sessionCmd(args: Args): Promise<void> {
   }
 }
 
+async function vehicle(args: Args, vin: string): Promise<void> {
+  process.exitCode = await vehicleCommand({
+    vin,
+    online: args.online,
+    json: args.json,
+    fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+    log: (l) => console.log(l),
+    note: (l) => console.error(l),
+  });
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (!args.cmd || args.cmd === "help") return void console.log(HELP);
   if (args.cmd === "inspect") return void (await inspect(args));
   if (args.cmd === "diff") return void (await diff(args));
   if (args.cmd === "session") return void (await sessionCmd(args));
+  if (args.cmd === "vehicle" && args.vin !== undefined) return void (await vehicle(args, args.vin));
   if (args.cmd === "dtc" && args.explain !== undefined) {
     const r = explainReport(args.explain);
+    out(args, r.data, r.text);
+    if (!r.ok) process.exitCode = 1;
+    return;
+  }
+  if (args.cmd === "modules") {
+    const r = modulesReport(args.family, args.address);
     out(args, r.data, r.text);
     if (!r.ok) process.exitCode = 1;
     return;
@@ -289,8 +362,14 @@ async function main(): Promise<void> {
     return void (await (args.cmd === "backups" ? backupsCommand(s) : packCommand(s)));
   }
 
+  // Work out the scan before connecting, so a bad --range sends nothing.
+  const scheme = ["enet", "sim"].includes(args.adapter.split(":")[0] ?? "") ? "enet" : "other";
+  const plan = args.cmd === "scan" ? scanPlan(scheme, { range: scanRange(args), quick: args.quick }) : undefined;
+
+  const family = args.cmd === "scan" || args.cmd === "dtc" ? familyArg(args.family) : undefined;
+
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter);
-  const READ_ONLY_CMDS = ["did", "probe", "backup"];
+  const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
   const target = args.target ?? defaultTarget;
   await t.open();
@@ -340,8 +419,12 @@ async function main(): Promise<void> {
         out(args, { vin }, `VIN: ${vin}`);
         break;
       }
+      case "vehicle": {
+        await vehicle(args, kind === "obd" ? await c.readVinObd(target) : await c.readVinUds(target));
+        break;
+      }
       case "dtc": {
-        const r = await collectDtcReport(readOnly(t), kind, target, { freeze: args.freeze, readiness: args.readiness });
+        const r = await collectDtcReport(readOnly(t), kind, target, { freeze: args.freeze, readiness: args.readiness, names: scheme === "enet" ? { family } : undefined });
         out(args, r, formatDtcReport(r));
         break;
       }
@@ -373,10 +456,24 @@ async function main(): Promise<void> {
         break;
       }
       case "scan": {
-        const list = [];
-        for (let a = args.range[0]; a <= args.range[1]; a++) list.push(a);
-        const alive = await c.scanUds(list);
-        out(args, alive, alive.map((x) => "0x" + x.toString(16).padStart(2, "0")).join(" ") || "no modules answered");
+        const { addresses, skipped } = plan as NonNullable<typeof plan>;
+        // Progress goes to stderr so --json output stays clean.
+        console.error(`scan: ${addresses.length} addresses, at most ${formatDuration(worstCaseScanMs(addresses.length))}${skipped.length ? ` (${skipped.length} reserved addresses are never sent)` : ""}`);
+        let found = 0;
+        const { alive } = await scanModules(c, addresses, {
+          onPing: (_a, _ms, answered, done, total) => {
+            if (answered) found++;
+            if (done % 32 === 0 || done === total) console.error(`scan: ${done}/${total} addresses, ${found} answered`);
+          },
+        });
+        // Names only for one-byte ENET addresses. --json stays the plain list of addresses.
+        let text = alive.map((x) => "0x" + x.toString(16).padStart(2, "0")).join(" ");
+        if (scheme === "enet" && alive.length) {
+          const rows = loadModules();
+          const names = alive.map((x) => describeModule(x, rows, family));
+          text = [text, ...names.map((n) => n.label), ...(names.some((n) => n.candidates.length) ? [MODULE_NAME_NOTE] : [])].join("\n");
+        }
+        out(args, alive, text || "no modules answered");
         break;
       }
       default:
