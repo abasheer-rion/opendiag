@@ -46,7 +46,7 @@ test("scan plan: enet covers 0x00-0xEF without the broadcast and tester addresse
   assert.deepEqual(wide.skipped, [...ENET_EXCLUDED].sort((a, b) => a - b));
   assert.ok([0xdf, 0xf1, 0xf4].every((a) => !wide.addresses.includes(a)));
   assert.equal(scanPlan("enet", { quick: true }).addresses.length, 112);
-  assert.ok(worstCaseScanMs(p.addresses.length) < 80_000);
+  assert.ok(worstCaseScanMs(p.addresses.length) < 110_000);
 });
 
 test("scan plan: other adapters keep their old default and get no one-byte rules", () => {
@@ -141,4 +141,30 @@ test("a closed ENET connection is an error, not a row of silent addresses", asyn
     await t.close();
     await srv.close();
   }
+});
+
+test("the quoted worst case also covers the link checks", async () => {
+  assert.equal(worstCaseScanMs(239), 239 * 300 + 8 * 4 * 1000);
+  assert.equal(worstCaseScanMs(0), 0);
+  // slowest scan that still finishes: silent everywhere, and the known module only answers the 4th ask
+  let spent = 0;
+  let asks = 0;
+  const slow: DiagTransport = {
+    name: "slow",
+    open: async () => {},
+    close: async () => {},
+    async request(target, _data, timeoutMs = 0) {
+      const checking = target !== 0x01;
+      if (checking && ++asks % 4 === 0) {
+        spent += timeoutMs;
+        return Uint8Array.of(0x7e, 0x00);
+      }
+      spent += timeoutMs;
+      throw new TimeoutError("silent");
+    },
+  };
+  const addresses = Array.from({ length: 64 }, () => 0x01);
+  await scanModules(new DiagClient(readOnly(slow)), addresses, { knownAlive: [0x12, 0x13] });
+  assert.ok(spent <= worstCaseScanMs(addresses.length), `${spent} > ${worstCaseScanMs(addresses.length)}`);
+  assert.ok(spent > addresses.length * 300);
 });

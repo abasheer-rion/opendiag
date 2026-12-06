@@ -51,8 +51,17 @@ export function scanPlan(scheme: "enet" | "other", opts: { range?: readonly [num
   return { range: [lo, hi], addresses, skipped };
 }
 
-/** Longest a scan can take if nothing answers. */
-export const worstCaseScanMs = (count: number, timeoutMs = PING_TIMEOUT_MS): number => count * timeoutMs;
+const CHECK_EVERY = 32;
+const CHECK_TIMEOUT_MS = 1000;
+/** Pings one link check may send before it gives up. */
+const CHECK_TRIES = 4;
+
+/**
+ * Longest a scan can take and still finish: every address silent, plus every link check waiting
+ * out all its tries. A module that keeps answering "response pending" can still stretch it.
+ */
+export const worstCaseScanMs = (count: number, timeoutMs = PING_TIMEOUT_MS): number =>
+  count * timeoutMs + Math.ceil(count / CHECK_EVERY) * CHECK_TRIES * Math.max(timeoutMs, CHECK_TIMEOUT_MS);
 
 export function formatDuration(ms: number): string {
   const s = Math.ceil(ms / 1000);
@@ -84,8 +93,6 @@ export interface ScanOutcome {
   complete: boolean;
 }
 
-const CHECK_TIMEOUT_MS = 1000;
-
 /**
  * Ping each address once. A silent address is never a module. If modules that answered earlier go
  * quiet, the link is treated as lost and LinkLostError is thrown. A closed connection throws from
@@ -93,7 +100,7 @@ const CHECK_TIMEOUT_MS = 1000;
  */
 export async function scanModules(client: DiagClient, addresses: readonly number[], opts: ScanOptions = {}): Promise<ScanOutcome> {
   const timeoutMs = opts.timeoutMs ?? PING_TIMEOUT_MS;
-  const checkEvery = opts.checkEvery ?? 32;
+  const checkEvery = opts.checkEvery ?? CHECK_EVERY;
   const clock = opts.clock ?? (() => performance.now());
   const alive: number[] = [];
   let silent = 0;
@@ -104,7 +111,7 @@ export async function scanModules(client: DiagClient, addresses: readonly number
     if (pool.length === 0) return;
     // The newest responder (tried twice) and the two first ones.
     const newest = pool[pool.length - 1] as number;
-    for (const a of [newest, newest, ...pool.slice(0, 2)]) {
+    for (const a of [newest, newest, ...pool.slice(0, 2)].slice(0, CHECK_TRIES)) {
       if ((await client.scanUds([a], Math.max(timeoutMs, CHECK_TIMEOUT_MS))).length > 0) return;
     }
     throw new LinkLostError("connection lost: modules that answered before are now silent; scan stopped");

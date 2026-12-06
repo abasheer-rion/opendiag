@@ -77,7 +77,7 @@ test("full session on the simulator: steps, counts, files, no VIN in clear text"
     assert.deepEqual(r.scans[1]?.timings.map((x) => x[0]), [0x12, 0x40]);
     assert.equal(r.scans.every((x) => x.complete), true);
     assert.equal(r.scan_plan.addresses, 239);
-    assert.equal(r.scan_plan.worst_case_ms, 71_700);
+    assert.equal(r.scan_plan.worst_case_ms, 103_700);
     assert.equal(r.probes.length, 2);
     assert.equal(r.dids.length, 2);
     assert.equal(r.dids.every((x) => x.ok && x.matches_vin !== false), true);
@@ -543,7 +543,7 @@ test("scan command: progress on stderr, clean JSON on stdout, a bad --range is r
   const ok = cli("scan", "--json");
   assert.equal(ok.status, 0, ok.stderr);
   assert.deepEqual(JSON.parse(ok.stdout), [0x12, 0x40]);
-  assert.match(ok.stderr, /239 addresses, at most 1 min 12 s \(1 reserved/);
+  assert.match(ok.stderr, /239 addresses, at most 1 min 44 s \(1 reserved/);
   assert.match(cli("scan", "--quick").stderr, /112 addresses/);
   assert.match(cli("scan", "--range", "0x12-0x12").stdout, /^0x12/);
   for (const bad of ["0x12", "0x12-", "abc", "0x20-0x10"]) {

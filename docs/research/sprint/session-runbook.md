@@ -22,7 +22,7 @@ Read `docs/plan/research-sprint.md` section 4.1 (safety rules) first. This page 
 pnpm cli session --adapter enet:ADDRESS --out ~/Projects/opendiag-captures-private/2026-11-24-capA --idle 300 --backup
 ```
 
-   It prints one line per step, and a progress line during the module scan. It says up front how long the scan can take (at most 1 min 12 s). With the 5 minute idle gap, car time is capped at 10 minutes: past the limit it skips optional reads and says so. Typing `CLEAR` is your own time on top. Do not touch anything else while it runs.
+   It prints one line per step, and a progress line during the module scan. It says up front how long the scan can take (at most 1 min 44 s). With the 5 minute idle gap, car time is capped at 10 minutes: past the limit it skips optional reads and says so. Typing `CLEAR` is your own time on top. Do not touch anything else while it runs.
 
 5. If it prints `STOPPED`, it has already saved what it had. Turn the ignition off, wait 30 seconds, unplug, write down what happened. Do not retry the same day. Do not clear.
 
