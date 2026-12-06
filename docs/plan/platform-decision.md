@@ -51,3 +51,7 @@ Our own wording and the shared-licence data from the community project (OBDb) li
 - Whether the CX can talk to every module or only the engine. We find out in week 1.
 - How fast things really are. First real timings come on Nov 25.
 - The scores comparing the plans are my judgement, not measurements.
+
+## Update 2026-12-06
+
+Windows and a phone app were added to the plan. See [platforms-roadmap.md](platforms-roadmap.md).
