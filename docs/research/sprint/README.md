@@ -22,6 +22,7 @@ Written 2026-11-24 from a full read of the ten files in this folder. This page o
 | [rd7-plan-claims.md](rd7-plan-claims.md) | The plan's unverified claims mostly hold: node:sqlite is release-candidate and flagless, the attestation action was renamed, Google Play adds a 12-tester 14-day gate, GitHub private-repo minutes became a dollar credit. |
 | [rd8-demand.md](rd8-demand.md) | Top coding asks are lights (18%) and connection trouble (17%); only about 29% of posts are servable read-only; Toyota and Mercedes stay deferred. Small samples, Bimmerpost unread. |
 | [rd11-vehicle-order.md](rd11-vehicle-order.md) | What the BMW vehicle order (FA) is, which module holds it (front electronics module on F cars, medium), and that the read service, identifier and text layout are NOT public. `opendiag order` decodes and reads it read-only, method unconfirmed. Low confidence overall. |
+| [rd12-ble-obdlink.md](rd12-ble-obdlink.md) | How the OBDLink CX talks over Bluetooth LE (vendor notes): FFF0 service, notify FFF1, write FFF2, MTU up to 247, one write at a time. Code exists, tested with fakes only; real-device behaviour is untested. |
 | [consent-sheet.md](consent-sheet.md) | One-page read-only promise and consent tick-boxes for the owner, before each capture session. No claims. |
 | [capture-notes-template.md](capture-notes-template.md) | Fill-in form per session (sections 1 to 9 shared, 10 for CAP-A, 11 for CAP-B). No claims. Its two open questions: whether the CX app exports a log, and the exact JSON flag spelling. |
 
