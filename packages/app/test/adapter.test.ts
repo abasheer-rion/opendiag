@@ -220,3 +220,16 @@ test("plainError: known failures become one plain sentence", () => {
   assert.equal(plainError(new Error("")), "Something went wrong.");
   for (const [raw] of cases) assert.equal(plainError(new Error(plainError(new Error(raw)))), plainError(new Error(raw)));
 });
+
+test("leaving the car mid-scan stops the scan, so it cannot keep reading on the next connection", async () => {
+  const { api, calls } = bridge();
+  const s = await connectDesktop(api, { adapter: "demo" });
+  const scan = s.scan();
+  const rejected = assert.rejects(scan, /Disconnected/);
+  await s.disconnect();
+  await rejected;
+  const sent = calls.filter((c) => c === "scan:run").length;
+  assert.ok(sent < Math.ceil(240 / SCAN_CHUNK), "the scan did not run to the end");
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(calls.filter((c) => c === "scan:run").length, sent, "nothing more is sent after leaving");
+});

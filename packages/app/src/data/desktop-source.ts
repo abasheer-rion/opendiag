@@ -50,6 +50,8 @@ export class DesktopSource implements DiagSource {
   private orderCache: Promise<OrderResult> | undefined;
   private scanCache: Promise<ModuleRow[]> | undefined;
   private lastProgress: ScanProgress | undefined;
+  /** Set when the person leaves the car. A scan still running must stop, not carry on into the next connection. */
+  private closed = false;
   private readonly listeners = new Set<(p: ScanProgress) => void>();
 
   constructor(api: OpenDiagApi, label: string, kind: "bridge-sim" | "enet", hint: { target: number; did: number } | null) {
@@ -105,6 +107,10 @@ export class DesktopSource implements DiagSource {
     return this.scanCache;
   }
 
+  private stopIfClosed(): void {
+    if (this.closed) throw new PlainError("Disconnected. Connect again to keep reading.");
+  }
+
   private emit(p: ScanProgress): void {
     this.lastProgress = p;
     for (const l of this.listeners) l(p);
@@ -115,14 +121,17 @@ export class DesktopSource implements DiagSource {
     const total = SCAN_LAST + 1;
     this.emit({ phase: "addresses", done: 0, total, found: 0 });
     for (let lo = 0; lo <= SCAN_LAST; lo += SCAN_CHUNK) {
+      this.stopIfClosed();
       const hi = Math.min(lo + SCAN_CHUNK - 1, SCAN_LAST);
       const r = await plain(this.api.scan({ range: [lo, hi] }));
+      this.stopIfClosed();
       for (const m of r.modules) found.push({ address: parseInt(m.address, 16), label: m.name.label, safetyCritical: m.name.safetyCritical });
       this.emit({ phase: "addresses", done: hi + 1, total, found: found.length });
     }
     const rows: ModuleRow[] = [];
     this.emit({ phase: "faults", done: 0, total: found.length, found: found.length });
     for (const m of found) {
+      this.stopIfClosed();
       const row: ModuleRow = { address: m.address, name: m.label, safetyCritical: m.safetyCritical, faultCount: 0 };
       try {
         row.faultCount = (await this.api.readFaults({ target: m.address })).faults.length;
@@ -154,6 +163,7 @@ export class DesktopSource implements DiagSource {
   }
 
   async disconnect(): Promise<void> {
+    this.closed = true;
     this.listeners.clear();
     await this.api.disconnect().catch(() => undefined);
   }
