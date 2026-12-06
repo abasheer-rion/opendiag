@@ -864,6 +864,23 @@ Font files bundled via Fontsource, no network call (UL section 6.2); OFL notices
 | Live numbers | Display refresh 4 to 10 Hz; no tweening of digits | |
 | Reduced motion | `prefers-reduced-motion: reduce` or setting "On": no sweeps, no slides, fades only at 0 ms | Gauge needle jumps |
 
+### 10.8 Motion (implemented in the app and the web page, 2026-12-06)
+
+Subtle and fast, so a diagnostic tool still feels instant. Transform and opacity only. Nothing over 300 ms. No bounce. No linear.
+
+| What | Motion |
+|---|---|
+| Tile, icon button, action button press | `scale(.97)`, 150 ms ease-out, returns on release |
+| Tiles and list rows appearing | Rise 6 px and fade, 200 ms ease-out, 30 ms stagger per item (capped at the 8th) |
+| Screen change | Short crossfade through the browser view transition (180 ms); old and new overlap, no blank frame. Falls back to an instant swap |
+| Info sheet | Scale .95 to 1 with fade, 200 ms, grows out of the "i" button; leaves 160 ms (20% shorter) back toward it |
+| Changed live value | 200 ms fade; mono font is fixed width, so nothing shifts |
+| Row and link hover | 120 ms colour fade |
+
+- All timings are CSS variables at the top of `packages/app/src/styles.css` (`--dur-*`, `--stagger`, `--ease-*`). The web page has its own short set in `web/index.template.html`.
+- Reduced motion: movement, stagger and press scale are removed; short fades (80 to 100 ms) stay.
+- `packages/app/test/motion.test.ts` fails if CSS animates a layout property, has no reduced-motion block, uses a duration over 300 ms or linear easing, or puts a literal duration outside the variables.
+
 ---
 
 ## 11. Responsive rules
