@@ -92,7 +92,7 @@ test("never throws on junk", () => {
   }
   assert.match(parseVehicleOrder("").errors[0] ?? "", /empty/);
   assert.match(parseVehicleOrder("a".repeat(100_000)).errors[0] ?? "", /refusing/);
-  assert.match(parseVehicleOrder(Uint8Array.from({ length: 50 }, () => 0xff)).errors[0] ?? "", /not printable/);
+  assert.match(parseVehicleOrder(Uint8Array.from({ length: 50 }, (_, i) => 0x80 + (i % 64))).errors[0] ?? "", /not printable/);
   assert.equal(parseVehicleOrder("hello world").recognised, 0);
   assert.ok(parseVehicleOrder("hello world").errors.length > 0);
 });
