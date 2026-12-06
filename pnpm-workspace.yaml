@@ -1,6 +1,7 @@
 packages:
   - "packages/app"
   - "packages/cli"
+  - "packages/desktop"
 # Native Bluetooth/USB add-ons (optional, only for real BLE use) are not built by default.
 # To use Bluetooth on your own machine: pnpm approve-builds, then pnpm rebuild.
 ignoredBuiltDependencies:

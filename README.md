@@ -79,6 +79,23 @@ pnpm cli session --adapter enet:HOST --out ~/private/capA-clear --clear-target 0
 
 `--pack demo` and `--adapter sim:ambient=2` let you try the whole flow on the simulator.
 
+### Demo car (simulator only)
+
+A made-up F-series style BMW for demos. Everything about it is invented: the VIN (`WBA000A05F0000001`, zeros and a serial of 1), the vehicle order text, the fault list and the coding block. Nothing came from a real car or a vendor database.
+
+- 15 modules on real F-series addresses, names from our own module table.
+- 6 faults in 4 modules (engine, stability control, steering, head unit), worded from our own fault data. One is only pending.
+- A freeze frame for the engine fault, readiness monitors (some unfinished), and a coding backup you can verify.
+- Live rpm, speed, coolant and voltage that move smoothly over time.
+
+```bash
+pnpm app:dev                                  # browser app, http://127.0.0.1:5173, pick "Simulator"
+pnpm cli scan --adapter sim:car --family F    # same car from the command line (reads only)
+pnpm cli live --adapter sim:car
+```
+
+The app shows the vehicle (VIN, maker and year decode, chassis candidate, order summary), every module with its fault count, fault detail with plain text and freeze frame, readiness, live data, and backups with verify and compare. It is read-only: no clear and no coding write exist in it. Code is in `packages/core/src/demo-car.ts`.
+
 ### Backups you can trust
 
 Every `backup` is saved in a private folder (`~/.opendiag/backups`, or `--store DIR`). Folders are mode 700, files 600, nothing is ever overwritten, and every read checks the file against an index. The car's VIN is never used in a file name.
