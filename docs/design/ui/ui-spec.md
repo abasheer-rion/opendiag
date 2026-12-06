@@ -1155,13 +1155,16 @@ External (fetched this run):
 
 Cited through the UX teardown (not re-fetched here): NN/g confirmation dialogs https://www.nngroup.com/articles/confirmation-dialog/, NN/g error guidelines https://www.nngroup.com/articles/errors-forms-design-guidelines/, Raskin https://alistapart.com/article/neveruseawarning, GitHub repository deletion https://docs.github.com/en/repositories/creating-and-managing-repositories/deleting-a-repository, Terraform plan https://developer.hashicorp.com/terraform/cli/commands/plan, git push https://git-scm.com/docs/git-push, MCUboot https://docs.mcuboot.com/design.html, Google SRE canarying https://sre.google/workbook/canarying-releases/ (all high per the teardown).
 
-## Style direction (owner, 2026-11-21): plain, raw, no bloat
+## Style direction (owner, 2026-12-06): soft, tile home, info buttons, minimal words
 
-Overrides any softer look elsewhere in this spec and in `ui-library-decision.md`.
+Supersedes the 2026-11-21 plain black and white list look, and any harsher look elsewhere in this spec and in `ui-library-decision.md`. The web site stays raw and dense, ISTA-like; this section is about the app (`packages/app`, browser and Mac app).
 
-- Look and feel follows the plain, list-driven style of BimmerCode: a header with a back link, grouped rows with a value on the right and a ">" for drill-down, thin separator lines. We copy the interaction style only. No logos, icons, names, text or assets from any other product.
-- No dashboard, no cards, no shadows, no gradients, no hero numbers, no decorative icons, no animations except focus.
-- Live data is plain rows of numbers. Gauges only if a user asks.
-- System font, one accent colour, red only for faults and danger. Light and dark follow the system.
-- Every screen is a list or a block of monospace text. If a thing is not needed to read, back up, compare or change a setting safely, it is not on screen.
-- Component libraries (shadcn and others) are used only for accessible behaviour (dialogs, focus, inputs). Their default styling is stripped. The reference is `mock/index.html`.
+- **Soft.** Off-white and dark-grey surfaces, rounded corners, comfortable spacing, calm system type. Light and dark follow the system. Motion is a short press scale only and is switched off for reduced motion.
+- **Tile home.** After connecting, the home screen is a grid of coloured tiles, one per area (Faults, Modules, Live, Vehicle, Ready, Backups), each with its own colour, a line icon we drew ourselves, a one-word label and a small count where one makes sense. Tap opens the area. Back is one tap. Areas a connection cannot do are left out, not greyed. Text on every tile passes WCAG AA in light and dark (checked by a test), and colour is never the only signal: words and icons carry the meaning.
+- **Minimal words.** Labels are one or two words. No sentences on screen, no explanatory paragraphs, no banners. One small badge in the header says Simulator or Read only.
+- **Info buttons.** Anything that needs explaining goes behind a small "i in a circle" button in the header. It is a real button with an accessible name, opens a modal dialog, closes with Escape, the close button or a tap outside, and returns focus. Never a tooltip.
+- **Fault rows keep the exact code and the plain message.** Code in the monospace font, message beside it, state on the right.
+- **Read-only is unchanged.** No clear, no write and no disabled clear button. The info dialog says clearing is not available.
+- Copy interaction patterns only from BimmerLink and BimmerCode. No logos, icons, names, text or assets from any other product.
+- No dashboard clutter, no hero numbers, no gradients, no shadows. Live data is plain rows of numbers.
+- Component libraries are used only for accessible behaviour. The native `dialog` element does the info dialog.

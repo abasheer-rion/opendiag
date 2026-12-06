@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { SimSession, backupLabel } from "./data/session.ts";
 import { getBridge } from "./data/bridge.ts";
 import type { AdapterInfo, OpenDiagApi } from "./data/bridge.ts";
@@ -8,14 +9,19 @@ import { plainError } from "./data/errors.ts";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
 import type { BackupCheck, Comparison, FaultRow, ModuleRow, ScanProgress } from "./data/session.ts";
 import type { Backup } from "./data/core.ts";
-import { BannerContext, Header, List, Note, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
-import type { BannerText } from "./ui.tsx";
+import { BadgeContext, Header, List, Note, Pill, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
+import type { Loaded } from "./ui.tsx";
+import { Icons } from "./icons.tsx";
+import { badgeFor, tilesFor, withFaults } from "./tiles.ts";
+import type { TileId } from "./tiles.ts";
 
 type Screen =
   | { name: "connect" }
+  | { name: "home" }
   | { name: "vehicle" }
   | { name: "modules" }
-  | { name: "faults"; mod: ModuleRow }
+  | { name: "faults" }
+  | { name: "module"; mod: ModuleRow }
   | { name: "fault"; mod: ModuleRow; fault: FaultRow }
   | { name: "readiness" }
   | { name: "settings"; mod: ModuleRow }
@@ -25,58 +31,44 @@ type Screen =
 
 const AMBIENT = ["Off", "Standard", "Extended"];
 
-function bannerFor(source: DiagSource | undefined, inApp: boolean): BannerText {
-  if (!inApp) return { tag: "SIMULATOR", text: "Pretend car. Read-only build. No car connected." };
-  if (!source) return { tag: "READ ONLY", text: "This build only reads. It cannot clear faults or change anything." };
-  if (source.kind === "enet") return { tag: "READ ONLY", text: `Connected to a car through ${source.label}. This build cannot clear faults or change anything.` };
-  return { tag: "SIMULATOR", text: `${source.label}. Pretend car. Read-only build.` };
-}
+const CLEAR_NOTE = "Clearing faults is not available. This build only reads.";
 
 export function App() {
   // In the Mac app the page gets window.opendiag. In a browser it does not, and the simulator runs in the page.
   const [bridge] = useState<OpenDiagApi | undefined>(() => getBridge());
   const [source, setSource] = useState<DiagSource | undefined>(() => (bridge ? undefined : new SimSession()));
-  const [stack, setStack] = useState<Screen[]>([{ name: "connect" }]);
+  const [stack, setStack] = useState<Screen[]>([bridge ? { name: "connect" } : { name: "home" }]);
   const screen = stack[stack.length - 1] as Screen;
   const go = (s: Screen) => {
     setStack((st) => [...st, s]);
     window.scrollTo(0, 0);
   };
   const leaveCar = () => {
-    // Going back from the vehicle screen in the Mac app closes the link, so the adapter is free again.
-    if (bridge && source && screen.name === "vehicle") {
+    // Going back from home in the Mac app closes the link, so the adapter is free again.
+    if (bridge && source && screen.name === "home") {
       void source.disconnect();
       setSource(undefined);
     }
     setStack((st) => st.slice(0, -1));
   };
   const back = stack.length > 1 ? leaveCar : undefined;
-  const s = source;
 
   return (
-    <BannerContext.Provider value={bannerFor(source, bridge !== undefined)}>
+    <BadgeContext.Provider value={badgeFor(source?.kind)}>
       <main>
-        {screen.name === "connect" && (
-          <Connect
+        {screen.name === "connect" || !source ? (
+          <AppConnect
             bridge={bridge}
             onSource={(x) => {
               setSource(x);
-              go({ name: "vehicle" });
+              go({ name: "home" });
             }}
-            onSim={() => go({ name: "vehicle" })}
           />
+        ) : (
+          <Connected s={source} screen={screen} go={go} back={back} />
         )}
-        {s && screen.name === "vehicle" && <Vehicle s={s} go={go} back={back} />}
-        {s && screen.name === "modules" && <Modules s={s} go={go} back={back} />}
-        {s && screen.name === "faults" && <Faults s={s} mod={screen.mod} go={go} back={back} />}
-        {s && screen.name === "fault" && <FaultDetail s={s} mod={screen.mod} fault={screen.fault} back={back} />}
-        {s && screen.name === "readiness" && s.sim && <Readiness s={s.sim} back={back} />}
-        {s && screen.name === "settings" && s.sim && <Settings s={s.sim} mod={screen.mod} back={back} />}
-        {s && screen.name === "live" && <Live s={s} back={back} />}
-        {s && screen.name === "backups" && s.sim && <Backups s={s.sim} go={go} back={back} />}
-        {s && screen.name === "compare" && s.sim && <Compare s={s.sim} a={screen.a} b={screen.b} back={back} />}
       </main>
-    </BannerContext.Provider>
+    </BadgeContext.Provider>
   );
 }
 
@@ -85,25 +77,41 @@ interface Nav {
   back: (() => void) | undefined;
 }
 
-function Connect({ bridge, onSource, onSim }: { bridge: OpenDiagApi | undefined; onSource: (s: DiagSource) => void; onSim: () => void }) {
-  if (!bridge) {
-    return (
-      <>
-        <Header title="OpenDiag" />
-        <Section title="Adapter" />
-        <List>
-          <Row label="Simulator" value="ready" sub="Pretend car for trying things" onOpen={onSim} />
-          <Row label="Bluetooth adapter" value="not available" sub="Not available in the browser build" />
-          <Row label="WiFi ENET" value="not available" sub="Not available in the browser build" />
-        </List>
-        <Note>Pick an adapter. Nothing is sent to the car until you open a screen that reads.</Note>
-      </>
-    );
-  }
-  return <AppConnect bridge={bridge} onSource={onSource} />;
+/** What the scan found, kept while the person moves between screens. */
+interface Scan {
+  mods: Loaded<ModuleRow[]>;
+  progress: ScanProgress | undefined;
 }
 
-function AppConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (s: DiagSource) => void }) {
+function Connected({ s, screen, go, back }: { s: DiagSource; screen: Screen } & Nav) {
+  // One scan per connection. Home, Faults and Modules all read it.
+  const [progress, setProgress] = useState<ScanProgress>();
+  const mods = useLoad(() => s.scan(setProgress), [s]);
+  const scan: Scan = { mods, progress };
+  return (
+    <>
+      {screen.name === "home" && <Home s={s} scan={scan} go={go} back={back} />}
+      {screen.name === "vehicle" && <Vehicle s={s} back={back} />}
+      {screen.name === "modules" && <Modules scan={scan} go={go} back={back} />}
+      {screen.name === "faults" && <Faults s={s} scan={scan} go={go} back={back} />}
+      {screen.name === "module" && <ModuleScreen s={s} mod={screen.mod} go={go} back={back} />}
+      {screen.name === "fault" && <FaultDetail s={s} mod={screen.mod} fault={screen.fault} back={back} />}
+      {screen.name === "readiness" && s.sim && <Readiness s={s.sim} back={back} />}
+      {screen.name === "settings" && s.sim && <Settings s={s.sim} mod={screen.mod} back={back} />}
+      {screen.name === "live" && <Live s={s} back={back} />}
+      {screen.name === "backups" && s.sim && <Backups s={s.sim} go={go} back={back} />}
+      {screen.name === "compare" && s.sim && <Compare s={s.sim} a={screen.a} b={screen.b} back={back} />}
+    </>
+  );
+}
+
+function AppConnect({ bridge, onSource }: { bridge: OpenDiagApi | undefined; onSource: (s: DiagSource) => void }) {
+  // Only the Mac app gets here. The browser starts on Home with the simulator already running.
+  if (!bridge) return null;
+  return <DesktopConnect bridge={bridge} onSource={onSource} />;
+}
+
+function DesktopConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (s: DiagSource) => void }) {
   const adapters = useLoad(() => listAdapters(bridge), [bridge]);
   const [host, setHost] = useState("192.168.0.10");
   const [port, setPort] = useState("6801");
@@ -129,20 +137,29 @@ function AppConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (s: D
   const sims: AdapterInfo[] = adapters.data?.filter((a) => a.id !== "enet") ?? [];
   return (
     <>
-      <Header title="OpenDiag" />
-      <Section title="Pretend car" />
+      <Header
+        title="OpenDiag"
+        info={
+          <>
+            <p>Pick the simulator or an ENET adapter. Nothing is sent to the car until you open a screen that reads.</p>
+            <p>Use the address of the adapter on your own network, for example 192.168.0.10 or 169.254.1.1. Addresses on the internet are refused.</p>
+            <p>Bluetooth and ELM327 adapters are not in this build. This build only reads.</p>
+          </>
+        }
+      />
+      <Section title="Simulator" />
       <Status s={adapters}>
         {() => (
           <List>
             {sims.map((a) => (
-              <Row key={a.id} label={a.label} value={busy === a.id ? "connecting..." : "ready"} sub={a.note} onOpen={busy ? undefined : () => void connect(a.id as "sim" | "demo")} />
+              <Row key={a.id} label={a.label} value={busy === a.id ? "..." : undefined} onOpen={busy ? undefined : () => void connect(a.id as "sim" | "demo")} />
             ))}
           </List>
         )}
       </Status>
-      <Section title="WiFi or cable ENET adapter" />
+      <Section title="ENET" />
       <form
-        className="enet"
+        className="list form"
         onSubmit={(ev) => {
           ev.preventDefault();
           void connect("enet");
@@ -150,62 +167,105 @@ function AppConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (s: D
       >
         <label className="field">
           <span>Address</span>
-          <input value={host} onChange={(e) => setHost(e.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} aria-label="Adapter address" />
+          <input value={host} onChange={(e) => setHost(e.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} />
         </label>
         <label className="field">
           <span>Port</span>
-          <input value={port} onChange={(e) => setPort(e.target.value)} inputMode="numeric" autoComplete="off" spellCheck={false} aria-label="Adapter port" />
+          <input value={port} onChange={(e) => setPort(e.target.value)} inputMode="numeric" autoComplete="off" spellCheck={false} />
         </label>
-        <button className="act" type="submit" disabled={busy !== undefined}>{busy === "enet" ? "Connecting..." : "Connect"}</button>
+        <button className="act" type="submit" disabled={busy !== undefined}>{busy === "enet" ? "..." : "Connect"}</button>
       </form>
-      <Note>Use the address of the adapter on your own network, for example 192.168.0.10 or 169.254.1.1. Addresses on the internet are refused.</Note>
-      <Section title="Other adapters" />
-      <List>
-        <Row label="Bluetooth adapter" value="not available" sub="Not available in this build" />
-        <Row label="ELM327 (WiFi or Bluetooth)" value="not available" sub="Not available in this build" />
-      </List>
       {err && <p className="note bad" role="alert">{err}</p>}
-      <Note>This build only reads. Nothing is sent to the car until you open a screen that reads.</Note>
     </>
   );
 }
 
-function ScanProgressLine({ p }: { p: ScanProgress | undefined }) {
-  if (!p) return <p className="note">Reading...</p>;
-  const text =
-    p.phase === "addresses"
-      ? `Scanning addresses: ${p.done} of ${p.total}. ${p.found} ${p.found === 1 ? "module" : "modules"} found so far.`
-      : `Reading fault codes: ${p.done} of ${p.total} modules.`;
+function Home({ s, scan, go, back }: { s: DiagSource; scan: Scan } & Nav) {
+  const rows = scan.mods.data;
+  const totalFaults = rows?.reduce((n, m) => n + m.faultCount, 0);
+  const count: Partial<Record<TileId, string>> = {};
+  if (rows) {
+    count.faults = String(totalFaults);
+    count.modules = String(rows.length);
+  }
+  if (s.sim) count.backups = String(s.sim.backups.length);
+  const scanning = rows === undefined && !scan.mods.error;
+  const p = scan.progress;
   return (
-    <div role="status">
-      <progress value={p.phase === "addresses" ? p.done : p.total + p.done} max={p.phase === "addresses" ? p.total + p.found : p.total * 2} aria-label="Scan progress" />
-      <p className="note">{text}</p>
-    </div>
+    <>
+      <Header
+        title="OpenDiag"
+        onBack={back}
+        info={
+          <>
+            <p>{s.kind === "enet" ? `Connected through ${s.label}.` : "A pretend car. No car is connected."}</p>
+            <p>This build only reads. It cannot clear faults or change anything.</p>
+            <p>Tap a tile to open it. Back is one tap.</p>
+          </>
+        }
+      />
+      {scanning && (
+        <div className="scan" role="status">
+          <progress
+            aria-label="Scan"
+            value={p ? (p.phase === "addresses" ? p.done : p.total + p.done) : undefined}
+            max={p ? (p.phase === "addresses" ? p.total + p.found : p.total * 2) : undefined}
+          />
+          <span>{p ? `${p.done}/${p.total}` : "..."}</span>
+        </div>
+      )}
+      {scan.mods.error && <p className="note bad" role="alert">Could not read: {scan.mods.error}</p>}
+      <ul className="tiles">
+        {tilesFor(s.caps).map((t) => (
+          <li key={t.id}>
+            <button
+              className="tile"
+              onClick={() => go({ name: t.id })}
+              style={
+                {
+                  "--bg-l": t.light.bg,
+                  "--fg-l": t.light.fg,
+                  "--bg-d": t.dark.bg,
+                  "--fg-d": t.dark.fg,
+                } as CSSProperties
+              }
+            >
+              {Icons[t.id]}
+              <span className="tile-label">{t.label}</span>
+              {count[t.id] !== undefined && <span className="tile-count">{count[t.id]}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
-/** Scan once per screen and keep the progress so it can be shown while it runs. */
-function useScan(s: DiagSource) {
-  const [progress, setProgress] = useState<ScanProgress>();
-  const mods = useLoad(() => s.scan(setProgress), [s]);
-  return { mods, progress };
-}
-
-function Vehicle({ s, go, back }: { s: DiagSource } & Nav) {
+function Vehicle({ s, back }: { s: DiagSource; back: Nav["back"] }) {
   const vin = useLoad(() => s.readVin(), [s]);
   const facts = useLoad(() => s.vinFacts(), [s]);
-  const { mods, progress } = useScan(s);
   const order = useLoad(() => s.order(), [s]);
+  const o = order.data;
   return (
     <>
-      <Header title="Vehicle" onBack={back} />
-      <Section title="Car" />
+      <Header
+        title="Vehicle"
+        onBack={back}
+        info={
+          <>
+            <p>Facts under Decoded come from the VIN, worked out on this device.</p>
+            <p>Build is a build code from the order text, not the production day.</p>
+            {o?.ok && <p>{o.summary.origin} {o.summary.layoutNote}</p>}
+            {o?.ok && o.summary.notes.length > 0 && <p>{o.summary.notes.join(" ")}</p>}
+          </>
+        }
+      />
       <List>
-        <Row label="VIN" value={vin.error ? "unreadable" : (vin.data ?? "...")} />
+        <Row label="VIN" value={vin.error ? "unreadable" : (vin.data ?? "...")} mono />
         <Row label="Adapter" value={s.label} />
       </List>
       {vin.error && <p className="note bad" role="alert">Could not read the VIN: {vin.error}</p>}
-      <Section title="From the VIN (decoded on this device)" />
+      <Section title="Decoded" />
       <Status s={facts}>
         {(rows) => (
           <List>
@@ -215,7 +275,7 @@ function Vehicle({ s, go, back }: { s: DiagSource } & Nav) {
           </List>
         )}
       </Status>
-      <Section title="Vehicle order" />
+      <Section title="Order" />
       <Status s={order}>
         {(r) =>
           !r.ok ? (
@@ -223,124 +283,148 @@ function Vehicle({ s, go, back }: { s: DiagSource } & Nav) {
           ) : (
             <>
               <List>
-                <Row label="Build" value={r.summary.build} sub="A build code from the order text, not the production day." />
-                <Row label="Type key" value={r.summary.typeKey} />
-                {r.summary.chassis.length === 0 && <Row label="Chassis candidate" value="none" />}
+                <Row label="Build" value={r.summary.build} mono />
+                <Row label="Type key" value={r.summary.typeKey} mono />
+                {r.summary.chassis.length === 0 && <Row label="Chassis" value="none" />}
                 {r.summary.chassis.map((c) => (
-                  <Row key={c.code} label="Chassis candidate" value={c.code} sub={`${c.models}, ${c.years}. ${c.basis.join(". ")}.`} />
+                  <Row key={c.code} label="Chassis" value={c.code} mono sub={`${c.models}, ${c.years}. ${c.basis.join(". ")}.`} />
                 ))}
               </List>
-              <Section title="Options in the order" />
+              <Section title="Options" />
               <List>
                 {r.summary.options.map((x) => (
-                  <Row key={x.code} label={x.text} value={x.code} />
+                  <Row key={x.code} label={x.text} value={x.code} mono />
                 ))}
               </List>
-              <Note>{r.summary.origin} {r.summary.layoutNote}</Note>
-              {r.summary.notes.length > 0 && <Note>{r.summary.notes.join(" ")}</Note>}
             </>
           )
         }
       </Status>
-      <Section title="Modules" />
-      {mods.data === undefined && !mods.error && <ScanProgressLine p={progress} />}
-      <Status s={mods}>
-        {(rows) => {
-          const faulty = rows.filter((m) => m.faultCount > 0).length;
-          return (
-            <List>
-              <Row
-                label="All modules and fault codes"
-                value={`${rows.length} found, ${faulty} with faults`}
-                onOpen={() => go({ name: "modules" })}
-              />
-            </List>
-          );
-        }}
-      </Status>
-      <Section title="Read" />
-      <List>
-        <Row label="Live data" onOpen={() => go({ name: "live" })} />
-        {s.caps.readiness ? (
-          <Row label="Readiness monitors" onOpen={() => go({ name: "readiness" })} />
-        ) : (
-          <Row label="Readiness monitors" value="not available" sub="Not available in this build yet" />
-        )}
-        {s.caps.backups ? (
-          <Row label="Backups" value={`${s.sim?.backups.length ?? 0} saved`} onOpen={() => go({ name: "backups" })} />
-        ) : (
-          <Row label="Backups" value="not available" sub="Not available in this build" />
-        )}
-      </List>
     </>
   );
 }
 
-function Modules({ s, go, back }: { s: DiagSource } & Nav) {
-  const { mods, progress } = useScan(s);
+function Modules({ scan, go, back }: { scan: Scan } & Nav) {
   return (
     <>
-      <Header title="Modules" onBack={back} />
-      {mods.data === undefined && !mods.error && <ScanProgressLine p={progress} />}
-      <Status s={mods}>
-        {(rows) => (
+      <Header
+        title="Modules"
+        onBack={back}
+        info={
           <>
-            <List>
-              {rows.map((m) => (
-                <Row
-                  key={m.address}
-                  label={m.name}
-                  value={m.faultsUnreadable ? <span className="bad">faults not readable</span> : m.faultCount ? <span className="bad">{m.faultCount} faults</span> : "OK"}
-                  onOpen={() => go({ name: "faults", mod: m })}
-                />
-              ))}
-            </List>
-            <Note>{rows.length} modules answered. Open one to see its fault codes and settings.</Note>
-            <Note>{MODULE_NAME_NOTE}</Note>
+            <p>Open a module to see its fault codes.</p>
+            <p>{MODULE_NAME_NOTE}</p>
           </>
-        )}
-      </Status>
-    </>
-  );
-}
-
-function Faults({ s, mod, go, back }: { s: DiagSource; mod: ModuleRow } & Nav) {
-  const faults = useLoad(() => s.faults(mod.address), [s, mod]);
-  const reason = "Clearing faults is not available in this read-only build.";
-  return (
-    <>
-      <Header title={mod.name} onBack={back} />
-      <Section title="Fault codes" />
-      <Status s={faults}>
+        }
+      />
+      <ScanStatus scan={scan}>
         {(rows) => (
           <List>
-            {rows.length === 0 && <Row label="No fault codes" />}
-            {rows.map((f) => (
+            {rows.map((m) => (
               <Row
-                key={f.code}
-                label={`${f.code}  ${f.info?.meaning ?? "No description yet"}`}
-                value={f.kind}
-                sub={
-                  f.info
-                    ? `Meaning in our own words (${f.info.confidence} confidence). Generic code, may differ by make.`
-                    : "Not in our fault data yet."
-                }
-                onOpen={() => go({ name: "fault", mod, fault: f })}
+                key={m.address}
+                label={m.name}
+                value={m.faultsUnreadable ? <Pill tone="bad">Unreadable</Pill> : m.faultCount ? <Pill tone="bad">{m.faultCount}</Pill> : <Pill tone="ok">OK</Pill>}
+                onOpen={() => go({ name: "module", mod: m })}
               />
             ))}
           </List>
         )}
-      </Status>
+      </ScanStatus>
+    </>
+  );
+}
+
+function ScanStatus({ scan, children }: { scan: Scan; children: (rows: ModuleRow[]) => ReactNode }) {
+  const p = scan.progress;
+  if (scan.mods.data === undefined && !scan.mods.error) {
+    return (
+      <div className="scan" role="status">
+        <progress
+          aria-label="Scan"
+          value={p ? (p.phase === "addresses" ? p.done : p.total + p.done) : undefined}
+          max={p ? (p.phase === "addresses" ? p.total + p.found : p.total * 2) : undefined}
+        />
+        <span>{p ? `${p.done}/${p.total}` : "..."}</span>
+      </div>
+    );
+  }
+  return <Status s={scan.mods}>{children}</Status>;
+}
+
+const FAULT_INFO = (
+  <>
+    <p>Each meaning is in our own words. Generic codes can differ by make.</p>
+    <p>{CLEAR_NOTE}</p>
+  </>
+);
+
+function FaultRows({ s, mod, go }: { s: DiagSource; mod: ModuleRow; go: Nav["go"] }) {
+  const faults = useLoad(() => s.faults(mod.address), [s, mod]);
+  return (
+    <Status s={faults}>
+      {(rows) => (
+        <List>
+          {rows.length === 0 && <Row label="No faults" value={<Pill tone="ok">OK</Pill>} />}
+          {rows.map((f) => (
+            <Row
+              key={f.code}
+              label={
+                <>
+                  <span className="code">{f.code}</span> {f.info?.meaning ?? "No description"}
+                </>
+              }
+              value={f.kind}
+              onOpen={() => go({ name: "fault", mod, fault: f })}
+            />
+          ))}
+        </List>
+      )}
+    </Status>
+  );
+}
+
+function Faults({ s, scan, go, back }: { s: DiagSource; scan: Scan } & Nav) {
+  return (
+    <>
+      <Header title="Faults" onBack={back} info={FAULT_INFO} />
+      <ScanStatus scan={scan}>
+        {(rows) => {
+          const bad = withFaults(rows);
+          if (bad.length === 0) return <List><Row label="No faults" value={<Pill tone="ok">OK</Pill>} /></List>;
+          return (
+            <>
+              {bad.map((m) => (
+                <section key={m.address}>
+                  <Section title={m.name} />
+                  {m.faultsUnreadable ? (
+                    <List><Row label="Unreadable" value={<Pill tone="bad">!</Pill>} /></List>
+                  ) : (
+                    <FaultRows s={s} mod={m} go={go} />
+                  )}
+                </section>
+              ))}
+            </>
+          );
+        }}
+      </ScanStatus>
+    </>
+  );
+}
+
+function ModuleScreen({ s, mod, go, back }: { s: DiagSource; mod: ModuleRow } & Nav) {
+  return (
+    <>
+      <Header title={mod.name} onBack={back} info={FAULT_INFO} />
+      <FaultRows s={s} mod={mod} go={go} />
       {s.caps.settings && (
         <>
-          <Section title="Settings" />
+          <Section title="Coding" />
           <List>
-            <Row label="Read settings (coding)" sub="Read only." onOpen={() => go({ name: "settings", mod })} />
+            <Row label="Read" onOpen={() => go({ name: "settings", mod })} />
           </List>
         </>
       )}
-      <button className="act" disabled aria-describedby="clear-reason">Clear faults</button>
-      <Note><span id="clear-reason">{reason}</span></Note>
     </>
   );
 }
@@ -350,26 +434,35 @@ function FaultDetail({ s, mod, fault, back }: { s: DiagSource; mod: ModuleRow; f
   const f = fault.info;
   return (
     <>
-      <Header title={fault.code} onBack={back} />
-      <Section title="What it means" />
+      <Header
+        title={fault.code}
+        onBack={back}
+        info={
+          <>
+            <p>{f ? "The meaning is in our own words, from our own fault data." : "This code is not in our fault data yet."}</p>
+            <p>Pending means seen but not confirmed. Stored means confirmed and kept in the module.</p>
+            <p>{CLEAR_NOTE} Nothing here can hide a fault or switch off a warning lamp.</p>
+          </>
+        }
+      />
       <List>
-        <Row label={f?.meaning ?? "No description yet"} sub={f ? "In our own words, from our own fault data." : "This code is not in our fault data yet."} />
+        <Row label={f?.meaning ?? "No description"} />
         <Row label="Module" value={mod.name} />
-        <Row label="State" value={fault.kind} sub={fault.kind === "pending" ? "Seen but not confirmed yet." : "Confirmed and kept in the module's memory."} />
-        {f && <Row label="Confidence" value={f.confidence} sub={f.reviewed ? "Checked by a person." : "Not yet checked by a person."} />}
+        <Row label="State" value={fault.kind} />
+        {f && <Row label="Confidence" value={`${f.confidence}${f.reviewed ? "" : ", unchecked"}`} />}
       </List>
-      <Section title="What the module said" />
+      <Section title="Module said" />
       <List>
         {fault.statusLines.map((l) => (
           <Row key={l} label={l} />
         ))}
-        <Row label="Raw bytes" value={fault.rawHex} />
+        <Row label="Bytes" value={fault.rawHex} mono />
       </List>
       <Status s={frozen}>
         {(rows) =>
           rows.length === 0 ? null : (
             <>
-              <Section title="Freeze frame (when it happened)" />
+              <Section title="Freeze frame" />
               <List>
                 {rows.map((r) => (
                   <Row key={r.name} label={r.name} value={r.value} />
@@ -379,8 +472,6 @@ function FaultDetail({ s, mod, fault, back }: { s: DiagSource; mod: ModuleRow; f
           )
         }
       </Status>
-      <button className="act" disabled>Clear faults</button>
-      <Note>Clearing faults is not available in this read-only build. Nothing here can hide a fault or switch off a warning lamp.</Note>
     </>
   );
 }
@@ -389,22 +480,29 @@ function Readiness({ s, back }: { s: SimSession; back: Nav["back"] }) {
   const r = useLoad(() => s.readiness(), [s]);
   return (
     <>
-      <Header title="Readiness" onBack={back} />
+      <Header
+        title="Ready"
+        onBack={back}
+        info={
+          <>
+            <p>Self-checks of the engine module since codes were last cleared.</p>
+            <p>A check that is not finished usually needs more driving. Information only.</p>
+          </>
+        }
+      />
       <Status s={r}>
         {(x) => (
           <>
-            <Section title="Engine module" />
             <List>
-              <Row label="Warning lamp" value={x.lampOn ? <span className="bad">on</span> : "off"} />
-              <Row label="Stored faults" value={String(x.storedFaultCount)} />
+              <Row label="Lamp" value={x.lampOn ? <Pill tone="bad">On</Pill> : <Pill tone="ok">Off</Pill>} />
+              <Row label="Faults" value={String(x.storedFaultCount)} />
             </List>
-            <Section title="Self-checks since codes were last cleared" />
+            <Section title="Checks" />
             <List>
               {x.monitors.map((m) => (
-                <Row key={m.name} label={m.name} value={m.state === "complete" ? "complete" : <span className="bad">not finished</span>} />
+                <Row key={m.name} label={m.name} value={m.state === "complete" ? <Pill tone="ok">Done</Pill> : <Pill tone="bad">Open</Pill>} />
               ))}
             </List>
-            <Note>Information only. A check that is not finished usually needs more driving.</Note>
           </>
         )}
       </Status>
@@ -416,26 +514,31 @@ function Settings({ s, mod, back }: { s: SimSession; mod: ModuleRow; back: Nav["
   const rows = useLoad(() => s.settings(mod.address), [s, mod]);
   return (
     <>
-      <Header title="Settings" onBack={back} />
+      <Header
+        title="Coding"
+        onBack={back}
+        info={
+          <>
+            <p>Values are read only. Changing settings is not part of this build.</p>
+            <p>Decoded with the built-in demo pack. Its offsets are made up for the simulator and mean nothing on a real car.</p>
+          </>
+        }
+      />
       <Status s={rows}>
         {(r) =>
           r === null ? (
-            <Note>This module has no settings we can read.</Note>
+            <List><Row label="None" /></List>
           ) : (
-            <>
-              <Section title="Current values (read only)" />
-              <List>
-                {r.map((x) => (
-                  <Row
-                    key={x.label}
-                    label={x.label}
-                    value={x.value}
-                    sub={x.checksumOk === undefined ? undefined : x.checksumOk ? "Checksum ok" : "Checksum does not match"}
-                  />
-                ))}
-              </List>
-              <Note>Decoded with the built-in demo pack. Its offsets are made up for the simulator and mean nothing on a real car. Changing settings is not part of this build.</Note>
-            </>
+            <List>
+              {r.map((x) => (
+                <Row
+                  key={x.label}
+                  label={x.label}
+                  value={x.value}
+                  sub={x.checksumOk === false ? "Checksum does not match" : undefined}
+                />
+              ))}
+            </List>
           )
         }
       </Status>
@@ -447,20 +550,17 @@ function Live({ s, back }: { s: DiagSource; back: Nav["back"] }) {
   const live = usePoll(() => s.live(), 500);
   return (
     <>
-      <Header title="Live data" onBack={back} />
+      <Header title="Live" onBack={back} info={<p>Plain numbers, read twice a second.</p>} />
       <Status s={live}>
         {(rows) => (
-          <>
-            <List>
-              {rows.length === 0 && <Row label="The car did not answer any live value" />}
-              {rows.map((r) => (
-                <Row key={r.name} label={r.name} value={r.value} />
-              ))}
-            </List>
-          </>
+          <List>
+            {rows.length === 0 && <Row label="No answer" />}
+            {rows.map((r) => (
+              <Row key={r.name} label={r.name} value={r.value} mono />
+            ))}
+          </List>
         )}
       </Status>
-      <Note>Plain numbers. Reads twice a second.</Note>
     </>
   );
 }
@@ -495,44 +595,50 @@ function Backups({ s, go, back }: { s: SimSession } & Nav) {
   const nextAmbient = (s.ambientValue + 1) % AMBIENT.length;
   return (
     <>
-      <Header title="Backups" onBack={back} />
+      <Header
+        title="Backups"
+        onBack={back}
+        info={
+          <>
+            <p>Tick two backups to compare them. Tick one to verify it.</p>
+            <p>Verified means read twice with a matching hash.</p>
+            <p>Backups live in this page only and are lost when you reload.</p>
+            <p>Ambient is simulator only. It pretends the setting was changed in the car's own menu. Make another backup to compare.</p>
+          </>
+        }
+      />
       <List>
-        {s.backups.length === 0 && <Row label="No backups yet" />}
+        {s.backups.length === 0 && <Row label="None yet" />}
         {s.backups.map((x, i) => (
           <label className="row" key={x.txn_id}>
             <input type="checkbox" checked={picked.includes(i)} onChange={() => toggle(i)} />
-            <div className="l">
-              {backupLabel(x)}
-              <div className="sub">{x.verified ? "Verified: read twice, hash matches" : "Not verified"}</div>
-            </div>
+            <div className="l">{backupLabel(x)}</div>
+            <div className="r">{x.verified ? <Pill tone="ok">Verified</Pill> : <Pill tone="bad">Unverified</Pill>}</div>
           </label>
         ))}
       </List>
-      <button className="act" onClick={make}>Make new backup</button>
-      <button className="act" disabled={!(a && b)} onClick={() => a && b && go({ name: "compare", a, b })}>
-        Compare the two ticked backups
-      </button>
-      {!(a && b) && <Note>Tick two backups to compare them.</Note>}
-      <button className="act" disabled={!a} onClick={verify}>Verify the first ticked backup</button>
+      <div className="actions">
+        <button className="act" onClick={make}>New</button>
+        <button className="act" disabled={!(a && b)} onClick={() => a && b && go({ name: "compare", a, b })}>Compare</button>
+        <button className="act" disabled={!a} onClick={verify}>Verify</button>
+      </div>
       {check && (
         <List>
-          <Row label="Saved file matches its check code" value={check.hashOk ? "yes" : <span className="bad">NO</span>} />
-          <Row label="Car still has the same coding" value={check.matchesCar ? "yes" : <span className="bad">no, it changed</span>} />
+          <Row label="File intact" value={check.hashOk ? <Pill tone="ok">Yes</Pill> : <Pill tone="bad">No</Pill>} />
+          <Row label="Car unchanged" value={check.matchesCar ? <Pill tone="ok">Yes</Pill> : <Pill tone="bad">Changed</Pill>} />
         </List>
       )}
       {err && <p className="note bad" role="alert">{err}</p>}
-      <Section title="Simulator only" />
       <List>
         <Row
-          label="Pretend ambient light was changed in the car's own menu"
-          sub={`Now: ${AMBIENT[s.ambientValue]}. Tap to set ${AMBIENT[nextAmbient]}, then make another backup to compare.`}
+          label="Ambient"
+          value={AMBIENT[s.ambientValue]}
           onOpen={() => {
             s.simulateAmbient(nextAmbient);
             redraw((n) => n + 1);
           }}
         />
       </List>
-      <Note>Backups live in this page only and are lost when you reload.</Note>
     </>
   );
 }
@@ -555,10 +661,9 @@ function Compare({ s, a, b, back }: { s: SimSession; a: Backup; b: Backup; back:
   const c = s.compare(a, b);
   return (
     <>
-      <Header title="Compare" onBack={back} />
-      <Section title="Settings that changed" />
+      <Header title="Compare" onBack={back} info={<p>Settings that differ between the two backups, then the bytes.</p>} />
       <List>
-        {c.settings.length === 0 && <Row label="No settings changed" />}
+        {c.settings.length === 0 && <Row label="No changes" />}
         {c.settings.map((x) => (
           <Row key={x.label} label={x.label} value={`${x.before} > ${x.after}`} />
         ))}

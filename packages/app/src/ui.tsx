@@ -1,34 +1,65 @@
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { plainError } from "./data/errors.ts";
+import { Icons } from "./icons.tsx";
 
-/** The line under every title. It never goes away: this build only reads. */
-export interface BannerText {
-  tag: string;
-  text: string;
+/** The one small badge in every header. This build only reads. */
+export const BadgeContext = createContext<string>("Simulator");
+
+/** The small "i" button. Opens a dialog with the explanation. Escape or the close button shuts it. */
+export function Info({ title, children }: { title: string; children: ReactNode }) {
+  const dlg = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const open = () => dlg.current?.showModal();
+  const close = () => dlg.current?.close();
+  return (
+    <>
+      <button className="icon" aria-label={`Info: ${title}`} aria-haspopup="dialog" onClick={open}>
+        {Icons.info}
+      </button>
+      <dialog
+        ref={dlg}
+        className="info"
+        aria-labelledby={id}
+        onClick={(e) => {
+          // A click on the dim backdrop lands on the dialog element itself.
+          if (e.target === dlg.current) close();
+        }}
+      >
+        <div className="info-head">
+          <h2 id={id}>{title}</h2>
+          <button className="icon" aria-label="Close" onClick={close} autoFocus>
+            {Icons.close}
+          </button>
+        </div>
+        <div className="info-body">{children}</div>
+      </dialog>
+    </>
+  );
 }
-export const BannerContext = createContext<BannerText>({ tag: "SIMULATOR", text: "Pretend car. Read-only build. No car connected." });
 
-export function Header({ title, onBack }: { title: string; onBack?: (() => void) | undefined }) {
-  const banner = useContext(BannerContext);
+export function Header({ title, onBack, info }: { title: string; onBack?: (() => void) | undefined; info?: ReactNode }) {
+  const badge = useContext(BadgeContext);
   const h = useRef<HTMLHeadingElement>(null);
   // Move focus to the new screen's title so keyboard and screen reader users are not left on a removed button.
   useEffect(() => {
     if (onBack) h.current?.focus();
   }, []);
   return (
-    <>
-      <header>
-        {onBack ? (
-          <button className="back" onClick={onBack}>&lt; Back</button>
-        ) : (
-          <span className="spacer" />
-        )}
-        <h1 ref={h} tabIndex={-1}>{title}</h1>
-        <span className="spacer" />
-      </header>
-      <div className="banner" role="status"><b>{banner.tag}</b> {banner.text}</div>
-    </>
+    <header>
+      {onBack ? (
+        <button className="icon" aria-label="Back" onClick={onBack}>
+          {Icons.back}
+        </button>
+      ) : (
+        <span className="slot" />
+      )}
+      <h1 ref={h} tabIndex={-1}>{title}</h1>
+      <span className="end">
+        <span className="badge">{badge}</span>
+        {info ? <Info title={title}>{info}</Info> : <span className="slot" />}
+      </span>
+    </header>
   );
 }
 
@@ -37,30 +68,42 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 export function Section({ title }: { title: string }) {
-  return <h2>{title}</h2>;
+  return <h2 className="section">{title}</h2>;
 }
 
 export function Note({ children }: { children: ReactNode }) {
   return <p className="note">{children}</p>;
 }
 
+/** A word with a mark, so colour is never the only signal. */
+export function Pill({ tone, children }: { tone: "ok" | "bad"; children: ReactNode }) {
+  return (
+    <span className={`pill ${tone}`}>
+      {tone === "ok" ? Icons.ok : Icons.warn}
+      {children}
+    </span>
+  );
+}
+
 interface RowProps {
   label: ReactNode;
   value?: ReactNode;
   sub?: ReactNode;
-  /** When set the row is a button with a ">" on the right. */
+  /** Show the value in the code font. */
+  mono?: boolean;
+  /** When set the row is a button with a chevron on the right. */
   onOpen?: () => void;
 }
 
-export function Row({ label, value, sub, onOpen }: RowProps) {
+export function Row({ label, value, sub, mono, onOpen }: RowProps) {
   const body = (
     <>
       <div className="l">
         {label}
         {sub ? <div className="sub">{sub}</div> : null}
       </div>
-      {value ? <div className="r">{value}</div> : null}
-      {onOpen ? <span className="chev" aria-hidden="true" /> : null}
+      {value ? <div className={mono ? "r mono" : "r"}>{value}</div> : null}
+      {onOpen ? <span className="chev" aria-hidden="true">{Icons.chevron}</span> : null}
     </>
   );
   return onOpen ? (
@@ -118,6 +161,6 @@ export function usePoll<T>(fn: () => Promise<T>, ms: number): Loaded<T> {
 
 export function Status<T>({ s, children }: { s: Loaded<T>; children: (d: T) => ReactNode }) {
   if (s.error) return <p className="note bad" role="alert">Could not read: {s.error}</p>;
-  if (s.data === undefined) return <p className="note">Reading...</p>;
+  if (s.data === undefined) return <p className="note" role="status">Reading...</p>;
   return <>{children(s.data)}</>;
 }
