@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -64,14 +65,19 @@ test("full session on the simulator: steps, counts, files, no VIN in clear text"
     assert.equal(r.vin_stable, true);
     const by = (n: string) => r.steps.find((s) => s.name === n);
     assert.equal(by("vin")?.requests, 1);
-    assert.equal(by("scan")?.requests, 112);
-    // the second timing sample repeats exactly one VIN read and one full scan
+    // 239 addresses plus 7 "is the link still there" pings
+    assert.equal(by("scan")?.requests, 246);
+    // the second timing sample is one VIN read and a re-ping of the two responders
     assert.equal(by("vin_2")?.requests, 1);
-    assert.equal(by("scan_2")?.requests, 112);
+    assert.equal(by("scan_2")?.requests, 2);
     assert.equal(by("vin_after_idle")?.requests, 1);
     assert.equal(by("probe_0x12")?.requests, 32);
     assert.equal(r.scans.length, 2);
-    assert.equal(r.scans[0]?.timings.length, 112);
+    assert.equal(r.scans[0]?.timings.length, 239);
+    assert.deepEqual(r.scans[1]?.timings.map((x) => x[0]), [0x12, 0x40]);
+    assert.equal(r.scans.every((x) => x.complete), true);
+    assert.equal(r.scan_plan.addresses, 239);
+    assert.equal(r.scan_plan.worst_case_ms, 71_700);
     assert.equal(r.probes.length, 2);
     assert.equal(r.dids.length, 2);
     assert.equal(r.dids.every((x) => x.ok && x.matches_vin !== false), true);
@@ -325,7 +331,7 @@ test("session over the HSFZ fake gateway: no address in the output, adapter is a
     assert.deepEqual(r.modules, [0x12]);
     assert.equal(r.clear?.done, true);
     assert.equal(r.clear?.after, 0);
-    assert.equal(r.steps.find((s) => s.name === "scan_2")?.requests, 5);
+    assert.equal(r.steps.find((s) => s.name === "scan_2")?.requests, 1);
     for (const f of ["session.json", "session.shareable.odtrace"]) {
       const txt = readFileSync(join(d.out, f), "utf8");
       assert.ok(!txt.includes("127.0.0.1") && !txt.includes(VIN_HEX), f);
@@ -439,5 +445,110 @@ test("a bad --target is refused before anything is sent", async () => {
     assert.equal(t.opens, 0);
   } finally {
     d.done();
+  }
+});
+
+test("full-range session over HSFZ: 0x01 and 0xA0 are found but only ever pinged", async () => {
+  const d = scratch();
+  const vehicle = demoVehicle().add(0x01, { vin: VIN }).add(0xa0, { vin: VIN });
+  const seen: { target: number; sid: number }[] = [];
+  const real = vehicle.respond.bind(vehicle);
+  vehicle.respond = (target, req) => (seen.push({ target, sid: req[0] ?? -1 }), real(target, req));
+  const srv = await startSimHsfzServer(vehicle);
+  try {
+    const t = new HsfzTransport({ host: "127.0.0.1", port: srv.port });
+    const lines: string[] = [];
+    const r = await run({ out: d.out, adapter: "enet", quickTimeoutMs: 15, backup: true, log: (l) => lines.push(l) }, t);
+    assert.equal(r.stopped, null, r.stopped?.reason);
+    assert.deepEqual(r.modules, [0x01, 0x12, 0x40, 0xa0]);
+    assert.equal(r.modules_stable, true);
+    assert.deepEqual(r.scans[1]?.timings.map((x) => x[0]), [0x01, 0x12, 0x40, 0xa0]);
+    for (const a of [0x01, 0xa0]) assert.ok(seen.filter((x) => x.target === a).every((x) => x.sid === 0x3e), String(a));
+    assert.ok(seen.every((x) => x.target !== 0xdf && x.target < 0xf0));
+    assert.deepEqual(r.dids.map((x) => x.module), [0x12, 0x40]);
+    assert.ok(r.probes.every((x) => x.module >= 0x10 && x.module <= 0x7f));
+    assert.match(r.notes.join(" "), /Only pinged.*0x01 0xa0/);
+    assert.match(lines.join("\n"), /module scan: 239 addresses, at most/);
+    assert.match(lines.join("\n"), /scan: 239\/239 addresses, 4 answered/);
+  } finally {
+    await srv.close();
+    d.done();
+  }
+});
+
+test("session --quick pings the old range only", async () => {
+  const d = scratch();
+  try {
+    const r = await run({ out: d.out, quick: true });
+    assert.deepEqual(r.scan_plan.range, [0x10, 0x7f]);
+    assert.equal(r.scans[0]?.timings.length, 112);
+  } finally {
+    d.done();
+  }
+});
+
+test("a link that goes silent mid-scan stops the session; nothing is cleared", async () => {
+  const d = scratch();
+  try {
+    let pings = 0;
+    const t = spy(new SimTransport(), (_n, data) => {
+      if (data[0] === 0x3e && ++pings > 40) throw new TimeoutError("silent");
+      return undefined;
+    });
+    let asked = 0;
+    const r = await run({ out: d.out, clear: goodClear, confirm: async () => (asked++, "CLEAR") }, t);
+    assert.match(r.stopped?.reason ?? "", /connection lost/);
+    assert.equal(r.stopped?.step, "scan");
+    assert.deepEqual(r.modules, [0x12]);
+    assert.equal(r.scans[0]?.complete, false);
+    assert.ok(pings < 60);
+    assert.equal(asked, 0);
+    assert.ok(!sids(t).includes(0x14));
+  } finally {
+    d.done();
+  }
+});
+
+test("the wider scan does not widen the clear: addresses outside 0x10-0x7F are refused up front", () => {
+  for (const target of ["0x01", "0x0f", "0x80", "0xa0", "0xef"]) {
+    assert.match(checkClearFlags({ ...goodClear, targets: [target] }).reasons.join(" "), /only ever pinged/, target);
+  }
+});
+
+test("car time is capped: optional reads are skipped on a slow car, a too long idle is refused", async () => {
+  const d = scratch();
+  try {
+    let now = 0;
+    const t = spy(new SimTransport(), () => ((now += 3000), undefined));
+    const r = await run({ out: d.out, backup: true, clock: () => now, idleSeconds: 300, sleep: async (ms) => void (now += ms) }, t);
+    assert.equal(r.stopped, null, r.stopped?.reason);
+    assert.match(r.notes.join(" "), /Car time limit/);
+    assert.equal(r.scans[0]?.complete, false);
+    assert.equal(r.modules_stable, null);
+    assert.equal(r.probes.length, 0);
+    assert.ok(now <= 600_000, `car time ${now}`);
+    const n = spy(new SimTransport());
+    await assert.rejects(() => run({ out: join(d.base, "long"), idleSeconds: 500 }, n), /does not fit/);
+    await assert.rejects(() => run({ out: join(d.base, "bad"), range: [0xf0, 0xff] }, n), SessionRefused);
+    assert.equal(n.opens, 0);
+    assert.equal(n.sent.length, 0);
+  } finally {
+    d.done();
+  }
+});
+
+test("scan command: progress on stderr, clean JSON on stdout, a bad --range is refused", () => {
+  const main = join(here, "..", "src", "main.ts");
+  const cli = (...a: string[]) => spawnSync(process.execPath, [main, ...a], { encoding: "utf8" });
+  const ok = cli("scan", "--json");
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.deepEqual(JSON.parse(ok.stdout), [0x12, 0x40]);
+  assert.match(ok.stderr, /239 addresses, at most 1 min 12 s \(1 reserved/);
+  assert.match(cli("scan", "--quick").stderr, /112 addresses/);
+  assert.match(cli("scan", "--range", "0x12-0x12").stdout, /^0x12/);
+  for (const bad of ["0x12", "0x12-", "abc", "0x20-0x10"]) {
+    const r = cli("scan", "--range", bad);
+    assert.equal(r.status, 1, bad);
+    assert.match(r.stderr, /range/, bad);
   }
 });
