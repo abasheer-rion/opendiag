@@ -56,9 +56,10 @@ function fakeNoble() {
     once: (_e, cb) => void (discCb = cb),
   };
   const noble: Noble = {
-    on: (_e, cb) => void ((discoverCb = cb), setImmediate(() => discoverCb(peripheral))),
+    on: (_e, cb) => void (discoverCb = cb),
     removeListener: () => {},
-    startScanningAsync: async () => {},
+    // Deliver inside the call, not on a timer: a timer races the short scan window when the machine is busy.
+    startScanningAsync: async () => discoverCb(peripheral),
     stopScanningAsync: async () => {},
   };
   return { noble, sent, push: (b: Buffer) => dataCb(b), drop: () => discCb() };
