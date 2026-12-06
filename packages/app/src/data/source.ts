@@ -1,0 +1,33 @@
+// What the screens talk to. They never know whether the car is the in-page simulator (browser build)
+// or a car behind the Mac app's read-only bridge. Every method here only reads.
+import type { FaultRow, FreezeRow, LiveRow, ModuleRow, OrderSummary, ScanProgress, SimSession, VinFact } from "./session.ts";
+
+export interface Caps {
+  /** Live gauges. */
+  live: boolean;
+  /** Readiness monitors (information only). */
+  readiness: boolean;
+  /** Reading coding values and saving backups. Demo pack only, so simulator in the browser only. */
+  settings: boolean;
+  backups: boolean;
+}
+
+export type OrderResult = { ok: true; summary: OrderSummary } | { ok: false; reason: string };
+
+export interface DiagSource {
+  /** Short name for the adapter in use, for the screen. */
+  readonly label: string;
+  readonly kind: "browser-sim" | "bridge-sim" | "enet";
+  readonly caps: Caps;
+  /** Extra simulator-only screens (readiness, settings, backups). Only the in-page simulator has it. */
+  readonly sim?: SimSession;
+  readVin(): Promise<string>;
+  vinFacts(): Promise<VinFact[]>;
+  order(): Promise<OrderResult>;
+  /** Try every address, then read the faults of each module that answered. */
+  scan(onProgress?: (p: ScanProgress) => void): Promise<ModuleRow[]>;
+  faults(address: number): Promise<FaultRow[]>;
+  freezeFrame(address: number, code: string): Promise<FreezeRow[]>;
+  live(): Promise<LiveRow[]>;
+  disconnect(): Promise<void>;
+}

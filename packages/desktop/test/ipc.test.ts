@@ -14,8 +14,8 @@ const read = (f: string) => readFileSync(join(src, f), "utf8");
 const sim = () => createDispatcher();
 const rejects = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, (e) => e instanceof IpcRejected && re.test(e.message));
 
-test("allow-list is exactly the seven read-only calls", () => {
-  assert.deepEqual([...ALLOWED_CHANNELS].sort(), ["adapters:list", "faults:read", "scan:run", "session:connect", "session:disconnect", "vehicle:info", "vehicle:order"]);
+test("allow-list is exactly the eight read-only calls", () => {
+  assert.deepEqual([...ALLOWED_CHANNELS].sort(), ["adapters:list", "faults:read", "live:read", "scan:run", "session:connect", "session:disconnect", "vehicle:info", "vehicle:order"]);
   assert.ok(Object.isFrozen(ALLOWED_CHANNELS));
 });
 
@@ -54,7 +54,7 @@ test("arguments: extra or unexpected fields are refused, so a stray clear flag c
   await d.invoke("session:connect", { adapter: "sim" });
   await rejects(d.invoke("faults:read", { target: 0x12, clear: true }), /unknown field/);
   await rejects(d.invoke("faults:read", { write: [1] }), /unknown field/);
-  await rejects(d.invoke("scan:run", { quick: true, range: [0, 255] }), /unknown field/);
+  await rejects(d.invoke("scan:run", { quick: true, from: 0 }), /unknown field/);
   await rejects(d.invoke("vehicle:order", { target: 0x40, did: 1, service: 0x2e }), /unknown field/);
   await rejects(d.invoke("vehicle:info", { x: 1 }), /no arguments/);
   await rejects(d.invoke("adapters:list", { x: 1 }), /no arguments/);
@@ -65,9 +65,14 @@ test("arguments: wrong types and out-of-range values are refused", async () => {
   const d = sim();
   await d.invoke("session:connect", { adapter: "sim" });
   for (const bad of ["12", 0.5, -1, 0x0f, 0x80, 0xdf, 0xf4, NaN, Infinity, null, [], {}, true]) {
-    await rejects(d.invoke("faults:read", { target: bad }), /target must be/);
     await rejects(d.invoke("vehicle:order", { target: bad, did: 1 }), /target must be/);
   }
+  // Faults can be read from any module the full scan finds (0x00 to 0xEF), never the broadcast or tester addresses.
+  for (const bad of ["12", 0.5, -1, 0xdf, 0xf0, 0xf4, 0x100, NaN, Infinity, null, [], {}, true]) {
+    await rejects(d.invoke("faults:read", { target: bad }), /target must be/);
+  }
+  // In range: gets past the checks (the basic simulator just has no module there, so it times out).
+  for (const ok of [0x00, 0x01, 0x80, 0xef]) await assert.rejects(d.invoke("faults:read", { target: ok }), (e) => !(e instanceof IpcRejected));
   for (const bad of [-1, 0x10000, 1.5, "1", NaN, undefined]) await rejects(d.invoke("vehicle:order", { target: 0x40, did: bad }), /did must be/);
   await rejects(d.invoke("scan:run", { quick: "yes" }), /quick must be/);
   for (const bad of ["x", [], 5, Object.create({ adapter: "sim" }), new Map()]) await rejects(d.invoke("session:connect", bad), /must be an? (plain )?object/);
@@ -87,12 +92,13 @@ test("reads need a connection first", async () => {
   const d = sim();
   for (const c of ["faults:read", "scan:run", "vehicle:info"]) await rejects(d.invoke(c, undefined), /not connected/);
   await rejects(d.invoke("vehicle:order", { target: 0x40, did: 1 }), /not connected/);
+  await rejects(d.invoke("live:read", { pids: [0x0c] }), /not connected/);
 });
 
 test("simulator: list, connect, vehicle info, faults, scan, order, disconnect", async () => {
   const d = sim();
   const list = (await d.invoke("adapters:list", undefined)) as { id: string }[];
-  assert.deepEqual(list.map((a) => a.id), ["sim", "enet"]);
+  assert.deepEqual(list.map((a) => a.id), ["demo", "sim", "enet"]);
 
   const c = (await d.invoke("session:connect", { adapter: "sim" })) as { connected: boolean; readOnly: boolean; name: string };
   assert.equal(c.connected, true);
@@ -209,5 +215,96 @@ test("source: the main process registers exactly the allow-list and nothing that
 });
 
 test("channel table has no entry that was not reviewed", () => {
-  assert.deepEqual(Object.keys(CHANNELS).sort(), ["adaptersList", "connect", "disconnect", "faults", "scan", "vehicleInfo", "vehicleOrder"]);
+  assert.deepEqual(Object.keys(CHANNELS).sort(), ["adaptersList", "connect", "disconnect", "faults", "live", "scan", "vehicleInfo", "vehicleOrder"]);
+});
+
+test("live: only the short list of plain gauges can be asked for", async () => {
+  const d = sim();
+  await d.invoke("session:connect", { adapter: "demo" });
+  const rows = (await d.invoke("live:read", { pids: [0x0c, 0x0d, 0x05] })) as { pid: number; name: string; value: number; unit: string }[];
+  assert.deepEqual(rows.map((r) => r.pid), [0x0c, 0x0d, 0x05]);
+  assert.ok(rows.every((r) => typeof r.value === "number" && r.name.length > 0));
+  // Not on the list: raw OBD modes/PIDs, freeze frame, vehicle-specific values, anything out of range.
+  for (const bad of [0x00, 0x01, 0x02, 0x03, 0x0a, 0x20, 0xf1, 0x100, -1, 1.5, "12", null]) {
+    await rejects(d.invoke("live:read", { pids: [bad] }), /pid must be|not on the allowed list/);
+  }
+  await rejects(d.invoke("live:read", { pids: [] }), /short list/);
+  await rejects(d.invoke("live:read", { pids: new Array(20).fill(0x0c) }), /short list/);
+  await rejects(d.invoke("live:read", { pids: [0x0c], mode: 0x04 }), /unknown field "mode"/);
+  await rejects(d.invoke("live:read", { pids: [0x0c], write: true }), /unknown field/);
+  await rejects(d.invoke("live:read", {}), /short list/);
+  await rejects(d.invoke("live:read", undefined), /must be an object/);
+});
+
+test("live: only OBD mode 01 reads reach the car", async () => {
+  const sent: number[][] = [];
+  const base = openTransport({ adapter: "demo" });
+  const d = createDispatcher(new DesktopSession(() => ({ name: base.name, open: () => base.open(), close: () => base.close(), request: (t, data, ms) => (sent.push([...data]), base.request(t, data, ms)) })));
+  await d.invoke("session:connect", { adapter: "demo" });
+  await d.invoke("live:read", { pids: [0x0c, 0x42] });
+  assert.deepEqual(sent, [[0x01, 0x0c], [0x01, 0x42]]);
+});
+
+test("scan: a slice of the range is allowed, and stays inside the ENET limits", async () => {
+  const d = sim();
+  await d.invoke("session:connect", { adapter: "demo" });
+  const part = (await d.invoke("scan:run", { range: [0x10, 0x1f] })) as { range: number[]; modules: { address: string }[] };
+  assert.deepEqual(part.range, [0x10, 0x1f]);
+  assert.ok(part.modules.some((m) => m.address === "0x12"));
+  for (const bad of [[0x10], [0x1f, 0x10], [0, 0xf0], [0, 0x100], [-1, 5], ["0", "5"], "0-5", [0, 5, 9], null]) {
+    await rejects(d.invoke("scan:run", { range: bad }), /range|whole number|two numbers/);
+  }
+  await rejects(d.invoke("scan:run", { range: [0, 5], quick: true }), /not both/);
+});
+
+test("scan: the excluded tester and broadcast addresses are never sent, even inside a slice", async () => {
+  const seen: number[] = [];
+  const base = openTransport({ adapter: "demo" });
+  const d = createDispatcher(new DesktopSession(() => ({ name: base.name, open: () => base.open(), close: () => base.close(), request: (t, data, ms) => (seen.push(t), base.request(t, data, ms)) })));
+  await d.invoke("session:connect", { adapter: "demo" });
+  await d.invoke("scan:run", { range: [0xd0, 0xef] });
+  assert.ok(seen.length > 0);
+  assert.ok(!seen.includes(0xdf));
+});
+
+test("demo car: connect, 15 modules, fault counts, order hint", async () => {
+  const d = sim();
+  const c = (await d.invoke("session:connect", { adapter: "demo" })) as { orderHint: { target: number; did: number } | null; readOnly: boolean };
+  assert.equal(c.readOnly, true);
+  assert.ok(c.orderHint);
+  const s = (await d.invoke("scan:run", {})) as { modules: unknown[] };
+  assert.equal(s.modules.length, 15);
+  const o = (await d.invoke("vehicle:order", c.orderHint)) as { ok: boolean };
+  assert.equal(o.ok, true);
+  await rejects(d.invoke("session:connect", { adapter: "demo", host: "10.0.0.1" }), /no host/);
+  await rejects(d.invoke("session:connect", { adapter: "sim", port: 6801 }), /no host/);
+});
+
+test("connect: ENET port is optional and must be a real port", async () => {
+  for (const bad of [0, 65536, -1, 1.5, "6801", NaN, null]) {
+    await rejects(sim().invoke("session:connect", { adapter: "enet", host: "192.168.0.10", port: bad }), /port must be/);
+  }
+  const server = await startSimHsfzServer(demoVehicle());
+  try {
+    const d = createDispatcher();
+    const c = (await d.invoke("session:connect", { adapter: "enet", host: "127.0.0.1", port: server.port })) as { connected: boolean; orderHint: unknown };
+    assert.equal(c.connected, true);
+    assert.equal(c.orderHint, null);
+    await d.invoke("session:disconnect", undefined);
+  } finally {
+    await server.close();
+  }
+});
+
+test("a real car gets no order hint: the method is unconfirmed, so the app is never told where to look", async () => {
+  const d = createDispatcher(new DesktopSession(() => openTransport({ adapter: "sim" })));
+  const c = (await d.invoke("session:connect", { adapter: "enet", host: "127.0.0.1" })) as { orderHint: unknown };
+  assert.equal(c.orderHint, null);
+});
+
+test("no channel, argument name or preload call can clear, write or reset (all of them, by name)", () => {
+  const all = [...ALLOWED_CHANNELS, ...Object.keys(CHANNELS)];
+  for (const n of all) assert.doesNotMatch(n, /clear|write|erase|reset|restore|flash|code(?!s)|routine|security/i, n);
+  const preload = read("preload.cts");
+  for (const m of preload.matchAll(/^\s{2}(\w+): /gm)) assert.doesNotMatch(m[1] as string, /clear|write|erase|reset|restore|flash/i, m[1]);
 });

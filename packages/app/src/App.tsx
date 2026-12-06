@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { SimSession, backupLabel } from "./data/session.ts";
+import { getBridge } from "./data/bridge.ts";
+import type { AdapterInfo, OpenDiagApi } from "./data/bridge.ts";
+import { connectDesktop, listAdapters } from "./data/desktop-source.ts";
+import type { DiagSource } from "./data/source.ts";
+import { plainError } from "./data/errors.ts";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
-import type { BackupCheck, Comparison, FaultRow, ModuleRow } from "./data/session.ts";
+import type { BackupCheck, Comparison, FaultRow, ModuleRow, ScanProgress } from "./data/session.ts";
 import type { Backup } from "./data/core.ts";
-import { Header, List, Note, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
+import { BannerContext, Header, List, Note, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
+import type { BannerText } from "./ui.tsx";
 
 type Screen =
   | { name: "connect" }
@@ -19,29 +25,58 @@ type Screen =
 
 const AMBIENT = ["Off", "Standard", "Extended"];
 
+function bannerFor(source: DiagSource | undefined, inApp: boolean): BannerText {
+  if (!inApp) return { tag: "SIMULATOR", text: "Pretend car. Read-only build. No car connected." };
+  if (!source) return { tag: "READ ONLY", text: "This build only reads. It cannot clear faults or change anything." };
+  if (source.kind === "enet") return { tag: "READ ONLY", text: `Connected to a car through ${source.label}. This build cannot clear faults or change anything.` };
+  return { tag: "SIMULATOR", text: `${source.label}. Pretend car. Read-only build.` };
+}
+
 export function App() {
-  const [session] = useState(() => new SimSession());
+  // In the Mac app the page gets window.opendiag. In a browser it does not, and the simulator runs in the page.
+  const [bridge] = useState<OpenDiagApi | undefined>(() => getBridge());
+  const [source, setSource] = useState<DiagSource | undefined>(() => (bridge ? undefined : new SimSession()));
   const [stack, setStack] = useState<Screen[]>([{ name: "connect" }]);
   const screen = stack[stack.length - 1] as Screen;
   const go = (s: Screen) => {
     setStack((st) => [...st, s]);
     window.scrollTo(0, 0);
   };
-  const back = stack.length > 1 ? () => setStack((st) => st.slice(0, -1)) : undefined;
+  const leaveCar = () => {
+    // Going back from the vehicle screen in the Mac app closes the link, so the adapter is free again.
+    if (bridge && source && screen.name === "vehicle") {
+      void source.disconnect();
+      setSource(undefined);
+    }
+    setStack((st) => st.slice(0, -1));
+  };
+  const back = stack.length > 1 ? leaveCar : undefined;
+  const s = source;
 
   return (
-    <main>
-      {screen.name === "connect" && <Connect go={go} />}
-      {screen.name === "vehicle" && <Vehicle s={session} go={go} back={back} />}
-      {screen.name === "modules" && <Modules s={session} go={go} back={back} />}
-      {screen.name === "faults" && <Faults s={session} mod={screen.mod} go={go} back={back} />}
-      {screen.name === "fault" && <FaultDetail s={session} mod={screen.mod} fault={screen.fault} back={back} />}
-      {screen.name === "readiness" && <Readiness s={session} back={back} />}
-      {screen.name === "settings" &&<Settings s={session} mod={screen.mod} back={back} />}
-      {screen.name === "live" && <Live s={session} back={back} />}
-      {screen.name === "backups" && <Backups s={session} go={go} back={back} />}
-      {screen.name === "compare" && <Compare s={session} a={screen.a} b={screen.b} back={back} />}
-    </main>
+    <BannerContext.Provider value={bannerFor(source, bridge !== undefined)}>
+      <main>
+        {screen.name === "connect" && (
+          <Connect
+            bridge={bridge}
+            onSource={(x) => {
+              setSource(x);
+              go({ name: "vehicle" });
+            }}
+            onSim={() => go({ name: "vehicle" })}
+          />
+        )}
+        {s && screen.name === "vehicle" && <Vehicle s={s} go={go} back={back} />}
+        {s && screen.name === "modules" && <Modules s={s} go={go} back={back} />}
+        {s && screen.name === "faults" && <Faults s={s} mod={screen.mod} go={go} back={back} />}
+        {s && screen.name === "fault" && <FaultDetail s={s} mod={screen.mod} fault={screen.fault} back={back} />}
+        {s && screen.name === "readiness" && s.sim && <Readiness s={s.sim} back={back} />}
+        {s && screen.name === "settings" && s.sim && <Settings s={s.sim} mod={screen.mod} back={back} />}
+        {s && screen.name === "live" && <Live s={s} back={back} />}
+        {s && screen.name === "backups" && s.sim && <Backups s={s.sim} go={go} back={back} />}
+        {s && screen.name === "compare" && s.sim && <Compare s={s.sim} a={screen.a} b={screen.b} back={back} />}
+      </main>
+    </BannerContext.Provider>
   );
 }
 
@@ -50,34 +85,126 @@ interface Nav {
   back: (() => void) | undefined;
 }
 
-function Connect({ go }: Pick<Nav, "go">) {
+function Connect({ bridge, onSource, onSim }: { bridge: OpenDiagApi | undefined; onSource: (s: DiagSource) => void; onSim: () => void }) {
+  if (!bridge) {
+    return (
+      <>
+        <Header title="OpenDiag" />
+        <Section title="Adapter" />
+        <List>
+          <Row label="Simulator" value="ready" sub="Pretend car for trying things" onOpen={onSim} />
+          <Row label="Bluetooth adapter" value="not available" sub="Not available in the browser build" />
+          <Row label="WiFi ENET" value="not available" sub="Not available in the browser build" />
+        </List>
+        <Note>Pick an adapter. Nothing is sent to the car until you open a screen that reads.</Note>
+      </>
+    );
+  }
+  return <AppConnect bridge={bridge} onSource={onSource} />;
+}
+
+function AppConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (s: DiagSource) => void }) {
+  const adapters = useLoad(() => listAdapters(bridge), [bridge]);
+  const [host, setHost] = useState("192.168.0.10");
+  const [port, setPort] = useState("6801");
+  const [busy, setBusy] = useState<string>();
+  const [err, setErr] = useState<string>();
+  const connect = async (id: "sim" | "demo" | "enet") => {
+    setErr(undefined);
+    const portNum = Number(port);
+    if (id === "enet" && (!/^\d{1,5}$/.test(port) || portNum < 1 || portNum > 65535)) {
+      setErr("The port must be a number from 1 to 65535. ENET adapters normally use 6801.");
+      return;
+    }
+    setBusy(id);
+    try {
+      const src = await connectDesktop(bridge, id === "enet" ? { adapter: "enet", host: host.trim(), port: portNum } : { adapter: id });
+      onSource(src);
+    } catch (e) {
+      setErr(plainError(e, "connect"));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+  const sims: AdapterInfo[] = adapters.data?.filter((a) => a.id !== "enet") ?? [];
   return (
     <>
       <Header title="OpenDiag" />
-      <Section title="Adapter" />
+      <Section title="Pretend car" />
+      <Status s={adapters}>
+        {() => (
+          <List>
+            {sims.map((a) => (
+              <Row key={a.id} label={a.label} value={busy === a.id ? "connecting..." : "ready"} sub={a.note} onOpen={busy ? undefined : () => void connect(a.id as "sim" | "demo")} />
+            ))}
+          </List>
+        )}
+      </Status>
+      <Section title="WiFi or cable ENET adapter" />
+      <form
+        className="enet"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          void connect("enet");
+        }}
+      >
+        <label className="field">
+          <span>Address</span>
+          <input value={host} onChange={(e) => setHost(e.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} aria-label="Adapter address" />
+        </label>
+        <label className="field">
+          <span>Port</span>
+          <input value={port} onChange={(e) => setPort(e.target.value)} inputMode="numeric" autoComplete="off" spellCheck={false} aria-label="Adapter port" />
+        </label>
+        <button className="act" type="submit" disabled={busy !== undefined}>{busy === "enet" ? "Connecting..." : "Connect"}</button>
+      </form>
+      <Note>Use the address of the adapter on your own network, for example 192.168.0.10 or 169.254.1.1. Addresses on the internet are refused.</Note>
+      <Section title="Other adapters" />
       <List>
-        <Row label="Simulator" value="ready" sub="Pretend car for trying things" onOpen={() => go({ name: "vehicle" })} />
-        <Row label="Bluetooth adapter" value="not available" sub="Not available in the browser build" />
-        <Row label="WiFi ENET" value="not available" sub="Not available in the browser build" />
+        <Row label="Bluetooth adapter" value="not available" sub="Not available in this build" />
+        <Row label="ELM327 (WiFi or Bluetooth)" value="not available" sub="Not available in this build" />
       </List>
-      <Note>Pick an adapter. Nothing is sent to the car until you open a screen that reads.</Note>
+      {err && <p className="note bad" role="alert">{err}</p>}
+      <Note>This build only reads. Nothing is sent to the car until you open a screen that reads.</Note>
     </>
   );
 }
 
-function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
+function ScanProgressLine({ p }: { p: ScanProgress | undefined }) {
+  if (!p) return <p className="note">Reading...</p>;
+  const text =
+    p.phase === "addresses"
+      ? `Scanning addresses: ${p.done} of ${p.total}. ${p.found} ${p.found === 1 ? "module" : "modules"} found so far.`
+      : `Reading fault codes: ${p.done} of ${p.total} modules.`;
+  return (
+    <div role="status">
+      <progress value={p.phase === "addresses" ? p.done : p.total + p.done} max={p.phase === "addresses" ? p.total + p.found : p.total * 2} aria-label="Scan progress" />
+      <p className="note">{text}</p>
+    </div>
+  );
+}
+
+/** Scan once per screen and keep the progress so it can be shown while it runs. */
+function useScan(s: DiagSource) {
+  const [progress, setProgress] = useState<ScanProgress>();
+  const mods = useLoad(() => s.scan(setProgress), [s]);
+  return { mods, progress };
+}
+
+function Vehicle({ s, go, back }: { s: DiagSource } & Nav) {
   const vin = useLoad(() => s.readVin(), [s]);
   const facts = useLoad(() => s.vinFacts(), [s]);
-  const mods = useLoad(() => s.scan(), [s]);
-  const order = useLoad(() => s.orderSummary(), [s]);
+  const { mods, progress } = useScan(s);
+  const order = useLoad(() => s.order(), [s]);
   return (
     <>
       <Header title="Vehicle" onBack={back} />
       <Section title="Car" />
       <List>
         <Row label="VIN" value={vin.error ? "unreadable" : (vin.data ?? "...")} />
-        <Row label="Adapter" value={s.adapter} />
+        <Row label="Adapter" value={s.label} />
       </List>
+      {vin.error && <p className="note bad" role="alert">Could not read the VIN: {vin.error}</p>}
       <Section title="From the VIN (decoded on this device)" />
       <Status s={facts}>
         {(rows) => (
@@ -88,30 +215,35 @@ function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
           </List>
         )}
       </Status>
-      <Section title="Vehicle order (simulator only)" />
+      <Section title="Vehicle order" />
       <Status s={order}>
-        {(o) => (
-          <>
-            <List>
-              <Row label="Build" value={o.build} sub="A build code from the order text, not the production day." />
-              <Row label="Type key" value={o.typeKey} />
-              {o.chassis.length === 0 && <Row label="Chassis candidate" value="none" />}
-              {o.chassis.map((c) => (
-                <Row key={c.code} label="Chassis candidate" value={c.code} sub={`${c.models}, ${c.years}. ${c.basis.join(". ")}.`} />
-              ))}
-            </List>
-            <Section title="Options in the order" />
-            <List>
-              {o.options.map((x) => (
-                <Row key={x.code} label={x.text} value={x.code} />
-              ))}
-            </List>
-            <Note>{o.origin} {o.layoutNote}</Note>
-            {o.notes.length > 0 && <Note>{o.notes.join(" ")}</Note>}
-          </>
-        )}
+        {(r) =>
+          !r.ok ? (
+            <Note>{r.reason}</Note>
+          ) : (
+            <>
+              <List>
+                <Row label="Build" value={r.summary.build} sub="A build code from the order text, not the production day." />
+                <Row label="Type key" value={r.summary.typeKey} />
+                {r.summary.chassis.length === 0 && <Row label="Chassis candidate" value="none" />}
+                {r.summary.chassis.map((c) => (
+                  <Row key={c.code} label="Chassis candidate" value={c.code} sub={`${c.models}, ${c.years}. ${c.basis.join(". ")}.`} />
+                ))}
+              </List>
+              <Section title="Options in the order" />
+              <List>
+                {r.summary.options.map((x) => (
+                  <Row key={x.code} label={x.text} value={x.code} />
+                ))}
+              </List>
+              <Note>{r.summary.origin} {r.summary.layoutNote}</Note>
+              {r.summary.notes.length > 0 && <Note>{r.summary.notes.join(" ")}</Note>}
+            </>
+          )
+        }
       </Status>
       <Section title="Modules" />
+      {mods.data === undefined && !mods.error && <ScanProgressLine p={progress} />}
       <Status s={mods}>
         {(rows) => {
           const faulty = rows.filter((m) => m.faultCount > 0).length;
@@ -129,18 +261,27 @@ function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
       <Section title="Read" />
       <List>
         <Row label="Live data" onOpen={() => go({ name: "live" })} />
-        <Row label="Readiness monitors" onOpen={() => go({ name: "readiness" })} />
-        <Row label="Backups" value={`${s.backups.length} saved`} onOpen={() => go({ name: "backups" })} />
+        {s.caps.readiness ? (
+          <Row label="Readiness monitors" onOpen={() => go({ name: "readiness" })} />
+        ) : (
+          <Row label="Readiness monitors" value="not available" sub="Not available in this build yet" />
+        )}
+        {s.caps.backups ? (
+          <Row label="Backups" value={`${s.sim?.backups.length ?? 0} saved`} onOpen={() => go({ name: "backups" })} />
+        ) : (
+          <Row label="Backups" value="not available" sub="Not available in this build" />
+        )}
       </List>
     </>
   );
 }
 
-function Modules({ s, go, back }: { s: SimSession } & Nav) {
-  const mods = useLoad(() => s.scan(), [s]);
+function Modules({ s, go, back }: { s: DiagSource } & Nav) {
+  const { mods, progress } = useScan(s);
   return (
     <>
       <Header title="Modules" onBack={back} />
+      {mods.data === undefined && !mods.error && <ScanProgressLine p={progress} />}
       <Status s={mods}>
         {(rows) => (
           <>
@@ -149,7 +290,7 @@ function Modules({ s, go, back }: { s: SimSession } & Nav) {
                 <Row
                   key={m.address}
                   label={m.name}
-                  value={m.faultCount ? <span className="bad">{m.faultCount} faults</span> : "OK"}
+                  value={m.faultsUnreadable ? <span className="bad">faults not readable</span> : m.faultCount ? <span className="bad">{m.faultCount} faults</span> : "OK"}
                   onOpen={() => go({ name: "faults", mod: m })}
                 />
               ))}
@@ -163,7 +304,7 @@ function Modules({ s, go, back }: { s: SimSession } & Nav) {
   );
 }
 
-function Faults({ s, mod, go, back }: { s: SimSession; mod: ModuleRow } & Nav) {
+function Faults({ s, mod, go, back }: { s: DiagSource; mod: ModuleRow } & Nav) {
   const faults = useLoad(() => s.faults(mod.address), [s, mod]);
   const reason = "Clearing faults is not available in this read-only build.";
   return (
@@ -190,17 +331,21 @@ function Faults({ s, mod, go, back }: { s: SimSession; mod: ModuleRow } & Nav) {
           </List>
         )}
       </Status>
-      <Section title="Settings" />
-      <List>
-        <Row label="Read settings (coding)" sub="Read only." onOpen={() => go({ name: "settings", mod })} />
-      </List>
+      {s.caps.settings && (
+        <>
+          <Section title="Settings" />
+          <List>
+            <Row label="Read settings (coding)" sub="Read only." onOpen={() => go({ name: "settings", mod })} />
+          </List>
+        </>
+      )}
       <button className="act" disabled aria-describedby="clear-reason">Clear faults</button>
       <Note><span id="clear-reason">{reason}</span></Note>
     </>
   );
 }
 
-function FaultDetail({ s, mod, fault, back }: { s: SimSession; mod: ModuleRow; fault: FaultRow; back: Nav["back"] }) {
+function FaultDetail({ s, mod, fault, back }: { s: DiagSource; mod: ModuleRow; fault: FaultRow; back: Nav["back"] }) {
   const frozen = useLoad(() => s.freezeFrame(fault.address, fault.code), [s, fault]);
   const f = fault.info;
   return (
@@ -298,18 +443,21 @@ function Settings({ s, mod, back }: { s: SimSession; mod: ModuleRow; back: Nav["
   );
 }
 
-function Live({ s, back }: { s: SimSession; back: Nav["back"] }) {
+function Live({ s, back }: { s: DiagSource; back: Nav["back"] }) {
   const live = usePoll(() => s.live(), 500);
   return (
     <>
       <Header title="Live data" onBack={back} />
       <Status s={live}>
         {(rows) => (
-          <List>
-            {rows.map((r) => (
-              <Row key={r.name} label={r.name} value={r.value} />
-            ))}
-          </List>
+          <>
+            <List>
+              {rows.length === 0 && <Row label="The car did not answer any live value" />}
+              {rows.map((r) => (
+                <Row key={r.name} label={r.name} value={r.value} />
+              ))}
+            </List>
+          </>
         )}
       </Status>
       <Note>Plain numbers. Reads twice a second.</Note>

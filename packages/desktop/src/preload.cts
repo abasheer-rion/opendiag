@@ -1,5 +1,5 @@
 /**
- * Runs in the window's isolated world. Exposes seven fixed read-only calls and nothing else:
+ * Runs in the window's isolated world. Exposes eight fixed read-only calls and nothing else:
  * no ipcRenderer, no generic "send this channel" function. Each call below names its own channel
  * as a literal string. A test checks every literal is in the main process allow-list.
  *
@@ -17,12 +17,13 @@ async function call(channel: string, args?: unknown): Promise<unknown> {
 
 const api = Object.freeze({
   listAdapters: () => call("adapters:list"),
-  connect: (args: { adapter: "sim" | "enet"; host?: string }) => call("session:connect", args),
+  connect: (args: { adapter: "sim" | "demo" | "enet"; host?: string; port?: number }) => call("session:connect", args),
   disconnect: () => call("session:disconnect"),
-  scan: (args?: { quick?: boolean }) => call("scan:run", args),
+  scan: (args?: { quick?: boolean; range?: [number, number] }) => call("scan:run", args),
   readFaults: (args?: { target?: number }) => call("faults:read", args),
   vehicleInfo: () => call("vehicle:info"),
   vehicleOrder: (args: { target: number; did: number }) => call("vehicle:order", args),
+  readLive: (args: { pids: number[] }) => call("live:read", args),
 });
 
 contextBridge.exposeInMainWorld("opendiag", api);
