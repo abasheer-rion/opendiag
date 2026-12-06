@@ -8,3 +8,9 @@ ignoredBuiltDependencies:
   - "@stoprocent/bluetooth-hci-socket"
   - "@stoprocent/noble"
   - usb
+# Newer pnpm (11+) reads this form instead.
+allowBuilds:
+  "@serialport/bindings-cpp": false
+  "@stoprocent/bluetooth-hci-socket": false
+  "@stoprocent/noble": false
+  usb: false
