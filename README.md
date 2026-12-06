@@ -32,7 +32,7 @@ Offline it gives the maker (short list), the possible model years and the check 
 Vehicle order (the list of options the car was built with), read-only and **method unconfirmed**:
 
 ```bash
-pnpm cli order --text "F30 #0415 $255 $258"                 # decode a text offline, no car needed
+pnpm cli order --text 'F30 #0415 $255 $258'                 # decode a text offline, no car needed
 pnpm cli order --adapter sim                                # practice read with a made-up order
 pnpm cli order --adapter enet:169.254.1.1 --target 0x40 --did 0xNNNN --out DIR   # saves DIR/order.json
 ```
