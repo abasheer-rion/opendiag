@@ -122,12 +122,20 @@ function parseInner(input: string | Bytes, opts: { codes?: SaCodeRow[]; chassisC
   const length = input.length;
   if (length === 0) return emptyOrder(["empty text"]);
   if (length > MAX_ORDER_CHARS) return emptyOrder([`text is ${length} characters; refusing more than ${MAX_ORDER_CHARS}`]);
-  const { text, replaced } = toPrintable(input);
-  if (replaced > length / 5) return emptyOrder([`${replaced} of ${length} characters are not printable text; this does not look like a text order`]);
+  // Fixed-size fields are often padded at the end with 0x00 or 0xFF. Padding is not "junk", so
+  // it is cut off before judging how much of the reply is text.
+  let end = input.length;
+  if (typeof input !== "string") while (end > 0 && (input[end - 1] === 0x00 || input[end - 1] === 0xff)) end--;
+  const trimmed: string | Bytes = typeof input === "string" || end === input.length ? input : input.subarray(0, end);
+  const padding = length - trimmed.length;
+  if (trimmed.length === 0) return emptyOrder(["the reply is only padding bytes"]);
+  const { text, replaced } = toPrintable(trimmed);
+  if (replaced > trimmed.length / 5) return emptyOrder([`${replaced} of ${trimmed.length} characters are not printable text; this does not look like a text order`]);
 
   const codes = new Map((opts.codes ?? loadSaCodes()).map((r) => [r.code, r]));
   const chassis = new Set((opts.chassisCodes ?? loadChassis().map((r) => r.code)).map((c) => c.toUpperCase()));
   const out = emptyOrder([]);
+  if (padding > 0) out.warnings.push(`${padding} padding byte(s) at the end were ignored`);
   if (replaced > 0) out.warnings.push(`${replaced} non-printable character(s) were treated as spaces`);
 
   // Markers can touch the text before them ("$255$258"), so split in front of them.
@@ -191,7 +199,7 @@ function parseInner(input: string | Bytes, opts: { codes?: SaCodeRow[]; chassisC
     } else if (!seenMarker && !out.typeKey && /^[0-9A-Z]{4}$/.test(t) && /[0-9]/.test(t) && /[A-Z]/.test(t)) {
       out.typeKey = t;
       out.recognised++;
-    } else if (/^(HO|E|Z)[0-9A-Z]+$/.test(t)) {
+    } else if (/^(HO|E|Z)(?=[0-9A-Z]*[0-9])[0-9A-Z]+$/.test(t)) {
       out.otherMarked.push(raw);
       out.recognised++;
     } else out.unknown.push(raw);

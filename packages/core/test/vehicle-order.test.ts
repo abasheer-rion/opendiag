@@ -103,6 +103,17 @@ test("replies padded with NULs still parse, with a warning", () => {
   assert.equal(o.warnings.length, 1);
 });
 
+test("long 0xFF or NUL padding is not junk; words that merely start with E, HO or Z are not marked entries", () => {
+  const o = parseVehicleOrder(Uint8Array.from([...asciiBytes("#0415 $255"), ...new Array(30).fill(0xff), ...new Array(5).fill(0)]));
+  assert.equal(o.options.length, 1);
+  assert.deepEqual(o.errors, []);
+  assert.equal(o.warnings.length, 1);
+  assert.match(parseVehicleOrder(Uint8Array.from(new Array(20).fill(0xff))).errors[0] ?? "", /padding/);
+  const w = parseVehicleOrder("ENGINE ZEBRA HOUSE E12");
+  assert.deepEqual(w.otherMarked, ["E12"]);
+  assert.equal(w.recognised, 1);
+});
+
 test("chassis join: explicit code is only a low-confidence candidate and checks year and maker", () => {
   const o = parseVehicleOrder(SAMPLE);
   const c = chassisFromOrder(o);
