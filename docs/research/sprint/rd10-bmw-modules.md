@@ -76,3 +76,7 @@ Deliberately not opened: sites and databases that appear to be built from vendor
 1. **Your chassis and year.** Then check that car's rows against a read-only module scan.
 2. **GPL community list.** About 14 addresses appear only there. Keeping them out is our cautious choice; a separate share-alike file is possible.
 3. A capture would upgrade rows from "reported" to "seen" and settle HSFZ or DoIP for that car.
+
+## Update 2026-12-05: GPL F-series list removed
+
+`packetpilot/bmw-f` was dropped from the module table. Its readme requires E-Sys and uses E-Sys-style names, so it may derive from vendor tool data (not proven). Rows that relied on it as a second source are now low confidence and single source. Statements above that cite it are not used by the data.
