@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenDiag</title>
+<meta name="description" content="Free, open-source car diagnostics. Read-only for now.">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root { --bg:#0d0f12; --fg:#d5dbe3; --mut:#7d8896; --acc:#5cc8ff; --row:#12151a; --line:#232a33; --ok:#4cd08a; --warn:#e8b44a; --bad:#ef6b6b; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f3f4f6; --fg:#14181f; --mut:#5b6573; --acc:#0a63b8; --row:#e9ecf0; --line:#c9cfd8; --ok:#17784a; --warn:#8a5d00; --bad:#b32a2a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  a { color:var(--acc); }
+  header, main, footer { max-width:1040px; margin:0 auto; padding:0 12px; }
+  header { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; padding-top:14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  h1 { font-size:15px; margin:0; letter-spacing:.08em; }
+  header p { margin:0; color:var(--mut); flex:1 1 280px; }
+  nav { display:flex; gap:14px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--mut); margin:22px 0 6px; display:flex; align-items:center; gap:8px; font-weight:600; }
+  h2 .n { margin-left:auto; font-weight:400; }
+  dl.kv { display:grid; grid-template-columns:max-content 1fr; gap:2px 16px; margin:0; border-top:1px solid var(--line); padding-top:6px; }
+  dl.kv dt { color:var(--mut); } dl.kv dd { margin:0; }
+  .tag { padding:0 6px; border:1px solid currentColor; font-size:11px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .wrap { overflow-x:auto; border:1px solid var(--line); max-height:420px; overflow-y:auto; }
+  table { border-collapse:collapse; width:100%; white-space:nowrap; }
+  th, td { text-align:left; padding:2px 10px; border-bottom:1px solid var(--line); }
+  th { position:sticky; top:0; background:var(--bg); color:var(--mut); font-weight:600; border-bottom:1px solid var(--mut); }
+  tbody tr:nth-child(even) { background:var(--row); }
+  td.c { color:var(--acc); }
+  td.w { white-space:normal; min-width:200px; }
+  input[type=search] { font:inherit; color:inherit; background:var(--row); border:1px solid var(--line); padding:3px 8px; width:100%; max-width:260px; margin:0 0 6px; }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
+  details.i { display:inline-block; position:relative; font-weight:400; text-transform:none; letter-spacing:0; }
+  details.i > summary { list-style:none; cursor:pointer; width:18px; height:18px; border:1px solid var(--mut); border-radius:50%; color:var(--mut); display:grid; place-items:center; font-size:11px; font-style:italic; font-weight:600; }
+  details.i > summary::-webkit-details-marker { display:none; }
+  details.i[open] > summary, details.i > summary:hover { color:var(--acc); border-color:var(--acc); }
+  details.i > div { position:absolute; z-index:2; left:0; top:24px; width:min(300px,80vw); background:var(--bg); border:1px solid var(--mut); padding:8px 10px; color:var(--fg); }
+  ul.l { list-style:none; margin:0; padding:6px 0 0; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:4px 18px; }
+  footer { margin-top:28px; padding-top:8px; padding-bottom:20px; border-top:1px solid var(--line); color:var(--mut); }
+  @media (max-width:560px) { body { font-size:12px; } nav { width:100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>OPENDIAG</h1>
+  <p>Free, open-source car diagnostics.</p>
+  <nav><a href="https://github.com/abasheer-rion/opendiag">GitHub</a><a href="#cars">Cars</a><a href="#get">Download</a></nav>
+</header>
+<main>
+  <h2 id="status">Status <details class="i"><summary aria-label="About status">i</summary><div>OpenDiag only reads for now. It cannot write coding to a car. Writes come later, one gated step at a time, and some things stay blocked by design: airbags, immobilizer, odometer, emissions faults.</div></details></h2>
+  <dl class="kv">
+    <dt>Mode</dt><dd><span class="tag ok">READ-ONLY</span></dd>
+    <dt>Phase</dt><dd>0 research and design</dd>
+    <dt>Writes</dt><dd><span class="tag bad">OFF</span></dd>
+    <dt>Data</dt><dd>__CHASSIS_N__ chassis, __MODULES_N__ modules, all low or medium confidence</dd>
+  </dl>
+
+  <h2 id="cars">Chassis <details class="i"><summary aria-label="About chassis table">i</summary><div>BMW chassis codes from community sources, restated in our own words. Not checked on real cars yet. Confidence is low or medium.</div></details><span class="n" id="cn">__CHASSIS_N__</span></h2>
+  <input type="search" id="cq" placeholder="filter" aria-label="Filter chassis">
+  <div class="wrap" tabindex="0" role="region" aria-label="Chassis table">
+  <table id="ct"><thead><tr><th>Code</th><th>Models</th><th>Years</th><th>Engines</th><th>Link</th><th>Conf</th></tr></thead>
+  <tbody>
+__CHASSIS_ROWS__
+  </tbody></table></div>
+
+  <h2 id="modules">Modules <details class="i"><summary aria-label="About module table">i</summary><div>Control units a BMW can have, by diagnostic address. Safety-critical ones are never written to.</div></details><span class="n">__MODULES_N__</span></h2>
+  <div class="wrap" tabindex="0" role="region" aria-label="Module table">
+  <table><thead><tr><th>Addr</th><th>Name</th><th>Function</th><th>Family</th><th>Safety</th><th>Conf</th></tr></thead>
+  <tbody>
+__MODULE_ROWS__
+  </tbody></table></div>
+
+  <h2 id="get">Download <details class="i"><summary aria-label="About downloads">i</summary><div>No release yet. Builds will be listed here when they exist. Source is on GitHub.</div></details></h2>
+  <dl class="kv">
+    <dt>Mac</dt><dd class="warn">none yet</dd>
+    <dt>Windows</dt><dd class="warn">none yet</dd>
+    <dt>Phone</dt><dd class="warn">none yet</dd>
+  </dl>
+
+  <h2>Links</h2>
+  <ul class="l">
+    <li><a href="https://github.com/abasheer-rion/opendiag">GitHub</a></li>
+    <li><a href="https://github.com/abasheer-rion/opendiag/tree/main/docs">Docs</a></li>
+    <li><a href="https://github.com/abasheer-rion/opendiag/blob/main/SAFETY.md">Safety</a></li>
+    <li><a href="https://github.com/abasheer-rion/opendiag/blob/main/LICENSE">Apache-2.0</a></li>
+  </ul>
+</main>
+<footer>Apache-2.0. Not affiliated with BMW, Mercedes-Benz, Toyota or Lexus. Use at your own risk.</footer>
+<script>
+(function(){var q=document.getElementById('cq'),rows=document.querySelectorAll('#ct tbody tr'),n=document.getElementById('cn');
+q.addEventListener('input',function(){var v=q.value.toLowerCase(),k=0;rows.forEach(function(r){var s=r.textContent.toLowerCase().indexOf(v)>=0;r.hidden=!s;if(s)k++;});n.textContent=k;});})();
+</script>
+</body>
+</html>
