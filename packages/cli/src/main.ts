@@ -14,11 +14,15 @@ import {
   decodeOption,
   demoVehicle,
   diffBackups,
+  formatDuration,
   parsePack,
   readOnly,
   saveBackup,
+  scanModules,
+  scanPlan,
   suggestField,
   verifyBackupHash,
+  worstCaseScanMs,
 } from "../../core/src/index.ts";
 import type { BlockSpec, DiagTransport, Pack } from "../../core/src/index.ts";
 import { SessionRefused, runSession } from "./session.ts";
@@ -46,10 +50,14 @@ commands
   pids            list supported OBD-II PIDs
   modules [--family E|F|G] [--address 0x12]
                   offline BMW control-unit names with sources, no car needed
-  scan [--range 0x10-0x7f]  find modules that answer (UDS, ENET/DoIP)
+  scan [--range LOW-HIGH | --quick]
+                  find modules that answer a "tester present" ping
+                  enet and sim: 0x00-0xEF except 0xDF (--quick: 0x10-0x7F)
+                  other adapters: 0x10-0x7F
 
 capture session (one command for the research sprint, see docs/research/sprint/session-runbook.md)
   session --adapter enet:HOST --out DIR [--idle SECONDS] [--backup]
+          [--range LOW-HIGH | --quick]
           [--clear-target 0xNN --battery-volts N --yes-clear]
                                      reads only: vin, faults, pids, module scan with timing,
                                      identifiers, a second timing sample, an idle gap, and a
@@ -96,6 +104,8 @@ interface Args {
   count: number;
   range: [number, number];
   rangeSet: boolean;
+  rangeText?: string;
+  quick: boolean;
   files: string[];
   dids: string[];
   did?: number;
@@ -125,7 +135,7 @@ interface Args {
 function parseArgs(argv: string[]): Args {
   const a: Args = {
     cmd: "", adapter: "sim", json: false, yes: false, count: 5, range: [0x10, 0x7f],
-    rangeSet: false, files: [], dids: [], suggest: false, ignore: [],
+    rangeSet: false, quick: false, files: [], dids: [], suggest: false, ignore: [],
     idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, shareAlike: false, online: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -137,10 +147,12 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--yes") a.yes = true;
     else if (t === "--count") a.count = Number(val());
     else if (t === "--range") {
-      const [lo, hi] = val().split("-").map(Number);
+      a.rangeText = val();
+      const [lo, hi] = a.rangeText.split("-").map(Number);
       a.range = [lo ?? 0x10, hi ?? 0x7f];
       a.rangeSet = true;
-    } else if (t === "--did") {
+    } else if (t === "--quick") a.quick = true;
+    else if (t === "--did") {
       const v = val();
       a.dids.push(v);
       a.did = Number(v.split(":")[0]);
@@ -187,6 +199,14 @@ async function makeTransport(spec: string): Promise<{ t: DiagTransport; kind: "o
   if (kind === "enet") return { t: new HsfzTransport({ host: host ?? "", port: p(6801) }), kind: "uds", target: 0x12 };
   if (kind === "doip") return { t: new DoipTransport({ host: host ?? "", port: p(13400) }), kind: "uds", target: 0x1000 };
   throw new Error(`unknown adapter "${spec}"`);
+}
+
+/** --range for scan and session: exactly LOW-HIGH, so a typo never widens a scan. */
+function scanRange(args: Args): [number, number] | undefined {
+  if (args.rangeText === undefined) return undefined;
+  const m = args.rangeText.match(/^(0x[0-9a-f]+|[0-9]+)-(0x[0-9a-f]+|[0-9]+)$/i);
+  if (!m) throw new Error(`bad --range "${args.rangeText}" (give LOW-HIGH, for example 0x10-0x7f)`);
+  return [Number(m[1]), Number(m[2])];
 }
 
 function out(args: Args, data: unknown, text: string): void {
@@ -257,6 +277,7 @@ async function sessionCmd(args: Args): Promise<void> {
   if (kind === "enet" && !host) throw new Error("session needs --adapter enet:HOST");
   const { t, target } = await makeTransport(args.adapter);
   const wantsClear = args.clearTargets.length > 0 || args.batteryVolts !== undefined || args.yesClear;
+  const range = scanRange(args);
   try {
     const r = await runSession({
       transport: t,
@@ -266,6 +287,8 @@ async function sessionCmd(args: Args): Promise<void> {
       target: args.target ?? target,
       idleSeconds: args.idle,
       backup: args.backup,
+      quick: args.quick,
+      ...(range ? { range } : {}),
       ...(wantsClear ? { clear: { targets: args.clearTargets, batteryVolts: args.batteryVolts, yes: args.yesClear } } : {}),
       confirm: typedLine,
       log: (l) => console.log(l),
@@ -323,8 +346,12 @@ async function main(): Promise<void> {
     return void (await (args.cmd === "backups" ? backupsCommand(s) : packCommand(s)));
   }
 
+  // Work out the scan before connecting, so a bad --range sends nothing.
+  const scheme = ["enet", "sim"].includes(args.adapter.split(":")[0] ?? "") ? "enet" : "other";
+  const plan = args.cmd === "scan" ? scanPlan(scheme, { range: scanRange(args), quick: args.quick }) : undefined;
+
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter);
-  const READ_ONLY_CMDS = ["did", "probe", "backup", "vehicle"];
+  const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
   const target = args.target ?? defaultTarget;
   await t.open();
@@ -411,9 +438,16 @@ async function main(): Promise<void> {
         break;
       }
       case "scan": {
-        const list = [];
-        for (let a = args.range[0]; a <= args.range[1]; a++) list.push(a);
-        const alive = await c.scanUds(list);
+        const { addresses, skipped } = plan as NonNullable<typeof plan>;
+        // Progress goes to stderr so --json output stays clean.
+        console.error(`scan: ${addresses.length} addresses, at most ${formatDuration(worstCaseScanMs(addresses.length))}${skipped.length ? ` (${skipped.length} reserved addresses are never sent)` : ""}`);
+        let found = 0;
+        const { alive } = await scanModules(c, addresses, {
+          onPing: (_a, _ms, answered, done, total) => {
+            if (answered) found++;
+            if (done % 32 === 0 || done === total) console.error(`scan: ${done}/${total} addresses, ${found} answered`);
+          },
+        });
         out(args, alive, alive.map((x) => "0x" + x.toString(16).padStart(2, "0")).join(" ") || "no modules answered");
         break;
       }

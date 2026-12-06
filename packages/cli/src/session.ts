@@ -7,16 +7,22 @@ import {
   DiagClient,
   NegativeResponse,
   TOOL_VERSION,
+  PING_TIMEOUT_MS,
+  QUICK_RANGE,
   TimeoutError,
   anonymiseTrace,
   createBackup,
+  formatDuration,
   readOnly,
   readOnlyExcept,
+  scanModules,
+  scanPlan,
   scrubText,
   traceTransport,
   vinFingerprint,
+  worstCaseScanMs,
 } from "../../core/src/index.ts";
-import type { DiagTransport, UdsDtc } from "../../core/src/index.ts";
+import type { DiagTransport, ScanPlan, UdsDtc } from "../../core/src/index.ts";
 
 /** Refusals that happen before anything is sent to the car. */
 export class SessionRefused extends Error {
@@ -34,6 +40,14 @@ export const MIN_CLEAR_VOLTS = 12.4;
 const PROBE_FIRST = 0xf180;
 const PROBE_LAST = 0xf19f;
 const MAX_PROBED_MODULES = 5;
+/** Time with the car connected. Past this, optional reads are skipped. */
+export const MAX_CAR_MS = 600_000;
+/** Kept free for the last reads after everything else. */
+const FINAL_RESERVE_MS = 20_000;
+/** Room needed besides the first scan and the idle gap before a session will start. */
+const OTHER_STEPS_MS = 60_000;
+/** The 2026-12-05 widening is for pings only. Reads and the clear stay inside the older range. */
+const inReadRange = (m: number): boolean => m >= QUICK_RANGE[0] && m <= QUICK_RANGE[1];
 /** Answers that only mean "this module does not offer that" or "locked". Anything else stops the session. */
 const EXPECTED_NRC = new Set([0x11, 0x12, 0x31, 0x33, 0x7e, 0x7f]);
 
@@ -51,7 +65,10 @@ export interface SessionOptions {
   adapter: string;
   outDir: string;
   target?: number;
+  /** Scan LOW-HIGH instead of the full range. */
   range?: [number, number];
+  /** Scan the older 0x10-0x7F range only. */
+  quick?: boolean;
   idleSeconds?: number;
   backup?: boolean;
   clear?: ClearFlags | undefined;
@@ -83,8 +100,10 @@ export interface SessionResult {
   steps: StepRecord[];
   modules: number[];
   modules_stable: boolean | null;
-  /** Per scan pass: total ms and [address, ms, answered] for every address tried. */
-  scans: { name: string; ms: number; timings: [number, number, boolean][] }[];
+  /** What the first scan set out to do. */
+  scan_plan: { range: [number, number]; addresses: number; excluded: number[]; worst_case_ms: number };
+  /** Per scan pass: total ms and [address, ms, answered] for every address tried. The second pass re-pings responders only. */
+  scans: { name: string; ms: number; complete: boolean; timings: [number, number, boolean][] }[];
   dids: { module: number; ok: boolean; length?: number; matches_vin?: boolean; ms: number; error?: string }[];
   probes: { module: number; ms: number; readable: { did: string; length: number }[]; timeouts: number; refused: number }[];
   idle_seconds: number;
@@ -110,6 +129,7 @@ export function checkClearFlags(c: ClearFlags): { target?: number; reasons: stri
     else {
       const n = Number(raw);
       if (n < 0x01 || n >= 0xf0 || n === 0xdf) reasons.push(`--clear-target ${raw} is not a single module address`);
+      else if (!inReadRange(n)) reasons.push(`--clear-target ${raw} is outside ${hex2(QUICK_RANGE[0])}-${hex2(QUICK_RANGE[1])}; addresses there are only ever pinged`);
       else target = n;
     }
   }
@@ -170,8 +190,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
   const clock = opts.clock ?? (() => performance.now());
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const target = opts.target ?? 0x12;
-  const [lo, hi] = opts.range ?? [0x10, 0x7f];
-  const quick = opts.quickTimeoutMs ?? 300;
+  const quick = opts.quickTimeoutMs ?? PING_TIMEOUT_MS;
   const idleSeconds = opts.idleSeconds ?? 0;
 
   // 1. Refuse bad clear flags before anything else happens.
@@ -183,6 +202,17 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
   }
   if (!Number.isInteger(target) || target < 0 || target > 0xffff) throw new SessionRefused([`--target ${target} is not a module address`]);
   if (!Number.isFinite(idleSeconds) || idleSeconds < 0 || idleSeconds > 3600) throw new SessionRefused(["--idle must be 0 to 3600 seconds"]);
+
+  let plan: ScanPlan;
+  try {
+    plan = scanPlan("enet", { range: opts.range, quick: opts.quick ?? false });
+  } catch (e) {
+    throw new SessionRefused([e instanceof Error ? e.message : String(e)]);
+  }
+  const worstScanMs = worstCaseScanMs(plan.addresses.length, quick);
+  if (idleSeconds * 1000 + worstScanMs + OTHER_STEPS_MS > MAX_CAR_MS) {
+    throw new SessionRefused([`--idle ${idleSeconds} plus the scan does not fit in ${formatDuration(MAX_CAR_MS)} of car time`]);
+  }
 
   // 2. Private output folder.
   const out = prepareOutDir(opts.outDir);
@@ -205,6 +235,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     steps: [],
     modules: [],
     modules_stable: null,
+    scan_plan: { range: plan.range, addresses: plan.addresses.length, excluded: plan.skipped, worst_case_ms: worstScanMs },
     scans: [],
     dids: [],
     probes: [],
@@ -270,26 +301,51 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     } else r.vin_stable = (r.vin_stable ?? true) && v === vin;
   };
 
-  const scanPass = async (name: string): Promise<number[] | undefined> => {
-    const pass: SessionResult["scans"][number] = { name, ms: 0, timings: [] };
+  let carStart = clock();
+  let budgetNoted = false;
+  /** True once only `reserveMs` of car time is left; notes it the first time. */
+  const outOfTime = (reserveMs = idleSeconds * 1000 + FINAL_RESERVE_MS): boolean => {
+    if (clock() - carStart <= MAX_CAR_MS - reserveMs) return false;
+    if (!budgetNoted) {
+      budgetNoted = true;
+      const text = `Car time limit (${formatDuration(MAX_CAR_MS)}) reached: some optional reads or pings were skipped.`;
+      r.notes.push(text);
+      log(text);
+    }
+    return true;
+  };
+
+  const scanPass = async (name: string, addresses: number[], knownAlive: number[], onFound?: (a: number) => void): Promise<number[] | undefined> => {
+    const pass: SessionResult["scans"][number] = { name, ms: 0, complete: false, timings: [] };
     r.scans.push(pass);
-    const alive: number[] = [];
+    let found = 0;
     const t0 = clock();
-    const res = await step(name, async () => {
-      for (let a = lo; a <= hi; a++) {
-        const a0 = clock();
-        const got = (await client.scanUds([a], quick)).length > 0;
-        pass.timings.push([a, Math.round(clock() - a0), got]);
-        if (got) alive.push(a);
-      }
-      return alive;
-    });
-    pass.ms = Math.round(clock() - t0);
-    return res;
+    try {
+      return await step(name, async () => {
+        const res = await scanModules(client, addresses, {
+          timeoutMs: quick,
+          clock,
+          knownAlive,
+          shouldStop: () => outOfTime(),
+          onPing: (a, ms, answered, done, total) => {
+            pass.timings.push([a, ms, answered]);
+            if (answered) {
+              found++;
+              onFound?.(a);
+            }
+            if (done % 32 === 0 || done === total) log(`${name}: ${done}/${total} addresses, ${found} answered`);
+          },
+        });
+        pass.complete = res.complete;
+        return res.alive;
+      });
+    } finally {
+      pass.ms = Math.round(clock() - t0);
+    }
   };
 
   let lastScan: number[] | undefined;
-  const probeable = (): number[] => [...r.modules].sort((a, b) => Number(b === target) - Number(a === target) || a - b).slice(0, MAX_PROBED_MODULES);
+  const probeable = (): number[] => r.modules.filter(inReadRange).sort((a, b) => Number(b === target) - Number(a === target) || a - b).slice(0, MAX_PROBED_MODULES);
   const readable = new Map<number, { did: number; length: number }[]>();
 
   try {
@@ -301,6 +357,8 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
       noteError("open", e);
       throw new Stop(`could not connect: ${clean(e)}`);
     }
+    carStart = clock();
+    log(`module scan: ${plan.addresses.length} addresses, at most ${formatDuration(worstScanMs)}; car time is capped at ${formatDuration(MAX_CAR_MS)}`);
 
     await readVin("vin");
 
@@ -315,14 +373,18 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
 
     await step("pids", () => client.supportedPids(target));
 
-    const first = await scanPass("scan");
+    // The module that answered the VIN read is a witness that the link is still there.
+    const witness = vin !== undefined && plan.addresses.includes(target) ? [target] : [];
+    const first = await scanPass("scan", plan.addresses, witness, (a) => r.modules.push(a));
     if (first) {
       lastScan = first;
-      r.modules = first;
       log(`modules answered: ${first.map(hex2).join(" ") || "none"}`);
+      const pingOnly = first.filter((m) => !inReadRange(m));
+      if (pingOnly.length > 0) r.notes.push(`Only pinged, never read (outside ${hex2(QUICK_RANGE[0])}-${hex2(QUICK_RANGE[1])}): ${pingOnly.map(hex2).join(" ")}`);
     }
 
-    for (const m of r.modules) {
+    for (const m of r.modules.filter(inReadRange)) {
+      if (outOfTime()) break;
       const t0 = clock();
       const entry: SessionResult["dids"][number] = { module: m, ok: false, ms: 0 };
       r.dids.push(entry);
@@ -337,6 +399,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     }
 
     for (const m of probeable()) {
+      if (outOfTime()) break;
       const entry: SessionResult["probes"][number] = { module: m, ms: 0, readable: [], timeouts: 0, refused: 0 };
       r.probes.push(entry);
       const found: { did: number; length: number }[] = [];
@@ -344,6 +407,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
       const t0 = clock();
       await step(`probe_${hex2(m)}`, async () => {
         for (let did = PROBE_FIRST; did <= PROBE_LAST; did++) {
+          if (outOfTime()) break;
           try {
             const d = await client.readDataByIdentifier(m, did, quick);
             found.push({ did, length: d.length });
@@ -359,9 +423,12 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     }
 
     await readVin("vin_2");
-    const second = await scanPass("scan_2");
+    // Second timing sample: only the modules that answered the first time.
+    const second = await scanPass("scan_2", [...r.modules], [...r.modules]);
     if (second) lastScan = second;
-    if (second) r.modules_stable = second.length === r.modules.length && second.every((a, i) => a === r.modules[i]);
+    if (second && r.modules.length > 0 && r.scans[r.scans.length - 1]?.complete) {
+      r.modules_stable = second.length === r.modules.length && second.every((a, i) => a === r.modules[i]);
+    }
 
     if (idleSeconds > 0) {
       await step("idle", async () => {
@@ -402,6 +469,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     r.notes.push("Real coding block identifiers are not known yet, so the backup saves identification data only (the readable F180-F19F identifiers).");
     log("backup: real coding block identifiers are unknown, so this saves identification data only");
     for (const m of probeable()) {
+      if (outOfTime(FINAL_RESERVE_MS)) break;
       const found = readable.get(m) ?? [];
       if (found.length === 0) {
         r.backups.push({ module: m, error: "no readable identifiers" });
