@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { SimSession, backupLabel, hexAddr } from "./data/session.ts";
+import { SimSession, backupLabel } from "./data/session.ts";
+import { MODULE_NAME_NOTE } from "./data/core.ts";
 import type { Comparison, ModuleRow } from "./data/session.ts";
 import type { Backup } from "./data/core.ts";
 import { Header, List, Note, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
@@ -62,6 +63,8 @@ function Connect({ go }: Pick<Nav, "go">) {
 
 function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
   const vin = useLoad(() => s.readVin(), [s]);
+  const facts = useLoad(() => s.vinFacts(), [s]);
+  const mods = useLoad(() => s.scan(), [s]);
   return (
     <>
       <Header title="Vehicle" onBack={back} />
@@ -70,6 +73,29 @@ function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
         <Row label="VIN" value={vin.error ? "unreadable" : (vin.data ?? "...")} />
         <Row label="Adapter" value={s.adapter} />
       </List>
+      <Section title="From the VIN (decoded on this device)" />
+      <Status s={facts}>
+        {(rows) => (
+          <List>
+            {rows.map((r) => (
+              <Row key={r.label} label={r.label} value={r.value} sub={r.sub} />
+            ))}
+          </List>
+        )}
+      </Status>
+      <Section title="Module names" />
+      <Status s={mods}>
+        {(rows) => (
+          <>
+            <List>
+              {rows.map((m) => (
+                <Row key={m.address} label={m.name} />
+              ))}
+            </List>
+            <Note>{MODULE_NAME_NOTE}</Note>
+          </>
+        )}
+      </Status>
       <Section title="Read" />
       <List>
         <Row label="Modules and fault codes" onOpen={() => go({ name: "modules" })} />
@@ -93,7 +119,6 @@ function Modules({ s, go, back }: { s: SimSession } & Nav) {
                 <Row
                   key={m.address}
                   label={m.name}
-                  sub={hexAddr(m.address)}
                   value={m.faultCount ? <span className="bad">{m.faultCount} faults</span> : "OK"}
                   onOpen={() => go({ name: "faults", mod: m })}
                 />
