@@ -18,7 +18,7 @@ No row has been checked on a car by this project. All function text is our own w
 - **No row rests on a GPL source alone.** The GPL community list is cited only where an MIT or public source says the same thing.
 - **Module family** is set only for BMW E, F and G cars. MINI, U, I and F74 get none, so a lookup cannot borrow BMW names for them.
 - **Transport** is `unknown` unless a page reports it. Every reported value is low confidence.
-- **Safety class:** `safety-critical` (airbag, brakes and stability, steering, parking brake, car access and immobiliser, driver-assist camera, high-voltage battery, exterior light control on E), `caution`, `standard`. The class describes risk, it never permits anything.
+- **Safety class:** `safety-critical` (airbag, brakes and stability, steering, parking brake, car access and immobiliser, driver-assist camera, high-voltage battery, light module on E), `caution`, `standard`. The class describes risk, it never permits anything.
 
 ## Sources read
 
@@ -56,6 +56,7 @@ Deliberately not opened: sites and databases that appear to be built from vendor
 | i4 code | G26 (BimmerWorld), I50 (Burger Tuning) | G26 only |
 | MINI F60 start | 2015 or 2017 | 2015, noted |
 | U25 start | 2024 or 2025 | 2024, noted |
+| G45 start | 2024 or 2025 (two tables on the BimmerWorld page) | 2024, noted |
 | HSFZ or DoIP on new cars | one author: most G still HSFZ, newest DoIP; vendor: G60, G70, i4, iX DoIP | G60, G70, iX `doip`; G05, G06, G07, G26, G45 and others `unknown` |
 | DS2 on E39 | 0x60 is a parking unit on one E39, the cluster on the E-series K-line map | E39 DS2 addresses not included |
 

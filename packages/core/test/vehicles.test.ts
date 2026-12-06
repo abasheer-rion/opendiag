@@ -144,3 +144,19 @@ test("model and year give every candidate chassis", () => {
 test("MINI and newer-platform cars claim no module table", () => {
   for (const r of chassis.filter((c) => c.brand === "MINI" || c.family === "U" || c.family === "I")) assert.equal(r.moduleFamily, null, r.code);
 });
+
+test("years are the widest span the cited page gives", () => {
+  const codes = (m: string, y: number) => candidateChassis(m, y, chassis).map((r) => r.code);
+  assert.ok(codes("X3", 2024).includes("G45"), "BimmerWorld lists G45 from 2024");
+  for (const [code, model] of [["F45", "2 Series Active Tourer"], ["F46", "2 Series Gran Tourer"]] as const) {
+    assert.ok(codes(model, 2021).includes(code), code);
+    assert.ok(!codes(model, 2022).includes(code), `${code}: the page says discontinued in 2021`);
+  }
+});
+
+test("module text claims no more than its source and is not copied from it", () => {
+  assert.doesNotMatch(lookupModule(0x40, "E", modules).matches[0]?.function ?? "", /immobili|start permission|keys/i);
+  assert.doesNotMatch(lookupModule(0x72, "E", modules).matches[0]?.function ?? "", /exterior/i);
+  const copied = ["Airbags, belt tensioners and crash detection", "Rotary controller on the centre console", "Parking sensors and parking assistant"];
+  for (const r of modules) assert.ok(!copied.includes(r.function), `${r.address} ${r.short}`);
+});
