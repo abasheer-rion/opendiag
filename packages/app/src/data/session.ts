@@ -1,30 +1,42 @@
 import {
+  DEMO_CAR_CODING_MODULE,
+  DEMO_CAR_ENGINE,
+  DEMO_CAR_ORDER_DID,
   DEMO_PACK,
   DiagClient,
   NegativeResponse,
   SimTransport,
   blockBytes,
+  chassisFromOrder,
   createBackup,
   decodeOption,
   decodeVin,
-  demoVehicle,
+  demoCar,
   describeModule,
   diffBackups,
+  parseVehicleOrder,
+  readObdFreezeFrame,
+  readReadiness,
+  readUdsDtcDetails,
   readOnly,
   verifyBackupHash,
 } from "./core.ts";
-import type { Backup, DidDiff, DiagTransport, ModuleName, ModuleTableRow } from "./core.ts";
+import type { Backup, ChassisRow, DidDiff, DiagTransport, ModuleName, ModuleTableRow, SaCodeRow } from "./core.ts";
 import MODULE_TABLE from "../../../core/data/vehicles/bmw-modules.json" with { type: "json" };
-import { explainDtc } from "./dtc-generic.ts";
-import type { DtcInfo } from "./dtc-generic.ts";
+import CHASSIS_TABLE from "../../../core/data/vehicles/bmw-chassis.json" with { type: "json" };
+import SA_CODES from "../../../core/data/vehicles/bmw-sa-codes.json" with { type: "json" };
+import { faultText } from "./dtc-text.ts";
+import type { FaultText } from "./dtc-text.ts";
 
 /** The engine module of the simulated car (BMW-style logical address). */
-export const ENGINE = 0x12;
+export const ENGINE = DEMO_CAR_ENGINE;
+/** The module of the simulated car that holds the made-up coding block (and the made-up order). */
+export const BODY = DEMO_CAR_CODING_MODULE;
 
-/** The simulated car has no chassis code, so no family is assumed and every candidate is shown. */
-export const moduleName = (address: number): ModuleName => describeModule(address, MODULE_TABLE as unknown as ModuleTableRow[]);
+/** The demo car is an F-series style car, so module names are narrowed to the F family. */
+export const moduleName = (address: number): ModuleName => describeModule(address, MODULE_TABLE as unknown as ModuleTableRow[], "F");
 
-const LIVE_PIDS = [0x0c, 0x05, 0x0f, 0x42, 0x11, 0x0d, 0x04];
+const LIVE_PIDS = [0x0c, 0x0d, 0x05, 0x42, 0x04, 0x11, 0x0f];
 
 export interface ModuleRow {
   address: number;
@@ -39,10 +51,42 @@ export interface VinFact {
   sub?: string;
 }
 
+export interface OrderSummary {
+  /** Always says this is made up. */
+  origin: string;
+  typeKey: string;
+  build: string;
+  chassis: { code: string; models: string; years: string; confidence: string; basis: string[] }[];
+  options: { code: string; text: string }[];
+  notes: string[];
+  layoutNote: string;
+}
+
 export interface FaultRow {
+  address: number;
   code: string;
   kind: "stored" | "pending";
-  info: DtcInfo | undefined;
+  info: FaultText | undefined;
+  /** Hex bytes as the module sent them (code and failure type). */
+  rawHex: string;
+  /** What the car's status byte says, in plain words (only the bits that are set). */
+  statusLines: string[];
+}
+
+export interface FreezeRow {
+  name: string;
+  value: string;
+}
+
+export interface MonitorRow {
+  name: string;
+  state: "complete" | "not finished";
+}
+
+export interface ReadinessSummary {
+  lampOn: boolean;
+  storedFaultCount: number;
+  monitors: MonitorRow[];
 }
 
 export interface LiveRow {
@@ -62,10 +106,30 @@ export interface Comparison {
   settings: { label: string; before: string; after: string }[];
 }
 
+export interface BackupCheck {
+  /** The saved file still matches its own check code. */
+  hashOk: boolean;
+  /** The car's block right now is identical to the saved one. */
+  matchesCar: boolean;
+}
+
 export const hexAddr = (a: number): string => "0x" + a.toString(16).toUpperCase().padStart(2, "0");
 
 export function backupLabel(b: Backup): string {
   return `${moduleName(b.module_addr).label} · ${b.created_utc.slice(0, 16).replace("T", " ")}`;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Live numbers as plain text: whole rpm and speed, one decimal for the rest. */
+function liveText(pid: number, value: number, unit: string): string {
+  const whole = pid === 0x0c || pid === 0x0d || pid === 0x05;
+  return `${whole ? Math.round(value) : value.toFixed(1)} ${unit}`;
+}
+
+export interface SessionOptions {
+  /** Clock in ms for the simulated car's moving numbers. Tests pass a fixed one. */
+  clock?: () => number;
 }
 
 /** Everything the screens need, over the built-in simulator. Every request goes through the read-only guard. */
@@ -76,14 +140,18 @@ export class SimSession {
   transport: DiagTransport;
   private client: DiagClient;
   private ambient = 1;
+  private readonly clock: () => number;
+  private readonly startedAt: number;
 
-  constructor() {
+  constructor(opts: SessionOptions = {}) {
+    this.clock = opts.clock ?? Date.now;
+    this.startedAt = this.clock();
     this.transport = this.build();
     this.client = new DiagClient(this.transport);
   }
 
   private build(): DiagTransport {
-    return readOnly(new SimTransport(demoVehicle({ ambient: this.ambient })));
+    return readOnly(new SimTransport(demoCar({ ambient: this.ambient, clock: this.clock, startedAt: this.startedAt })));
   }
 
   /** Simulator only: pretend the owner changed ambient light in the car's own menu (0..2), so two backups can differ. */
@@ -101,22 +169,50 @@ export class SimSession {
     return this.client.readVinUds(ENGINE);
   }
 
+  /** What the car's made-up order says, joined with the VIN. Simulator only: the real method is unconfirmed. */
+  async orderSummary(): Promise<OrderSummary> {
+    const raw = await this.client.readDataByIdentifier(BODY, DEMO_CAR_ORDER_DID);
+    const order = parseVehicleOrder(raw, { codes: SA_CODES as unknown as SaCodeRow[], chassisCodes: (CHASSIS_TABLE as unknown as ChassisRow[]).map((r) => r.code) });
+    const ch = chassisFromOrder(order, { vin: await this.readVin() }, CHASSIS_TABLE as unknown as ChassisRow[]);
+    const b = order.buildDate;
+    return {
+      origin: "Made-up order from the simulator. The real read method is unconfirmed.",
+      typeKey: order.typeKey ? `${order.typeKey} (meaning unknown)` : "none",
+      build: b ? `${MONTHS[b.month - 1]} ${b.year}` : "not in the order",
+      chassis: ch.candidates.map((c) => ({
+        code: c.code,
+        models: c.models.join(", "),
+        years: `${c.years.from} to ${c.years.to ?? "now"}`,
+        confidence: c.confidence,
+        basis: c.basis,
+      })),
+      options: order.options.map((o) => ({ code: o.code, text: o.description ?? "no description in our table" })),
+      notes: [...ch.notes, ...order.warnings, ...order.errors],
+      layoutNote: order.layoutNote,
+    };
+  }
+
   /** What the VIN alone says, decoded on this device. Nothing is sent anywhere. */
   async vinFacts(): Promise<VinFact[]> {
-    const d = decodeVin(await this.readVin());
+    const vin = await this.readVin();
+    const d = decodeVin(vin);
     if (!d.ok) return [{ label: "Decode", value: "not possible", sub: d.problems.join("; ") }];
     const y = d.modelYear;
+    const order = await this.orderSummary();
+    const first = order.chassis[0];
     return [
       { label: "Maker", value: d.maker ? d.maker.manufacturer : `unknown code ${d.wmi}`, ...(d.maker ? { sub: `${d.maker.make}, ${d.maker.vehicleType}` } : {}) },
       { label: "Model year", value: y.candidates.length ? String(y.usRuleYear ?? y.candidates.join(" or ")) : "not encoded", sub: y.note },
       { label: "Check digit", value: d.checkDigit.matches ? "matches" : "does not match", sub: d.checkDigit.note },
-      { label: "Chassis", value: "not known", sub: "The VIN does not give the BMW chassis code here." },
+      first
+        ? { label: "Chassis candidate", value: first.code, sub: `${first.models}, ${first.years}. From the order text, ${first.confidence} confidence. The VIN alone does not give it.` }
+        : { label: "Chassis", value: "not known", sub: "The VIN does not give the BMW chassis code here." },
     ];
   }
 
   async scan(): Promise<ModuleRow[]> {
     const list: number[] = [];
-    for (let a = 0x10; a <= 0x7f; a++) list.push(a);
+    for (let a = 0x00; a <= 0x7f; a++) list.push(a);
     const alive = await this.client.scanUds(list);
     const rows: ModuleRow[] = [];
     for (const address of alive) {
@@ -128,12 +224,37 @@ export class SimSession {
   }
 
   async faults(address: number): Promise<FaultRow[]> {
-    const dtcs = await this.client.readUdsDtcs(address);
-    return dtcs.map((d) => {
-      const flags = d.flags ?? [];
-      const kind = flags.includes("pending") && !flags.includes("confirmed") ? "pending" : "stored";
-      return { code: d.code, kind, info: explainDtc(d.code) };
+    const rows = await readUdsDtcDetails(this.transport, address);
+    return rows.map((d) => {
+      const names = d.flags.filter((f) => f.set).map((f) => f.name);
+      const kind = names.includes("pending") && !names.includes("confirmed") ? "pending" : "stored";
+      return {
+        address,
+        code: d.code,
+        kind,
+        info: faultText(d.code),
+        rawHex: d.udsHex ?? d.rawHex,
+        statusLines: d.flags.filter((f) => f.set).map((f) => f.line),
+      };
     });
+  }
+
+  /** Values saved when the fault happened (engine module only, OBD-II freeze frame). Empty when none match this code. */
+  async freezeFrame(address: number, code: string): Promise<FreezeRow[]> {
+    if (address !== ENGINE) return [];
+    const f = await readObdFreezeFrame(this.transport, address);
+    if (!f || f.dtc !== code) return [];
+    return f.values.map((v) => ({ name: v.name, value: liveText(v.pid, v.value, v.unit) }));
+  }
+
+  /** Readiness monitors from the engine module. Information only. */
+  async readiness(): Promise<ReadinessSummary> {
+    const r = (await readReadiness(this.transport, ENGINE)).sinceClear;
+    return {
+      lampOn: r.lampOn,
+      storedFaultCount: r.storedFaultCount,
+      monitors: r.monitors.filter((m) => m.available).map((m) => ({ name: m.name, state: m.complete ? "complete" : "not finished" })),
+    };
   }
 
   async live(): Promise<LiveRow[]> {
@@ -141,7 +262,7 @@ export class SimSession {
     for (const pid of LIVE_PIDS) {
       try {
         const v = await this.client.readPid(pid, ENGINE);
-        if (v) rows.push({ name: v.name, value: `${v.value} ${v.unit}` });
+        if (v) rows.push({ name: v.name, value: liveText(pid, v.value, v.unit) });
       } catch (e) {
         if (!(e instanceof NegativeResponse)) throw e;
       }
@@ -168,7 +289,7 @@ export class SimSession {
     return rows;
   }
 
-  async makeBackup(address = ENGINE): Promise<Backup> {
+  async makeBackup(address = BODY): Promise<Backup> {
     const blocks = [...new Set(DEMO_PACK.coding.map((o) => o.block.did))].map((did) => {
       const length = DEMO_PACK.coding.find((o) => o.block.did === did)?.block.length;
       return length === undefined ? { did } : { did, length };
@@ -177,6 +298,19 @@ export class SimSession {
     if (!(await verifyBackupHash(b))) throw new Error("backup check code does not match");
     this.backups.push(b);
     return b;
+  }
+
+  /** Check a saved backup: its own check code, and whether the car still has the same block. Reads only. */
+  async verifyBackup(b: Backup): Promise<BackupCheck> {
+    const hashOk = await verifyBackupHash(b);
+    let matchesCar = true;
+    for (const rec of b.dids) {
+      if (!DEMO_PACK.coding.some((o) => o.block.did === rec.did)) continue;
+      const now = await this.client.readDataByIdentifier(b.module_addr, rec.did);
+      const saved = blockBytes(b, rec.did);
+      if (!saved || saved.length !== now.length || saved.some((x, i) => x !== now[i])) matchesCar = false;
+    }
+    return { hashOk, matchesCar };
   }
 
   compare(a: Backup, b: Backup): Comparison {
@@ -194,3 +328,4 @@ export class SimSession {
     return { diffs: diffBackups(a, b), settings };
   }
 }
+

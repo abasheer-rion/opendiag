@@ -15,6 +15,13 @@ export interface SimEcuConfig {
   dtcs?: SimDtc[];
   /** Raw mode-01 PID data (bytes after the PID) by PID number. */
   pids?: Record<number, number[]>;
+  /**
+   * Mode-01 PIDs whose data changes with time: called on every request with the clock in
+   * milliseconds. Wins over `pids` for the same PID.
+   */
+  livePids?: Record<number, (tMs: number) => number[]>;
+  /** Clock for livePids, in milliseconds. Defaults to Date.now. Tests pass a fixed one. */
+  clock?: () => number;
   /** UDS DIDs by number. */
   dids?: Record<number, number[]>;
   /** Mode 02 freeze frame data (bytes after the PID) by PID number, frame 0 only. */
@@ -114,7 +121,8 @@ export class SimEcu {
           return Uint8Array.of(0x41, pid, mv >> 8, mv & 0xff);
         }
         if (pid % 0x20 === 0) return this.supportedBitmap(pid);
-        const d = this.cfg.pids?.[pid];
+        const live = this.cfg.livePids?.[pid];
+        const d = live ? live((this.cfg.clock ?? Date.now)()) : this.cfg.pids?.[pid];
         return d ? Uint8Array.of(0x41, pid, ...d) : neg(0x31);
       }
       case 0x02: {
@@ -263,7 +271,7 @@ export class SimEcu {
   }
 
   private supportedBitmap(base: number): Bytes {
-    const have = Object.keys(this.cfg.pids ?? {}).map(Number);
+    const have = [...new Set([...Object.keys(this.cfg.pids ?? {}), ...Object.keys(this.cfg.livePids ?? {})].map(Number))];
     const bits = new Uint8Array(4);
     for (const p of have) {
       if (p > base && p <= base + 0x20) {

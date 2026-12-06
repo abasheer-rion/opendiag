@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SimSession, backupLabel } from "./data/session.ts";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
-import type { Comparison, ModuleRow } from "./data/session.ts";
+import type { BackupCheck, Comparison, FaultRow, ModuleRow } from "./data/session.ts";
 import type { Backup } from "./data/core.ts";
 import { Header, List, Note, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
 
@@ -10,6 +10,8 @@ type Screen =
   | { name: "vehicle" }
   | { name: "modules" }
   | { name: "faults"; mod: ModuleRow }
+  | { name: "fault"; mod: ModuleRow; fault: FaultRow }
+  | { name: "readiness" }
   | { name: "settings"; mod: ModuleRow }
   | { name: "live" }
   | { name: "backups" }
@@ -33,7 +35,9 @@ export function App() {
       {screen.name === "vehicle" && <Vehicle s={session} go={go} back={back} />}
       {screen.name === "modules" && <Modules s={session} go={go} back={back} />}
       {screen.name === "faults" && <Faults s={session} mod={screen.mod} go={go} back={back} />}
-      {screen.name === "settings" && <Settings s={session} mod={screen.mod} back={back} />}
+      {screen.name === "fault" && <FaultDetail s={session} mod={screen.mod} fault={screen.fault} back={back} />}
+      {screen.name === "readiness" && <Readiness s={session} back={back} />}
+      {screen.name === "settings" &&<Settings s={session} mod={screen.mod} back={back} />}
       {screen.name === "live" && <Live s={session} back={back} />}
       {screen.name === "backups" && <Backups s={session} go={go} back={back} />}
       {screen.name === "compare" && <Compare s={session} a={screen.a} b={screen.b} back={back} />}
@@ -65,6 +69,7 @@ function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
   const vin = useLoad(() => s.readVin(), [s]);
   const facts = useLoad(() => s.vinFacts(), [s]);
   const mods = useLoad(() => s.scan(), [s]);
+  const order = useLoad(() => s.orderSummary(), [s]);
   return (
     <>
       <Header title="Vehicle" onBack={back} />
@@ -83,23 +88,48 @@ function Vehicle({ s, go, back }: { s: SimSession } & Nav) {
           </List>
         )}
       </Status>
-      <Section title="Module names" />
-      <Status s={mods}>
-        {(rows) => (
+      <Section title="Vehicle order (simulator only)" />
+      <Status s={order}>
+        {(o) => (
           <>
             <List>
-              {rows.map((m) => (
-                <Row key={m.address} label={m.name} />
+              <Row label="Build" value={o.build} sub="A build code from the order text, not the production day." />
+              <Row label="Type key" value={o.typeKey} />
+              {o.chassis.length === 0 && <Row label="Chassis candidate" value="none" />}
+              {o.chassis.map((c) => (
+                <Row key={c.code} label="Chassis candidate" value={c.code} sub={`${c.models}, ${c.years}. ${c.basis.join(". ")}.`} />
               ))}
             </List>
-            <Note>{MODULE_NAME_NOTE}</Note>
+            <Section title="Options in the order" />
+            <List>
+              {o.options.map((x) => (
+                <Row key={x.code} label={x.text} value={x.code} />
+              ))}
+            </List>
+            <Note>{o.origin} {o.layoutNote}</Note>
+            {o.notes.length > 0 && <Note>{o.notes.join(" ")}</Note>}
           </>
         )}
       </Status>
+      <Section title="Modules" />
+      <Status s={mods}>
+        {(rows) => {
+          const faulty = rows.filter((m) => m.faultCount > 0).length;
+          return (
+            <List>
+              <Row
+                label="All modules and fault codes"
+                value={`${rows.length} found, ${faulty} with faults`}
+                onOpen={() => go({ name: "modules" })}
+              />
+            </List>
+          );
+        }}
+      </Status>
       <Section title="Read" />
       <List>
-        <Row label="Modules and fault codes" onOpen={() => go({ name: "modules" })} />
         <Row label="Live data" onOpen={() => go({ name: "live" })} />
+        <Row label="Readiness monitors" onOpen={() => go({ name: "readiness" })} />
         <Row label="Backups" value={`${s.backups.length} saved`} onOpen={() => go({ name: "backups" })} />
       </List>
     </>
@@ -125,6 +155,7 @@ function Modules({ s, go, back }: { s: SimSession } & Nav) {
               ))}
             </List>
             <Note>{rows.length} modules answered. Open one to see its fault codes and settings.</Note>
+            <Note>{MODULE_NAME_NOTE}</Note>
           </>
         )}
       </Status>
@@ -151,8 +182,9 @@ function Faults({ s, mod, go, back }: { s: SimSession; mod: ModuleRow } & Nav) {
                 sub={
                   f.info
                     ? `Meaning in our own words (${f.info.confidence} confidence). Generic code, may differ by make.`
-                    : "Not in the starter dictionary."
+                    : "Not in our fault data yet."
                 }
+                onOpen={() => go({ name: "fault", mod, fault: f })}
               />
             ))}
           </List>
@@ -164,6 +196,73 @@ function Faults({ s, mod, go, back }: { s: SimSession; mod: ModuleRow } & Nav) {
       </List>
       <button className="act" disabled aria-describedby="clear-reason">Clear faults</button>
       <Note><span id="clear-reason">{reason}</span></Note>
+    </>
+  );
+}
+
+function FaultDetail({ s, mod, fault, back }: { s: SimSession; mod: ModuleRow; fault: FaultRow; back: Nav["back"] }) {
+  const frozen = useLoad(() => s.freezeFrame(fault.address, fault.code), [s, fault]);
+  const f = fault.info;
+  return (
+    <>
+      <Header title={fault.code} onBack={back} />
+      <Section title="What it means" />
+      <List>
+        <Row label={f?.meaning ?? "No description yet"} sub={f ? "In our own words, from our own fault data." : "This code is not in our fault data yet."} />
+        <Row label="Module" value={mod.name} />
+        <Row label="State" value={fault.kind} sub={fault.kind === "pending" ? "Seen but not confirmed yet." : "Confirmed and kept in the module's memory."} />
+        {f && <Row label="Confidence" value={f.confidence} sub={f.reviewed ? "Checked by a person." : "Not yet checked by a person."} />}
+      </List>
+      <Section title="What the module said" />
+      <List>
+        {fault.statusLines.map((l) => (
+          <Row key={l} label={l} />
+        ))}
+        <Row label="Raw bytes" value={fault.rawHex} />
+      </List>
+      <Status s={frozen}>
+        {(rows) =>
+          rows.length === 0 ? null : (
+            <>
+              <Section title="Freeze frame (when it happened)" />
+              <List>
+                {rows.map((r) => (
+                  <Row key={r.name} label={r.name} value={r.value} />
+                ))}
+              </List>
+            </>
+          )
+        }
+      </Status>
+      <button className="act" disabled>Clear faults</button>
+      <Note>Clearing faults is not available in this read-only build. Nothing here can hide a fault or switch off a warning lamp.</Note>
+    </>
+  );
+}
+
+function Readiness({ s, back }: { s: SimSession; back: Nav["back"] }) {
+  const r = useLoad(() => s.readiness(), [s]);
+  return (
+    <>
+      <Header title="Readiness" onBack={back} />
+      <Status s={r}>
+        {(x) => (
+          <>
+            <Section title="Engine module" />
+            <List>
+              <Row label="Warning lamp" value={x.lampOn ? <span className="bad">on</span> : "off"} />
+              <Row label="Stored faults" value={String(x.storedFaultCount)} />
+            </List>
+            <Section title="Self-checks since codes were last cleared" />
+            <List>
+              {x.monitors.map((m) => (
+                <Row key={m.name} label={m.name} value={m.state === "complete" ? "complete" : <span className="bad">not finished</span>} />
+              ))}
+            </List>
+            <Note>Information only. A check that is not finished usually needs more driving.</Note>
+          </>
+        )}
+      </Status>
     </>
   );
 }
@@ -222,6 +321,7 @@ function Backups({ s, go, back }: { s: SimSession } & Nav) {
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<number[]>([]);
   const [err, setErr] = useState<string>();
+  const [check, setCheck] = useState<BackupCheck>();
   const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].slice(-2)));
   const make = async () => {
     try {
@@ -235,6 +335,15 @@ function Backups({ s, go, back }: { s: SimSession } & Nav) {
   const [ia, ib] = picked;
   const a = ia === undefined ? undefined : s.backups[ia];
   const b = ib === undefined ? undefined : s.backups[ib];
+  const verify = async () => {
+    if (!a) return;
+    try {
+      setErr(undefined);
+      setCheck(await s.verifyBackup(a));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
   const nextAmbient = (s.ambientValue + 1) % AMBIENT.length;
   return (
     <>
@@ -256,6 +365,13 @@ function Backups({ s, go, back }: { s: SimSession } & Nav) {
         Compare the two ticked backups
       </button>
       {!(a && b) && <Note>Tick two backups to compare them.</Note>}
+      <button className="act" disabled={!a} onClick={verify}>Verify the first ticked backup</button>
+      {check && (
+        <List>
+          <Row label="Saved file matches its check code" value={check.hashOk ? "yes" : <span className="bad">NO</span>} />
+          <Row label="Car still has the same coding" value={check.matchesCar ? "yes" : <span className="bad">no, it changed</span>} />
+        </List>
+      )}
       {err && <p className="note bad" role="alert">{err}</p>}
       <Section title="Simulator only" />
       <List>

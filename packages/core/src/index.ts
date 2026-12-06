@@ -21,6 +21,7 @@ export * from "./pack-load.ts";
 export * from "./store.ts";
 export * from "./backup-export.ts";
 export * from "./demo.ts";
+export * from "./demo-car.ts";
 export * from "./sim.ts";
 export * from "./sim-net.ts";
 export * from "./trace.ts";
