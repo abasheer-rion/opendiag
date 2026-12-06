@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import type { CSSProperties, ReactNode } from "react";
 import { SimSession, backupLabel } from "./data/session.ts";
 import { getBridge } from "./data/bridge.ts";
@@ -33,6 +34,13 @@ const AMBIENT = ["Off", "Standard", "Extended"];
 
 const CLEAR_NOTE = "Clearing faults is not available. This build only reads.";
 
+/** Swap screens with a short crossfade where the browser supports it (old and new overlap, no blank frame). */
+function swap(change: () => void) {
+  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (d.startViewTransition) d.startViewTransition(() => flushSync(change));
+  else change();
+}
+
 export function App() {
   // In the Mac app the page gets window.opendiag. In a browser it does not, and the simulator runs in the page.
   const [bridge] = useState<OpenDiagApi | undefined>(() => getBridge());
@@ -40,8 +48,10 @@ export function App() {
   const [stack, setStack] = useState<Screen[]>([bridge ? { name: "connect" } : { name: "home" }]);
   const screen = stack[stack.length - 1] as Screen;
   const go = (s: Screen) => {
-    setStack((st) => [...st, s]);
-    window.scrollTo(0, 0);
+    swap(() => {
+      setStack((st) => [...st, s]);
+      window.scrollTo(0, 0);
+    });
   };
   const leaveCar = () => {
     // Going back from home in the Mac app closes the link, so the adapter is free again.
@@ -49,7 +59,7 @@ export function App() {
       void source.disconnect();
       setSource(undefined);
     }
-    setStack((st) => st.slice(0, -1));
+    swap(() => setStack((st) => st.slice(0, -1)));
   };
   const back = stack.length > 1 ? leaveCar : undefined;
 

@@ -10,17 +10,43 @@ export const BadgeContext = createContext<string>("Simulator");
 export function Info({ title, children }: { title: string; children: ReactNode }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const open = () => dlg.current?.showModal();
-  const close = () => dlg.current?.close();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const open = () => {
+    const d = dlg.current;
+    const b = trigger.current;
+    if (!d) return;
+    d.removeAttribute("data-closing");
+    d.showModal();
+    // Grow out of the "i" button and shrink back into it.
+    if (b) {
+      const r = b.getBoundingClientRect();
+      d.style.setProperty("--ox", `${r.left + r.width / 2 - d.offsetLeft}px`);
+      d.style.setProperty("--oy", `${r.top + r.height / 2 - d.offsetTop}px`);
+    }
+  };
+  // Play the short exit, then really close. The timer covers browsers that skip the animation.
+  const close = () => {
+    const d = dlg.current;
+    if (!d || !d.open || d.hasAttribute("data-closing")) return;
+    d.setAttribute("data-closing", "");
+    window.setTimeout(() => {
+      if (d.open) d.close();
+      d.removeAttribute("data-closing");
+    }, 220);
+  };
   return (
     <>
-      <button className="icon" aria-label={`Info: ${title}`} aria-haspopup="dialog" onClick={open}>
+      <button ref={trigger} className="icon" aria-label={`Info: ${title}`} aria-haspopup="dialog" onClick={open}>
         {Icons.info}
       </button>
       <dialog
         ref={dlg}
         className="info"
         aria-labelledby={id}
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
         onClick={(e) => {
           // A click on the dim backdrop lands on the dialog element itself.
           if (e.target === dlg.current) close();
@@ -102,7 +128,7 @@ export function Row({ label, value, sub, mono, onOpen }: RowProps) {
         {label}
         {sub ? <div className="sub">{sub}</div> : null}
       </div>
-      {value ? <div className={mono ? "r mono" : "r"}>{value}</div> : null}
+      {value ? <div key={typeof value === "string" ? value : undefined} className={`${mono ? "r mono" : "r"}${typeof value === "string" ? " tick" : ""}`}>{value}</div> : null}
       {onOpen ? <span className="chev" aria-hidden="true">{Icons.chevron}</span> : null}
     </>
   );

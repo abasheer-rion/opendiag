@@ -64,5 +64,5 @@ test("app: the info button is a real button with a label and a dialog", () => {
 test("app: tile colours respect dark mode and reduced motion", () => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "styles.css"), "utf8");
   assert.match(css, /prefers-color-scheme: dark/);
-  assert.match(css, /prefers-reduced-motion: no-preference/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
 });

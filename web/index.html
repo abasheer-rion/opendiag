@@ -11,6 +11,7 @@
   @font-face { font-family:"IBM Plex Mono"; font-style:normal; font-weight:600; font-display:swap; src:url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
   :root { --bg:#0d0f12; --fg:#d5dbe3; --mut:#7d8896; --acc:#5cc8ff; --row:#1b2028; --line:#232a33; --ok:#4cd08a; --warn:#e8b44a; --bad:#ef6b6b; }
   @media (prefers-color-scheme: light) { :root { --bg:#f3f4f6; --fg:#14181f; --mut:#5b6573; --acc:#0a63b8; --row:#e3e7ec; --line:#c9cfd8; --ok:#17784a; --warn:#8a5d00; --bad:#b32a2a; } }
+  :root { --dur-press:150ms; --dur-enter:200ms; --dur-fade:120ms; --ease-out:cubic-bezier(.2,.7,.2,1); --pop-from:.95; --press-scale:.97; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.55 "IBM Plex Mono",monospace; font-variant-numeric:tabular-nums slashed-zero; font-feature-settings:"zero" 1,"tnum" 1; }
   a { color:var(--acc); }
@@ -38,6 +39,14 @@
   details.i > summary::-webkit-details-marker { display:none; }
   details.i[open] > summary, details.i > summary:hover { color:var(--acc); }
   details.i > div { position:absolute; z-index:2; left:0; top:28px; width:min(300px,80vw); background:var(--row); border-radius:10px; padding:10px 12px; color:var(--fg); line-height:1.5; }
+  details.i > summary { transition:color var(--dur-fade) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+  details.i > summary:active { transform:scale(var(--press-scale)); }
+  details.i[open] > div { transform-origin:top left; animation:pop var(--dur-enter) var(--ease-out) backwards; }
+  a { transition:color var(--dur-fade) var(--ease-out); }
+  tbody tr { transition:background-color var(--dur-fade) var(--ease-out); }
+  tbody tr:hover { background:var(--row); }
+  @keyframes pop { from { opacity:0; transform:scale(var(--pop-from)); } }
+  @media (prefers-reduced-motion: reduce) { :root { --pop-from:1; --press-scale:1; --dur-enter:100ms; --dur-press:80ms; } }
   ul.l { list-style:none; margin:0; padding:6px 0 0; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:4px 18px; }
   footer { margin-top:28px; padding-top:8px; padding-bottom:20px; border-top:1px solid var(--line); color:var(--mut); }
   @media (max-width:560px) { body { font-size:12.5px; } nav { width:100%; } }

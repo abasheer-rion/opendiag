@@ -5,6 +5,10 @@
   --bg: #f3f2ef; --surface: #fbfaf8; --fg: #23262b; --dim: #5b616a; --line: #e4e2dd;
   --accent: #2a5fa8; --accent-fg: #fff; --bad: #a8261c; --ok: #1d6b34; --press: #ecebe6;
   color-scheme: light dark;
+  /* Motion: the only place timings live. Transform and opacity only. Nothing over 300ms. */
+  --dur-press: 150ms; --dur-enter: 200ms; --dur-exit: 160ms; --dur-screen: 180ms; --dur-fade: 120ms; --stagger: 30ms;
+  --ease-out: cubic-bezier(.2, .7, .2, 1); --ease-in: ease-in; --ease-move: ease-in-out;
+  --rise: 6px; --pop-from: .95; --press-scale: .97;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #16181c; --surface: #20232a; --fg: #e8eaed; --dim: #a3a9b2; --line: #2d3139; --accent: #8ab4f0; --accent-fg: #0f1722; --bad: #ff9b92; --ok: #7fd89a; --press: #292d35; }
@@ -20,12 +24,15 @@ header .slot { display: inline-block; width: 44px; }
 header .end .slot { width: 0; }
 .badge { font-size: 12px; color: var(--dim); white-space: nowrap; }
 button.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--fg); cursor: pointer; padding: 0; }
+button.icon { transition: background-color var(--dur-fade) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 button.icon:hover { background: var(--press); }
+button.icon:active { transform: scale(var(--press-scale)); }
 
 h2.section { margin: 28px 0 4px; font-size: 13px; font-weight: 600; color: var(--dim); }
 .list { border-top: 1px solid var(--line); }
 .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); font: inherit; text-align: left; }
 button.row, label.row { cursor: pointer; }
+button.row, label.row { transition: background-color var(--dur-fade) var(--ease-out); }
 button.row:active, label.row:active { background: var(--press); }
 .row .l { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row .sub { color: var(--dim); font-size: 13px; }
@@ -43,6 +50,8 @@ pre { margin: 0; padding: 12px 0; font: inherit; font-size: 14px; line-height: 1
 .actions { display: flex; gap: 10px; margin: 14px 0; }
 .actions .act { flex: 1; }
 button.act { min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; }
+button.act { transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
+button.act:not(:disabled):active { transform: scale(var(--press-scale)); }
 button.act:disabled { background: var(--press); color: var(--dim); cursor: not-allowed; }
 .form { padding: 4px 0 0; }
 .form .act { width: 100%; margin: 14px 0; }
@@ -55,19 +64,20 @@ progress { flex: 1; height: 8px; accent-color: var(--accent); }
 
 .tiles { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
-.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; width: 100%; aspect-ratio: 1 / 0.88; padding: 16px; border: 0; border-radius: 16px; background: var(--bg-l); color: var(--fg-l); font: inherit; text-align: left; cursor: pointer; }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; width: 100%; aspect-ratio: 1 / 0.88; padding: 16px; border: 0; border-radius: 16px; background: var(--bg-l); color: var(--fg-l); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.tile:active { transform: scale(var(--press-scale)); }
 @media (prefers-color-scheme: dark) { .tile { background: var(--bg-d); color: var(--fg-d); } }
 .tile svg { width: 36px; height: 36px; }
 .tile-label { font-size: 17px; font-weight: 600; }
 .tile-count { position: absolute; top: 14px; right: 14px; min-width: 28px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .55); color: inherit; font-size: 14px; font-weight: 600; text-align: center; }
 @media (prefers-color-scheme: dark) { .tile-count { background: rgba(255, 255, 255, .14); } }
-@media (prefers-reduced-motion: no-preference) {
-  .tile { transition: transform .12s ease-out; }
-  .tile:active { transform: scale(.97); }
-}
 
 dialog.info { width: min(420px, calc(100vw - 32px)); padding: 6px 20px 20px; border: 0; border-radius: 16px; background: var(--surface); color: var(--fg); }
 dialog.info::backdrop { background: rgba(0, 0, 0, .35); }
+dialog.info[open] { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: pop var(--dur-enter) var(--ease-out) both; }
+dialog.info[open]::backdrop { animation: fade-in var(--dur-enter) var(--ease-out) both; }
+dialog.info[open][data-closing] { animation: pop-out var(--dur-exit) var(--ease-in) both; }
+dialog.info[open][data-closing]::backdrop { animation: fade-out var(--dur-exit) var(--ease-in) both; }
 .info-head { display: flex; align-items: center; justify-content: space-between; }
 .info-head h2 { margin: 0; font-size: 18px; }
 .info-body p { margin: 0 0 10px; color: var(--dim); font-size: 15px; }
@@ -76,3 +86,25 @@ dialog.info::backdrop { background: rgba(0, 0, 0, .35); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 header h1:focus { outline: none; }
 .tile:focus-visible { outline-offset: 3px; }
+
+/* Motion. Enter with ease-out, leave 20% faster, no bounce, no layout properties. */
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise)); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(var(--pop-from)); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(var(--pop-from)); } }
+.list > *, .tiles > li { animation: rise var(--dur-enter) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.list > :nth-child(2), .tiles > :nth-child(2) { --i: 1; }
+.list > :nth-child(3), .tiles > :nth-child(3) { --i: 2; }
+.list > :nth-child(4), .tiles > :nth-child(4) { --i: 3; }
+.list > :nth-child(5), .tiles > :nth-child(5) { --i: 4; }
+.list > :nth-child(6), .tiles > :nth-child(6) { --i: 5; }
+.list > :nth-child(7), .tiles > :nth-child(7) { --i: 6; }
+.list > :nth-child(n+8), .tiles > :nth-child(n+8) { --i: 7; }
+.scan, .note { animation: fade-in var(--dur-enter) var(--ease-out) backwards; }
+.r.tick { animation: fade-in var(--dur-enter) var(--ease-out) backwards; }
+::view-transition-group(root) { animation-duration: var(--dur-screen); animation-timing-function: var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  /* No movement, no stagger. Short fades stay. */
+  :root { --rise: 0px; --pop-from: 1; --press-scale: 1; --stagger: 0ms; --dur-enter: 100ms; --dur-exit: 80ms; --dur-screen: 100ms; --dur-press: 80ms; }
+}
