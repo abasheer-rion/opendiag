@@ -604,3 +604,17 @@ test("session command code never refers to the online lookup", () => {
   const src = readFileSync(join(here, "..", "src", "session.ts"), "utf8");
   assert.ok(!/vpic|fetch\s*\(/i.test(src));
 });
+
+test("--target outside 0x10-0x7F, broadcast and tester addresses included, is refused before anything is sent", async () => {
+  const d = scratch();
+  try {
+    const t = spy(new SimTransport());
+    for (const target of [0x01, 0x0f, 0x80, 0xdf, 0xf1, 0xf4, 0x7e0]) {
+      await assert.rejects(() => run({ out: d.out, target }, t), SessionRefused, String(target));
+    }
+    assert.equal(t.opens, 0);
+    assert.equal(t.sent.length, 0);
+  } finally {
+    d.done();
+  }
+});

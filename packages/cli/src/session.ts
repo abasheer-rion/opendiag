@@ -236,7 +236,10 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     if (chk.reasons.length > 0) throw new SessionRefused(chk.reasons);
     clearTarget = chk.target;
   }
-  if (!Number.isInteger(target) || target < 0 || target > 0xffff) throw new SessionRefused([`--target ${target} is not a module address`]);
+  // Also keeps reads off the broadcast and tester addresses.
+  if (!Number.isInteger(target) || !inReadRange(target)) {
+    throw new SessionRefused([`--target ${target} is not a module address in ${hex2(QUICK_RANGE[0])}-${hex2(QUICK_RANGE[1])}, the only range a session reads`]);
+  }
   if (!Number.isFinite(idleSeconds) || idleSeconds < 0 || idleSeconds > 3600) throw new SessionRefused(["--idle must be 0 to 3600 seconds"]);
 
   let plan: ScanPlan;
