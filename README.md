@@ -16,7 +16,7 @@ pnpm cli dtc                              # simulated car
 pnpm cli live --count 3
 pnpm cli vin --adapter elm:192.168.0.10:35000      # WiFi ELM327
 pnpm cli dtc --adapter enet:169.254.1.1 --target 0x12   # BMW ENET cable
-pnpm cli scan --adapter enet:169.254.1.1          # all module addresses (--quick: 0x10-0x7f)
+pnpm cli scan --adapter enet:169.254.1.1                     # all module addresses (--quick: 0x10-0x7f)
 ```
 
 Which car is this (the VIN is read, never written):
@@ -28,6 +28,8 @@ pnpm cli vehicle --online                     # opt-in: also ask NHTSA for model
 ```
 
 Offline it gives the maker (short list), the possible model years and the check digit. It does not give the chassis code. `--online` prints the exact web address first and sends only characters 1-8 and 10-11 of the VIN, never the serial number. Nothing is cached. NHTSA's data mostly covers cars sold in the US. Details: [docs/research/sprint/rd9-vin-decoding.md](docs/research/sprint/rd9-vin-decoding.md).
+
+`scan`, `dtc` and `session` show module names from our table when using `enet` or `sim`. Add `--family E`, `F` or `G` (your car's generation) to narrow them. Without it every candidate is listed. Names come from public pages and are not verified on a car.
 
 Fault codes, exactly as the car says them (reads only):
 

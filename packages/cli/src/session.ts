@@ -7,12 +7,16 @@ import {
   DiagClient,
   NegativeResponse,
   TOOL_VERSION,
+  MODULE_NAME_NOTE,
   PING_TIMEOUT_MS,
   QUICK_RANGE,
   TimeoutError,
   anonymiseTrace,
   createBackup,
+  decodeVin,
+  describeModule,
   formatDuration,
+  loadModules,
   readOnly,
   readOnlyExcept,
   scanModules,
@@ -22,7 +26,7 @@ import {
   vinFingerprint,
   worstCaseScanMs,
 } from "../../core/src/index.ts";
-import type { DiagTransport, ScanPlan, UdsDtc } from "../../core/src/index.ts";
+import type { DiagTransport, ModuleFamily, ModuleName, ScanPlan, UdsDtc } from "../../core/src/index.ts";
 
 /** Refusals that happen before anything is sent to the car. */
 export class SessionRefused extends Error {
@@ -65,6 +69,8 @@ export interface SessionOptions {
   adapter: string;
   outDir: string;
   target?: number;
+  /** BMW generation, if the owner knows it. Only narrows the module names shown. */
+  family?: ModuleFamily | undefined;
   /** Scan LOW-HIGH instead of the full range. */
   range?: [number, number];
   /** Scan the older 0x10-0x7F range only. */
@@ -91,14 +97,44 @@ interface StepRecord {
   error?: string;
 }
 
+/**
+ * The offline VIN decode kept in session.json: the maker code (positions 1-3) and what the year
+ * character means. Never the VIN, the serial number, the check digit or the plant letter.
+ */
+export type SessionVehicle =
+  | { decoded: false }
+  | {
+      decoded: true;
+      wmi: string;
+      maker: { manufacturer: string; make: string; vehicle_type: string; source: string; terms: string; confidence: string } | null;
+      model_year: { candidates: number[]; us_rule_year: number | null; note: string };
+    };
+
+function describeVehicle(vin: string): SessionVehicle {
+  const d = decodeVin(vin);
+  if (!d.ok) return { decoded: false };
+  const m = d.maker;
+  return {
+    decoded: true,
+    wmi: d.wmi,
+    maker: m ? { manufacturer: m.manufacturer, make: m.make, vehicle_type: m.vehicleType, source: m.source, terms: m.terms, confidence: m.confidence } : null,
+    model_year: { candidates: d.modelYear.candidates, us_rule_year: d.modelYear.usRuleYear ?? null, note: d.modelYear.note },
+  };
+}
+
 export interface SessionResult {
   schema_version: 1;
   tool_version: string;
   adapter: string;
   vin_hash: string | null;
   vin_stable: boolean | null;
+  /** null until a VIN was read. */
+  vehicle: SessionVehicle | null;
   steps: StepRecord[];
   modules: number[];
+  module_family: ModuleFamily | null;
+  /** Names from the BMW table for the modules that answered. Raw address when unknown. */
+  module_names: ModuleName[];
   modules_stable: boolean | null;
   /** What the first scan set out to do. */
   scan_plan: { range: [number, number]; addresses: number; excluded: number[]; worst_case_ms: number };
@@ -232,8 +268,11 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     adapter: opts.adapter,
     vin_hash: null,
     vin_stable: null,
+    vehicle: null,
     steps: [],
     modules: [],
+    module_family: opts.family ?? null,
+    module_names: [],
     modules_stable: null,
     scan_plan: { range: plan.range, addresses: plan.addresses.length, excluded: plan.skipped, worst_case_ms: worstScanMs },
     scans: [],
@@ -247,6 +286,10 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     stopped: null,
     notes: [],
   };
+
+  // The table is for BMW cars only: a VIN naming another make or a motorcycle empties it.
+  let moduleRows = loadModules();
+  const nameOf = (m: number): ModuleName => describeModule(m, moduleRows, opts.family);
 
   const clean = (e: unknown): string => scrubText(e instanceof Error ? e.message : String(e), salt, redact);
   const noteError = (step: string, e: unknown) => r.errors.push({ step, text: clean(e) });
@@ -298,6 +341,12 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     if (vin === undefined) {
       vin = v;
       r.vin_hash = vinFingerprint(v, salt);
+      r.vehicle = describeVehicle(v);
+      const maker = r.vehicle.decoded ? r.vehicle.maker : null;
+      if (maker && (maker.make !== "BMW" || maker.vehicle_type === "Motorcycle")) {
+        moduleRows = [];
+        r.notes.push("The VIN is not a BMW car's, so modules are shown by address only.");
+      }
     } else r.vin_stable = (r.vin_stable ?? true) && v === vin;
   };
 
@@ -378,7 +427,9 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     const first = await scanPass("scan", plan.addresses, witness, (a) => r.modules.push(a));
     if (first) {
       lastScan = first;
-      log(`modules answered: ${first.map(hex2).join(" ") || "none"}`);
+      log(`modules answered: ${first.length || "none"}`);
+      for (const m of first) log(`  ${nameOf(m).label}`);
+      if (first.some((m) => nameOf(m).candidates.length > 0)) log(MODULE_NAME_NOTE);
       const pingOnly = first.filter((m) => !inReadRange(m));
       if (pingOnly.length > 0) r.notes.push(`Only pinged, never read (outside ${hex2(QUICK_RANGE[0])}-${hex2(QUICK_RANGE[1])}): ${pingOnly.map(hex2).join(" ")}`);
     }
@@ -448,6 +499,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
     }
     log(`STOPPED: ${r.stopped.reason}`);
   } finally {
+    r.module_names = r.modules.map(nameOf);
     r.counts = { requests: traced.count, modules: r.modules.length, errors: r.errors.length };
     writeFileSync(file("session.json"), JSON.stringify(r, null, 2), { mode: 0o600 });
     try {
@@ -511,7 +563,7 @@ export async function runSession(opts: SessionOptions): Promise<SessionResult> {
       reasons.push("dtc.json is missing or unreadable");
     }
     if (reasons.length === 0) {
-      log(`About to clear ${before.length} stored fault(s) on module ${hex2(tgt)} (saved in dtc.json).`);
+      log(`About to clear ${before.length} stored fault(s) on module ${nameOf(tgt).label} (saved in dtc.json).`);
       log("This is the one write of the sprint. Type CLEAR (capitals) and press Enter to go ahead; anything else cancels:");
       const typed = opts.confirm ? (await opts.confirm()).trim() : "";
       if (typed !== "CLEAR") reasons.push(opts.confirm ? "the word CLEAR was not typed" : "no way to read the typed confirmation");

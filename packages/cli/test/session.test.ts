@@ -552,3 +552,55 @@ test("scan command: progress on stderr, clean JSON on stdout, a bad --range is r
     assert.match(r.stderr, /range/, bad);
   }
 });
+
+test("session.json: offline VIN decode without the VIN or serial digits, module names, no network", async () => {
+  const s = scratch();
+  const realFetch = globalThis.fetch;
+  let fetched = 0;
+  globalThis.fetch = async () => {
+    fetched++;
+    throw new Error("the session must not use the network");
+  };
+  try {
+    const lines: string[] = [];
+    const r = await run({ out: s.out, log: (l) => lines.push(l) });
+    const text = readFileSync(join(s.out, "session.json"), "utf8");
+    assert.equal(fetched, 0);
+    assert.ok(!text.includes(VIN));
+    assert.ok(!text.includes(VIN.slice(11)), "serial digits");
+    assert.ok(r.vehicle?.decoded);
+    assert.equal(r.vehicle.wmi, "WBA");
+    assert.equal(r.vehicle.maker?.make, "BMW");
+    assert.deepEqual(Object.keys(r.vehicle).sort(), ["decoded", "maker", "model_year", "wmi"]);
+    assert.deepEqual(r.module_names.map((n) => [n.address, n.safetyCritical]), [["0x12", false], ["0x40", true]]);
+    assert.ok(lines.some((l) => l.includes("DME (0x12")));
+    assert.ok(lines.some((l) => l.includes("[safety-critical]")));
+  } finally {
+    globalThis.fetch = realFetch;
+    s.done();
+  }
+});
+
+test("session: a VIN naming another BMW AG brand gets no BMW module names", async () => {
+  const s = scratch();
+  try {
+    const car = demoVehicle();
+    const mini = Buffer.from("WMW00000000000001");
+    const t = spy(new SimTransport(car));
+    const inner = t.request.bind(t);
+    t.request = async (target, data, ms) => {
+      const res = await inner(target, data, ms);
+      return data[0] === 0x22 && data[1] === 0xf1 && data[2] === 0x90 ? Uint8Array.of(0x62, 0xf1, 0x90, ...mini) : res;
+    };
+    const r = await run({ out: s.out }, t);
+    assert.ok(r.modules.length > 0);
+    assert.ok(r.module_names.every((n) => n.candidates.length === 0 && n.label === n.address));
+  } finally {
+    s.done();
+  }
+});
+
+test("session command code never refers to the online lookup", () => {
+  const src = readFileSync(join(here, "..", "src", "session.ts"), "utf8");
+  assert.ok(!/vpic|fetch\s*\(/i.test(src));
+});

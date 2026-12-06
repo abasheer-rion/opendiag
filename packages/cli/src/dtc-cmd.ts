@@ -1,8 +1,11 @@
 import {
+  MODULE_NAME_NOTE,
   NegativeResponse,
   TimeoutError,
+  describeModule,
   explainCode,
   fromHex,
+  loadModules,
   moduleLabel,
   readObdDtcDetails,
   readObdFreezeFrame,
@@ -12,11 +15,13 @@ import {
   readUdsSnapshot,
   structuralMeaning,
 } from "../../core/src/index.ts";
-import type { DiagTransport, DtcDetail, DtcMeaning, ObdFreezeFrame, Readiness, UdsExtendedData, UdsSnapshot } from "../../core/src/index.ts";
+import type { DiagTransport, DtcDetail, DtcMeaning, ModuleFamily, ModuleName, ObdFreezeFrame, Readiness, UdsExtendedData, UdsSnapshot } from "../../core/src/index.ts";
 
 export interface DtcOptions {
   freeze: boolean;
   readiness: boolean;
+  /** Set when the target is a one-byte ENET address, so the module table applies. */
+  names?: { family?: ModuleFamily | undefined } | undefined;
 }
 
 export interface DtcFinding {
@@ -29,6 +34,7 @@ export interface DtcFinding {
 export interface DtcReport {
   kind: "obd" | "uds";
   module: string;
+  moduleName?: ModuleName | undefined;
   faults: DtcFinding[];
   /** Freeze frame for the whole module (OBD-II mode 02), when asked for and the car has one. */
   freezeFrame?: ObdFreezeFrame | undefined;
@@ -43,6 +49,7 @@ export async function collectDtcReport(t: DiagTransport, kind: "obd" | "uds", ta
   const report: DtcReport = {
     kind,
     module: moduleLabel(target),
+    ...(opts.names && target <= 0xff ? { moduleName: describeModule(target, loadModules(), opts.names.family) } : {}),
     faults: details.map((detail) => ({ detail, meaning: explainCode(detail.code) ?? structuralMeaning(detail.code) })),
   };
   if (opts.freeze) {
@@ -67,9 +74,9 @@ export async function collectDtcReport(t: DiagTransport, kind: "obd" | "uds", ta
   return report;
 }
 
-function faultText(f: DtcFinding): string[] {
+function faultText(f: DtcFinding, module: string): string[] {
   const { detail: d, meaning: m } = f;
-  const lines = [`${d.code}   module ${d.module}`];
+  const lines = [`${d.code}   module ${module}`];
   lines.push(`  bytes:    ${d.rawHex}${d.udsHex ? `   (UDS code ${d.udsHex})` : ""}`);
   if (d.status !== undefined) {
     lines.push(`  status:   0x${d.status.toString(16).toUpperCase().padStart(2, "0")}  ${d.flags.map((x) => x.name).join(", ") || "no flags set"}`);
@@ -107,9 +114,10 @@ export function formatDtcReport(r: DtcReport): string {
   if (r.kind === "uds" && r.faults.length) {
     out.push("note: the letter code is read from the first two bytes. Makes can number their own faults differently, so trust the UDS code.");
   }
-  if (!r.faults.length) out.push(`no faults reported by module ${r.module}`);
+  const module = r.moduleName?.label ?? r.module;
+  if (!r.faults.length) out.push(`no faults reported by module ${module}`);
   for (const f of r.faults) {
-    out.push(...faultText(f));
+    out.push(...faultText(f, module));
     if (r.kind === "uds" && "freeze" in f) out.push(...snapshotText(f));
     out.push("");
   }
@@ -129,6 +137,7 @@ export function formatDtcReport(r: DtcReport): string {
       if (r.readiness.thisDrive) out.push(...readinessText(r.readiness.thisDrive, "readiness this drive (information only)"));
     }
   }
+  if (r.moduleName?.candidates.length) out.push("", MODULE_NAME_NOTE);
   return out.join("\n").trimEnd();
 }
 

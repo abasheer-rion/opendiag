@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import {
   DEMO_PACK,
+  MODULE_FAMILIES,
+  MODULE_NAME_NOTE,
   ClearingClient,
   DoipTransport,
   Elm327Transport,
@@ -12,8 +14,10 @@ import {
   connectTcpStream,
   createBackup,
   decodeOption,
+  describeModule,
   demoVehicle,
   diffBackups,
+  loadModules,
   formatDuration,
   parsePack,
   readOnly,
@@ -24,7 +28,7 @@ import {
   verifyBackupHash,
   worstCaseScanMs,
 } from "../../core/src/index.ts";
-import type { BlockSpec, DiagTransport, Pack } from "../../core/src/index.ts";
+import type { BlockSpec, DiagTransport, ModuleFamily, Pack } from "../../core/src/index.ts";
 import { SessionRefused, runSession } from "./session.ts";
 import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
 import { modulesReport } from "./modules-cmd.ts";
@@ -45,6 +49,7 @@ commands
           [--freeze]    also freeze frame / snapshot data (reads only)
           [--readiness] also emissions readiness monitors (information only)
           [--explain CODE]  look a code up offline, no car needed (P0301, 0301 or 030100)
+          [--family E|F|G]  narrow the module name shown (enet and sim)
   clear --yes     clear fault codes (erases freeze frame data too)
   live [--count N] live engine data (OBD-II PIDs)
   pids            list supported OBD-II PIDs
@@ -54,10 +59,11 @@ commands
                   find modules that answer a "tester present" ping
                   enet and sim: 0x00-0xEF except 0xDF (--quick: 0x10-0x7F)
                   other adapters: 0x10-0x7F
+                  [--family E|F|G] narrows the module names shown (enet and sim)
 
 capture session (one command for the research sprint, see docs/research/sprint/session-runbook.md)
   session --adapter enet:HOST --out DIR [--idle SECONDS] [--backup]
-          [--range LOW-HIGH | --quick]
+          [--range LOW-HIGH | --quick] [--family E|F|G]
           [--clear-target 0xNN --battery-volts N --yes-clear]
                                      reads only: vin, faults, pids, module scan with timing,
                                      identifiers, a second timing sample, an idle gap, and a
@@ -209,6 +215,14 @@ function scanRange(args: Args): [number, number] | undefined {
   return [Number(m[1]), Number(m[2])];
 }
 
+/** --family for scan, dtc and session. Checked before anything is opened or sent. */
+function familyArg(input: string | undefined): ModuleFamily | undefined {
+  if (input === undefined) return undefined;
+  const f = MODULE_FAMILIES.find((x) => x === input.toUpperCase());
+  if (!f) throw new Error(`unknown family "${input}". Use ${MODULE_FAMILIES.join(", ")}.`);
+  return f;
+}
+
 function out(args: Args, data: unknown, text: string): void {
   console.log(args.json ? JSON.stringify(data, null, 2) : text);
 }
@@ -275,6 +289,7 @@ async function sessionCmd(args: Args): Promise<void> {
   if (kind !== "enet" && kind !== "sim") throw new Error("session needs --adapter enet:HOST (sim works for practice)");
   const host = args.adapter.split(":")[1] ?? "";
   if (kind === "enet" && !host) throw new Error("session needs --adapter enet:HOST");
+  const family = familyArg(args.family);
   const { t, target } = await makeTransport(args.adapter);
   const wantsClear = args.clearTargets.length > 0 || args.batteryVolts !== undefined || args.yesClear;
   const range = scanRange(args);
@@ -285,6 +300,7 @@ async function sessionCmd(args: Args): Promise<void> {
       redact: [host],
       outDir: args.out ?? "",
       target: args.target ?? target,
+      family,
       idleSeconds: args.idle,
       backup: args.backup,
       quick: args.quick,
@@ -350,6 +366,8 @@ async function main(): Promise<void> {
   const scheme = ["enet", "sim"].includes(args.adapter.split(":")[0] ?? "") ? "enet" : "other";
   const plan = args.cmd === "scan" ? scanPlan(scheme, { range: scanRange(args), quick: args.quick }) : undefined;
 
+  const family = args.cmd === "scan" || args.cmd === "dtc" ? familyArg(args.family) : undefined;
+
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter);
   const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
@@ -406,7 +424,7 @@ async function main(): Promise<void> {
         break;
       }
       case "dtc": {
-        const r = await collectDtcReport(readOnly(t), kind, target, { freeze: args.freeze, readiness: args.readiness });
+        const r = await collectDtcReport(readOnly(t), kind, target, { freeze: args.freeze, readiness: args.readiness, names: scheme === "enet" ? { family } : undefined });
         out(args, r, formatDtcReport(r));
         break;
       }
@@ -448,7 +466,14 @@ async function main(): Promise<void> {
             if (done % 32 === 0 || done === total) console.error(`scan: ${done}/${total} addresses, ${found} answered`);
           },
         });
-        out(args, alive, alive.map((x) => "0x" + x.toString(16).padStart(2, "0")).join(" ") || "no modules answered");
+        // Names only for one-byte ENET addresses. --json stays the plain list of addresses.
+        let text = alive.map((x) => "0x" + x.toString(16).padStart(2, "0")).join(" ");
+        if (scheme === "enet" && alive.length) {
+          const rows = loadModules();
+          const names = alive.map((x) => describeModule(x, rows, family));
+          text = [text, ...names.map((n) => n.label), ...(names.some((n) => n.candidates.length) ? [MODULE_NAME_NOTE] : [])].join("\n");
+        }
+        out(args, alive, text || "no modules answered");
         break;
       }
       default:

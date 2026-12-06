@@ -26,6 +26,8 @@ pnpm cli session --adapter enet:ADDRESS --out ~/Projects/opendiag-captures-priva
 
 5. If it prints `STOPPED`, it has already saved what it had. Turn the ignition off, wait 30 seconds, unplug, write down what happened. Do not retry the same day. Do not clear.
 
+Optional: add `--family E`, `F` or `G` (your car's generation) to narrow the module names. It changes only what is shown and saved, not what is sent. `session.json` also keeps the maker and model year read from the VIN, never the VIN or its serial number.
+
 ## The one-time clear (last, optional)
 
 Add three flags to the same command if you want the clear. Nothing is cleared until the very end, after the faults are saved and you type `CLEAR`.
