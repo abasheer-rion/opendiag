@@ -92,6 +92,11 @@ export class Inbox<T> {
     this.waiters = [];
   }
 
+  /** Throw away queued items that match. */
+  drop(pred: (t: T) => boolean): void {
+    this.items = this.items.filter((x) => !pred(x));
+  }
+
   clear(): void {
     this.items = [];
   }

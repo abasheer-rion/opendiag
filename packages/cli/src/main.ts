@@ -9,7 +9,12 @@ import {
   DoipTransport,
   BleTransport,
   Elm327Transport,
-  HsfzTransport,
+  EnetLink,
+  LinkError,
+  discoverAdapters,
+  findOneAdapter,
+  formatDoctor,
+  runDoctor,
   SimTransport,
   assertBackupShape,
   blockBytes,
@@ -47,6 +52,10 @@ const HELP = `opendiag - open-source vehicle diagnostics
 usage: opendiag <command> [--adapter <spec>] [--target <addr>] [--json]
 
 commands
+  find            look for ENET adapters (one discovery message per network, never a subnet scan)
+          [--adapter enet:HOST]  ask one address only
+  doctor [--adapter enet:HOST]
+                  check the connection step by step and say what to fix (reads only)
   ble-scan        list nearby Bluetooth LE devices (reads nothing from any car)
   vin             read the VIN
   vehicle         identify the car from its VIN: reads the VIN (read-only), decodes it offline
@@ -114,7 +123,8 @@ adapter specs
   elm:HOST[:PORT]           WiFi ELM327 adapter (default 192.168.0.10:35000)
   ble:NAME_OR_ADDRESS       Bluetooth LE adapter (OBDLink CX), read-only. UNTESTED on real hardware.
                             Needs the optional package @stoprocent/noble. Find names with: opendiag ble-scan
-  enet:HOST[:PORT]          BMW ENET cable, HSFZ (default port 6801)
+  enet:HOST[:PORT]          BMW ENET cable or WiFi adapter, HSFZ (default port 6801)
+  enet:auto                 find the ENET adapter first (UNVERIFIED on real hardware)
   doip:HOST[:PORT]          ISO 13400 DoIP (default port 13400)
 `;
 
@@ -208,7 +218,7 @@ function parseArgs(argv: string[]): Args {
   return a;
 }
 
-async function makeTransport(spec: string): Promise<{ t: DiagTransport; kind: "obd" | "uds"; target: number }> {
+async function makeTransport(spec: string, reconnect = false): Promise<{ t: DiagTransport; kind: "obd" | "uds"; target: number }> {
   if (spec.startsWith("ble:")) {
     // Addresses contain colons, so take everything after "ble:" as one value.
     return { t: new BleTransport({ link: await nobleLink(), device: spec.slice(4) }), kind: "obd", target: 0x7e0 };
@@ -225,7 +235,10 @@ async function makeTransport(spec: string): Promise<{ t: DiagTransport; kind: "o
     const stream = await connectTcpStream(host || "192.168.0.10", p(35000));
     return { t: new Elm327Transport(stream), kind: "obd", target: 0x7e0 };
   }
-  if (kind === "enet") return { t: new HsfzTransport({ host: host ?? "", port: p(6801) }), kind: "uds", target: 0x12 };
+  if (kind === "enet") {
+    const auto = host === "auto" ? { host: "", findHost: () => findOneAdapter() } : { host: host ?? "" };
+    return { t: new EnetLink({ ...auto, port: p(6801), reconnect }), kind: "uds", target: 0x12 };
+  }
   if (kind === "doip") return { t: new DoipTransport({ host: host ?? "", port: p(13400) }), kind: "uds", target: 0x1000 };
   throw new Error(`unknown adapter "${spec}"`);
 }
@@ -320,7 +333,7 @@ async function sessionCmd(args: Args): Promise<void> {
     const r = await runSession({
       transport: t,
       adapter: kind,
-      redact: [host],
+      redact: host === "auto" ? [] : [host],
       outDir: args.out ?? "",
       target: args.target ?? target,
       family,
@@ -385,6 +398,23 @@ async function main(): Promise<void> {
     return void (await (args.cmd === "backups" ? backupsCommand(s) : packCommand(s)));
   }
 
+  if (args.cmd === "find" || args.cmd === "doctor") {
+    // The default adapter is the simulator, which has no network to check: look for a real one.
+    const [akind, ahost, aport] = (args.adapter === "sim" ? "enet:auto" : args.adapter).split(":");
+    if (akind !== "enet" || !ahost) throw new Error(`${args.cmd} takes --adapter enet:HOST or enet:auto`);
+    if (args.cmd === "find") {
+      const found = await discoverAdapters(ahost === "auto" ? {} : { host: ahost });
+      const hint = "no ENET adapter answered. Join its WiFi, switch the ignition on, then run: opendiag doctor";
+      out(args, found, found.map((f) => `enet:${f.host}${f.diagAddress === undefined ? "" : `  (diagnostic address 0x${f.diagAddress.toString(16).padStart(2, "0")})`}`).join("\n") || hint);
+      if (!found.length) process.exitCode = 1;
+      return;
+    }
+    const r = await runDoctor({ host: ahost, ...(aport ? { port: Number(aport) } : {}) });
+    out(args, r, formatDoctor(r));
+    if (!r.ok) process.exitCode = 1;
+    return;
+  }
+
   if (args.cmd === "ble-scan") {
     process.exitCode = await bleScanCommand({ link: await nobleLink(), json: args.json, log: (l) => console.log(l) });
     return;
@@ -408,7 +438,9 @@ async function main(): Promise<void> {
 
   const family = args.cmd === "scan" || args.cmd === "dtc" ? familyArg(args.family) : undefined;
 
-  const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter);
+  // Only plain one-off reads may reconnect. scan, probe, backup, order and clear stop on a dropped link.
+  const mayReconnect = ["vin", "vehicle", "dtc", "did", "live", "pids"].includes(args.cmd);
+  const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter, mayReconnect);
   const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle", "order"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
   const target = args.target ?? defaultTarget;
@@ -430,7 +462,8 @@ async function main(): Promise<void> {
           try {
             const d = await c.readDataByIdentifier(target, did, 300);
             found.push({ did: "0x" + did.toString(16), length: d.length });
-          } catch {
+          } catch (e) {
+            if (e instanceof LinkError) throw e;
             /* not readable */
           }
         }
@@ -492,7 +525,8 @@ async function main(): Promise<void> {
             try {
               const v = await c.readPid(pid, target);
               if (v) row[v.name] = `${v.value} ${v.unit}`;
-            } catch {
+            } catch (e) {
+              if (e instanceof LinkError) throw e;
               /* PID not supported on this ECU */
             }
           }

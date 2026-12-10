@@ -1,9 +1,11 @@
 // The typed shape of window.opendiag, which the Mac app's preload script adds to the page.
 // Types only: nothing here is imported at run time, and the page never gets a generic "send" call.
-import type { AdapterInfo, ConnectArgs } from "../../../desktop/src/contract.ts";
+import type { AdapterInfo, ConnectArgs, DoctorArgs, LinkStatus } from "../../../desktop/src/contract.ts";
+import type { DoctorResult } from "../../../core/src/doctor.ts";
+import type { FoundAdapter } from "../../../core/src/discovery.ts";
 import type { DtcDetail, OrderReadResult, VinResult } from "./core.ts";
 
-export type { AdapterInfo, ConnectArgs };
+export type { AdapterInfo, ConnectArgs, DoctorArgs, DoctorResult, FoundAdapter, LinkStatus };
 
 export interface ConnectReply {
   connected: true;
@@ -48,6 +50,9 @@ export interface OpenDiagApi {
   vehicleInfo(): Promise<VehicleInfoReply>;
   vehicleOrder(args: { target: number; did: number }): Promise<OrderReadResult>;
   readLive(args: { pids: number[] }): Promise<LiveReply[]>;
+  findAdapters(): Promise<FoundAdapter[]>;
+  runDoctor(args?: DoctorArgs): Promise<DoctorResult>;
+  linkStatus(): Promise<LinkStatus>;
 }
 
 declare global {

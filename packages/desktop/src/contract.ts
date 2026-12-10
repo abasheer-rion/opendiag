@@ -6,6 +6,7 @@
  * sending a different name: the main process only runs names found in CHANNELS, and every
  * argument is checked before anything touches an adapter.
  */
+import { LIVE_PIDS } from "../../core/src/car-state.ts";
 
 export const CHANNELS = {
   adaptersList: "adapters:list",
@@ -16,6 +17,9 @@ export const CHANNELS = {
   vehicleInfo: "vehicle:info",
   vehicleOrder: "vehicle:order",
   live: "live:read",
+  find: "adapters:find",
+  doctor: "doctor:run",
+  status: "link:status",
 } as const;
 
 export type ChannelName = (typeof CHANNELS)[keyof typeof CHANNELS];
@@ -55,7 +59,21 @@ export interface LiveArgs {
 }
 
 /** The only live values the window may ask for: engine speed, road speed and a few plain gauges. */
-export const LIVE_PIDS: readonly number[] = Object.freeze([0x04, 0x05, 0x0c, 0x0d, 0x0f, 0x11, 0x42]);
+export { LIVE_PIDS };
+
+export interface DoctorArgs {
+  /** Left out: the connected adapter, or find one. */
+  host?: string;
+  port?: number;
+}
+
+export interface LinkStatus {
+  connected: boolean;
+  adapter: AdapterId | null;
+  state: "idle" | "finding" | "connecting" | "ready" | "degraded" | "lost" | "closed";
+  /** ENET only. */
+  stats: { requests: number; timeouts: number; reconnects: number; drops: number; lastMs: number } | null;
+}
 export interface FaultsArgs {
   /** Module address. Left out means the adapter's default module. */
   target?: number;
@@ -175,6 +193,17 @@ export function parseOrder(v: unknown): OrderArgs {
   const o = plainObject(v, "order");
   onlyKeys(o, ["target", "did"], "order");
   return { target: parseTarget(o.target, "target"), did: int(o.did, "did", 0, 0xffff) };
+}
+
+export function parseDoctor(v: unknown): DoctorArgs {
+  const o = plainObject(v ?? {}, "doctor");
+  onlyKeys(o, ["host", "port"], "doctor");
+  if (o.host === undefined) {
+    if (o.port !== undefined) throw new IpcRejected("doctor: a port needs an address");
+    return {};
+  }
+  if (typeof o.host !== "string" || !isLocalIpv4(o.host)) throw new IpcRejected("doctor: give a local network address");
+  return o.port === undefined ? { host: o.host } : { host: o.host, port: int(o.port, "port", 1, 65535) };
 }
 
 export function parseNoArgs(v: unknown, what: string): void {

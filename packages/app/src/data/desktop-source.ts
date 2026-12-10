@@ -1,6 +1,6 @@
-// The Mac app's side of DiagSource: every call goes through window.opendiag, one of eight fixed
+// The Mac app's side of DiagSource: every call goes through window.opendiag, one of a few fixed
 // read-only calls. Nothing here can clear, write or change anything: there is no such call to make.
-import type { AdapterInfo, ConnectArgs, OpenDiagApi } from "./bridge.ts";
+import type { AdapterInfo, ConnectArgs, DoctorResult, FoundAdapter, LinkStatus, OpenDiagApi } from "./bridge.ts";
 import { plainError } from "./errors.ts";
 import { faultRowFromDetail, liveText, orderFromText, summarizeOrder, vinFactsOf } from "./session.ts";
 import type { FaultRow, FreezeRow, LiveRow, ModuleRow, ScanProgress, VinFact } from "./session.ts";
@@ -25,6 +25,23 @@ async function plain<T>(p: Promise<T>, ctx: "connect" | "read" = "read"): Promis
 
 export function listAdapters(api: OpenDiagApi): Promise<AdapterInfo[]> {
   return plain(api.listAdapters());
+}
+
+export function findAdapters(api: OpenDiagApi): Promise<FoundAdapter[]> {
+  return plain(api.findAdapters());
+}
+
+export function runDoctor(api: OpenDiagApi, host?: string): Promise<DoctorResult> {
+  return plain(api.runDoctor(host ? { host } : {}), "connect");
+}
+
+/** The one word and tone for the header. Null when there is nothing to show. */
+export function linkWord(s: LinkStatus): { word: string; tone: "ok" | "bad" } | null {
+  if (!s.connected || s.adapter !== "enet") return null;
+  if (s.state === "ready") return { word: "Linked", tone: "ok" };
+  if (s.state === "degraded") return { word: "Weak", tone: "bad" };
+  if (s.state === "connecting" || s.state === "finding") return { word: "Joining", tone: "bad" };
+  return { word: "Lost", tone: "bad" };
 }
 
 export async function connectDesktop(api: OpenDiagApi, args: ConnectArgs): Promise<DesktopSource> {

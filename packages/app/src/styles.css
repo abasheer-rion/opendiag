@@ -23,6 +23,10 @@ header .end { display: flex; align-items: center; gap: 6px; }
 header .slot { display: inline-block; width: 44px; }
 header .end .slot { width: 0; }
 .badge { font-size: 12px; color: var(--dim); white-space: nowrap; }
+.link { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.link::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.link.ok { color: var(--ok); }
+.link.bad { color: var(--bad); }
 button.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--fg); cursor: pointer; padding: 0; }
 button.icon { transition: background-color var(--dur-fade) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 button.icon:hover { background: var(--press); }
