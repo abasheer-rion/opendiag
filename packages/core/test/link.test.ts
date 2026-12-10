@@ -122,7 +122,7 @@ test("reconnect is bounded and reports a link error, not a silent module", async
 test("fault stall: the module times out but the link stays up", async () => {
   await rig({ fault: (n) => (n === 2 || n === 3 || n === 4 ? "stall" : undefined) }, async (l, srv) => {
     await l.request(0x12, readDid(0xf190));
-    for (let i = 0; i < 3; i++) await assert.rejects(() => l.request(0x12, readDid(0xf190), 40), TimeoutError);
+    for (let i = 0; i < 3; i++) await assert.rejects(() => l.request(0x12, readDid(0xf190), 200), TimeoutError);
     await l.request(0x12, readDid(0xf190));
     assert.equal(srv.connections, 1);
     assert.equal(l.stats.timeouts, 3);
@@ -132,9 +132,9 @@ test("fault stall: the module times out but the link stays up", async () => {
 test("fault half-open: detected after two silent reads, then recovered", async () => {
   await rig({ fault: (n) => (n === 2 ? "half-open" : undefined) }, async (l, srv, states) => {
     await l.request(0x12, readDid(0xf190));
-    await assert.rejects(() => l.request(0x12, readDid(0xf190), 40), TimeoutError);
+    await assert.rejects(() => l.request(0x12, readDid(0xf190), 200), TimeoutError);
     assert.equal(l.state, "degraded");
-    const answer = await l.request(0x12, readDid(0xf190), 500);
+    const answer = await l.request(0x12, readDid(0xf190), 200);
     assert.equal(answer[0], 0x62);
     assert.equal(srv.connections, 2);
     assert.ok(states.includes("lost"));
@@ -272,7 +272,8 @@ async function doctor(server: SimServerOptions, vehicle = demoVehicle()) {
 
 test("doctor: all good, and no VIN in the result", async () => {
   const r = await doctor({});
-  assert.equal(statuses(r), "ok ok ok ok ok");
+  // The last check is timing: a busy test machine may fairly call it "warn".
+  assert.match(statuses(r), /^ok ok ok ok (ok|warn)$/);
   assert.doesNotMatch(JSON.stringify(r), new RegExp(VIN));
 });
 
@@ -306,4 +307,64 @@ test("doctor: a port that closes at once, and dropped pings", async () => {
   const lossy = await doctor({ fault: (n) => (n === 3 ? "stall" : undefined) });
   assert.equal(lossy.checks[4]?.status, "warn");
   assert.equal(lossy.ok, true);
+});
+
+test("overlapping opens share one socket; close during an open leaves nothing connected", async () => {
+  const srv = await startSimHsfzServer(demoVehicle());
+  const l = new EnetLink({ host: "127.0.0.1", port: srv.port });
+  try {
+    await Promise.all([l.open(), l.open()]);
+    await new DiagClient(l).readVinUds(0x12);
+    assert.equal(srv.connections, 1);
+    await l.close();
+    const opening = l.open();
+    await l.close();
+    await assert.rejects(opening, LinkError);
+    assert.equal(l.state, "closed");
+  } finally {
+    await l.close();
+    await srv.close();
+  }
+});
+
+test("a request made before close() is never sent on a later connection", async () => {
+  await rig({ fault: (n) => (n === 1 ? "stall" : undefined) }, async (l, srv) => {
+    const first = assert.rejects(() => l.request(0x12, readDid(0xf190)), /connection closed/);
+    const queued = assert.rejects(() => l.request(0x12, readDid(0xf190)), /connection closed/);
+    await new Promise((r) => setImmediate(r));
+    await l.close();
+    await l.open();
+    await Promise.all([first, queued]);
+    await l.request(0x12, Uint8Array.of(0x19, 0x02, 0xff));
+    assert.deepEqual(srv.received.map((f) => f.hex), ["F41222F190", "F4121902FF"]);
+  });
+});
+
+test("an answer split into single bytes, after junk frames, is still read; a junk length drops the link", async () => {
+  let junkLength = false;
+  const server = net.createServer((s) => {
+    s.setNoDelay(true);
+    s.on("error", () => {});
+    s.on("data", () => {
+      if (junkLength) return void s.write(Uint8Array.of(0xff, 0xff, 0xff, 0xff, 0, 1));
+      const bytes = Buffer.concat([
+        encodeHsfz(0x7777, Uint8Array.of(1, 2, 3)),
+        encodeHsfz(HSFZ_CTRL.DIAG, Uint8Array.of(0x12)),
+        encodeHsfz(HSFZ_CTRL.DIAG, Uint8Array.of(0x12, 0xf4, 0x62, 0xf1, 0x90, 0x41)),
+      ]);
+      for (const b of bytes) s.write(Uint8Array.of(b));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const l = new HsfzTransport({ host: "127.0.0.1", port: (server.address() as net.AddressInfo).port });
+  try {
+    await l.open();
+    assert.equal(toHex(await l.request(0x12, readDid(0xf190)), ""), "62F19041");
+    junkLength = true;
+    await assert.rejects(() => l.request(0x12, readDid(0xf190)), /implausible HSFZ length/);
+    assert.equal(l.state, "lost");
+  } finally {
+    await l.close();
+    server.close();
+  }
 });

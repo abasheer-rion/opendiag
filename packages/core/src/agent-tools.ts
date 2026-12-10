@@ -8,6 +8,7 @@
  * Every result is scrubbed of the VIN and of network addresses before it is returned.
  */
 import { DiagClient } from "./client.ts";
+import { EnetLink } from "./link.ts";
 import { LIVE_PIDS, CarState } from "./car-state.ts";
 import type { CarReader, ConnectionInfo, ModuleSeen } from "./car-state.ts";
 import { readUdsDtcDetails } from "./dtc-detail.ts";
@@ -27,7 +28,7 @@ const ENGINE = 0x12;
 const MAX_SCAN_MS = 10 * 60 * 1000;
 
 export interface ReaderOptions {
-  /** Used for the module scan. Give a link that does not reconnect, so a dropped scan stops. */
+  /** Used for the module scan. Left out: the same transport, with reconnect off for an ENET link. */
   scanTransport?: DiagTransport;
   connection?: () => ConnectionInfo;
 }
@@ -36,7 +37,7 @@ export interface ReaderOptions {
 export function transportReader(transport: DiagTransport, opts: ReaderOptions = {}): CarReader {
   const t = readOnly(transport);
   const client = new DiagClient(t);
-  const scanner = new DiagClient(readOnly(opts.scanTransport ?? transport));
+  const scanner = new DiagClient(readOnly(opts.scanTransport ?? (transport instanceof EnetLink ? transport.noReconnect() : transport)));
   return {
     vin: () => client.readVinUds(ENGINE),
     async modules() {

@@ -111,6 +111,8 @@ export class EnetLink implements DiagTransport {
   private socket: net.Socket | undefined;
   private inbox = new Inbox<HsfzFrame>();
   private connecting: Promise<void> | undefined;
+  /** Counts close() calls. Work started before a close never touches a connection opened after it. */
+  private generation = 0;
   private queues = new Map<number, Promise<unknown>>();
   private busy = new Set<number>();
   private answered = new Set<number>();
@@ -154,34 +156,48 @@ export class EnetLink implements DiagTransport {
     return this.opts.tester ?? HSFZ_DEFAULT_TESTER;
   }
 
+  /** Callers that overlap share one attempt, so there is never a second, forgotten socket. */
   async open(): Promise<void> {
     if (this.socket) return;
-    this._state = "idle";
-    try {
-      await this.connect();
-    } catch (e) {
-      this.to("lost", e instanceof Error ? e.message : String(e));
-      throw e;
-    }
+    if (!this.connecting) this._state = "idle";
+    const gen = this.generation;
+    await this.single(async () => {
+      try {
+        await this.connect(gen);
+      } catch (e) {
+        if (gen === this.generation) this.to("lost", e instanceof Error ? e.message : String(e));
+        throw e;
+      }
+    });
   }
 
   async close(): Promise<void> {
+    this.generation++;
+    this.connecting = undefined;
     this.to("closed");
     for (const w of this.wake) w();
     this.detach("ENET connection closed");
   }
 
+  private single(attempt: () => Promise<void>): Promise<void> {
+    if (this.connecting) return this.connecting;
+    const p: Promise<void> = attempt().finally(() => {
+      if (this.connecting === p) this.connecting = undefined;
+    });
+    return (this.connecting = p);
+  }
+
   /** One connection attempt. */
-  private async connect(): Promise<void> {
+  private async connect(gen: number): Promise<void> {
     let host = this.opts.host;
     if (this.opts.findHost) {
       this.to("finding");
       host = await this.opts.findHost();
     }
-    if (this.closed()) throw new LinkError("ENET connection closed");
+    if (gen !== this.generation) throw new LinkError("ENET connection closed");
     this.to("connecting");
     const s = await connectSocket(host, this.opts.port ?? HSFZ_PORT, this.opts.connectTimeoutMs ?? 5000);
-    if (this.closed()) {
+    if (gen !== this.generation) {
       s.destroy();
       throw new LinkError("ENET connection closed");
     }
@@ -208,10 +224,6 @@ export class EnetLink implements DiagTransport {
     s.on("close", gone);
     s.on("error", gone);
     this.to("ready");
-  }
-
-  private closed(): boolean {
-    return this._state === "closed";
   }
 
   private receive(s: net.Socket, inbox: Inbox<HsfzFrame>, f: HsfzFrame): void {
@@ -252,25 +264,24 @@ export class EnetLink implements DiagTransport {
   private async ensure(mayReconnect: boolean): Promise<void> {
     if (this.socket) return;
     if (!mayReconnect) throw new LinkError("ENET connection closed");
-    this.connecting ??= this.reconnect().finally(() => (this.connecting = undefined));
-    await this.connecting;
+    await this.single(() => this.reconnect(this.generation));
   }
 
-  private async reconnect(): Promise<void> {
+  private async reconnect(gen: number): Promise<void> {
     const delays = this.opts.backoffMs ?? RECONNECT_BACKOFF_MS;
     let last = "";
     for (let i = 0; i < delays.length; i++) {
       const delayMs = delays[i] as number;
       this.emit({ type: "reconnect", attempt: i + 1, delayMs });
       await this.pause(delayMs);
-      if (this.closed()) break;
+      if (gen !== this.generation) break;
       try {
-        await this.connect();
+        await this.connect(gen);
         this.stats.reconnects++;
         return;
       } catch (e) {
         last = e instanceof Error ? e.message : String(e);
-        if (this.closed()) break;
+        if (gen !== this.generation) break;
         this.to("lost", last);
       }
     }
@@ -304,16 +315,19 @@ export class EnetLink implements DiagTransport {
   }
 
   private enqueue(target: number, data: Bytes, timeoutMs: number, reconnect: boolean): Promise<Bytes> {
-    const job = () => this.run(target, data, timeoutMs, reconnect);
+    const gen = this.generation;
+    const job = () => this.run(gen, target, data, timeoutMs, reconnect);
     const run = (this.queues.get(target) ?? Promise.resolve()).then(job, job);
     this.queues.set(target, run.catch(() => undefined));
     return run;
   }
 
-  private async run(target: number, data: Bytes, timeoutMs: number, reconnect: boolean): Promise<Bytes> {
+  private async run(gen: number, target: number, data: Bytes, timeoutMs: number, reconnect: boolean): Promise<Bytes> {
     if (this._state === "idle" || this._state === "closed") {
       throw new Error(this._state === "idle" ? "transport not open" : "ENET connection closed");
     }
+    // Asked for before a close(): never sent on a later connection.
+    if (gen !== this.generation) throw new Error("ENET connection closed");
     const mayRepeat = reconnect && IDEMPOTENT.has(data[0] ?? -1);
     for (let attempt = 0; ; attempt++) {
       await this.ensure(mayRepeat);
@@ -321,7 +335,7 @@ export class EnetLink implements DiagTransport {
       try {
         return await this.exchange(target, data, timeoutMs);
       } catch (e) {
-        if (!(e instanceof LinkError) || !mayRepeat || attempt > 0 || this.closed()) throw e;
+        if (!(e instanceof LinkError) || !mayRepeat || attempt > 0 || gen !== this.generation) throw e;
         this.stats.retries++;
         this.emit({ type: "retry", target });
       } finally {

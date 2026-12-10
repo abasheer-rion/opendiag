@@ -10,6 +10,7 @@ import {
   BleTransport,
   Elm327Transport,
   EnetLink,
+  LinkError,
   discoverAdapters,
   findOneAdapter,
   formatDoctor,
@@ -437,8 +438,8 @@ async function main(): Promise<void> {
 
   const family = args.cmd === "scan" || args.cmd === "dtc" ? familyArg(args.family) : undefined;
 
-  // Only plain one-off reads may reconnect. scan, backup, order and clear stop on a dropped link.
-  const mayReconnect = ["vin", "vehicle", "dtc", "did", "probe", "live", "pids"].includes(args.cmd);
+  // Only plain one-off reads may reconnect. scan, probe, backup, order and clear stop on a dropped link.
+  const mayReconnect = ["vin", "vehicle", "dtc", "did", "live", "pids"].includes(args.cmd);
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter, mayReconnect);
   const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle", "order"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
@@ -461,7 +462,8 @@ async function main(): Promise<void> {
           try {
             const d = await c.readDataByIdentifier(target, did, 300);
             found.push({ did: "0x" + did.toString(16), length: d.length });
-          } catch {
+          } catch (e) {
+            if (e instanceof LinkError) throw e;
             /* not readable */
           }
         }
@@ -523,7 +525,8 @@ async function main(): Promise<void> {
             try {
               const v = await c.readPid(pid, target);
               if (v) row[v.name] = `${v.value} ${v.unit}`;
-            } catch {
+            } catch (e) {
+              if (e instanceof LinkError) throw e;
               /* PID not supported on this ECU */
             }
           }
