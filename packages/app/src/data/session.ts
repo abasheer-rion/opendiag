@@ -101,8 +101,12 @@ export interface ReadinessSummary {
 }
 
 export interface LiveRow {
+  pid: number;
   name: string;
+  /** For the screen, with its unit. */
   value: string;
+  /** For gauges and recording. */
+  number: number;
 }
 
 export interface SettingRow {
@@ -197,6 +201,7 @@ export interface SessionOptions {
 /** Everything the screens need, over the built-in simulator. Every request goes through the read-only guard. */
 export class SimSession implements DiagSource {
   readonly label = "Simulator";
+  readonly scanned = "addresses 0x00 to 0x7F were tried";
   readonly kind = "browser-sim" as const;
   readonly caps = { live: true, readiness: true, settings: true, backups: true } as const;
   readonly backups: Backup[] = [];
@@ -296,12 +301,12 @@ export class SimSession implements DiagSource {
     };
   }
 
-  async live(): Promise<LiveRow[]> {
+  async live(pids: readonly number[] = LIVE_PIDS): Promise<LiveRow[]> {
     const rows: LiveRow[] = [];
-    for (const pid of LIVE_PIDS) {
+    for (const pid of pids) {
       try {
         const v = await this.client.readPid(pid, ENGINE);
-        if (v) rows.push({ name: v.name, value: liveText(pid, v.value, v.unit) });
+        if (v) rows.push({ pid, name: v.name, value: liveText(pid, v.value, v.unit), number: v.value });
       } catch (e) {
         if (!(e instanceof NegativeResponse)) throw e;
       }

@@ -61,7 +61,7 @@ BMW control-unit names, offline, from public pages and not yet checked on a car 
 pnpm cli modules --family F --address 0x29
 ```
 
-Fault meanings are written in our own words (`reviewed: false` until a person checks them). A code with no line of its own gets a basic description from its shape. Manufacturer-specific codes we do not know say so and show the raw code. This project does not build features that hide faults or switch off the warning lamp or any emissions check. The text linter and the policy tests reject them. Clearing stored codes stays behind the existing `clear` gates.
+Fault meanings are our own words where we have them. The rest are imported from MIT-licensed projects ([notices](THIRD_PARTY_NOTICES.md)), marked with their source and low or medium confidence. All are `reviewed: false` until a person checks them. Maker meanings (BMW, Toyota, Mercedes) show in the command line only. A code with no line of its own gets a basic description from its shape. Manufacturer-specific codes we do not know say so and show the raw code. This project does not build features that hide faults or switch off the warning lamp or any emissions check. The text linter and the policy tests reject them. Clearing stored codes stays behind the existing `clear` gates.
 
 Read-only coding tools (these refuse to send any write, by construction):
 
@@ -96,7 +96,7 @@ pnpm cli scan --adapter sim:car --family F    # same car from the command line (
 pnpm cli live --adapter sim:car
 ```
 
-The app shows the vehicle (VIN, maker and year decode, chassis candidate, order summary), every module with its fault count, fault detail with plain text and freeze frame, readiness, live data, and backups with verify and compare. It is read-only: no clear and no coding write exist in it. Code is in `packages/core/src/demo-car.ts`.
+The app shows the vehicle (VIN, maker and year decode, chassis candidate, order summary), every module with its fault count, fault detail with plain text and freeze frame, readiness, live data with chosen gauges and CSV recording, a health report to save as text or a web page (VIN hidden by default), and backups with verify and compare. It is read-only: no clear and no coding write exist in it. Code is in `packages/core/src/demo-car.ts`.
 
 ### Backups you can trust
 
@@ -123,6 +123,12 @@ pnpm cli pack lint my-pack.json
 `pack lint` requires a source, a confidence level, test results and a licence (CC0-1.0 or CC-BY-4.0; CC-BY-SA-4.0 only in `packs/share-alike/`). It also rejects any option about emissions or the check-engine lamp, airbags, brakes, steering, keys or immobilisers, mileage, or speed limiters, and such packs cannot be loaded anywhere. See [docs/design/pack-authoring.md](docs/design/pack-authoring.md).
 
 ENET and DoIP framing follow public sources and still need confirming against a real capture. Please report results (never post VINs).
+
+## Tested with
+
+**Not tested on a real adapter or a real car yet.** Everything runs against a simulator, fake gateways and recorded bytes. Per feature: [docs/tested.md](docs/tested.md).
+
+Tried OpenDiag on your car? Send the adapter, the car and what happened (never the VIN). Examples we compare ourselves against: [docs/research/examples.md](docs/research/examples.md).
 
 ## What this is, and is not
 

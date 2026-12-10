@@ -17,6 +17,8 @@ export type OrderResult = { ok: true; summary: OrderSummary } | { ok: false; rea
 export interface DiagSource {
   /** Short name for the adapter in use, for the screen. */
   readonly label: string;
+  /** What a scan covers, for the report. */
+  readonly scanned: string;
   readonly kind: "browser-sim" | "bridge-sim" | "enet";
   readonly caps: Caps;
   /** Extra simulator-only screens (readiness, settings, backups). Only the in-page simulator has it. */
@@ -28,6 +30,7 @@ export interface DiagSource {
   scan(onProgress?: (p: ScanProgress) => void): Promise<ModuleRow[]>;
   faults(address: number): Promise<FaultRow[]>;
   freezeFrame(address: number, code: string): Promise<FreezeRow[]>;
-  live(): Promise<LiveRow[]>;
+  /** The chosen gauges, or all of them. A gauge the car does not answer is left out. */
+  live(pids?: readonly number[]): Promise<LiveRow[]>;
   disconnect(): Promise<void>;
 }

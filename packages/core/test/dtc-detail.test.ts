@@ -200,7 +200,7 @@ test("explain: our own line, with source and confidence", () => {
 });
 
 test("structural meaning for generic codes without a line", () => {
-  const m = explainCode("P0399");
+  const m = explainCode("P0399", new Map());
   assert.equal(m?.level, 1);
   assert.equal(m?.known, false);
   assert.match(m?.text ?? "", /ignition or misfire/);

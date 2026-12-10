@@ -3,12 +3,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDtcInput } from "./dtc-detail.ts";
 
-/** One fault description from packages/core/data/dtc. Every line is written by us, never copied. */
+/**
+ * Where a line comes from. "own-words": written by us. "caruspex": imported from the MIT-licensed
+ * Caruspex project (see THIRD_PARTY_NOTICES.md). "bmw-enet-diag": imported maker notes, same notices.
+ */
+export type DtcSource = "own-words" | "caruspex";
+
+/** One fault description from packages/core/data/dtc. */
 export interface DtcTextEntry {
   code: string;
   text: string;
   system: string;
-  source: "own-words";
+  source: DtcSource;
   confidence: "high" | "medium" | "low";
   reviewed: boolean;
   added: string;
@@ -17,9 +23,9 @@ export interface DtcTextEntry {
 export interface DtcMeaning {
   code: string;
   text: string;
-  /** 2: our own line for this exact code. 1: structure only, from the shape of the code. */
+  /** 2: a line for this exact code. 1: structure only, from the shape of the code. */
   level: 1 | 2;
-  source: "own-words" | "structure";
+  source: DtcSource | "structure";
   confidence: "high" | "medium" | "low";
   /** False when the honest answer is "we do not know yet". */
   known: boolean;

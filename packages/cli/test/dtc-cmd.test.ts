@@ -51,7 +51,7 @@ test("--explain works offline for known, generic-unknown and manufacturer codes"
   assert.ok(a.ok);
   assert.match(a.text, /Catalytic converter/);
   assert.match(a.text, /own-words, high confidence/);
-  const b = explainReport("P0399");
+  const b = explainReport("P0FFF");
   assert.match(b.text, /No plain-English line for this exact code yet/);
   const c = explainReport("P1234");
   assert.match(c.text, /not known yet/);

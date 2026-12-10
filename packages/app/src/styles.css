@@ -76,6 +76,19 @@ progress { flex: 1; height: 8px; accent-color: var(--accent); }
 .tile-count { position: absolute; top: 14px; right: 14px; min-width: 28px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .55); color: inherit; font-size: 14px; font-weight: 600; text-align: center; }
 @media (prefers-color-scheme: dark) { .tile-count { background: rgba(255, 255, 255, .14); } }
 
+.gauges { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 16px; }
+.gauge { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 0; border-top: 1px solid var(--line); }
+.gauge .name, .gauge .age { color: var(--dim); font-size: 13px; }
+.gauge .num { font-size: 28px; font-weight: 600; }
+.gauge .num small { font-size: 13px; font-weight: 400; color: var(--dim); }
+.gauge .bar { display: block; height: 4px; background: var(--press); overflow: hidden; }
+.gauge .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.gauge.old .num { color: var(--dim); }
+.gauge.old .bar span { background: var(--dim); }
+.rec { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 0 0 8px; }
+.save { color: var(--accent); font-weight: 600; padding: 10px 0; }
+a.act { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-weight: 600; text-decoration: none; }
+
 dialog.info { width: min(420px, calc(100vw - 32px)); padding: 6px 20px 20px; border: 0; border-radius: 16px; background: var(--surface); color: var(--fg); }
 dialog.info::backdrop { background: rgba(0, 0, 0, .35); }
 dialog.info[open] { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: pop var(--dur-enter) var(--ease-out) both; }

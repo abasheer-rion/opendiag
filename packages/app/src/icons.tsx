@@ -49,6 +49,13 @@ export const Icons = {
       <path d="M10 13.5h4" />
     </Svg>
   ),
+  report: (
+    <Svg>
+      <path d="M6 3.5h8.5L18.5 8v12.5H6z" />
+      <path d="M14 3.5V8.5h4.5" />
+      <path d="M9 12.5h6.5M9 16h6.5" />
+    </Svg>
+  ),
   back: (
     <Svg size={22}>
       <path d="m14.5 5-7 7 7 7" />

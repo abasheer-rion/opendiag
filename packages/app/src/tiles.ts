@@ -1,7 +1,7 @@
 // Home screen tiles. One colour per area. Colours live here so a test can check the contrast of every pair.
 import type { Caps } from "./data/source.ts";
 
-export type TileId = "faults" | "modules" | "live" | "vehicle" | "readiness" | "backups";
+export type TileId = "faults" | "modules" | "live" | "vehicle" | "readiness" | "backups" | "report";
 
 export interface Pair {
   bg: string;
@@ -22,6 +22,7 @@ export const TILES: readonly TileDef[] = [
   { id: "vehicle", label: "Vehicle", light: { bg: "#e5dcf5", fg: "#2f1b57" }, dark: { bg: "#43326b", fg: "#e8defa" } },
   { id: "readiness", label: "Ready", light: { bg: "#d3eeee", fg: "#0d3a3a" }, dark: { bg: "#1f4a4a", fg: "#cdeeee" } },
   { id: "backups", label: "Backups", light: { bg: "#fae8c4", fg: "#4a3000" }, dark: { bg: "#5a4313", fg: "#fbe9c2" } },
+  { id: "report", label: "Report", light: { bg: "#f6dbe9", fg: "#4d1534" }, dark: { bg: "#58293f", fg: "#fbdcea" } },
 ];
 
 /** Tiles for what this connection can do. Areas it cannot do are left out, not greyed. */

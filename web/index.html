@@ -67,6 +67,36 @@
     <dt>Data</dt><dd>124 chassis, 50 modules, all low or medium confidence</dd>
   </dl>
 
+  <h2 id="tested">What was really tested <details class="i"><summary aria-label="About testing">i</summary><div>Simulator means our own simulator, fake adapters and recorded bytes, not hardware. Nothing has been tried on a real adapter or car.</div></details></h2>
+  <div class="wrap" tabindex="0" role="region" aria-label="Testing table">
+  <table><thead><tr><th>Capability</th><th>Unit tests</th><th>Simulator</th><th>Real adapter</th><th>Real car</th></tr></thead>
+  <tbody>
+<tr><td class="w">Read the VIN</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Decode a VIN offline</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Online VIN lookup (NHTSA)</td><td class="ok">yes, recorded answers</td><td class="bad">no</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Read fault codes (OBD-II and UDS)</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Freeze frame and snapshot</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Readiness monitors</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Fault meanings (offline)</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">BMW, Toyota and Mercedes maker meanings</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Live data</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Health report (text or web page)</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Live gauge picker and stale labels</td><td class="ok">yes, timing and pick only</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Live recording to CSV</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Module scan</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Vehicle order read</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Coding backup, inspect and diff</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Connection check and adapter search</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Clear fault codes (command line only)</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Capture session</td><td class="ok">yes</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">ELM327 link</td><td class="ok">yes</td><td class="ok">yes, fake adapter</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">BMW ENET (HSFZ) link</td><td class="ok">yes</td><td class="ok">yes, fake gateway</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">DoIP link</td><td class="ok">yes</td><td class="ok">yes, fake gateway</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Bluetooth LE link</td><td class="ok">yes</td><td class="ok">yes, fake device</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Browser app</td><td class="ok">yes, data layer</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+<tr><td class="w">Mac desktop app</td><td class="ok">yes, bridge and security</td><td class="ok">yes</td><td class="bad">no</td><td class="bad">no</td></tr>
+  </tbody></table></div>
+
   <h2 id="cars">Chassis <details class="i"><summary aria-label="About chassis table">i</summary><div>BMW chassis codes from community sources, restated in our own words. Not checked on real cars yet. Confidence is low or medium.</div></details><span class="n" id="cn">124</span></h2>
   <input type="search" id="cq" placeholder="filter" aria-label="Filter chassis">
   <div class="wrap" tabindex="0" role="region" aria-label="Chassis table">

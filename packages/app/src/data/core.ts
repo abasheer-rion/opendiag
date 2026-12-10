@@ -27,3 +27,7 @@ export { readObdFreezeFrame } from "../../../core/src/freeze.ts";
 export { readReadiness } from "../../../core/src/readiness.ts";
 export { readUdsDtcDetails } from "../../../core/src/dtc-detail.ts";
 export type { DtcDetail } from "../../../core/src/dtc-detail.ts";
+export { reportText, reportHtml } from "../../../core/src/report.ts";
+export type { HealthReport, ReportFault, ReportModule } from "../../../core/src/report.ts";
+export { GAUGES, MAX_ROWS, Recording, freshness, pickGauges } from "../../../core/src/recording.ts";
+export type { Gauge } from "../../../core/src/recording.ts";
