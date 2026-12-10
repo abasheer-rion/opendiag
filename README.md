@@ -124,6 +124,17 @@ pnpm cli pack lint my-pack.json
 
 ENET and DoIP framing follow public sources and still need confirming against a real capture. Please report results (never post VINs).
 
+## Tested with
+
+What has really been tried, listed honestly. Everything else is built from public specifications and tested against a simulator, fake gateways and recorded bytes.
+
+| Adapter or link | Car | Result |
+|---|---|---|
+| Built-in simulator, fake ELM327, fake BMW ENET (HSFZ) and DoIP gateways | none | Unit tests pass (`pnpm test`) |
+| every real adapter (ELM327 WiFi, OBDLink CX over Bluetooth, BMW ENET cable) | none yet | **Not tested on a real car** |
+
+Tried OpenDiag on your car? Send the adapter, the car and what happened, and it goes in this table. Examples we compare ourselves against: [docs/research/examples.md](docs/research/examples.md).
+
 ## What this is, and is not
 
 - **Is:** an original, clean-room implementation built from public standards (SAE J1979, ISO 15765, ISO 14229, ISO 13400), public documentation and community-contributed data.
