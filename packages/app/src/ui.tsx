@@ -6,6 +6,9 @@ import { Icons } from "./icons.tsx";
 /** The one small badge in every header. This build only reads. */
 export const BadgeContext = createContext<string>("Simulator");
 
+/** Connection indicator in the header. Null in the simulator. */
+export const LinkContext = createContext<{ word: string; tone: "ok" | "bad" } | null>(null);
+
 /** The small "i" button. Opens a dialog with the explanation. Escape or the close button shuts it. */
 export function Info({ title, children }: { title: string; children: ReactNode }) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -66,6 +69,7 @@ export function Info({ title, children }: { title: string; children: ReactNode }
 
 export function Header({ title, onBack, info }: { title: string; onBack?: (() => void) | undefined; info?: ReactNode }) {
   const badge = useContext(BadgeContext);
+  const link = useContext(LinkContext);
   const h = useRef<HTMLHeadingElement>(null);
   // Move focus to the new screen's title so keyboard and screen reader users are not left on a removed button.
   useEffect(() => {
@@ -82,6 +86,7 @@ export function Header({ title, onBack, info }: { title: string; onBack?: (() =>
       )}
       <h1 ref={h} tabIndex={-1}>{title}</h1>
       <span className="end">
+        {link && <span className={`link ${link.tone}`} role="status">{link.word}</span>}
         <span className="badge">{badge}</span>
         {info ? <Info title={title}>{info}</Info> : <span className="slot" />}
       </span>

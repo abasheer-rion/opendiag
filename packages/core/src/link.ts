@@ -289,18 +289,32 @@ export class EnetLink implements DiagTransport {
     });
   }
 
+  /** The same link for work that must stop on a drop (scan, order): never reconnects, never repeats. */
+  noReconnect(): DiagTransport {
+    return {
+      name: this.name,
+      open: () => this.open(),
+      close: () => this.close(),
+      request: (target, data, timeoutMs = DEFAULT_TIMEOUT_MS) => this.enqueue(target, data, timeoutMs, false),
+    };
+  }
+
   request(target: number, data: Bytes, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Bytes> {
-    const job = () => this.run(target, data, timeoutMs);
+    return this.enqueue(target, data, timeoutMs, this.opts.reconnect ?? true);
+  }
+
+  private enqueue(target: number, data: Bytes, timeoutMs: number, reconnect: boolean): Promise<Bytes> {
+    const job = () => this.run(target, data, timeoutMs, reconnect);
     const run = (this.queues.get(target) ?? Promise.resolve()).then(job, job);
     this.queues.set(target, run.catch(() => undefined));
     return run;
   }
 
-  private async run(target: number, data: Bytes, timeoutMs: number): Promise<Bytes> {
+  private async run(target: number, data: Bytes, timeoutMs: number, reconnect: boolean): Promise<Bytes> {
     if (this._state === "idle" || this._state === "closed") {
       throw new Error(this._state === "idle" ? "transport not open" : "ENET connection closed");
     }
-    const mayRepeat = (this.opts.reconnect ?? true) && IDEMPOTENT.has(data[0] ?? -1);
+    const mayRepeat = reconnect && IDEMPOTENT.has(data[0] ?? -1);
     for (let attempt = 0; ; attempt++) {
       await this.ensure(mayRepeat);
       this.busy.add(target);

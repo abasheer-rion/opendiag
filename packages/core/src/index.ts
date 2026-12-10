@@ -14,6 +14,8 @@ export * from "./net.ts";
 export * from "./link.ts";
 export * from "./discovery.ts";
 export * from "./doctor.ts";
+export * from "./car-state.ts";
+export * from "./agent-tools.ts";
 export * from "./pack.ts";
 export * from "./backup.ts";
 export * from "./diff.ts";

@@ -1,16 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties, ReactNode } from "react";
 import { SimSession, backupLabel } from "./data/session.ts";
 import { getBridge } from "./data/bridge.ts";
-import type { AdapterInfo, OpenDiagApi } from "./data/bridge.ts";
-import { connectDesktop, listAdapters } from "./data/desktop-source.ts";
+import type { AdapterInfo, DoctorResult, FoundAdapter, OpenDiagApi } from "./data/bridge.ts";
+import { connectDesktop, findAdapters, linkWord, listAdapters, runDoctor } from "./data/desktop-source.ts";
 import type { DiagSource } from "./data/source.ts";
 import { plainError } from "./data/errors.ts";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
 import type { BackupCheck, Comparison, FaultRow, ModuleRow, ScanProgress } from "./data/session.ts";
 import type { Backup } from "./data/core.ts";
-import { BadgeContext, Header, List, Note, Pill, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
+import { BadgeContext, Header, LinkContext, List, Note, Pill, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
 import type { Loaded } from "./ui.tsx";
 import { Icons } from "./icons.tsx";
 import { badgeFor, tilesFor, withFaults } from "./tiles.ts";
@@ -18,6 +18,7 @@ import type { TileId } from "./tiles.ts";
 
 type Screen =
   | { name: "connect" }
+  | { name: "doctor"; host?: string | undefined }
   | { name: "home" }
   | { name: "vehicle" }
   | { name: "modules" }
@@ -62,24 +63,51 @@ export function App() {
     swap(() => setStack((st) => st.slice(0, -1)));
   };
   const back = stack.length > 1 ? leaveCar : undefined;
+  const link = useLinkWord(source?.kind === "enet" ? bridge : undefined);
 
   return (
     <BadgeContext.Provider value={badgeFor(source?.kind)}>
-      <main>
-        {screen.name === "connect" || !source ? (
-          <AppConnect
-            bridge={bridge}
-            onSource={(x) => {
-              setSource(x);
-              go({ name: "home" });
-            }}
-          />
-        ) : (
-          <Connected s={source} screen={screen} go={go} back={back} />
-        )}
-      </main>
+      <LinkContext.Provider value={link}>
+        <main>
+          {screen.name === "doctor" && bridge ? (
+            <Doctor bridge={bridge} host={screen.host} back={back} />
+          ) : screen.name === "connect" || !source ? (
+            <AppConnect
+              bridge={bridge}
+              go={go}
+              onSource={(x) => {
+                setSource(x);
+                go({ name: "home" });
+              }}
+            />
+          ) : (
+            <Connected s={source} screen={screen} go={go} back={back} />
+          )}
+        </main>
+      </LinkContext.Provider>
     </BadgeContext.Provider>
   );
+}
+
+/** Poll the link status. It is answered from memory, so nothing is sent to the car. */
+function useLinkWord(bridge: OpenDiagApi | undefined): { word: string; tone: "ok" | "bad" } | null {
+  const [link, setLink] = useState<{ word: string; tone: "ok" | "bad" } | null>(null);
+  useEffect(() => {
+    if (!bridge) return setLink(null);
+    let live = true;
+    const tick = () =>
+      void bridge.linkStatus().then(
+        (s) => live && setLink(linkWord(s)),
+        () => live && setLink(null),
+      );
+    tick();
+    const timer = setInterval(tick, 1500);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [bridge]);
+  return link;
 }
 
 interface Nav {
@@ -115,18 +143,32 @@ function Connected({ s, screen, go, back }: { s: DiagSource; screen: Screen } & 
   );
 }
 
-function AppConnect({ bridge, onSource }: { bridge: OpenDiagApi | undefined; onSource: (s: DiagSource) => void }) {
+function AppConnect({ bridge, go, onSource }: { bridge: OpenDiagApi | undefined; go: Nav["go"]; onSource: (s: DiagSource) => void }) {
   // Only the Mac app gets here. The browser starts on Home with the simulator already running.
   if (!bridge) return null;
-  return <DesktopConnect bridge={bridge} onSource={onSource} />;
+  return <DesktopConnect bridge={bridge} go={go} onSource={onSource} />;
 }
 
-function DesktopConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (s: DiagSource) => void }) {
+function DesktopConnect({ bridge, go, onSource }: { bridge: OpenDiagApi; go: Nav["go"]; onSource: (s: DiagSource) => void }) {
   const adapters = useLoad(() => listAdapters(bridge), [bridge]);
   const [host, setHost] = useState("192.168.0.10");
   const [port, setPort] = useState("6801");
   const [busy, setBusy] = useState<string>();
   const [err, setErr] = useState<string>();
+  const [found, setFound] = useState<FoundAdapter[]>();
+  const find = async () => {
+    setErr(undefined);
+    setBusy("find");
+    try {
+      const list = await findAdapters(bridge);
+      setFound(list);
+      if (list[0] && list.length === 1) setHost(list[0].host);
+    } catch (e) {
+      setErr(plainError(e, "connect"));
+    } finally {
+      setBusy(undefined);
+    }
+  };
   const connect = async (id: "sim" | "demo" | "enet") => {
     setErr(undefined);
     const portNum = Number(port);
@@ -186,6 +228,72 @@ function DesktopConnect({ bridge, onSource }: { bridge: OpenDiagApi; onSource: (
         <button className="act" type="submit" disabled={busy !== undefined}>{busy === "enet" ? "..." : "Connect"}</button>
       </form>
       {err && <p className="note bad" role="alert">{err}</p>}
+      <List>
+        <Row label="Find" value={busy === "find" ? "..." : undefined} onOpen={busy ? undefined : () => void find()} />
+        {found?.length === 0 && <Row label="None found" />}
+        {found?.map((f) => (
+          <Row key={f.host} label="Use" value={f.host} mono onOpen={() => setHost(f.host)} />
+        ))}
+        <Row label="Doctor" onOpen={busy ? undefined : () => go({ name: "doctor", host: err ? host.trim() : undefined })} />
+      </List>
+    </>
+  );
+}
+
+const CHECK_TITLE: Record<DoctorResult["checks"][number]["id"], string> = {
+  network: "Network",
+  discovery: "Adapter",
+  port: "Port",
+  read: "Car",
+  latency: "Quality",
+};
+const CHECK_WORD = { ok: "OK", warn: "Check", fail: "Failed" } as const;
+
+function Doctor({ bridge, host, back }: { bridge: OpenDiagApi; host: string | undefined; back: Nav["back"] }) {
+  const [result, setResult] = useState<DoctorResult>();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string>();
+  const run = async () => {
+    setBusy(true);
+    setErr(undefined);
+    setResult(undefined);
+    try {
+      setResult(await runDoctor(bridge, host));
+    } catch (e) {
+      setErr(plainError(e, "connect"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Header
+        title="Doctor"
+        onBack={back}
+        info={
+          <>
+            <p>Checks the connection step by step. Ignition on, engine off.</p>
+            <p>It sends one discovery message, one basic read and a few pings. It changes nothing.</p>
+            <p>An open connection is paused while the checks run. Not yet tried on a real car.</p>
+          </>
+        }
+      />
+      <div className="actions">
+        <button className="act" disabled={busy} onClick={() => void run()}>{busy ? "..." : "Run"}</button>
+      </div>
+      {err && <p className="note bad" role="alert">{err}</p>}
+      {result && (
+        <List>
+          {result.checks.map((c) => (
+            <Row
+              key={c.id}
+              label={CHECK_TITLE[c.id]}
+              sub={c.status === "skip" ? undefined : c.fix ? `${c.text} ${c.fix}` : c.text}
+              value={c.status === "skip" ? "Skipped" : <Pill tone={c.status === "ok" ? "ok" : "bad"}>{CHECK_WORD[c.status]}</Pill>}
+            />
+          ))}
+        </List>
+      )}
     </>
   );
 }
@@ -247,6 +355,14 @@ function Home({ s, scan, go, back }: { s: DiagSource; scan: Scan } & Nav) {
           </li>
         ))}
       </ul>
+      {s.kind === "enet" && (
+        <>
+          <Section title="Connection" />
+          <List>
+            <Row label="Doctor" onOpen={() => go({ name: "doctor" })} />
+          </List>
+        </>
+      )}
     </>
   );
 }

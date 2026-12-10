@@ -4,7 +4,7 @@ import { DesktopSession, createDispatcher } from "../../desktop/src/handlers.ts"
 import { HsfzTransport, SimTransport, demoCar, demoVehicle, startSimHsfzServer } from "../../core/src/index.ts";
 import type { OpenDiagApi } from "../src/data/bridge.ts";
 import { getBridge } from "../src/data/bridge.ts";
-import { DesktopSource, SCAN_CHUNK, connectDesktop, listAdapters } from "../src/data/desktop-source.ts";
+import { DesktopSource, SCAN_CHUNK, connectDesktop, findAdapters, linkWord, listAdapters, runDoctor } from "../src/data/desktop-source.ts";
 import { plainError } from "../src/data/errors.ts";
 import { SimSession } from "../src/data/session.ts";
 import type { ScanProgress } from "../src/data/session.ts";
@@ -35,6 +35,9 @@ function bridge(session = new DesktopSession()): { api: OpenDiagApi; calls: stri
     vehicleInfo: () => call("vehicle:info"),
     vehicleOrder: (a) => call("vehicle:order", a),
     readLive: (a) => call("live:read", a),
+    findAdapters: () => call("adapters:find"),
+    runDoctor: (a) => call("doctor:run", a),
+    linkStatus: () => call("link:status"),
   };
   return { api, calls };
 }
@@ -126,7 +129,7 @@ test("live data comes back as plain text for the allowed gauges", async () => {
   assert.ok(calls.includes("live:read"));
 });
 
-test("only the eight allowed channels are ever used, whatever the screens do", async () => {
+test("only the car-reading channels are ever used, whatever the screens do", async () => {
   const { api, calls } = bridge();
   const s = await connectDesktop(api, { adapter: "demo" });
   await s.readVin();
@@ -232,4 +235,19 @@ test("leaving the car mid-scan stops the scan, so it cannot keep reading on the 
   assert.ok(sent < Math.ceil(240 / SCAN_CHUNK), "the scan did not run to the end");
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(calls.filter((c) => c === "scan:run").length, sent, "nothing more is sent after leaving");
+});
+
+test("find, doctor and the header word go through the bridge", async () => {
+  const { api } = bridge(new DesktopSession(undefined, {
+    find: async () => [{ host: "169.254.9.9" }],
+    doctor: async (o) => ({ ok: true, host: o.host ?? null, checks: [] }),
+  }));
+  assert.deepEqual(await findAdapters(api), [{ host: "169.254.9.9" }]);
+  assert.equal((await runDoctor(api)).host, null);
+  assert.equal(linkWord(await api.linkStatus()), null);
+  const base = { connected: true, adapter: "enet" as const, stats: null };
+  assert.deepEqual(linkWord({ ...base, state: "ready" }), { word: "Linked", tone: "ok" });
+  assert.deepEqual(linkWord({ ...base, state: "degraded" }), { word: "Weak", tone: "bad" });
+  assert.deepEqual(linkWord({ ...base, state: "lost" }), { word: "Lost", tone: "bad" });
+  assert.equal(linkWord({ ...base, adapter: "sim", state: "ready" }), null);
 });

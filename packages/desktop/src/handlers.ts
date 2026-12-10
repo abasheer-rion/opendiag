@@ -1,8 +1,9 @@
 import {
+  CarState,
   DEMO_CAR_CODING_MODULE,
   DEMO_CAR_ORDER_DID,
   DiagClient,
-  HsfzTransport,
+  EnetLink,
   NegativeResponse,
   SIM_ORDER_DID,
   SimTransport,
@@ -10,16 +11,18 @@ import {
   demoCar,
   demoVehicle,
   describeModule,
+  discoverAdapters,
   loadModules,
   readOnly,
   readVehicleOrder,
+  runDoctor,
   scanModules,
   scanPlan,
 } from "../../core/src/index.ts";
-import type { DiagTransport } from "../../core/src/index.ts";
+import type { DiagTransport, DoctorOptions, DoctorResult, FoundAdapter } from "../../core/src/index.ts";
 import { collectDtcReport } from "../../cli/src/dtc-cmd.ts";
-import { ADAPTERS, CHANNELS, IpcRejected, isAllowedChannel, parseConnect, parseFaults, parseLive, parseNoArgs, parseOrder, parseScan } from "./contract.ts";
-import type { ConnectArgs, ScanArgs } from "./contract.ts";
+import { ADAPTERS, CHANNELS, IpcRejected, isAllowedChannel, isLocalIpv4, parseConnect, parseDoctor, parseFaults, parseLive, parseNoArgs, parseOrder, parseScan } from "./contract.ts";
+import type { ConnectArgs, DoctorArgs, LinkStatus, ScanArgs } from "./contract.ts";
 
 /** Same cap the capture session uses for car time. */
 export const MAX_SCAN_MS = 10 * 60 * 1000;
@@ -33,7 +36,7 @@ export const openTransport: OpenTransport = (a) =>
     ? new SimTransport(demoVehicle())
     : a.adapter === "demo"
       ? new SimTransport(demoCar())
-      : new HsfzTransport({ host: a.host ?? "", ...(a.port === undefined ? {} : { port: a.port }) });
+      : new EnetLink({ host: a.host ?? "", ...(a.port === undefined ? {} : { port: a.port }) });
 
 /** Where the pretend cars keep their (made-up) vehicle order. A real car has no known place, so none is offered. */
 function orderHint(adapter: ConnectArgs["adapter"]): { target: number; did: number } | null {
@@ -42,18 +45,38 @@ function orderHint(adapter: ConnectArgs["adapter"]): { target: number; did: numb
   return null;
 }
 
+/** The network calls that do not use the open connection. Tests replace them. */
+export interface NetworkTools {
+  find: () => Promise<FoundAdapter[]>;
+  doctor: (o: DoctorOptions) => Promise<DoctorResult>;
+}
+
+/** Only local network addresses are ever shown or connected to, whoever answered. */
+const localOnly = (found: FoundAdapter[]): FoundAdapter[] => found.filter((f) => isLocalIpv4(f.host));
+
 /**
  * One connection at a time, one request at a time. Every transport is wrapped in the read-only
  * guard here, so even a bug above this line cannot put a write on the wire.
+ *
+ * Plain reads may reconnect after a dropped link. The scan and the vehicle order never do.
  */
 export class DesktopSession {
   private readonly make: OpenTransport;
+  private readonly net: NetworkTools;
   private transport: DiagTransport | undefined;
-  private adapter: ConnectArgs["adapter"] | undefined;
+  /** For work that must stop on a dropped link. */
+  private strict: DiagTransport | undefined;
+  private link: EnetLink | undefined;
+  private args: ConnectArgs | undefined;
+  /** The link is paused on purpose for the doctor. */
+  private checking = false;
+  /** What was read from this car, in memory only. A new connection starts empty. */
+  readonly state = new CarState();
   private tail: Promise<unknown> = Promise.resolve();
 
-  constructor(make: OpenTransport = openTransport) {
+  constructor(make: OpenTransport = openTransport, net: Partial<NetworkTools> = {}) {
     this.make = make;
+    this.net = { find: () => discoverAdapters(), doctor: runDoctor, ...net };
   }
 
   /** Run jobs in order so two screens can never interleave requests on one link. */
@@ -63,18 +86,21 @@ export class DesktopSession {
     return run;
   }
 
-  private need(): { t: DiagTransport; adapter: ConnectArgs["adapter"] } {
-    if (!this.transport || !this.adapter) throw new IpcRejected("not connected: pick an adapter first");
-    return { t: this.transport, adapter: this.adapter };
+  private need(): { t: DiagTransport; strict: DiagTransport; adapter: ConnectArgs["adapter"] } {
+    if (!this.transport || !this.strict || !this.args) throw new IpcRejected("not connected: pick an adapter first");
+    return { t: this.transport, strict: this.strict, adapter: this.args.adapter };
   }
 
   connect(a: ConnectArgs) {
     return this.serial(async () => {
       await this.dropNow();
-      const t = readOnly(this.make(a));
+      const raw = this.make(a);
+      const t = readOnly(raw);
       await t.open();
       this.transport = t;
-      this.adapter = a.adapter;
+      this.link = raw instanceof EnetLink ? raw : undefined;
+      this.strict = this.link ? readOnly(this.link.noReconnect()) : t;
+      this.args = a;
       return { connected: true as const, adapter: a.adapter, name: t.name, readOnly: true as const, orderHint: orderHint(a.adapter) };
     });
   }
@@ -82,7 +108,10 @@ export class DesktopSession {
   private async dropNow(): Promise<void> {
     const t = this.transport;
     this.transport = undefined;
-    this.adapter = undefined;
+    this.strict = undefined;
+    this.link = undefined;
+    this.args = undefined;
+    this.state.forget();
     if (t) await t.close().catch(() => undefined);
   }
 
@@ -93,20 +122,63 @@ export class DesktopSession {
     });
   }
 
+  /** From memory only: nothing is sent, so it answers even while a scan is running. */
+  status(): LinkStatus {
+    const s = this.link?.stats;
+    return {
+      connected: this.transport !== undefined,
+      adapter: this.args?.adapter ?? null,
+      state: this.checking && this.link ? "connecting" : (this.link?.state ?? (this.transport ? "ready" : "idle")),
+      stats: s ? { requests: s.requests, timeouts: s.timeouts, reconnects: s.reconnects, drops: s.linkDrops, lastMs: Math.round(s.lastMs) } : null,
+    };
+  }
+
+  find() {
+    return this.serial(async () => localOnly(await this.net.find()));
+  }
+
+  /**
+   * Cheap adapters often take one connection only, so an open ENET link is closed for the checks
+   * and opened again afterwards.
+   */
+  doctor(a: DoctorArgs) {
+    return this.serial(async () => {
+      const open = this.args?.adapter === "enet" ? this.args : undefined;
+      const host = a.host ?? open?.host;
+      const port = a.host === undefined ? open?.port : a.port;
+      const t = open ? this.transport : undefined;
+      this.checking = true;
+      await t?.close().catch(() => undefined);
+      try {
+        return await this.net.doctor({
+          ...(host === undefined ? {} : { host }),
+          ...(port === undefined ? {} : { port }),
+          discover: async (o) => localOnly(await discoverAdapters(o)),
+        });
+      } finally {
+        // If this fails the link says "lost", and the next plain read tries again.
+        await t?.open().catch(() => undefined);
+        this.checking = false;
+      }
+    });
+  }
+
   scan(a: ScanArgs) {
     return this.serial(async () => {
-      const { t } = this.need();
+      const { strict } = this.need();
       const plan = scanPlan("enet", a.range ? { range: a.range } : { quick: a.quick });
       const started = Date.now();
-      const out = await scanModules(new DiagClient(t), plan.addresses, { shouldStop: () => Date.now() - started > MAX_SCAN_MS });
+      const out = await scanModules(new DiagClient(strict), plan.addresses, { shouldStop: () => Date.now() - started > MAX_SCAN_MS });
       const rows = loadModules();
+      const found = out.alive.map((address) => ({ address, name: describeModule(address, rows) }));
+      this.state.recordModules(
+        found.map((m) => ({ address: m.address, name: m.name.label, safetyCritical: m.name.safetyCritical })),
+        { range: plan.range, complete: out.complete && plan.range[1] >= 0xef },
+      );
       return {
         range: plan.range,
         complete: out.complete,
-        modules: out.alive.map((address) => ({
-          address: "0x" + address.toString(16).toUpperCase().padStart(2, "0"),
-          name: describeModule(address, rows),
-        })),
+        modules: found.map((m) => ({ address: "0x" + m.address.toString(16).toUpperCase().padStart(2, "0"), name: m.name })),
       };
     });
   }
@@ -114,14 +186,22 @@ export class DesktopSession {
   faults(target: number | undefined) {
     return this.serial(async () => {
       const { t } = this.need();
-      return collectDtcReport(t, "uds", target ?? DEFAULT_MODULE, { freeze: false, readiness: false, names: {} });
+      const module = target ?? DEFAULT_MODULE;
+      const report = await collectDtcReport(t, "uds", module, { freeze: false, readiness: false, names: {} });
+      this.state.recordFaults(module, report.faults.map((f) => f.detail));
+      return report;
     });
   }
 
   vehicleInfo() {
     return this.serial(async () => {
       const { t } = this.need();
-      const vin = await new DiagClient(t).readVinUds(DEFAULT_MODULE);
+      // The VIN cannot change while connected: once read, answer from memory.
+      let vin = this.state.vin();
+      if (vin === undefined) {
+        vin = await new DiagClient(t).readVinUds(DEFAULT_MODULE);
+        this.state.recordVin(vin);
+      }
       return { vin, decoded: decodeVin(vin), online: false as const };
     });
   }
@@ -140,14 +220,15 @@ export class DesktopSession {
           if (!(e instanceof NegativeResponse)) throw e;
         }
       }
+      this.state.recordLive(rows);
       return rows;
     });
   }
 
   vehicleOrder(target: number, did: number) {
     return this.serial(async () => {
-      const { t } = this.need();
-      return readVehicleOrder(t, { target, did });
+      const { strict } = this.need();
+      return readVehicleOrder(strict, { target, did });
     });
   }
 }
@@ -191,6 +272,14 @@ export function createDispatcher(session: DesktopSession = new DesktopSession())
           const o = parseOrder(args);
           return plain(await session.vehicleOrder(o.target, o.did));
         }
+        case CHANNELS.find:
+          parseNoArgs(args, "adapters:find");
+          return plain(await session.find());
+        case CHANNELS.doctor:
+          return plain(await session.doctor(parseDoctor(args)));
+        case CHANNELS.status:
+          parseNoArgs(args, "link:status");
+          return plain(session.status());
         default: {
           const never: never = channel;
           throw new IpcRejected(`unhandled channel ${String(never)}`);

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HsfzTransport, SIM_ORDER_DID, demoVehicle, startSimHsfzServer } from "../../core/src/index.ts";
-import type { DiagTransport } from "../../core/src/index.ts";
+import { EnetLink, HsfzTransport, SIM_ORDER_DID, demoVehicle, startSimHsfzServer } from "../../core/src/index.ts";
+import type { DiagTransport, DoctorOptions, DoctorResult } from "../../core/src/index.ts";
 import { ALLOWED_CHANNELS, CHANNELS, FORBIDDEN_CHANNEL_WORDS, IpcRejected, isLocalIpv4 } from "../src/contract.ts";
 import { DesktopSession, createDispatcher, handleIpc, openTransport } from "../src/handlers.ts";
 
@@ -14,8 +14,8 @@ const read = (f: string) => readFileSync(join(src, f), "utf8");
 const sim = () => createDispatcher();
 const rejects = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, (e) => e instanceof IpcRejected && re.test(e.message));
 
-test("allow-list is exactly the eight read-only calls", () => {
-  assert.deepEqual([...ALLOWED_CHANNELS].sort(), ["adapters:list", "faults:read", "live:read", "scan:run", "session:connect", "session:disconnect", "vehicle:info", "vehicle:order"]);
+test("allow-list is exactly the eleven read-only calls", () => {
+  assert.deepEqual([...ALLOWED_CHANNELS].sort(), ["adapters:find", "adapters:list", "doctor:run", "faults:read", "link:status", "live:read", "scan:run", "session:connect", "session:disconnect", "vehicle:info", "vehicle:order"]);
   assert.ok(Object.isFrozen(ALLOWED_CHANNELS));
 });
 
@@ -211,11 +211,14 @@ test("source: the main process registers exactly the allow-list and nothing that
     assert.doesNotMatch(text, /ClearingClient|client-clear|clearUdsDtcs|clearObdDtcs|writeDataByIdentifier|restore|saveBackup|createBackup|readOnlyExcept|store\.ts|backup-export|node:fs\b.*write|writeFile/i, f);
   }
   // The only core entry point is the index; the guard that makes the link read-only must be applied.
-  assert.match(read("handlers.ts"), /readOnly\(this\.make\(a\)\)/);
+  const handlers = read("handlers.ts");
+  assert.match(handlers, /const raw = this\.make\(a\);\s*const t = readOnly\(raw\);/);
+  assert.doesNotMatch(handlers, /raw\.(request|open)\(/);
+  assert.match(handlers, /readOnly\(this\.link\.noReconnect\(\)\)/);
 });
 
 test("channel table has no entry that was not reviewed", () => {
-  assert.deepEqual(Object.keys(CHANNELS).sort(), ["adaptersList", "connect", "disconnect", "faults", "live", "scan", "vehicleInfo", "vehicleOrder"]);
+  assert.deepEqual(Object.keys(CHANNELS).sort(), ["adaptersList", "connect", "disconnect", "doctor", "faults", "find", "live", "scan", "status", "vehicleInfo", "vehicleOrder"]);
 });
 
 test("live: only the short list of plain gauges can be asked for", async () => {
@@ -307,4 +310,66 @@ test("no channel, argument name or preload call can clear, write or reset (all o
   for (const n of all) assert.doesNotMatch(n, /clear|write|erase|reset|restore|flash|code(?!s)|routine|security/i, n);
   const preload = read("preload.cts");
   for (const m of preload.matchAll(/^\s{2}(\w+): /gm)) assert.doesNotMatch(m[1] as string, /clear|write|erase|reset|restore|flash/i, m[1]);
+});
+
+const DOCTOR_OK: DoctorResult = { ok: true, host: "192.168.0.10", checks: [{ id: "network", status: "ok", text: "fine" }] };
+
+test("find: only local network addresses are passed on, and it takes no arguments", async () => {
+  const d = createDispatcher(new DesktopSession(openTransport, { find: async () => [{ host: "169.254.9.9", diagAddress: 0x10 }, { host: "8.8.8.8" }] }));
+  assert.deepEqual(await d.invoke("adapters:find", undefined), [{ host: "169.254.9.9", diagAddress: 0x10 }]);
+  await rejects(d.invoke("adapters:find", { host: "10.0.0.1" }), /no arguments/);
+});
+
+test("doctor: only a local address and a real port are accepted", async () => {
+  const seen: DoctorOptions[] = [];
+  const d = createDispatcher(new DesktopSession(openTransport, { doctor: async (o) => (seen.push(o), DOCTOR_OK) }));
+  for (const bad of [{ host: "8.8.8.8" }, { host: "example.com" }, { host: 1 }, { port: 6801 }, { host: "10.0.0.1", port: 0 }, { host: "10.0.0.1", clear: true }, "x", []]) {
+    await rejects(d.invoke("doctor:run", bad), /doctor|port must be|unknown field/);
+  }
+  assert.equal(seen.length, 0);
+  assert.deepEqual(await d.invoke("doctor:run", undefined), DOCTOR_OK);
+  await d.invoke("doctor:run", { host: "10.0.0.1", port: 7000 });
+  assert.equal(seen[0]?.host, undefined);
+  assert.deepEqual([seen[1]?.host, seen[1]?.port], ["10.0.0.1", 7000]);
+});
+
+test("status and doctor with an open ENET link: the link is paused for the checks and comes back", async () => {
+  const server = await startSimHsfzServer(demoVehicle());
+  try {
+    let link: EnetLink | undefined;
+    const states: string[] = [];
+    const session = new DesktopSession((a) => (link = new EnetLink({ host: a.host ?? "", port: server.port })), {
+      doctor: async (o) => (states.push(`${link?.state} ${o.host}`), DOCTOR_OK),
+    });
+    const d = createDispatcher(session);
+    assert.deepEqual(await d.invoke("link:status", undefined), { connected: false, adapter: null, state: "idle", stats: null });
+    await d.invoke("session:connect", { adapter: "enet", host: "127.0.0.1" });
+    await d.invoke("doctor:run", {});
+    assert.deepEqual(states, ["closed 127.0.0.1"]);
+    await d.invoke("faults:read", { target: 0x12 });
+    const s = (await d.invoke("link:status", undefined)) as { state: string; adapter: string; stats: { requests: number } };
+    assert.deepEqual([s.state, s.adapter], ["ready", "enet"]);
+    assert.ok(s.stats.requests > 0);
+    await rejects(d.invoke("link:status", { reset: true }), /no arguments/);
+    await d.invoke("session:disconnect", undefined);
+  } finally {
+    await server.close();
+  }
+});
+
+test("what was read is kept in memory for this connection only", async () => {
+  const session = new DesktopSession();
+  const d = createDispatcher(session);
+  await d.invoke("session:connect", { adapter: "demo" });
+  await d.invoke("vehicle:info", undefined);
+  await d.invoke("faults:read", { target: 0x12 });
+  await d.invoke("scan:run", { range: [0x00, 0x1f] });
+  await d.invoke("live:read", { pids: [0x0c] });
+  const snap = session.state.exportSnapshot();
+  assert.equal(snap.vin, undefined);
+  assert.equal(snap.faults[0]?.address, 0x12);
+  assert.ok(snap.modules && !snap.modules.value.complete);
+  assert.equal(snap.live[0]?.samples.length, 1);
+  await d.invoke("session:disconnect", undefined);
+  assert.deepEqual([session.state.vin(), session.state.exportSnapshot().faults], [undefined, []]);
 });
