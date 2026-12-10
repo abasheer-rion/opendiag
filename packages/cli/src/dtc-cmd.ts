@@ -6,6 +6,7 @@ import {
   explainCode,
   fromHex,
   loadModules,
+  makerNotes,
   moduleLabel,
   readObdDtcDetails,
   readObdFreezeFrame,
@@ -15,7 +16,7 @@ import {
   readUdsSnapshot,
   structuralMeaning,
 } from "../../core/src/index.ts";
-import type { DiagTransport, DtcDetail, DtcMeaning, ModuleFamily, ModuleName, ObdFreezeFrame, Readiness, UdsExtendedData, UdsSnapshot } from "../../core/src/index.ts";
+import type { DiagTransport, DtcDetail, DtcMeaning, ModuleFamily, ModuleName, MakerNote, ObdFreezeFrame, Readiness, UdsExtendedData, UdsSnapshot } from "../../core/src/index.ts";
 
 export interface DtcOptions {
   freeze: boolean;
@@ -27,6 +28,8 @@ export interface DtcOptions {
 export interface DtcFinding {
   detail: DtcDetail;
   meaning: DtcMeaning;
+  /** BMW's own meaning for the raw code in this module, when we have one. */
+  maker?: MakerNote[] | undefined;
   freeze?: ObdFreezeFrame | UdsSnapshot | undefined;
   extended?: UdsExtendedData | undefined;
 }
@@ -43,6 +46,9 @@ export interface DtcReport {
 
 const tag = (m: DtcMeaning) => `${m.source}, ${m.confidence} confidence${m.level === 2 ? (m.reviewed ? ", reviewed" : ", not reviewed yet") : ""}`;
 
+const makerLine = (n: MakerNote) =>
+  `  ${n.make.toUpperCase()}${n.address ? ` module 0x${n.address}` : ""}: ${n.text}.${n.note ? ` ${n.note}` : ""}  [${n.source}, ${n.confidence} confidence, never tried on a car]`;
+
 /** Read everything the car says about its faults. Reads only. */
 export async function collectDtcReport(t: DiagTransport, kind: "obd" | "uds", target: number, opts: DtcOptions): Promise<DtcReport> {
   const details = kind === "obd" ? await readObdDtcDetails(t, target) : await readUdsDtcDetails(t, target);
@@ -50,7 +56,11 @@ export async function collectDtcReport(t: DiagTransport, kind: "obd" | "uds", ta
     kind,
     module: moduleLabel(target),
     ...(opts.names && target <= 0xff ? { moduleName: describeModule(target, loadModules(), opts.names.family) } : {}),
-    faults: details.map((detail) => ({ detail, meaning: explainCode(detail.code) ?? structuralMeaning(detail.code) })),
+    faults: details.map((detail) => {
+      // the module table (opts.names) is BMW's, so only then do BMW's own code meanings apply
+      const maker = opts.names && detail.udsHex ? makerNotes(detail.udsHex, { make: "bmw", address: target }) : [];
+      return { detail, meaning: explainCode(detail.code) ?? structuralMeaning(detail.code), ...(maker.length ? { maker } : {}) };
+    }),
   };
   if (opts.freeze) {
     if (kind === "obd") report.freezeFrame = await readObdFreezeFrame(t, target);
@@ -85,6 +95,7 @@ function faultText(f: DtcFinding, module: string): string[] {
     lines.push(`  listed:   ${d.listedAs} (OBD-II lists carry no status byte)`);
   }
   lines.push(`  meaning:  ${m.text}  [${tag(m)}]`);
+  lines.push(...(f.maker ?? []).map(makerLine));
   return lines;
 }
 
@@ -141,9 +152,11 @@ export function formatDtcReport(r: DtcReport): string {
   return out.join("\n").trimEnd();
 }
 
-/** Offline lookup for --explain. */
-export function explainReport(input: string): { data: DtcMeaning | { error: string }; text: string; ok: boolean } {
+/** Offline lookup for --explain. Maker lines are listed with their make, since a number differs between makes. */
+export function explainReport(input: string): { data: (DtcMeaning & { maker?: MakerNote[] }) | { error: string }; text: string; ok: boolean } {
   const m = explainCode(input);
   if (!m) return { data: { error: `"${input}" is not a fault code. Use a form like P0301, or hex like 0301 or 030100.` }, text: `"${input}" is not a fault code. Use a form like P0301, or hex like 0301 or 030100.`, ok: false };
-  return { data: m, text: `${m.code}\n  ${m.text}\n  [${tag(m)}${m.scope === "manufacturer" ? "" : ", " + m.scope + " code"}]`, ok: true };
+  const maker = makerNotes(input);
+  const text = [`${m.code}\n  ${m.text}\n  [${tag(m)}${m.scope === "manufacturer" ? "" : ", " + m.scope + " code"}]`, ...maker.map(makerLine)].join("\n");
+  return { data: maker.length ? { ...m, maker } : m, text, ok: true };
 }

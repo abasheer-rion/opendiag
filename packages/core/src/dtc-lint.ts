@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DTC_DATA_DIR, loadDtcEntries } from "./dtc-text.ts";
 import type { DtcTextEntry } from "./dtc-text.ts";
+import { loadMakerNotes } from "./dtc-maker.ts";
+import type { MakerNote } from "./dtc-maker.ts";
 
 export const MAX_TEXT = 160;
 /** Entries at or above this similarity to a denylist line are rejected. */
@@ -52,7 +54,7 @@ export function lintEntries(entries: readonly DtcTextEntry[], denylist: readonly
     if (!CODE.test(e.code ?? "")) problems.push(`${at}: not a valid code`);
     if (seen.has(e.code)) problems.push(`${at}: duplicate code`);
     seen.add(e.code);
-    if (e.source !== "own-words") problems.push(`${at}: missing or wrong source`);
+    if (e.source !== "own-words" && e.source !== "caruspex") problems.push(`${at}: missing or wrong source`);
     if (!CONFIDENCE.has(e.confidence)) problems.push(`${at}: missing confidence`);
     if (e.reviewed !== false) problems.push(`${at}: reviewed must start as false`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.added ?? "")) problems.push(`${at}: missing added date`);
@@ -70,7 +72,36 @@ export function lintEntries(entries: readonly DtcTextEntry[], denylist: readonly
   return problems;
 }
 
+export const MAX_NOTE = 200;
+const REF = /^(https:\/\/static\.nhtsa\.gov\/\S+|\d{6,8}|GM-\w+)$/;
+
+/** Maker-specific lines: same word rules as the generic ones, plus a make, a source and a reference per row. */
+export function lintMakerNotes(notes: readonly MakerNote[], denylist: readonly string[] = []): string[] {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const n of notes) {
+    const at = `${n.make} ${n.address ?? "-"} ${n.code}`;
+    if (!["bmw", "toyota", "mercedes"].includes(n.make)) problems.push(`${at}: unknown make`);
+    if (!(n.make === "bmw" ? /^[0-9A-F]{6}$/ : CODE).test(n.code ?? "")) problems.push(`${at}: not a valid code`);
+    if ((n.make === "bmw") !== /^[0-9A-F]{2}$/.test(n.address ?? "")) problems.push(`${at}: bad module address`);
+    if (seen.has(at)) problems.push(`${at}: duplicate code`);
+    seen.add(at);
+    if (n.source !== "caruspex" && n.source !== "bmw-enet-diag") problems.push(`${at}: missing or wrong source`);
+    if (!Array.isArray(n.ref) || n.ref.length === 0 || !n.ref.every((r) => REF.test(r))) problems.push(`${at}: missing or bad reference`);
+    if (!CONFIDENCE.has(n.confidence)) problems.push(`${at}: missing confidence`);
+    if (n.reviewed !== false) problems.push(`${at}: reviewed must start as false`);
+    for (const [text, max] of [[n.text, MAX_TEXT], ...(n.note === undefined ? [] : [[n.note, MAX_NOTE]])] as [string, number][]) {
+      if (typeof text !== "string" || text.trim() === "") problems.push(`${at}: empty text`);
+      else if (text.length > max) problems.push(`${at}: text is ${text.length} characters, limit ${max}`);
+      else if (isAboutHidingFaults(text)) problems.push(`${at}: text is about hiding or switching off a fault, which this project does not do`);
+      else if (denylist.some((bad) => similarity(text, bad) >= SIMILARITY_LIMIT)) problems.push(`${at}: text is too close to a denylisted line`);
+    }
+  }
+  return problems;
+}
+
 /** Lint the shipped data. */
 export function lintShippedData(): string[] {
-  return lintEntries(loadDtcEntries(), loadDenylist());
+  const deny = loadDenylist();
+  return [...lintEntries(loadDtcEntries(), deny), ...lintMakerNotes(loadMakerNotes(), deny)];
 }

@@ -480,7 +480,7 @@ function ScanStatus({ scan, children }: { scan: Scan; children: (rows: ModuleRow
 
 const FAULT_INFO = (
   <>
-    <p>Each meaning is in our own words. Generic codes can differ by make.</p>
+    <p>Meanings are ours or imported from an open list. Open a fault to see which. Generic codes can differ by make.</p>
     <p>{CLEAR_NOTE}</p>
   </>
 );
@@ -565,7 +565,7 @@ function FaultDetail({ s, mod, fault, back }: { s: DiagSource; mod: ModuleRow; f
         onBack={back}
         info={
           <>
-            <p>{f ? "The meaning is in our own words, from our own fault data." : "This code is not in our fault data yet."}</p>
+            <p>{!f ? "This code is not in our fault data yet." : f.source === "caruspex" ? "The meaning is imported from the open Caruspex list (MIT). Low confidence means one source." : "The meaning is in our own words, from our own fault data."}</p>
             <p>Pending means seen but not confirmed. Stored means confirmed and kept in the module.</p>
             <p>{CLEAR_NOTE} Nothing here can hide a fault or switch off a warning lamp.</p>
           </>

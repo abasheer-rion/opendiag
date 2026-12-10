@@ -61,7 +61,7 @@ BMW control-unit names, offline, from public pages and not yet checked on a car 
 pnpm cli modules --family F --address 0x29
 ```
 
-Fault meanings are written in our own words (`reviewed: false` until a person checks them). A code with no line of its own gets a basic description from its shape. Manufacturer-specific codes we do not know say so and show the raw code. This project does not build features that hide faults or switch off the warning lamp or any emissions check. The text linter and the policy tests reject them. Clearing stored codes stays behind the existing `clear` gates.
+Fault meanings are our own words where we have them. The rest are imported from MIT-licensed projects ([notices](THIRD_PARTY_NOTICES.md)), marked with their source and low or medium confidence. All are `reviewed: false` until a person checks them. Maker meanings (BMW, Toyota, Mercedes) show in the command line only. A code with no line of its own gets a basic description from its shape. Manufacturer-specific codes we do not know say so and show the raw code. This project does not build features that hide faults or switch off the warning lamp or any emissions check. The text linter and the policy tests reject them. Clearing stored codes stays behind the existing `clear` gates.
 
 Read-only coding tools (these refuse to send any write, by construction):
 
@@ -126,14 +126,9 @@ ENET and DoIP framing follow public sources and still need confirming against a 
 
 ## Tested with
 
-What has really been tried, listed honestly. Everything else is built from public specifications and tested against a simulator, fake gateways and recorded bytes.
+**Not tested on a real adapter or a real car yet.** Everything runs against a simulator, fake gateways and recorded bytes. Per feature: [docs/tested.md](docs/tested.md).
 
-| Adapter or link | Car | Result |
-|---|---|---|
-| Built-in simulator, fake ELM327, fake BMW ENET (HSFZ) and DoIP gateways | none | Unit tests pass (`pnpm test`) |
-| every real adapter (ELM327 WiFi, OBDLink CX over Bluetooth, BMW ENET cable) | none yet | **Not tested on a real car** |
-
-Tried OpenDiag on your car? Send the adapter, the car and what happened, and it goes in this table. Examples we compare ourselves against: [docs/research/examples.md](docs/research/examples.md).
+Tried OpenDiag on your car? Send the adapter, the car and what happened (never the VIN). Examples we compare ourselves against: [docs/research/examples.md](docs/research/examples.md).
 
 ## What this is, and is not
 

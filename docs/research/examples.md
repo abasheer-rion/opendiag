@@ -68,7 +68,7 @@ Battery registration after a new battery (the loudest BMW single-job demand, 448
 
 ### Unique features worth copying (own wording, read-only)
 
-1. A "what was really tested" table, front and centre (done in the README with this change).
+1. A "what was really tested" table, front and centre (done: [docs/tested.md](../tested.md)).
 2. A "what to do now" page: stop now, workshop soon, can wait.
 3. A guided engine check: idle, then 2,500 rpm, then a plain verdict (vacuum leak or dirty air-mass meter). Uses standard OBD values only.
 4. Honest source and confidence labels on every fault text, with a visible "meaning from one source".
@@ -77,6 +77,6 @@ Battery registration after a new battery (the loudest BMW single-job demand, 448
 
 ## 5. Next steps
 
-1. Owner decides whether to import rows 1 to 3 in section 2 (review needed, nothing imported yet).
-2. Read OBDex `LICENSE-DATA` before row 1.
+1. Rows 1 to 3 of section 2 are imported, less the lines our fault-text rules reject. See [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
+2. OBDex `LICENSE-DATA` was read and is CC0-1.0 (commit 9ba1ffa). Five Toyota and Mercedes rows were checked against their bulletins and matched.
 3. Send real-car test reports so the README table can move off "not tested".
