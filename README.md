@@ -19,6 +19,8 @@ pnpm cli ble-scan                                  # list nearby Bluetooth LE de
 pnpm cli vin --adapter "ble:OBDLink CX"             # OBDLink CX over BLE. UNTESTED on real hardware, see docs/research/sprint/rd12-ble-obdlink.md
 pnpm cli dtc --adapter enet:169.254.1.1 --target 0x12   # BMW ENET cable
 pnpm cli scan --adapter enet:169.254.1.1                     # all module addresses (--quick: 0x10-0x7f)
+pnpm cli find                              # look for an ENET adapter (unverified on hardware)
+pnpm cli doctor --adapter enet:auto        # check the connection and say what to fix
 ```
 
 Which car is this (the VIN is read, never written):

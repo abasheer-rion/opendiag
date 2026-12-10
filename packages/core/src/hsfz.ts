@@ -9,7 +9,8 @@ import type { Bytes } from "./util.ts";
  */
 export const HSFZ_PORT = 6801;
 export const HSFZ_DEFAULT_TESTER = 0xf4;
-export const HSFZ_CTRL = { DIAG: 0x0001, ACK: 0x0002 } as const;
+/** IDENT and ALIVE_CHECK come from one public list only (Scapy docs). Unverified. */
+export const HSFZ_CTRL = { DIAG: 0x0001, ACK: 0x0002, IDENT: 0x0011, ALIVE_CHECK: 0x0012 } as const;
 
 export interface HsfzFrame {
   control: number;

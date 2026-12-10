@@ -11,10 +11,28 @@ export interface SimServer {
   close(): Promise<void>;
 }
 
+/**
+ * What the fake ENET gateway does wrong with one request.
+ * drop: close the connection. stall: acknowledge, never answer. half-open: from now on say
+ * nothing on this connection but keep it open. alive-check: ask first, then answer.
+ */
+export type SimFault = "drop" | "stall" | "half-open" | "alive-check" | { delayMs: number } | { pending: number };
+
+export interface SimHsfzServer extends SimServer {
+  /** Connections accepted, including refused ones. */
+  readonly connections: number;
+  /** Every frame received, in order. */
+  readonly received: { control: number; hex: string }[];
+}
+
 export interface SimServerOptions {
   port?: number;
   /** Send a "response pending" (NRC 0x78) before every real response. */
   pendingFirst?: boolean;
+  /** HSFZ only. Called for each diagnostic request, counted from 1 across all connections. */
+  fault?: (n: number, target: number, uds: Bytes) => SimFault | undefined;
+  /** HSFZ only. Close any connection made while another is open, like a busy adapter. */
+  singleClient?: boolean;
 }
 
 function listen(server: net.Server, port: number): Promise<SimServer> {
@@ -41,23 +59,56 @@ function listen(server: net.Server, port: number): Promise<SimServer> {
 const pending = (sid: number): Bytes => Uint8Array.of(0x7f, sid, 0x78);
 
 /** Fake ENET gateway speaking HSFZ on 127.0.0.1. */
-export function startSimHsfzServer(vehicle: SimVehicle, opts: SimServerOptions = {}): Promise<SimServer> {
+export async function startSimHsfzServer(vehicle: SimVehicle, opts: SimServerOptions = {}): Promise<SimHsfzServer> {
+  let connections = 0;
+  let open = 0;
+  let requests = 0;
+  const received: SimHsfzServer["received"] = [];
   const server = net.createServer((sock) => {
+    connections++;
+    sock.on("error", () => {});
+    if (opts.singleClient && open > 0) return void sock.destroy();
+    open++;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    sock.on("close", () => {
+      open--;
+      for (const t of timers) clearTimeout(t);
+    });
     sock.setNoDelay(true); // two small writes per reply: without this Linux holds the second about 40 ms
     const dec = new HsfzDecoder();
+    let mute = false;
     sock.on("data", (chunk) => {
       for (const f of dec.push(chunk)) {
-        if (f.control !== HSFZ_CTRL.DIAG) continue;
+        received.push({ control: f.control, hex: toHex(f.payload, "") });
+        if (f.control !== HSFZ_CTRL.DIAG || mute || sock.destroyed) continue;
         const { source, target, uds } = parseDiagPayload(f.payload);
+        const fault = opts.fault?.(++requests, target, uds);
+        if (fault === "drop") return void sock.destroy();
+        if (fault === "half-open") {
+          mute = true;
+          continue;
+        }
         sock.write(encodeHsfz(HSFZ_CTRL.ACK, f.payload.subarray(0, 2)));
-        if (opts.pendingFirst) sock.write(diagFrame(target, source, pending(u8(uds, 0))));
+        if (fault === "stall") continue;
+        if (fault === "alive-check") sock.write(encodeHsfz(HSFZ_CTRL.ALIVE_CHECK, new Uint8Array(0)));
+        const waits = typeof fault === "object" && "pending" in fault ? fault.pending : opts.pendingFirst ? 1 : 0;
+        for (let i = 0; i < waits; i++) sock.write(diagFrame(target, source, pending(u8(uds, 0))));
         const resp = vehicle.respond(target, uds);
-        if (resp) sock.write(diagFrame(target, source, resp));
+        if (!resp) continue;
+        const send = () => void sock.write(diagFrame(target, source, resp));
+        if (typeof fault === "object" && "delayMs" in fault) timers.add(setTimeout(send, fault.delayMs));
+        else send();
       }
     });
-    sock.on("error", () => {});
   });
-  return listen(server, opts.port ?? 0);
+  const base = await listen(server, opts.port ?? 0);
+  return {
+    ...base,
+    get connections() {
+      return connections;
+    },
+    received,
+  };
 }
 
 /** Fake DoIP entity on 127.0.0.1. */

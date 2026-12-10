@@ -11,6 +11,23 @@ Read `docs/plan/research-sprint.md` section 4.1 (safety rules) first. This page 
 3. Pick a NEW private folder outside the repo, for example `~/Projects/opendiag-captures-private/2026-11-24-capA`. The tool creates it (owner-only access). It refuses a folder inside any git repo or one that already has files.
 4. Practice once with no car: `pnpm cli session --out ~/Projects/opendiag-captures-private/practice1`. This uses the built-in simulator. Delete the practice folder when done.
 
+## Check the connection first (find and doctor)
+
+Do this after step 2 of "In the car" and before the session. Both only read. Neither is verified on a real adapter yet.
+
+```
+pnpm cli find                              # which address is the adapter?
+pnpm cli doctor --adapter enet:ADDRESS     # or enet:auto
+```
+
+- `find` sends one discovery message on each network the laptop is on. It never scans the subnet. If nothing answers, give the address yourself. The discovery bytes are a guess from public pages, so silence does not mean the adapter is broken.
+- `doctor` runs five checks in order: network, adapter found, port open, car answers one read, link quality (10 short pings). It stops at the first failure and gives one fix.
+- It reads the VIN identifier from the gateway (or the engine module) to see that the car answers. It does not print or save it.
+- "Port refused" or "closed at once" may mean another app (bootmod3, BimmerCode) is holding the adapter. That is a possibility, not a proven cause.
+- Do not start the session until there is no `FAIL`.
+
+`session` also takes `--adapter enet:auto`. The session never reconnects: a dropped link still prints `STOPPED`.
+
 ## In the car
 
 1. Measure the battery. Write the number down. Start only at 12.4 V or more. Connect a maintainer if you have one.
