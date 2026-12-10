@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { DiagClient, LinkError, NegativeResponse, TimeoutError, decodeVin, describeModule, loadModules, scanModules, scanPlan } from "../../core/src/index.ts";
+import { DiagClient, LinkError, NegativeResponse, TimeoutError, decodeVin, describeModule, loadModules, readReadiness, scanModules, scanPlan } from "../../core/src/index.ts";
 import type { DiagTransport, HealthReport, ReportModule } from "../../core/src/index.ts";
 import { collectDtcReport } from "./dtc-cmd.ts";
 import type { DtcReport } from "./dtc-cmd.ts";
@@ -63,14 +63,16 @@ export async function collectHealthReport(t: DiagTransport, o: ReportTarget, at 
   }
   let readiness: HealthReport["readiness"] = null;
   if (!full || scanned.alive.includes(engine)) {
-    const r = (await collectDtcReport(t, kind, engine, { freeze: false, readiness: true })).readiness;
-    if (r && "sinceClear" in r) {
-      const s = r.sinceClear;
+    try {
+      // Asked on its own: an engine that will not list its faults must not stop the whole report.
+      const s = (await readReadiness(t, engine)).sinceClear;
       readiness = {
         lampOn: s.lampOn,
         storedFaultCount: s.storedFaultCount,
         monitors: s.monitors.filter((m) => m.available).map((m) => ({ name: m.name, done: m.complete })),
       };
+    } catch (e) {
+      if (!(e instanceof NegativeResponse || e instanceof TimeoutError || e instanceof RangeError)) throw e;
     }
   }
   const d = vin ? decodeVin(vin) : undefined;

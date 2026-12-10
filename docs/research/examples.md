@@ -4,7 +4,7 @@ Bookmarked projects and apps that already do parts of OpenDiag's job. We keep th
 
 Rules used for every row: take code or data only from MIT, Apache-2.0, BSD or CC0 sources, with the licence text and credit in `THIRD_PARTY_NOTICES.md` at the time of import. Never take anything from GPL, AGPL or unlicensed repos (ideas only, own words). Reject any data that comes from vendor tools or files (ISTA, EDIABAS, PSdZ, E-Sys, BimmerCode, leaked material), even when a permissive repo ships it. Share-alike data (CC BY-SA, OBDb) stays out of the main package.
 
-Method: each repo was shallow-cloned into its own new empty directory, read only, nothing run. Clone directory (temporary, may be cleaned): `/var/folders/t4/1fpb9r7571qdx3blbjqk1z3h0000gn/T/tmp.dyXxnycxay/` with `Caruspex/repo`, `bmw-enet-diag/repo`, `bmwGxx/repo`, `evocode/repo`. Commits read are in the table.
+Method: each repo was shallow-cloned into its own new empty directory, read only, nothing run. The clones were temporary. Paths below start with the repository name. Commits read are in the table.
 
 ## 1. Bookmarks
 
@@ -17,24 +17,24 @@ Method: each repo was shallow-cloned into its own new empty directory, read only
 | klartext | https://github.com/HadiCherkaoui/klartext | AGPL-3.0 (read from the GitHub API) | Not cloned. Ideas only | Nothing | Copyleft, cannot be mixed with an Apache project |
 | EdiabasLib | https://github.com/uholeschak/ediabaslib | GPL-3.0 (GitHub API) | Not cloned. The reference open reader of BMW EDIABAS files | Protocol knowledge we already hold, in our own words | GPL. Also reads vendor files |
 | universal-diagnostic-tool | https://github.com/AristarhUcolov/universal-diagnostic-tool | AGPL-3.0 (GitHub API) | Not cloned. Ideas only | Nothing | Copyleft |
-| beemuu | https://github.com/ohgeeceee/beemuu | GPL-3.0 (GitHub API; the name in the request, "ohgeeeceee", does not exist; the real owner name has one "e" fewer after the "g") | Not cloned. Ideas only | Nothing | Copyleft |
-| OBDex (not requested, bookmark) | https://github.com/foerbsnavi/OBDex | README says data CC0-1.0 and code MIT. The GitHub API shows no licence and the LICENSE path 404s, so the CC0 claim is **unconfirmed** until we read LICENSE-DATA | Per-code sources for 9,533 generic codes. Best public example of showing where each fault text came from | Evaluate later, clone and read `LICENSE-DATA` first | Do not import until the licence file is read |
+| beemuu | https://github.com/ohgeeceee/beemuu | GPL-3.0 (GitHub API) | Not cloned. Ideas only | Nothing | Copyleft |
+| OBDex (bookmark) | https://github.com/foerbsnavi/OBDex | Data CC0-1.0 (`LICENSE-DATA` read at commit 9ba1ffa), code MIT per its README | Per-code sources for 9,533 generic codes. Best public example of showing where each fault text came from | Evaluate later as a direct source | Nothing yet |
 | BimmerLink, BimmerCode, Carly, OBD Fusion, Torque Pro, Car Scanner | store pages, see `docs/research/deep2/competitor-feature-inventory.md` | Closed, paid | The apps people pay for. See section 4 | Feature ideas only, own words | No copying of text, icons or data |
 
 ## 2. What is safe to import
 
-Only the rows below. Everything else in the four clones is not to be imported. Paths are inside the clone directory above. Each import must go in with its own commit, the licence text and credit in `THIRD_PARTY_NOTICES.md`, and our own fields (`source`, `confidence: low`, `reviewed: false`) as the existing fault data uses.
+Only the rows below. Everything else in the four clones is not to be imported. Paths start with the repository name. Each import must go in with its own commit, the licence text and credit in `THIRD_PARTY_NOTICES.md`, and our own fields (`source`, `confidence: low`, `reviewed: false`) as the existing fault data uses.
 
 | # | Path | Licence | Provenance of the rows | Size | Notes before import |
 |---|---|---|---|---|---|
-| 1 | `Caruspex/repo/tools/dtc/extended.csv` | MIT, (c) 2026 SenseiIssei | Code numbers and meanings from OBDex (stated CC0) and NHTSA/GM documents. Texts are Caruspex's own phrases. Every row has a tier: `confirmed` (two sources agree, 2,058 rows) or `single` (one source, 5,978 rows). Stated in `tools/dtc/extended.py` and `docs/code-sources.md` | 8,036 generic codes (P 6,039, U 1,136, C 584, B 277) | Our schema needs one text per code: join the part and fault phrases in the order the file header explains. Map `single` to a visible "meaning from one source". The CC0 status of OBDex is unconfirmed here (see table above), so read OBDex `LICENSE-DATA` before import. Keep `docs/code-sources.md` as the cited provenance |
+| 1 | `Caruspex/repo/tools/dtc/extended.csv` | MIT, (c) 2026 SenseiIssei | Code numbers and meanings from OBDex (stated CC0) and NHTSA/GM documents. Texts are Caruspex's own phrases. Every row has a tier: `confirmed` (two sources agree, 2,058 rows) or `single` (one source, 5,978 rows). Stated in `tools/dtc/extended.py` and `docs/code-sources.md` | 8,036 generic codes (P 6,039, U 1,136, C 584, B 277) | Our schema needs one text per code: join the part and fault phrases in the order the file header explains. Map `single` to a visible "meaning from one source". OBDex `LICENSE-DATA` was read before import (CC0-1.0). Keep `docs/code-sources.md` as the cited provenance |
 | 2 | `Caruspex/repo/tools/dtc/brand_codes.csv`, rows `TOYOTA` (91) and `MERCEDES` (120) only | MIT | Each row names the NHTSA bulletin number(s) it came from, last column. Facts only (code and part), wording is Caruspex's. 55 confirmed, 156 single | 211 rows | US-market bulletins, the file says so. Spot-check five rows against the NHTSA PDFs before import. Take no other family (BMW has 0 rows, which is why this does not help the F30) |
 | 3 | `bmw-enet-diag/repo/data/known_codes.json`, the 184 entries whose every source is `static.nhtsa.gov` | MIT, (c) 2026 Sebastian Trześniewski | BMW 6-digit fault codes by control unit (engine 88, brakes 17, airbag 12, body 11, camera 10 and others), each with the NHTSA bulletin URL. Severity and notes are the author's own words | 184 entries (7 dropped: they cite a forum, a complaint site or a trade site) | Import only code, unit address, English title and the "what" sentence. **Do not import the `check` field**: 25 of the 184 tell the owner to clear the fault, and our product has no clear path. Write our own advice. Drop the Polish text. Unit names in this file credit another MIT project (`idrive7-apps`, `kit/runtime/ecus.js`), so list that in the notices too. The notes were never tried on a car. The BMW maker numbers are facts but the bulletins are BMW-written, so keep wording changes and keep the URL as the source |
 | 4 | `Caruspex/repo/LICENSE`, `bmw-enet-diag/repo/LICENSE` | MIT | Licence text to copy into `THIRD_PARTY_NOTICES.md` | n/a | Required with rows 1 to 3 |
 
 Checked and **not** safe (so nobody re-checks them): `data/ecus/*.csv` and `data/obdb/` (OBDb share-alike), `data/wmi/`, `data/engines/` (Wikipedia and Wikibooks share-alike), `tools/dtc/generic.py` (no per-code provenance), `bmw-enet-diag/repo/research/engine_norms.json`, all of `evocode/repo/catalogs/`, all of `bmwGxx/repo/GDiag/Translation/`, `bmwGxx/repo/GDiag/Bmw/VehicleOrder.cs` option names, every screenshot and icon.
 
-Nothing was imported in this change. It adds this document and the README table. The import is a separate step so each file gets its own review.
+Imported since: rows 1 to 4, see section 5.
 
 ## 3. Provenance check, short form
 

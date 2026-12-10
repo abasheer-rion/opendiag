@@ -9,7 +9,9 @@ OpenDiag is Apache-2.0. The data below comes from other projects. Each row in th
 | `packages/core/data/dtc-maker/bmw.json` | [bmw-enet-diag](https://github.com/sembsa/bmw-enet-diag), `data/known_codes.json` | 4295cc1 | MIT | Code, module address, English title and description of entries sourced only from NHTSA. No advice text |
 | `packages/app/src/fonts/` | IBM Plex Mono | n/a | SIL OFL 1.1 | Font, licence in `packages/app/src/fonts/OFL.txt` |
 
-Caruspex states that its generic code meanings were checked against [OBDex](https://github.com/foerbsnavi/OBDex) (data CC0-1.0, `LICENSE-DATA` read at 9ba1ffa), General Motors OBD documents and NHTSA bulletins, with its own wording. Rows from one source only are shipped as low confidence.
+Caruspex states that its generic code meanings were checked against [OBDex](https://github.com/foerbsnavi/OBDex) (data CC0-1.0, `LICENSE-DATA` read at 9ba1ffa), General Motors OBD documents and NHTSA bulletins, with its own wording. Rows from one source only are shipped as low confidence. It also states that no paid standard was used as a source.
+
+This file is also placed in the built web and Mac app as `THIRD_PARTY_NOTICES.txt`.
 
 ## Caruspex
 

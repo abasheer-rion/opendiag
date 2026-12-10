@@ -57,7 +57,10 @@ export async function connectDesktop(api: OpenDiagApi, args: ConnectArgs): Promi
 
 export class DesktopSource implements DiagSource {
   readonly label: string;
-  readonly scanned = "addresses 0x00 to 0xEF were tried";
+  private cutShort = false;
+  get scanned(): string {
+    return `addresses 0x00 to 0xEF were tried${this.cutShort ? ", but the scan ran out of time on some, so modules may be missing" : ""}`;
+  }
   readonly kind: "bridge-sim" | "enet";
   /** Only the in-page simulator has the extra simulator screens. */
   readonly sim = undefined;
@@ -143,6 +146,7 @@ export class DesktopSource implements DiagSource {
       const hi = Math.min(lo + SCAN_CHUNK - 1, SCAN_LAST);
       const r = await plain(this.api.scan({ range: [lo, hi] }));
       this.stopIfClosed();
+      if (!r.complete) this.cutShort = true;
       for (const m of r.modules) found.push({ address: parseInt(m.address, 16), label: m.name.label, safetyCritical: m.name.safetyCritical });
       this.emit({ phase: "addresses", done: hi + 1, total, found: found.length });
     }
