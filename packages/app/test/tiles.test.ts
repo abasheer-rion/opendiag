@@ -21,8 +21,8 @@ test("tiles: each area has its own colour and a one-word label", () => {
 });
 
 test("tiles: areas the connection cannot do are left out", () => {
-  assert.deepEqual(tilesFor(caps).map((t) => t.id), ["faults", "modules", "live", "vehicle", "readiness", "backups"]);
-  assert.deepEqual(tilesFor({ ...caps, readiness: false, backups: false }).map((t) => t.id), ["faults", "modules", "live", "vehicle"]);
+  assert.deepEqual(tilesFor(caps).map((t) => t.id), ["faults", "modules", "live", "vehicle", "readiness", "backups", "report"]);
+  assert.deepEqual(tilesFor({ ...caps, readiness: false, backups: false }).map((t) => t.id), ["faults", "modules", "live", "vehicle", "report"]);
 });
 
 test("tiles: contrast matches known values", () => {

@@ -57,6 +57,7 @@ export async function connectDesktop(api: OpenDiagApi, args: ConnectArgs): Promi
 
 export class DesktopSource implements DiagSource {
   readonly label: string;
+  readonly scanned = "addresses 0x00 to 0xEF were tried";
   readonly kind: "bridge-sim" | "enet";
   /** Only the in-page simulator has the extra simulator screens. */
   readonly sim = undefined;
@@ -174,9 +175,9 @@ export class DesktopSource implements DiagSource {
     return [];
   }
 
-  async live(): Promise<LiveRow[]> {
-    const rows = await plain(this.api.readLive({ pids: [...LIVE_PIDS] }));
-    return rows.map((v) => ({ name: v.name, value: liveText(v.pid, v.value, v.unit) }));
+  async live(pids: readonly number[] = LIVE_PIDS): Promise<LiveRow[]> {
+    const rows = await plain(this.api.readLive({ pids: [...pids] }));
+    return rows.map((v) => ({ pid: v.pid, name: v.name, value: liveText(v.pid, v.value, v.unit), number: v.value }));
   }
 
   async disconnect(): Promise<void> {

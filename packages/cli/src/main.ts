@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import {
@@ -9,6 +10,10 @@ import {
   DoipTransport,
   BleTransport,
   Elm327Transport,
+  Recording,
+  pickGauges,
+  reportHtml,
+  reportText,
   EnetLink,
   LinkError,
   discoverAdapters,
@@ -45,6 +50,7 @@ import { collectDtcReport, explainReport, formatDtcReport } from "./dtc-cmd.ts";
 import { modulesReport } from "./modules-cmd.ts";
 import { backupsCommand, defaultStore, packCommand } from "./store-cmds.ts";
 import { vehicleCommand } from "./vehicle-cmd.ts";
+import { collectHealthReport, saveNewFile } from "./report-cmd.ts";
 import { orderReadCommand, orderTextCommand, saveOrderJson } from "./order-cmd.ts";
 
 const HELP = `opendiag - open-source vehicle diagnostics
@@ -76,6 +82,10 @@ commands
           [--family E|F|G]  narrow the module name shown (enet and sim)
   clear --yes     clear fault codes (erases freeze frame data too)
   live [--count N] live engine data (OBD-II PIDs)
+          [--out FILE.csv]  also save the readings (new file only; empty where nothing answered)
+  report [--out FILE] [--include-vin]
+                  health report: faults per module and readiness, as text, or a web page
+                  when FILE ends in .html. The VIN is hidden unless you add --include-vin.
   pids            list supported OBD-II PIDs
   modules [--family E|F|G] [--address 0x12]
                   offline BMW control-unit names with sources, no car needed
@@ -159,6 +169,7 @@ interface Args {
   store?: string;
   current?: string;
   includeSerials: boolean;
+  includeVin: boolean;
   vin?: string;
   text?: string;
   online: boolean;
@@ -170,7 +181,7 @@ function parseArgs(argv: string[]): Args {
   const a: Args = {
     cmd: "", adapter: "sim", json: false, yes: false, count: 5, range: [0x10, 0x7f],
     rangeSet: false, quick: false, files: [], dids: [], suggest: false, ignore: [],
-    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, shareAlike: false, online: false,
+    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, includeVin: false, shareAlike: false, online: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i] as string;
@@ -208,6 +219,7 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--store") a.store = val();
     else if (t === "--current") a.current = val();
     else if (t === "--include-serials") a.includeSerials = true;
+    else if (t === "--include-vin") a.includeVin = true;
     else if (t === "--share-alike") a.shareAlike = true;
     else if (t === "--from-diff") a.fromDiff = val();
     else if (t === "--suggest") a.suggest = true;
@@ -436,12 +448,17 @@ async function main(): Promise<void> {
     }
   }
 
+  // Refuse before anything is sent, so a long read is never thrown away at the end.
+  if ((args.cmd === "live" || args.cmd === "report") && args.out !== undefined && existsSync(args.out)) {
+    throw new Error(`${args.out} already exists. Give a new file name.`);
+  }
+
   const family = args.cmd === "scan" || args.cmd === "dtc" ? familyArg(args.family) : undefined;
 
   // Only plain one-off reads may reconnect. scan, probe, backup, order and clear stop on a dropped link.
   const mayReconnect = ["vin", "vehicle", "dtc", "did", "live", "pids"].includes(args.cmd);
   const { t: rawT, kind, target: defaultTarget } = await makeTransport(args.adapter, mayReconnect);
-  const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle", "order"];
+  const READ_ONLY_CMDS = ["did", "probe", "backup", "scan", "vehicle", "order", "live", "report"];
   const t = READ_ONLY_CMDS.includes(args.cmd) ? readOnly(rawT) : rawT;
   const target = args.target ?? defaultTarget;
   await t.open();
@@ -519,18 +536,43 @@ async function main(): Promise<void> {
         break;
       }
       case "live": {
-        for (let i = 0; i < args.count; i++) {
-          const row: Record<string, number | string> = {};
-          for (const pid of [0x0c, 0x0d, 0x05, 0x04, 0x42]) {
-            try {
-              const v = await c.readPid(pid, target);
-              if (v) row[v.name] = `${v.value} ${v.unit}`;
-            } catch (e) {
-              if (e instanceof LinkError) throw e;
-              /* PID not supported on this ECU */
+        const gauges = pickGauges([0x0c, 0x0d, 0x05, 0x04, 0x42]);
+        const rec = new Recording(gauges);
+        try {
+          for (let i = 0; i < args.count; i++) {
+            const row: Record<string, number | string> = {};
+            const values = new Map<number, number>();
+            for (const { pid } of gauges) {
+              try {
+                const v = await c.readPid(pid, target);
+                if (v) {
+                  row[v.name] = `${v.value} ${v.unit}`;
+                  values.set(pid, v.value);
+                }
+              } catch (e) {
+                if (e instanceof LinkError) throw e;
+                /* PID not supported on this ECU */
+              }
             }
+            rec.add(Date.now(), values);
+            out(args, row, Object.entries(row).map(([k, v]) => `${k}: ${v}`).join("  |  "));
           }
-          out(args, row, Object.entries(row).map(([k, v]) => `${k}: ${v}`).join("  |  "));
+        } finally {
+          // A dropped link still keeps what was read before it.
+          if (args.out !== undefined && rec.rows) {
+            saveNewFile(args.out, rec.toCsv());
+            console.error(`saved ${rec.rows} readings to ${args.out}${rec.full ? " (full)" : ""}`);
+          }
+        }
+        break;
+      }
+      case "report": {
+        const r = await collectHealthReport(t, { scheme, kind, target, simulated: args.adapter.split(":")[0] === "sim" });
+        const opts = { includeVin: args.includeVin };
+        if (args.out === undefined) console.log(reportText(r, opts));
+        else {
+          saveNewFile(args.out, /\.html?$/i.test(args.out) ? reportHtml(r, opts) : reportText(r, opts));
+          console.error(`saved ${args.out}${args.includeVin ? " (contains the VIN)" : ""}`);
         }
         break;
       }

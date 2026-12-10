@@ -10,9 +10,12 @@ import { plainError } from "./data/errors.ts";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
 import type { BackupCheck, Comparison, FaultRow, ModuleRow, ScanProgress } from "./data/session.ts";
 import type { Backup } from "./data/core.ts";
-import { BadgeContext, Header, LinkContext, List, Note, Pill, Row, Section, Status, useLoad, usePoll } from "./ui.tsx";
+import { BadgeContext, Header, LinkContext, List, Note, Pill, Row, Section, Status, useLoad } from "./ui.tsx";
 import type { Loaded } from "./ui.tsx";
 import { Icons } from "./icons.tsx";
+import { Live } from "./Live.tsx";
+import type { Recorder } from "./Live.tsx";
+import { Report } from "./Report.tsx";
 import { badgeFor, tilesFor, withFaults } from "./tiles.ts";
 import type { TileId } from "./tiles.ts";
 
@@ -28,6 +31,7 @@ type Screen =
   | { name: "readiness" }
   | { name: "settings"; mod: ModuleRow }
   | { name: "live" }
+  | { name: "report" }
   | { name: "backups" }
   | { name: "compare"; a: Backup; b: Backup };
 
@@ -126,6 +130,7 @@ function Connected({ s, screen, go, back }: { s: DiagSource; screen: Screen } & 
   const [progress, setProgress] = useState<ScanProgress>();
   const mods = useLoad(() => s.scan(setProgress), [s]);
   const scan: Scan = { mods, progress };
+  const [recorder] = useState<Recorder>({});
   return (
     <>
       {screen.name === "home" && <Home s={s} scan={scan} go={go} back={back} />}
@@ -136,7 +141,16 @@ function Connected({ s, screen, go, back }: { s: DiagSource; screen: Screen } & 
       {screen.name === "fault" && <FaultDetail s={s} mod={screen.mod} fault={screen.fault} back={back} />}
       {screen.name === "readiness" && s.sim && <Readiness s={s.sim} back={back} />}
       {screen.name === "settings" && s.sim && <Settings s={s.sim} mod={screen.mod} back={back} />}
-      {screen.name === "live" && <Live s={s} back={back} />}
+      {screen.name === "live" && <Live s={s} recorder={recorder} back={back} />}
+      {screen.name === "report" &&
+        (mods.data ? (
+          <Report s={s} mods={mods.data} back={back} />
+        ) : (
+          <>
+            <Header title="Report" onBack={back} />
+            <ScanStatus scan={scan}>{() => null}</ScanStatus>
+          </>
+        ))}
       {screen.name === "backups" && s.sim && <Backups s={s.sim} go={go} back={back} />}
       {screen.name === "compare" && s.sim && <Compare s={s.sim} a={screen.a} b={screen.b} back={back} />}
     </>
@@ -667,25 +681,6 @@ function Settings({ s, mod, back }: { s: SimSession; mod: ModuleRow; back: Nav["
             </List>
           )
         }
-      </Status>
-    </>
-  );
-}
-
-function Live({ s, back }: { s: DiagSource; back: Nav["back"] }) {
-  const live = usePoll(() => s.live(), 500);
-  return (
-    <>
-      <Header title="Live" onBack={back} info={<p>Plain numbers, read twice a second.</p>} />
-      <Status s={live}>
-        {(rows) => (
-          <List>
-            {rows.length === 0 && <Row label="No answer" />}
-            {rows.map((r) => (
-              <Row key={r.name} label={r.name} value={r.value} mono />
-            ))}
-          </List>
-        )}
       </Status>
     </>
   );

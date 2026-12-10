@@ -96,7 +96,7 @@ pnpm cli scan --adapter sim:car --family F    # same car from the command line (
 pnpm cli live --adapter sim:car
 ```
 
-The app shows the vehicle (VIN, maker and year decode, chassis candidate, order summary), every module with its fault count, fault detail with plain text and freeze frame, readiness, live data, and backups with verify and compare. It is read-only: no clear and no coding write exist in it. Code is in `packages/core/src/demo-car.ts`.
+The app shows the vehicle (VIN, maker and year decode, chassis candidate, order summary), every module with its fault count, fault detail with plain text and freeze frame, readiness, live data with chosen gauges and CSV recording, a health report to save as text or a web page (VIN hidden by default), and backups with verify and compare. It is read-only: no clear and no coding write exist in it. Code is in `packages/core/src/demo-car.ts`.
 
 ### Backups you can trust
 

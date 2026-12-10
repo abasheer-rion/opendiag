@@ -13,6 +13,9 @@ Nothing has been tried on a real adapter or a real car. "Simulator" means our ow
 | Fault meanings (offline) | yes | yes | no | no |
 | BMW, Toyota and Mercedes maker meanings | yes | no | no | no |
 | Live data | yes | yes | no | no |
+| Health report (text or web page) | yes | yes | no | no |
+| Live gauge picker and stale labels | yes, timing and pick only | yes | no | no |
+| Live recording to CSV | yes | yes | no | no |
 | Module scan | yes | yes | no | no |
 | Vehicle order read | yes | yes | no | no |
 | Coding backup, inspect and diff | yes | yes | no | no |
