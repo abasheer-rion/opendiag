@@ -154,7 +154,7 @@ Some things are blocked by design: airbag/restraint disabling, immobilizer or ke
 |---|---|
 | `docs/research/` | Research on protocols, hardware, incumbent tools, security, law |
 | `docs/design/` | Architecture, failsafe spec, data schema, roadmap |
-| `web/` | Project website (Cloudflare Pages) |
+| `packages/site/` | Project website (React, built with Vite, hosted on Cloudflare Pages). See [docs/ops/website.md](docs/ops/website.md) |
 | `.github/workflows/` | CI |
 
 ## Contributing
