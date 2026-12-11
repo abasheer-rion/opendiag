@@ -19,6 +19,7 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm --filter @opendiag/site build
       - run: pnpm test
 
   checks:
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Required files exist
         run: |
-          for f in README.md LICENSE SAFETY.md CONTRIBUTING.md web/index.html; do
+          for f in README.md LICENSE SAFETY.md CONTRIBUTING.md packages/site/index.html; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
       - name: Relative markdown links resolve

@@ -877,7 +877,7 @@ Subtle and fast, so a diagnostic tool still feels instant. Transform and opacity
 | Changed live value | 200 ms fade; mono font is fixed width, so nothing shifts |
 | Row and link hover | 120 ms colour fade |
 
-- All timings are CSS variables at the top of `packages/app/src/styles.css` (`--dur-*`, `--stagger`, `--ease-*`). The web page has its own short set in `web/index.template.html`.
+- All timings are CSS variables at the top of `packages/app/src/styles.css` (`--dur-*`, `--stagger`, `--ease-*`). The website has its own copy of the same tokens in `packages/site/src/styles.css`.
 - Reduced motion: movement, stagger and press scale are removed; short fades (80 to 100 ms) stay.
 - `packages/app/test/motion.test.ts` fails if CSS animates a layout property, has no reduced-motion block, uses a duration over 300 ms or linear easing, or puts a literal duration outside the variables.
 

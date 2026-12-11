@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const FONT = "IBM Plex Mono";
 
-// Every place that may declare a font: app styles, app TSX (inline styles), website template.
+// Every place that may declare a font: app styles, app TSX (inline styles), website styles.
 const FILES = [
   "../src/styles.css",
   "../src/App.tsx",
   "../src/ui.tsx",
   "../src/icons.tsx",
-  "../../../web/index.template.html",
+  "../../site/src/styles.css",
 ];
 
 function families(text: string): string[] {
@@ -45,7 +45,7 @@ test("font: no remote font requests", () => {
 });
 
 test("font: two weights, swap, files and licence shipped for app and website", () => {
-  for (const f of ["../src/styles.css", "../../../web/index.template.html"]) {
+  for (const f of ["../src/styles.css", "../../site/src/styles.css"]) {
     const t = readFileSync(rel(f), "utf8");
     const faces = [...t.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0]);
     assert.equal(faces.length, 2, f);
@@ -53,7 +53,7 @@ test("font: two weights, swap, files and licence shipped for app and website", (
     for (const x of faces) assert.match(x, /font-display:\s*swap/);
     assert.doesNotMatch(t, /font-weight:\s*(?!400|600)\d+/, `${f}: only weights 400 and 600`);
   }
-  for (const d of ["../src/fonts", "../../../web/fonts"]) {
+  for (const d of ["../src/fonts", "../../site/src/fonts"]) {
     for (const n of ["OFL.txt", "ibm-plex-mono-latin-400-normal.woff2", "ibm-plex-mono-latin-600-normal.woff2"]) {
       assert.ok(existsSync(rel(`${d}/${n}`)), `${d}/${n}`);
     }

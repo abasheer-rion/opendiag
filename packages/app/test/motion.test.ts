@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const files = {
   app: join(here, "..", "src", "styles.css"),
-  web: join(here, "..", "..", "..", "web", "index.template.html"),
+  web: join(here, "..", "..", "site", "src", "styles.css"),
 };
 
 const LAYOUT = /^(width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|margin|padding|font-size|inset|all)\b/;

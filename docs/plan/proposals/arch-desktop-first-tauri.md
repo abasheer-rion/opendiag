@@ -406,7 +406,7 @@ Component and chart choices are not re-argued here; they come from `ui-library-l
 | Old Linux distributions ship older WebKitGTK | Newer CSS used by Tailwind v4 may need a floor on distro version; **unverified**, test on one Ubuntu LTS image in week 9 | Inference; Gap G7 |
 | `.tsx` is not run by Node | Keep UI logic in plain `.ts` hooks and reducers so `node --test` covers it; use Vite for the app | ui-library-landscape 8 |
 | Same UI can later go in Capacitor | Keep the UI free of Tauri imports outside `adapters-tauri` and a thin `platform.ts` | ui-library-landscape U2 |
-| Density, dark mode | Three density tokens; dark default, token-based, matches `web/index.html` | ui-library-landscape U3, U6 |
+| Density, dark mode | Three density tokens; dark default, token-based, matches the website | ui-library-landscape U3, U6 |
 | Accessibility | WCAG 2.2 AA for safety flows; the native consent window needs its own accessible labels | ui-library-landscape U7 |
 | Updater | Tauri's updater requires signatures that cannot be disabled and a private key owner-held (S5). Not enabled in 12 weeks; owner approves key creation first | S5; dev-box rules |
 

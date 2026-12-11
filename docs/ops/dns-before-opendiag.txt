@@ -1,0 +1,36 @@
+A *.box.endyland.com -> 100.111.172.34 proxied=False
+CAA endyland.com -> 0 iodef "mailto:ayanbasheer@gmail.com" proxied=False
+CAA endyland.com -> 0 issuewild "ssl.com" proxied=False
+CAA endyland.com -> 0 issue "ssl.com" proxied=False
+CAA endyland.com -> 0 issuewild "pki.goog" proxied=False
+CAA endyland.com -> 0 issue "pki.goog" proxied=False
+CAA endyland.com -> 0 issuewild "letsencrypt.org" proxied=False
+CAA endyland.com -> 0 issue "letsencrypt.org" proxied=False
+CNAME academy.endyland.com -> parity-research.pages.dev proxied=True
+CNAME api.endyland.com -> d8c7a68d-d887-4928-9586-ced21a07bb9a.cfargotunnel.com proxied=True
+CNAME _domainconnect.endyland.com -> _domainconnect.domains.squarespace.com proxied=True
+CNAME endyland.com -> endyland-portfolio.pages.dev proxied=True
+CNAME lab.endyland.com -> parity-research.pages.dev proxied=True
+CNAME movie.endyland.com -> p-stream-507.pages.dev proxied=True
+CNAME parity.endyland.com -> parity-research.pages.dev proxied=True
+CNAME parking.endyland.com -> 17b16696-2dea-4e93-8e17-73595e0db5e8.cfargotunnel.com proxied=True
+CNAME rsend.parity.endyland.com -> send.forge.rmta.net proxied=False
+CNAME rsend.safehome.endyland.com -> send.forge.rmta.net proxied=False
+CNAME sim.endyland.com -> parity-research.pages.dev proxied=True
+CNAME trade.endyland.com -> parity-research.pages.dev proxied=True
+CNAME www.endyland.com -> endyland-portfolio.pages.dev proxied=True
+CNAME zayks.endyland.com -> 385e451c-77eb-4c80-aeb9-d6e419d5f284.cfargotunnel.com proxied=True
+MX endyland.com -> route3.mx.cloudflare.net proxied=False
+MX endyland.com -> route2.mx.cloudflare.net proxied=False
+MX endyland.com -> route1.mx.cloudflare.net proxied=False
+MX send.parity.endyland.com -> feedback-smtp.us-east-1.amazonses.com proxied=False
+MX send.safehome.endyland.com -> feedback-smtp.us-east-1.amazonses.com proxied=False
+TXT cf2024-1._domainkey.endyland.com -> "v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k" "m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB" proxied=False
+TXT _dmarc.endyland.com -> "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s" proxied=False
+TXT _domainkey.endyland.com -> "v=DKIM1; p=" proxied=False
+TXT endyland.com -> "v=spf1 -all" proxied=False
+TXT resend._domainkey.parity.endyland.com -> p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCmXqP6AfN99XTgCGt6cO/s/hUKqnuftD6WsMPjAlFC+sTZexpSeUpaeJMYcE+bBns6XJXZrUX2AfMQIoUqphA6hQci1a0qM9wjiKT/1gIYJ5qU5ZtDrFtM1nDBUC399Vbby/0vn+SHipAxrlmip9nqQvWk+Qmp+wKYWdibLP2mHQIDAQAB proxied=False
+TXT resend._domainkey.safehome.endyland.com -> p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC9ujkb29qJ6CGxKu6wfYA4VceGyvbuP874qzB4K5a4Gp7KruHe7sFd8PGIlvjJH1ZkTDIKyUyvhfysi5MV0y3Nsl4BE26dnWQjQlSJTmYE93DwzwWknhaWdCzOjY/P+rFwAOoBfhz5Sx0kB8ccPoIL01LCHVSCLSghKhACEUrFXwIDAQAB proxied=False
+TXT send.parity.endyland.com -> v=spf1 include:amazonses.com ~all proxied=False
+TXT send.safehome.endyland.com -> v=spf1 include:amazonses.com ~all proxied=False
+AAAA proxy.endyland.com -> 100:: proxied=True

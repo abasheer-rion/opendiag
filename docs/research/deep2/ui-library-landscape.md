@@ -31,7 +31,7 @@ Derived from `docs/plan/kpis.md`, `docs/plan/direction.md`, `docs/plan/architect
 | R3 | Live values: about 10 channels at quick-read, more later; charts and gauges | KPI G3 (10 live values); direction job 7 | Streaming line charts and numeric tiles; update rates are low (inference, below) |
 | R4 | Safety-critical confirm flows: preflight, diff, typed confirm | `ux-teardown-and-safety-ux.md` | Accessible dialogs, focus trap, never colour-only state |
 | R5 | Runs on a desktop, a phone, and in a browser tab; works offline | Plan ADR-003, ADR-004, ADR-005 | Responsive web UI first; shell later |
-| R6 | Dark mode first (car garage, night use) | Inference; the current `web/index.html` already ships dark and light tokens | Token-based theming, `prefers-color-scheme` |
+| R6 | Dark mode first (car garage, night use) | Inference; the project website already ships dark and light tokens | Token-based theming, `prefers-color-scheme` |
 | R7 | Free, permissive, no dependency with a GPL, AGPL or non-commercial licence | `kpis.md` quality gates | Licence check per dependency (section 9) |
 | R8 | Fits Node strip-types monorepo: erasable TS, explicit `.ts` imports, tests via `node --test` | Root `package.json` (`engines.node >=22.18`, scripts run `.ts` directly) | Section 8 |
 | R9 | Accessible: keyboard, screen reader, contrast, not colour-only | Safety UX; also store review risk (inference) | Prefer React Aria or Base UI based parts |
@@ -370,7 +370,7 @@ These are questions the evidence raises, not decisions. The owner decides.
 | U3 | Density | Three modes (comfortable, compact, dense) as tokens | Define in tokens at the start; Carbon's five row sizes are a reference, not a requirement |
 | U4 | Charts | uPlot plus ECharts (lazy) plus SVG gauges | Section 5.4 |
 | U5 | Table | TanStack v9 plus Virtual | Section 6; pin to v9 API |
-| U6 | Dark mode | Dark default with light option, token-based | Matches existing `web/index.html` tokens |
+| U6 | Dark mode | Dark default with light option, token-based | Matches the website tokens |
 | U7 | Accessibility target | WCAG 2.2 AA for the safety flows | Needs a contrast check on the final tokens; Base UI leaves contrast to the team (S11) |
 | U8 | Phone BLE on iPhone | Capacitor BLE plugin | The only verified route; needs a real device test (plugin cannot run in the Simulator) |
 | U9 | Shell timing | Daemon and browser tab now, Electron week 10, Capacitor spike week 10 | Matches plan; keeps code in one TypeScript runtime |

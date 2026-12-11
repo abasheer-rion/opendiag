@@ -31,4 +31,4 @@ Nothing has been tried on a real adapter or a real car. "Simulator" means our ow
 
 Tried it on your car? Send the adapter, the car and what happened (never the VIN). A row moves to "yes" only with that report.
 
-The website shows this table. After editing it, run `node scripts/build-web.ts`.
+The website shows this table and reads this file when it is built. After editing it, run `pnpm site:build` to check the page still builds.

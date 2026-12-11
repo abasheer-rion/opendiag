@@ -21,7 +21,7 @@ Status: PROPOSAL. Nothing here overrides `docs/plan/decisions.md`. Where it diff
 
 - Read in full: `docs/plan/decisions.md`, `kpis.md`, `direction.md`, `architecture-12wk.md`; `docs/research/deep2/adapter-and-transport-constraints.md`, `ui-library-landscape.md`; executive summaries of the other eleven deep2 docs; `docs/design/architecture.md` section 4.3 and the section headings of `failsafe-coding-spec.md`; `docs/research/deep/EVIDENCE.md` (first 40 lines) and the CX/BLE part of `speed-and-latency-engineering.md`.
 - Code read: `packages/core/src/transport.ts`, `elm327.ts` (ByteStream), `net.ts` (HsfzTransport), `index.ts`. Layout of `packages/core` (18 files, 2,008 lines including `packages/cli`) and `packages/cli` (1 file).
-- **Not done:** no web search, no fetch, no device run, no build of Capacitor or any plugin. `web/index.html` is the only UI file in the repo; `docs/design/ui/` is empty.
+- **Not done:** no web search, no fetch, no device run, no build of Capacitor or any plugin. The website lives in `packages/site`; the app UI lives in `packages/app`.
 - Confidence tags are inherited from the cited doc unless I say "(mine)" which means my own judgement, low to medium.
 - Clean-room: nothing here needs, and nothing here proposes, OEM files, leaked keys or databases.
 

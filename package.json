@@ -6,14 +6,16 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "test": "node --test \"packages/*/test/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json && tsc -p packages/desktop/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json && tsc -p packages/desktop/tsconfig.json && tsc -p packages/site/tsconfig.json",
     "lint:dtc": "node scripts/lint-dtc.ts",
     "cli": "node packages/cli/src/main.ts",
     "lab": "node packages/lab/src/cli.ts",
     "app:dev": "pnpm --filter @opendiag/app dev",
     "app:build": "pnpm --filter @opendiag/app build",
     "desktop:dev": "pnpm --filter @opendiag/desktop dev",
-    "desktop:build": "pnpm --filter @opendiag/desktop build"
+    "desktop:build": "pnpm --filter @opendiag/desktop build",
+    "site:dev": "pnpm --filter @opendiag/site dev",
+    "site:build": "pnpm --filter @opendiag/site build"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
