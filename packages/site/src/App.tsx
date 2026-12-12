@@ -106,6 +106,7 @@ export function App() {
           <li><a href={REPO}>GitHub</a></li>
           <li><a href={`${BLOB}/LICENSE`}>Licence</a></li>
           <li><a href="/THIRD_PARTY_NOTICES.txt">Notices</a></li>
+          <li><a href="/credits/">Photo credits</a></li>
           <li><a href="/coder/">Web coder</a></li>
           <li><a href="/ui/">UI library</a></li>
         </ul>

@@ -13,7 +13,9 @@ import { Service } from "./Service.tsx";
 import { isServiceKey, resetChanges, type ServiceItem } from "./service.ts";
 import { Status } from "./Status.tsx";
 import { Legal, Term } from "./Term.tsx";
-import { SIM_CAR, SIM_VIN } from "./vin.ts";
+import { shownCar, SIM_CAR } from "./vin.ts";
+import { chassis } from "virtual:opendiag-data";
+import { pickCode } from "../lib/carphoto.ts";
 
 const SECTIONS = ["Car", "Faults", "Change", "Vault"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
@@ -34,6 +36,17 @@ const storedView = (): View => {
   } catch {
     return "cards";
   }
+};
+
+const PICK_KEY = "opendiag.coder.chassis";
+const storedPick = (): string => {
+  let v: string | null = null;
+  try {
+    v = window.localStorage.getItem(PICK_KEY);
+  } catch {
+    // Storage is off: start on the default car.
+  }
+  return pickCode(v, chassis.map((c) => c.code));
 };
 
 const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
@@ -71,6 +84,16 @@ export function Coder() {
     setView(v);
     try {
       window.localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Not saved: the choice lasts until the tab closes.
+    }
+  };
+  const [code, setCode] = useState(storedPick);
+  const shownAs = shownCar(code, chassis.find((c) => c.code === code)?.models ?? []);
+  const pickCar = (c: string) => {
+    setCode(c);
+    try {
+      window.localStorage.setItem(PICK_KEY, c);
     } catch {
       // Not saved: the choice lasts until the tab closes.
     }
@@ -204,8 +227,8 @@ export function Coder() {
         }}
         topLeft={
           <span className="coder-car">
-            <Term id="vin" className="bare coder-id" label={`${SIM_CAR}, VIN ${SIM_VIN}, simulated`} state={SIM_VIN}>
-              <b>{SIM_CAR}</b><span className="coder-dot" aria-hidden>·</span><span>VIN {SIM_VIN}</span>
+            <Term id="vin" className="bare coder-id" label={`${shownAs.name}, ${shownAs.vin ? `VIN ${shownAs.vin}` : "VIN not read"}, simulated`} state={shownAs.vin ?? "VIN not read"}>
+              <b>{shownAs.name}</b><span className="coder-dot" aria-hidden>·</span><span>{shownAs.vin ? `VIN ${shownAs.vin}` : "VIN not read"}</span>
             </Term>
             <Badge tone="accent">Simulated</Badge>
           </span>
@@ -223,7 +246,7 @@ export function Coder() {
           </div>
         )}
 
-        {overview && <Overview lastBackup={store.list()[0]} />}
+        {overview && <Overview lastBackup={store.list()[0]} car={shownAs} onPick={pickCar} />}
         {faults && <Faults list={faults} />}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "documents" && <Documents />}

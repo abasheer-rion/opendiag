@@ -65,3 +65,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Car photos
+
+The pictures in `packages/site/public/cars/` come from Wikimedia Commons. Each one was changed: background removed, cropped, resized and re-encoded as WebP. Title, author, licence, licence link and source page for every picture are in `packages/site/src/data/car-photos.json`, and are listed on the site at `/credits/`.
+
+The licences are Public domain, CC0, CC BY and CC BY-SA. A changed picture made from a CC BY-SA original is shared under the same CC BY-SA licence. These pictures are not covered by the licence of the code. No author endorses this project.

@@ -175,3 +175,25 @@ main:focus { outline: none; }
 /* On /ui/ the sidebar already lists the gallery sections. */
 .ui-gal { grid-template-columns: minmax(0, 1fr); }
 .ui-gal-nav { display: none; }
+
+/* Car pictures: a photo floating on a dark stage, in both themes. */
+.car-stage { justify-self: stretch; display: grid; place-items: end center; height: 380px; padding: var(--space-5) var(--space-4) 56px; overflow: hidden; border-radius: var(--radius-lg); background: radial-gradient(70% 38% at 50% 80%, #232c3b 0%, transparent 70%), #05070a; }
+.car-float { position: relative; display: grid; justify-items: center; width: min(100%, 620px); }
+.car-float::before { content: ""; position: absolute; left: 4%; right: 4%; bottom: -14px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .85), transparent); }
+.car-float > img, .car-float > svg { position: relative; display: block; max-width: 100%; }
+.car-float > img { width: auto; height: auto; max-height: 300px; }
+.car-float > .car-reflect { position: absolute; top: 100%; transform: scaleY(-1); opacity: .22; filter: blur(1px); -webkit-mask-image: radial-gradient(90% 35% at 50% 100%, #000, transparent); mask-image: radial-gradient(90% 35% at 50% 100%, #000, transparent); pointer-events: none; }
+.car-stage.own .car-float > img { border-radius: var(--radius-md); }
+.car-float > .car-shadow { width: 100%; height: auto; }
+.car-shadow .body { fill: #4a515d; }
+.car-shadow .glass { fill: #232832; }
+.car-shadow .tyre { fill: #262b34; }
+.car-shadow .rim { fill: #5b6370; }
+.car-thumb { display: grid; place-items: center; width: 72px; height: 40px; border-radius: var(--radius-sm); background: #0b0e14; overflow: hidden; }
+.car-thumb img, .car-thumb svg { display: block; max-width: 68px; max-height: 36px; width: auto; height: auto; }
+.car-thumb svg { width: 68px; }
+.car-credit { color: var(--muted); font-size: var(--fs-xs); text-align: center; overflow-wrap: anywhere; }
+.car-credit a { color: var(--text-2); }
+.credits { max-width: 960px; margin: 0 auto; padding: var(--space-5) var(--space-4); }
+.credits li { margin-top: var(--space-2); overflow-wrap: anywhere; }
+@media (max-width: 560px) { .car-stage { height: 260px; padding-inline: var(--space-2); } .car-float > img { max-height: 180px; } .cars-tbl .ui-table tr > :first-child { display: none; } .cars-tbl .ui-table tr > :nth-child(2) { padding-left: var(--space-4); } }
