@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Dialog, FilterChip, Icon, IconButton, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
+import { Badge, Button, Dialog, FilterChip, Icon, IconButton, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "./apply.ts";
 import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "./backups.ts";
@@ -14,6 +14,18 @@ const NAV: NavGroup[] = SECTIONS.map((s) => ({
   items: GROUPS.filter((g) => g.section === s).map((g) => ({ id: g.id, label: g.label, icon: g.icon, href: `#${g.id}` })),
 }));
 const FAULT_LISTS: Partial<Record<GroupId, readonly SimFault[]>> = { engine: ENGINE_MEMORY, info: INFO_MEMORY, permanent: PERMANENT, pending: PENDING };
+
+const VIEWS = [["cards", "Cards"], ["rows", "Rows"], ["compact", "Compact"]] as const;
+type View = (typeof VIEWS)[number][0];
+const VIEW_KEY = "opendiag.coder.view";
+const storedView = (): View => {
+  try {
+    const v = window.localStorage.getItem(VIEW_KEY);
+    return VIEWS.find(([id]) => id === v)?.[0] ?? "cards";
+  } catch {
+    return "cards";
+  }
+};
 
 const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "lighting";
 const pause = () => new Promise<void>((r) => window.setTimeout(r, 350));
@@ -47,6 +59,15 @@ export function Coder() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [info, setInfo] = useState<Feature>();
+  const [view, setView] = useState<View>(storedView);
+  const pickView = (v: View) => {
+    setView(v);
+    try {
+      window.localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Not saved: the choice lasts until the tab closes.
+    }
+  };
   const [job, setJob] = useState<Job>();
   const [drop, setDrop] = useState(false);
   const [, setSaved] = useState(0);
@@ -175,6 +196,7 @@ export function Coder() {
           <div className="coder-chips" role="group" aria-label="Show">
             {FILTERS.map(([id, label]) => <FilterChip key={id} label={label} active={filter === id} onClick={() => setFilter(id)} />)}
           </div>
+          <Segmented size="sm" label="Card style" value={view} onChange={pickView} options={VIEWS} />
         </div>
 
         {faults && <Faults list={faults} info={list[0]!} onInfo={setInfo} />}
@@ -182,7 +204,7 @@ export function Coder() {
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {!faults && list.length > 0 && (
-          <div className="coder-list">
+          <div className={view === "rows" ? "coder-list" : `coder-grid coder-${view}`}>
             {list.map((f) => (
               <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} onInfo={() => setInfo(f)} open={searching && f.status === "read"} />
             ))}
@@ -305,13 +327,18 @@ function Row({ f, value, was, onChange, onInfo, open }: { f: Feature; value: num
         <InfoButton name={f.name} onClick={onInfo} />
       </div>
       {was !== undefined && <span className="coder-was">was {valueLabel(f.id, was)}</span>}
-      {c && value !== undefined && c.kind === "slider" && (
-        <label className="coder-range">
-          <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-label={f.name} onChange={(e) => onChange(Number(e.target.value))} />
-          <output>{valueLabel(f.id, value)}</output>
-        </label>
+      {c && value !== undefined && c.kind !== "toggle" && (
+        <Select
+          label={f.name}
+          value={String(value)}
+          onChange={(v) => onChange(Number(v))}
+          options={
+            c.kind === "segmented"
+              ? c.options.map(([v, l]) => [String(v), l] as const)
+              : Array.from({ length: Math.floor((c.max - c.min) / c.step) + 1 }, (_, i) => [String(c.min + i * c.step), `${c.min + i * c.step}${c.unit}`] as const)
+          }
+        />
       )}
-      {c && value !== undefined && c.kind === "segmented" && <Segmented label={f.name} value={String(value)} onChange={(v) => onChange(Number(v))} options={c.options.map(([v, l]) => [String(v), l] as const)} />}
       {c?.kind === "toggle" && value !== undefined && <Toggle on={value === 1} onChange={(v) => onChange(v ? 1 : 0)} label={f.name} />}
       {f.status !== "sim" && <Badge>{STATUS_LABEL[f.status]}</Badge>}
       {open && <Button size="sm" href={`#${f.group}`}>Open</Button>}

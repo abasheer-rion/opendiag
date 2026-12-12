@@ -16,16 +16,24 @@
 .coder-fault > :not(summary) { margin: 0 var(--space-3) var(--space-3); }
 /* Finger-sized targets. The toggle keeps its look and grows an invisible edge. */
 @media (max-width: 860px) {
-  .coder-row .ui-seg button { min-width: 44px; height: 44px; }
+  .coder-row .ui-select select { height: 44px; }
   .ui-toggle { position: relative; }
   .ui-toggle::after { content: ""; position: absolute; inset: -8px 0; }
   .ui-frame:has(.coder-car) .ui-topbar button { min-width: 44px; min-height: 44px; }
 }
 .coder-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .coder-was { font-size: var(--fs-sm); color: var(--accent); }
-.coder-range { display: flex; align-items: center; gap: var(--space-3); flex: 0 1 260px; min-width: 180px; }
-.coder-range input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); cursor: pointer; }
-.coder-range output { min-width: 4.5ch; text-align: right; font-size: var(--fs-md); color: var(--text); font-variant-numeric: tabular-nums; }
+.coder-row .ui-select select { height: 34px; }
+/* Card styles: small horizontal cards, or a compact multi-column stack. */
+.coder-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); }
+.coder-grid .coder-row { flex-wrap: nowrap; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); min-width: 0; }
+.coder-grid .coder-name { flex-basis: 0; }
+.coder-compact { gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.coder-compact .coder-row { min-height: 40px; padding: 0 var(--space-2); gap: var(--space-2); }
+.coder-compact h2 { font-size: var(--fs-sm); }
+.coder-compact .ui-select select { height: 30px; font-size: var(--fs-sm); }
+.coder-compact .coder-name .ui-iconbtn { width: 28px; height: 28px; }
+.coder-compact .coder-was { display: none; }
 
 .coder-faults { display: grid; gap: var(--space-2); }
 .coder-code { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text); margin-right: var(--space-3); }
