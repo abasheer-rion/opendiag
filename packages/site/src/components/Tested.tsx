@@ -1,6 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import testedMd from "../../../../docs/tested.md?raw";
 import { isYes, parseTested, summarize } from "../lib/tested.ts";
+import { CountUp } from "./CountUp.tsx";
+import { vars } from "./demo/vars.ts";
+import { useInView } from "../lib/hooks.ts";
 import { Info } from "./Info.tsx";
 
 function Cell({ label, v }: { label: string; v: string }) {
@@ -14,6 +17,8 @@ function Cell({ label, v }: { label: string; v: string }) {
 export function Tested() {
   const rows = useMemo(() => parseTested(testedMd), []);
   const s = useMemo(() => summarize(rows), [rows]);
+  const table = useRef<HTMLTableElement>(null);
+  const seen = useInView(table, { rootMargin: "0px 0px -10% 0px" });
 
   return (
     <section id="tested" className="sec" aria-labelledby="tested-h">
@@ -25,20 +30,20 @@ export function Tested() {
         <dl className="stats">
           <div>
             <dt>Real adapter</dt>
-            <dd className="no">{s.adapter} of {s.total}</dd>
+            <dd className="no"><CountUp to={s.adapter} /> of <CountUp to={s.total} /></dd>
           </div>
           <div>
             <dt>Real car</dt>
-            <dd className="no">{s.car} of {s.total}</dd>
+            <dd className="no"><CountUp to={s.car} /> of <CountUp to={s.total} /></dd>
           </div>
           <div>
             <dt>Simulator</dt>
-            <dd>{s.simulator} of {s.total}</dd>
+            <dd><CountUp to={s.simulator} /> of <CountUp to={s.total} /></dd>
           </div>
         </dl>
         <p className="legend">U unit tests, S simulator, A real adapter, C real car.</p>
         <div className="tbl-wrap">
-          <table className="tbl tested">
+          <table className="tbl tested" ref={table} data-seen={seen}>
             <caption className="sr">What was tested, by capability</caption>
             <thead>
               <tr>
@@ -50,9 +55,16 @@ export function Tested() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.capability}>
-                  <th scope="row">{r.capability}</th>
+              {rows.map((r, i) => (
+                <tr key={r.capability} style={vars({ "--i": Math.min(i, 14) })}>
+                  <th scope="row">
+                    {r.capability}
+                    <span className="segs" aria-hidden="true">
+                      {[r.unit, r.simulator, r.adapter, r.car].map((v, k) => (
+                        <i key={k} className={isYes(v) ? "seg on" : "seg"} />
+                      ))}
+                    </span>
+                  </th>
                   <Cell label="Unit tests" v={r.unit} />
                   <Cell label="Simulator" v={r.simulator} />
                   <Cell label="Real adapter" v={r.adapter} />

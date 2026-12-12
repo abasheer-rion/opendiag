@@ -1,3 +1,4 @@
+import { CopyBlock } from "./CopyBlock.tsx";
 import { BUILD_STEPS, PLATFORMS, REPO } from "../data/content.ts";
 
 export function Download() {
@@ -16,9 +17,7 @@ export function Download() {
         </ul>
         <h3 className="sub-h">Build from source</h3>
         <p className="sec-sub">Needs Node 22.18 or newer and pnpm.</p>
-        <pre className="code-block" tabIndex={0} aria-label="Build commands">
-          <code>{BUILD_STEPS}</code>
-        </pre>
+        <CopyBlock text={BUILD_STEPS} label="Build commands" />
         <p>
           <a className="btn ghost" href={REPO}>
             Source on GitHub

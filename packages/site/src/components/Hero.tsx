@@ -1,4 +1,4 @@
-import { PhoneMock } from "./PhoneMock.tsx";
+import { AppDemo } from "./demo/AppDemo.tsx";
 import { REPO } from "../data/content.ts";
 
 export function Hero() {
@@ -20,7 +20,7 @@ export function Hero() {
             <strong>The app is read-only (it cannot write coding).</strong> The command-line tool can clear fault codes. Early build, run on a simulator only. Not yet tried on a real car or adapter.
           </p>
         </div>
-        <PhoneMock />
+        <AppDemo />
       </div>
     </section>
   );
