@@ -34,6 +34,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const FAULT_INFO = (
   <>
     <p>Meanings are ours or imported from an open list. Open a fault to see which. Generic codes can differ by make.</p>
+    <p>Permanent codes are emissions codes that no tool can erase. The car drops them after its own checks pass.</p>
     <p>{CLEAR_NOTE}</p>
   </>
 );
@@ -194,33 +195,55 @@ const faultColumns = (): Column<FaultRow>[] => [
 
 function FaultTable({ s, mod, go }: { s: DiagSource; mod: ModuleRow; go: Nav["go"] }) {
   const faults = useLoad(() => s.faults(mod.address), [s, mod]);
+  return <Load s={faults}>{(rows) => <FaultRows rows={rows} mod={mod} go={go} />}</Load>;
+}
+
+function FaultRows({ rows, mod, go }: { rows: FaultRow[]; mod: ModuleRow; go: Nav["go"] }) {
+  return <DataTable rows={rows} rowKey={(f) => f.code} fixed columns={faultColumns()} initialSort={{ key: "code", dir: "asc" }} onRowClick={(f) => go({ name: "fault", mod, fault: f })} empty={<Status value="No faults" tone="ok" />} caption={`Faults in ${mod.name}`} />;
+}
+
+type FaultKind = FaultRow["kind"];
+
+/** One of stored, pending or permanent at a time, so the three are never mixed. */
+function FaultsByKind({ s, rows, go }: { s: DiagSource; rows: ModuleRow[]; go: Nav["go"] }) {
+  const [kind, setKind] = useState<FaultKind>("stored");
+  const bad = withFaults(rows);
+  const loaded = useLoad(async () => {
+    const lists = await Promise.all(bad.map(async (m) => ({ m, faults: m.faultsUnreadable ? [] : await s.faults(m.address) })));
+    return { lists, permanent: await s.permanent?.() };
+  }, [s, rows]);
   return (
-    <Load s={faults}>
-      {(rows) => (
-        <DataTable rows={rows} rowKey={(f) => f.code} fixed columns={faultColumns()} initialSort={{ key: "code", dir: "asc" }} onRowClick={(f) => go({ name: "fault", mod, fault: f })} empty={<Status value="No faults" tone="ok" />} caption={`Faults in ${mod.name}`} />
-      )}
-    </Load>
+    <>
+      <Segmented label="Fault list" value={kind} onChange={setKind} options={[["stored", "Stored"], ["pending", "Pending"], ["permanent", "Permanent"]]} />
+      <Load s={loaded}>
+        {({ lists, permanent }) => {
+          if (kind === "permanent") {
+            const engine = rows.find((m) => m.address === permanent?.[0]?.address);
+            if (!permanent) return <Panel><Status value="Not read by this build" tone="neutral" /></Panel>;
+            if (!engine) return <Panel><Status value="No permanent codes" tone="ok" /></Panel>;
+            return <Panel title={shortName(engine.name)} flush><FaultRows rows={permanent} mod={engine} go={go} /></Panel>;
+          }
+          const shown = lists.map(({ m, faults }) => ({ m, faults: faults.filter((f) => f.kind === kind) })).filter((x) => x.faults.length > 0 || x.m.faultsUnreadable);
+          if (shown.length === 0) return <Panel><Status value={`No ${kind} faults`} tone="ok" /></Panel>;
+          return (
+            <>
+              {shown.map(({ m, faults }) => (
+                <Panel key={m.address} title={shortName(m.name)} flush actions={<Button size="sm" variant="tertiary" iconRight="arrowRight" onClick={() => go({ name: "module", mod: m, from: "faults" })}>Module</Button>}>
+                  {m.faultsUnreadable ? <div className="app-pad"><Status value="Unreadable" tone="alert" /></div> : <FaultRows rows={faults} mod={m} go={go} />}
+                </Panel>
+              ))}
+            </>
+          );
+        }}
+      </Load>
+    </>
   );
 }
 
 export function Faults({ s, scan, go, back }: { s: DiagSource; scan: Scan } & Nav) {
   return (
     <Page title="Faults" back={back} info={FAULT_INFO}>
-      <ScanLoad scan={scan}>
-        {(rows) => {
-          const bad = withFaults(rows);
-          if (bad.length === 0) return <Panel><Status value="No faults" tone="ok" /></Panel>;
-          return (
-            <>
-              {bad.map((m) => (
-                <Panel key={m.address} title={shortName(m.name)} flush actions={<Button size="sm" variant="tertiary" iconRight="arrowRight" onClick={() => go({ name: "module", mod: m, from: "faults" })}>Module</Button>}>
-                  {m.faultsUnreadable ? <div className="app-pad"><Status value="Unreadable" tone="alert" /></div> : <FaultTable s={s} mod={m} go={go} />}
-                </Panel>
-              ))}
-            </>
-          );
-        }}
-      </ScanLoad>
+      <ScanLoad scan={scan}>{(rows) => <FaultsByKind s={s} rows={rows} go={go} />}</ScanLoad>
     </Page>
   );
 }

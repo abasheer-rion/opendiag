@@ -116,7 +116,8 @@ button { font: inherit; color: inherit; }
 .ui-chip:hover { background: var(--hover); }
 .ui-chip.on { border-color: var(--accent); background: var(--accent-soft); }
 .ui-chip-main { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 var(--space-3); border: 0; background: none; color: var(--text-2); font-size: var(--fs-md); cursor: pointer; }
-.ui-chip.on .ui-chip-main { color: var(--text); padding-right: var(--space-1); }
+.ui-chip.on .ui-chip-main { color: var(--text); }
+.ui-chip.on .ui-chip-main:not(:last-child) { padding-right: var(--space-1); }
 .ui-chip-x { display: grid; place-items: center; border: 0; background: none; color: var(--text-2); padding: 0 10px 0 var(--space-1); height: 100%; cursor: pointer; }
 .ui-chip-x:hover { color: var(--text); }
 .ui-vsep { display: inline-block; width: 1px; height: 24px; background: var(--border-2); }

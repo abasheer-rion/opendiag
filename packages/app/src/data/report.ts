@@ -16,7 +16,7 @@ export async function collectReport(s: DiagSource, mods: readonly ModuleRow[], a
     if (m.faultsUnreadable) row.unreadable = true;
     else if (m.faultCount > 0) {
       try {
-        row.faults = (await s.faults(m.address)).map((f) => ({ code: f.code, state: f.kind, meaning: f.info?.meaning ?? "No description", trust: trust(f) }));
+        row.faults = (await s.faults(m.address)).map((f) => ({ code: f.code, state: f.kind === "pending" ? ("pending" as const) : ("stored" as const), meaning: f.info?.meaning ?? "No description", trust: trust(f) }));
       } catch (e) {
         // A lost link must not turn into a report that looks complete.
         if (!/refused that read/.test(plainError(e))) throw e;

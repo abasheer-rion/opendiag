@@ -17,6 +17,7 @@ import {
   parseVehicleOrder,
   readObdFreezeFrame,
   readReadiness,
+  readObdDtcDetails,
   readUdsDtcDetails,
   readOnly,
   verifyBackupHash,
@@ -76,7 +77,7 @@ export interface OrderSummary {
 export interface FaultRow {
   address: number;
   code: string;
-  kind: "stored" | "pending";
+  kind: "stored" | "pending" | "permanent";
   info: FaultText | undefined;
   /** Hex bytes as the module sent them (code and failure type). */
   rawHex: string;
@@ -281,6 +282,12 @@ export class SimSession implements DiagSource {
   async faults(address: number): Promise<FaultRow[]> {
     const rows = await readUdsDtcDetails(this.transport, address);
     return rows.map((d) => faultRowFromDetail(address, d));
+  }
+
+  /** Permanent emissions codes from the engine module (OBD-II mode 0x0A). Read only. */
+  async permanent(): Promise<FaultRow[]> {
+    const rows = await readObdDtcDetails(this.transport, ENGINE);
+    return rows.filter((d) => d.listedAs === "permanent").map((d) => ({ ...faultRowFromDetail(ENGINE, d), kind: "permanent" as const }));
   }
 
   /** Values saved when the fault happened (engine module only, OBD-II freeze frame). Empty when none match this code. */

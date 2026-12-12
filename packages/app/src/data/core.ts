@@ -25,7 +25,7 @@ export type { SaCodeRow, VehicleOrder, OrderChassis, OrderReadResult } from "../
 export type { ChassisRow } from "../../../core/src/vehicles.ts";
 export { readObdFreezeFrame } from "../../../core/src/freeze.ts";
 export { readReadiness } from "../../../core/src/readiness.ts";
-export { readUdsDtcDetails } from "../../../core/src/dtc-detail.ts";
+export { readObdDtcDetails, readUdsDtcDetails } from "../../../core/src/dtc-detail.ts";
 export type { DtcDetail } from "../../../core/src/dtc-detail.ts";
 export { reportText, reportHtml } from "../../../core/src/report.ts";
 export type { HealthReport, ReportFault, ReportModule } from "../../../core/src/report.ts";

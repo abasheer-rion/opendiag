@@ -85,8 +85,8 @@ test("site: fonts come from the UI library, self-hosted, open-licensed, with the
   assert.doesNotMatch(site, /font-family/, "the site takes its faces from the library tokens");
 });
 
-test("site: no inline style attributes or inline scripts in the page shells, and both pages exist", () => {
-  for (const p of ["../index.html", "../ui/index.html"]) {
+test("site: no inline style attributes or inline scripts in the page shells, and every page exists", () => {
+  for (const p of ["../index.html", "../ui/index.html", "../coder/index.html"]) {
     const html = readFileSync(rel(p), "utf8");
     assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)/i, p);
   }
