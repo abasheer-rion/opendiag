@@ -1,31 +1,34 @@
-/* Web coder page. Tokens come from @opendiag/ui; lamp colours are the only new ones. */
+/* Web coder page. Tokens come from @opendiag/ui. */
 .ui-frame:has(.coder-car) .ui-nav-lbl { white-space: normal; }
 .coder-car { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); white-space: nowrap; }
 .coder-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .coder-tools .ui-search { flex: 1 1 200px; }
 .coder-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.coder-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--space-4); }
-.coder-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); min-width: 0; }
-.coder-card.changed { border-color: var(--accent); }
-.coder-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
-.coder-card h2 { margin: 0; font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-medium); color: var(--text); }
-.coder-card p { margin: 0; color: var(--text-2); }
-.coder-card .ui-seg { align-self: flex-start; }
+.coder-list { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.coder-list > * + * { border-top: 1px solid var(--border); }
+.coder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-3); min-height: 48px; padding: 0 var(--space-3); }
+.coder-row.changed { box-shadow: inset 3px 0 0 var(--accent); }
+.coder-name { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 200px; min-width: 0; }
+.coder-row h2 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text); }
+.coder-warn { display: inline-flex; color: var(--warn); }
+.coder-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.coder-fault summary { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-3); color: var(--text); cursor: pointer; }
+.coder-fault > :not(summary) { margin: 0 var(--space-3) var(--space-3); }
 /* Finger-sized targets. The toggle keeps its look and grows an invisible edge. */
 @media (max-width: 860px) {
-  .coder-card .ui-seg button { min-width: 44px; height: 44px; }
+  .coder-row .ui-seg button { min-width: 44px; height: 44px; }
   .ui-toggle { position: relative; }
   .ui-toggle::after { content: ""; position: absolute; inset: -8px 0; }
   .ui-frame:has(.coder-car) .ui-topbar button { min-width: 44px; min-height: 44px; }
 }
-.coder-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: auto; min-height: 44px; }
+.coder-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .coder-was { font-size: var(--fs-sm); color: var(--accent); }
-.coder-range { display: flex; align-items: center; gap: var(--space-3); width: 100%; }
+.coder-range { display: flex; align-items: center; gap: var(--space-3); flex: 0 1 260px; min-width: 180px; }
 .coder-range input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); cursor: pointer; }
-.coder-range output { min-width: 4.5ch; text-align: right; font-size: var(--fs-xl); color: var(--text); font-variant-numeric: tabular-nums; }
+.coder-range output { min-width: 4.5ch; text-align: right; font-size: var(--fs-md); color: var(--text); font-variant-numeric: tabular-nums; }
 
-.coder-faults { display: grid; gap: var(--space-4); }
-.coder-code { font-family: var(--font-mono); font-size: var(--fs-xl); color: var(--text); margin-right: var(--space-3); }
+.coder-faults { display: grid; gap: var(--space-2); }
+.coder-code { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text); margin-right: var(--space-3); }
 
 .coder-bar { position: fixed; left: var(--side-w); right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); padding: var(--space-3) var(--space-6); background: var(--surface-solid); border-top: 1px solid var(--border-2); box-shadow: var(--shadow-3); animation: coder-up var(--dur-enter) var(--ease-out); }
 .coder-bar strong { margin-right: auto; color: var(--text); font-weight: var(--fw-medium); font-size: var(--fs-lg); }
@@ -45,32 +48,6 @@
 .coder-result.ok .coder-pulse { animation: coder-pulse 700ms var(--ease-out) 2; }
 @keyframes coder-pulse { 50% { transform: scale(1.12); } }
 
-/* Preview */
-.pv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: #070a0f; --lamp-white: #eef6ff; --lamp-red: #ff3b30; --lamp-amber: #ffad1f; }
-.pv figure { margin: 0; text-align: center; color: #8791a0; font-size: var(--fs-sm); }
-.pv svg { display: block; width: 100%; height: auto; }
-.pv-body { fill: #1b222d; stroke: #3a4554; stroke-width: 1.5; }
-.pv-glass { fill: #0d1219; }
-.pv-grille { fill: #0a0e14; stroke: #3a4554; }
-.pv-lens { fill: #2a323f; }
-.pv-ring { fill: none; stroke: var(--lamp-white); stroke-width: 3.5; opacity: var(--drl, 0); filter: drop-shadow(0 0 4px var(--lamp-white)); }
-.pv-fog { fill: #2a323f; }
-.pv-ind { fill: #4a3a1c; }
-.pv-tail { fill: #5a1d1a; }
-.pv-extra { fill: #2a1716; }
-.pv.welcome .pv-ring, .pv.welcome .pv-fog { opacity: 1; animation: coder-fade 1.4s var(--ease-out); }
-.pv.welcome .pv-fog { fill: var(--lamp-white); }
-.pv.braking .pv-tail { fill: var(--lamp-red); filter: drop-shadow(0 0 5px var(--lamp-red)); }
-.pv.bigger .pv-extra { fill: var(--lamp-red); filter: drop-shadow(0 0 5px var(--lamp-red)); }
-/* 2.5 flashes a second: under the limit of 3. */
-.pv.flashing .pv-tail { animation: coder-flash 0.4s steps(1, end) 7; }
-.pv.blinking .pv-ind { animation: coder-blink 0.6s steps(1, end) var(--blinks, 0); }
-.pv-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
-@keyframes coder-fade { from { opacity: 0; } }
-@keyframes coder-flash { 50% { fill: #5a1d1a; filter: none; } }
-@keyframes coder-blink { 0% { fill: var(--lamp-amber); } 50% { fill: #4a3a1c; } }
-
 @media (prefers-reduced-motion: reduce) {
-  .coder-bar, .coder-result.ok .coder-pulse, .pv.welcome .pv-ring, .pv.welcome .pv-fog, .pv.flashing .pv-tail, .pv.blinking .pv-ind { animation: none; }
-  .pv.blinking .pv-ind { fill: var(--lamp-amber); }
+  .coder-bar, .coder-result.ok .coder-pulse { animation: none; }
 }
