@@ -2,6 +2,8 @@
 // simulated car: no real option names, addresses or byte values. Module names are a low-confidence
 // "usually in". Nothing here has been tried on a real car.
 
+import { SERVICE_ITEMS, isServiceKey, serviceState, serviceStock, todayDay, validServiceValue } from "./service.ts";
+
 export type Status = "sim" | "read" | "hardware" | "none";
 
 export const STATUS_LABEL: Record<Status, string> = {
@@ -17,6 +19,7 @@ export type Control =
   | { kind: "segmented"; options: readonly (readonly [number, string])[] };
 
 export const GROUPS = [
+  { id: "overview", label: "Overview", section: "Car", icon: "home" },
   { id: "engine", label: "Engine memory", section: "Faults", icon: "engine" },
   { id: "info", label: "Information memory", section: "Faults", icon: "list" },
   { id: "permanent", label: "Permanent", section: "Faults", icon: "lock" },
@@ -29,14 +32,16 @@ export const GROUPS = [
   { id: "idrive", label: "iDrive", section: "Change", icon: "module" },
   { id: "exhaust", label: "Exhaust", section: "Change", icon: "thermometer" },
   { id: "never", label: "Never offered", section: "Change", icon: "wrenchOff" },
-  { id: "backups", label: "Backups", section: "Saved", icon: "backup" },
+  { id: "documents", label: "Documents", section: "Vault", icon: "report" },
+  { id: "service", label: "Service", section: "Vault", icon: "calendar" },
+  { id: "backups", label: "Backups", section: "Vault", icon: "backup" },
 ] as const;
 
 export type GroupId = (typeof GROUPS)[number]["id"];
 
 export interface Feature {
   id: string;
-  group: Exclude<GroupId, "backups">;
+  group: Exclude<GroupId, "overview" | "documents" | "service" | "backups">;
   name: string;
   does: string;
   status: Status;
@@ -106,10 +111,11 @@ export const feature = (id: string): Feature | undefined => FEATURES.find((f) =>
 export type Values = Readonly<Record<string, number>>;
 
 export function stockValues(): Record<string, number> {
-  return Object.fromEntries(FEATURES.filter((f) => f.status === "sim").map((f) => [f.id, f.stock ?? 0]));
+  return { ...Object.fromEntries(FEATURES.filter((f) => f.status === "sim").map((f) => [f.id, f.stock ?? 0])), ...serviceStock() };
 }
 
 export function validValue(id: string, v: unknown): boolean {
+  if (isServiceKey(id)) return validServiceValue(id, v);
   const f = feature(id);
   if (!f || f.status !== "sim" || !f.control || typeof v !== "number" || !Number.isInteger(v)) return false;
   const c = f.control;
@@ -128,8 +134,6 @@ export function valueLabel(id: string, v: number): string {
 
 export type Filter = "all" | "change" | "read" | "none";
 
-export const FILTERS: readonly (readonly [Filter, string])[] = [["all", "All"], ["change", "Can change"], ["read", "Read only"], ["none", "Not offered"]];
-
 /** "Not offered" also lists the retrofits that need parts: neither can be changed here. */
 export function searchFeatures(filter: Filter, query: string, list: readonly Feature[] = FEATURES): Feature[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -140,4 +144,14 @@ export function searchFeatures(filter: Filter, query: string, list: readonly Fea
     const text = `${f.name} ${f.does} ${f.module ?? ""} ${GROUPS.find((g) => g.id === f.group)?.label ?? ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
+}
+
+/** What a review shows: one line per setting, and one per service item rather than per stored number. */
+export function changeLines(car: Values, changes: Values, today = todayDay()): { id: string; name: string; from: string; to: string }[] {
+  const next = { ...car, ...changes };
+  const services = SERVICE_ITEMS.filter((s) => Object.keys(changes).some((k) => k.startsWith(`${s.id}.`)));
+  return [
+    ...Object.entries(changes).filter(([id]) => !isServiceKey(id)).map(([id, v]) => ({ id, name: feature(id)?.name ?? id, from: valueLabel(id, car[id]!), to: valueLabel(id, v) })),
+    ...services.map((s) => ({ id: s.id, name: s.name, from: serviceState(s, car, today).text, to: serviceState(s, next, today).text })),
+  ];
 }

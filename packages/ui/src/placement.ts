@@ -56,3 +56,10 @@ export function originFor(side: Side, align: Align): string {
   const v = align === "start" ? "top" : align === "end" ? "bottom" : "center";
   return `${h} ${v}`;
 }
+
+/** The tallest a card can be without covering its word: the larger space above or below it. */
+export function cardMaxHeight(anchor: { top: number; height: number }, viewportHeight: number, gap = 6, margin = 8): number {
+  const above = anchor.top - gap - margin;
+  const below = viewportHeight - anchor.top - anchor.height - gap - margin;
+  return Math.max(0, Math.floor(Math.max(above, below)));
+}

@@ -5,7 +5,8 @@ import { applyChanges, restoreChanges, UNSAVED, type StepId } from "../src/coder
 import { BACKUPS_KEY, CAR_KEY, isBackup, loadCar, makeBackup, openStore, type KV } from "../src/coder/backups.ts";
 import { SimCar, type SimCarOptions } from "../src/coder/car.ts";
 import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, stockValues, validValue } from "../src/coder/catalogue.ts";
-import { chargeEstimate } from "../src/coder/faults.ts";
+import { chargeEstimate, storedFaults } from "../src/coder/faults.ts";
+import { FEATURE_TEXT, TERMS, describe, explain } from "../src/coder/glossary.ts";
 
 const memory = (seed: Record<string, string> = {}): KV => {
   const m = new Map(Object.entries(seed));
@@ -206,8 +207,29 @@ test("coder catalogue: filters and search", () => {
   assert.equal(chargeEstimate(13), 100);
 });
 
+test("coder glossary: every feature and term has an explanation", () => {
+  for (const f of FEATURES) {
+    const e = explain(f.id);
+    assert.ok(e?.text, f.id);
+    assert.equal(e.legal, f.legal, f.id);
+    if (f.parts) assert.ok(e.rows.some(([, v]) => v === f.parts), f.id);
+    if (f.reason) assert.ok(e.rows.some(([, v]) => v === f.reason), f.id);
+  }
+  assert.deepEqual(Object.keys(FEATURE_TEXT).filter((id) => !FEATURES.some((f) => f.id === id)), []);
+  for (const id of Object.keys(TERMS)) assert.ok(explain(id)?.text, id);
+  assert.equal(explain("toString"), undefined);
+  assert.equal(storedFaults(), 5);
+});
+
+test("coder glossary: the screen reader text matches the card", () => {
+  assert.match(describe("welcome"), /Usually in: .* Not tried on a real car\.$/);
+  assert.doesNotMatch(describe("internet"), /real car/);
+  assert.equal(describe("toString"), "");
+  assert.ok(!explain("permanent-codes")!.rows.some(([k]) => k === "Note"));
+});
+
 test("coder page: no transport to a car", () => {
-  for (const f of ["apply", "car", "backups", "catalogue", "faults"]) {
+  for (const f of ["apply", "car", "backups", "catalogue", "faults", "glossary"]) {
     assert.doesNotMatch(readFileSync(new URL(`../src/coder/${f}.ts`, import.meta.url), "utf8"), /navigator\.|WebSocket|fetch\s*\(|core\/src|lab\/src/, f);
   }
 });

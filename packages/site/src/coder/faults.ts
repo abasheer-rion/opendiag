@@ -33,3 +33,6 @@ export function chargeEstimate(volts: number): number {
   }
   return 100;
 }
+
+/** Different codes across the simulated memories. */
+export const storedFaults = (): number => new Set([...ENGINE_MEMORY, ...INFO_MEMORY, ...PERMANENT, ...PENDING].map((f) => f.code)).size;

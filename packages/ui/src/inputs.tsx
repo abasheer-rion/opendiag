@@ -1,6 +1,8 @@
-// Form controls: text and search fields, selects, segmented choices, switches, checkboxes and tabs.
+// Form controls: text and search fields, segmented choices, switches, checkboxes and tabs.
 import { type KeyboardEvent, type ReactNode } from "react";
 import { Icon } from "./icons";
+
+export { Select } from "./select";
 
 export function Input({ value, onChange, placeholder, type = "text", label, autoFocus }:
   { value: string; onChange: (v: string) => void; placeholder?: string; type?: string; label?: string; autoFocus?: boolean }) {
@@ -15,17 +17,6 @@ export function SearchInput({ value, onChange, placeholder = "Search", autoFocus
       <input type="search" value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} aria-label={placeholder} />
       {value && <button className="ui-search-clear" aria-label="Clear" onClick={() => onChange("")}><Icon name="close" size={12} /></button>}
     </div>
-  );
-}
-
-export function Select<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string])[]; label: string }) {
-  return (
-    <span className="ui-select">
-      <select value={value} onChange={(e) => onChange(e.target.value as T)} aria-label={label}>
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-      <Icon name="chevronDown" size={13} />
-    </span>
   );
 }
 
