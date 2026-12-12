@@ -101,13 +101,13 @@
  },
  "E65": {
   "file": "cars/E65.webp",
-  "title": "BMW E65 front 20070609.jpg",
+  "title": "BMW E65 front 20080121.jpg",
   "author": "Rudolf Stricker",
   "license": "CC BY-SA 3.0",
   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_E65_front_20070609.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_E65_front_20080121.jpg",
   "width": 1000,
-  "height": 542
+  "height": 486
  },
  "E66": {
   "file": "cars/E66.webp",
@@ -141,13 +141,13 @@
  },
  "E81": {
   "file": "cars/E81.webp",
-  "title": "BMW 1er 3-dr front.jpg",
-  "author": "M 93",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_1er_3-dr_front.jpg",
-  "width": 914,
-  "height": 610
+  "title": "2007 BMW 118d SE 2.0 Front.jpg",
+  "author": "Vauxford",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2007_BMW_118d_SE_2.0_Front.jpg",
+  "width": 1000,
+  "height": 455
  },
  "E82": {
   "file": "cars/E82.webp",
@@ -171,23 +171,23 @@
  },
  "E84": {
   "file": "cars/E84.webp",
-  "title": "BMW X1 xDrive20i (E84) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_X1_xDrive20i_(E84)_front.JPG",
-  "width": 999,
-  "height": 764
+  "title": "2011 BMW X1 xDrive20d M Sport Automatic 2.0 Front.jpg",
+  "author": "Vauxford",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2011_BMW_X1_xDrive20d_M_Sport_Automatic_2.0_Front.jpg",
+  "width": 1000,
+  "height": 469
  },
  "E85": {
   "file": "cars/E85.webp",
-  "title": "BMW Z4 Roadster 2.2i (E85) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_Z4_Roadster_2.2i_(E85)_front.JPG",
+  "title": "BMW Z4 2.2i (E85) – Frontansicht (1), 26. Juni 2011, Mettmann.jpg",
+  "author": "M 93",
+  "license": "CC BY-SA 3.0 de",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_Z4_2.2i_(E85)_%E2%80%93_Frontansicht_(1),_26._Juni_2011,_Mettmann.jpg",
   "width": 1000,
-  "height": 634
+  "height": 507
  },
  "E86": {
   "file": "cars/E86.webp",
@@ -221,13 +221,13 @@
  },
  "E89": {
   "file": "cars/E89.webp",
-  "title": "BMW Z4 sDrive23i (E89) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_Z4_sDrive23i_(E89)_front.JPG",
+  "title": "2009 BMW Z4 sDrive 23i 2.5 Front.jpg",
+  "author": "Vauxford",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2009_BMW_Z4_sDrive_23i_2.5_Front.jpg",
   "width": 1000,
-  "height": 666
+  "height": 497
  },
  "E90": {
   "file": "cars/E90.webp",
@@ -271,13 +271,13 @@
  },
  "F01": {
   "file": "cars/F01.webp",
-  "title": "BMW 740i (F01) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_740i_(F01)_front.JPG",
+  "title": "BMW 730d F01 (14322475714).jpg",
+  "author": "nakhon100",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_730d_F01_(14322475714).jpg",
   "width": 1000,
-  "height": 730
+  "height": 433
  },
  "F02": {
   "file": "cars/F02.webp",
@@ -311,13 +311,13 @@
  },
  "F13": {
   "file": "cars/F13.webp",
-  "title": "BMW M6 Coupe (F13) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_M6_Coupe_(F13)_front.JPG",
+  "title": "2012 BMW M6 (F13) coupe (2018-11-27) 01.jpg",
+  "author": "EurovisionNim",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2012_BMW_M6_(F13)_coupe_(2018-11-27)_01.jpg",
   "width": 1000,
-  "height": 725
+  "height": 393
  },
  "F07": {
   "file": "cars/F07.webp",
@@ -391,13 +391,13 @@
  },
  "F22": {
   "file": "cars/F22.webp",
-  "title": "BMW M240i Coupé (F22) front.jpg",
-  "author": "Tokumeigakarinoaoshima",
+  "title": "2014-2018 BMW M235i (F22) coupe (2018-07-30) 01.jpg",
+  "author": "EurovisionNim",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_M240i_Coup%C3%A9_(F22)_front.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:2014-2018_BMW_M235i_(F22)_coupe_(2018-07-30)_01.jpg",
   "width": 1000,
-  "height": 667
+  "height": 473
  },
  "F23": {
   "file": "cars/F23.webp",
@@ -411,13 +411,13 @@
  },
  "F25": {
   "file": "cars/F25.webp",
-  "title": "BMW X3 xDrive20d (F25) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_X3_xDrive20d_(F25)_front.JPG",
-  "width": 999,
-  "height": 752
+  "title": "2011 BMW X3 (F25) xDrive28i wagon (2011-11-18) 01.jpg",
+  "author": "OSX",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "source": "https://commons.wikimedia.org/wiki/File:2011_BMW_X3_(F25)_xDrive28i_wagon_(2011-11-18)_01.jpg",
+  "width": 1000,
+  "height": 511
  },
  "F26": {
   "file": "cars/F26.webp",
@@ -521,13 +521,13 @@
  },
  "F45": {
   "file": "cars/F45.webp",
-  "title": "BMW 218i ActiveTourer (F45) front.jpg",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_218i_ActiveTourer_(F45)_front.jpg",
+  "title": "2019 BMW 225xe Active Tourer M Sport Premium Automatic 1.5 Front.jpg",
+  "author": "Vauxford",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2019_BMW_225xe_Active_Tourer_M_Sport_Premium_Automatic_1.5_Front.jpg",
   "width": 1000,
-  "height": 662
+  "height": 476
  },
  "F46": {
   "file": "cars/F46.webp",
@@ -591,13 +591,13 @@
  },
  "F85": {
   "file": "cars/F85.webp",
-  "title": "BMW X5M (F85) Miami Metro Area, USA.jpg",
-  "author": "OWS Photography",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_X5M_(F85)_Miami_Metro_Area,_USA.jpg",
+  "title": "BMW X5M 2017.jpg",
+  "author": "Jsslee",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_X5M_2017.jpg",
   "width": 1000,
-  "height": 465
+  "height": 477
  },
  "F87": {
   "file": "cars/F87.webp",
@@ -651,13 +651,13 @@
  },
  "F95": {
   "file": "cars/F95.webp",
-  "title": "BMW X5 M Competition (G05, 2020) (52227850683).jpg",
-  "author": "Charles from Port Chester, New York",
-  "license": "CC BY 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_X5_M_Competition_(G05,_2020)_(52227850683).jpg",
-  "width": 856,
-  "height": 534
+  "title": "BMW X5 M (G05) IMG 3370.jpg",
+  "author": "Alexander Migl",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_X5_M_(G05)_IMG_3370.jpg",
+  "width": 1000,
+  "height": 657
  },
  "F97": {
   "file": "cars/F97.webp",
@@ -751,23 +751,23 @@
  },
  "G12": {
   "file": "cars/G12.webp",
-  "title": "2019 BMW 745Le G12 in Sapphire Black Metallic, front left.jpg",
-  "author": "Ethan Llamas",
+  "title": "BMW G12 750Li xDrive Design Pure Excellence Sophisto Grey Metallic (1).jpg",
+  "author": "Damian B Oh",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2019_BMW_745Le_G12_in_Sapphire_Black_Metallic,_front_left.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_G12_750Li_xDrive_Design_Pure_Excellence_Sophisto_Grey_Metallic_(1).jpg",
   "width": 1000,
-  "height": 533
+  "height": 431
  },
  "G14": {
   "file": "cars/G14.webp",
-  "title": "2019 BMW 8-Series M850i xDrive Convertible.jpg",
-  "author": "Chanokchon",
+  "title": "BMW G14 IMG 6039.jpg",
+  "author": "Alexander Migl",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2019_BMW_8-Series_M850i_xDrive_Convertible.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_G14_IMG_6039.jpg",
   "width": 1000,
-  "height": 578
+  "height": 456
  },
  "G15": {
   "file": "cars/G15.webp",
@@ -821,23 +821,23 @@
  },
  "G22": {
   "file": "cars/G22.webp",
-  "title": "2021 BMW 430i xDrive Coupe in BMW Individual Dravit Grey metallic, Front Left, 08-02-2023.jpg",
-  "author": "Elise240SX",
+  "title": "2025 BMW G22 M440i IMG 2604.jpg",
+  "author": "Alexander-93",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2021_BMW_430i_xDrive_Coupe_in_BMW_Individual_Dravit_Grey_metallic,_Front_Left,_08-02-2023.jpg",
-  "width": 1000,
-  "height": 510
+  "source": "https://commons.wikimedia.org/wiki/File:2025_BMW_G22_M440i_IMG_2604.jpg",
+  "width": 989,
+  "height": 504
  },
  "G23": {
   "file": "cars/G23.webp",
-  "title": "BMW 4 SERIES CONVERTIBLE (G23) China.jpg",
-  "author": "Dinkun Chen",
+  "title": "BMW G23 M440i DSC 7086.jpg",
+  "author": "Alexander Migl",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_4_SERIES_CONVERTIBLE_(G23)_China.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_G23_M440i_DSC_7086.jpg",
   "width": 1000,
-  "height": 394
+  "height": 448
  },
  "G26": {
   "file": "cars/G26.webp",
@@ -891,13 +891,13 @@
  },
  "G45": {
   "file": "cars/G45.webp",
-  "title": "2025 BMW X3 M50 xDrive in Brooklyn Grey Metallic, front left, 2025-10-17.jpg",
-  "author": "Elise240SX",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2025_BMW_X3_M50_xDrive_in_Brooklyn_Grey_Metallic,_front_left,_2025-10-17.jpg",
+  "title": "BMW X3 30 xDrive (G45, 2026) (55206671547).jpg",
+  "author": "Charles from Port Chester, New York",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_X3_30_xDrive_(G45,_2026)_(55206671547).jpg",
   "width": 1000,
-  "height": 467
+  "height": 632
  },
  "G60": {
   "file": "cars/G60.webp",
@@ -931,13 +931,13 @@
  },
  "G81": {
   "file": "cars/G81.webp",
-  "title": "BMW M3 Touring Competition M xDrive (G81) front.jpg",
-  "author": "Tokumeigakarinoaoshima",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Touring_Competition_M_xDrive_(G81)_front.jpg",
+  "title": "BMW M3 Competition Touring (G81) – f 21052025.jpg",
+  "author": "© M 93",
+  "license": "CC BY-SA 3.0 de",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_Touring_(G81)_%E2%80%93_f_21052025.jpg",
   "width": 1000,
-  "height": 510
+  "height": 436
  },
  "G82": {
   "file": "cars/G82.webp",
@@ -991,23 +991,23 @@
  },
  "I01": {
   "file": "cars/I01.webp",
-  "title": "2013 BMW i3 front.jpg",
+  "title": "BMW i3 (front).jpg",
   "author": "Rutger van der Maar",
   "license": "CC BY 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2013_BMW_i3_front.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_i3_(front).jpg",
   "width": 1000,
-  "height": 618
+  "height": 645
  },
  "I12": {
   "file": "cars/I12.webp",
-  "title": "BMW i8 (I12) front.JPG",
-  "author": "Tokumeigakarinoaoshima",
+  "title": "BMW i8 1X7A6840.jpg",
+  "author": "Alexander-93",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_i8_(I12)_front.JPG",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_i8_1X7A6840.jpg",
   "width": 1000,
-  "height": 600
+  "height": 441
  },
  "I15": {
   "file": "cars/I15.webp",
@@ -1021,13 +1021,13 @@
  },
  "I20": {
   "file": "cars/I20.webp",
-  "title": "BMW iX (I20, pre-facelift) (front three-quarter view) in Osaka, Japan.jpg",
-  "author": "Aos.1905",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_iX_(I20,_pre-facelift)_(front_three-quarter_view)_in_Osaka,_Japan.jpg",
+  "title": "BMW iX IAA 2021 1X7A0204.jpg",
+  "author": "Alexander Migl",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_iX_IAA_2021_1X7A0204.jpg",
   "width": 1000,
-  "height": 600
+  "height": 458
  },
  "R50": {
   "file": "cars/R50.webp",
@@ -1071,13 +1071,13 @@
  },
  "R56": {
   "file": "cars/R56.webp",
-  "title": "2007 Mini Cooper S Hardtop, front right, 09-09-2023.jpg",
-  "author": "MercurySable99",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:2007_Mini_Cooper_S_Hardtop,_front_right,_09-09-2023.jpg",
+  "title": "2013 Mini Cooper in Kite Blue Metallic, front right.jpg",
+  "author": "Mr.choppers",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2013_Mini_Cooper_in_Kite_Blue_Metallic,_front_right.jpg",
   "width": 1000,
-  "height": 557
+  "height": 498
  },
  "R57": {
   "file": "cars/R57.webp",
@@ -1151,13 +1151,13 @@
  },
  "F56": {
   "file": "cars/F56.webp",
-  "title": "BMW MINI COOPER S 3DOOR (F56) front.jpg",
-  "author": "Tokumeigakarinoaoshima",
+  "title": "2015 MINI Hatch 3-Door Cooper S in Electric Blue Metallic, front left, 2025-06-21.jpg",
+  "author": "Elise240SX",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:BMW_MINI_COOPER_S_3DOOR_(F56)_front.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:2015_MINI_Hatch_3-Door_Cooper_S_in_Electric_Blue_Metallic,_front_left,_2025-06-21.jpg",
   "width": 1000,
-  "height": 401
+  "height": 475
  },
  "F57": {
   "file": "cars/F57.webp",
@@ -1181,13 +1181,13 @@
  },
  "F65": {
   "file": "cars/F65.webp",
-  "title": "MINI F65 Cooper C Essential 5 Door Nanuq White Metallic (8).jpg",
+  "title": "MINI F65 Cooper C Essential 5 Door Nanuq White Metallic (5).jpg",
   "author": "Damian B Oh",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:MINI_F65_Cooper_C_Essential_5_Door_Nanuq_White_Metallic_(8).jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:MINI_F65_Cooper_C_Essential_5_Door_Nanuq_White_Metallic_(5).jpg",
   "width": 1000,
-  "height": 454
+  "height": 574
  },
  "F66": {
   "file": "cars/F66.webp",
