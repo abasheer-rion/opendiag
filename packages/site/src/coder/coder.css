@@ -117,18 +117,10 @@
 .coder-hero p strong { color: var(--text); font-weight: var(--fw-medium); }
 .coder-vin { font-size: var(--fs-nav); color: var(--text-2); overflow-wrap: anywhere; }
 .coder-photo { flex: 1 0 100%; min-width: 0; display: grid; justify-items: center; gap: var(--space-2); }
-.coder-photo img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--radius-md); }
+.coder-pick { flex: 1 0 100%; display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+.coder-pick .ui-select, .coder-pick .ui-select-btn { max-width: 100%; min-width: 0; }
+.coder-pick .ui-select-btn > span { overflow: hidden; text-overflow: ellipsis; }
 .coder-photo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
-.coder-sedan { display: block; width: 100%; max-width: 640px; height: auto; }
-.coder-sedan .shadow { fill: var(--text); opacity: .08; }
-.coder-sedan .body { fill: var(--accent); }
-.coder-sedan .glass { fill: var(--bg); opacity: .85; }
-.coder-sedan .line { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; opacity: .5; }
-.coder-sedan .lamp { fill: var(--text); opacity: .85; }
-.coder-sedan .tyre { fill: #14181f; stroke: var(--border-2); stroke-width: 2; }
-.coder-sedan .rim { fill: #aeb6c2; }
-.coder-sedan .spoke { stroke: #3d4654; stroke-width: 4; stroke-linecap: round; }
-.coder-sedan .hub { fill: #3d4654; }
 .coder-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 @media (max-width: 860px) { .coder-links .ui-btn { min-height: 44px; } }
 .coder-counts { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }

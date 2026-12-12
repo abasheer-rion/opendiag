@@ -43,13 +43,13 @@ const notices = {
 export default defineConfig({
   plugins: [react(), vehicleData, notices],
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
-  // Three pages: the site, the UI library gallery at /ui/ and the Web coder at /coder/.
+  // Four pages: the site, the UI library gallery at /ui/, the Web coder at /coder/ and photo credits at /credits/.
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {
       // The shared chunk (React and the UI library) is named vendor instead of borrowing a component's name.
       output: { codeSplitting: { groups: [{ name: "vendor", test: /node_modules|packages\/ui\// }] } },
-      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), ui: fileURLToPath(new URL("./ui/index.html", import.meta.url)), coder: fileURLToPath(new URL("./coder/index.html", import.meta.url)) },
+      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), ui: fileURLToPath(new URL("./ui/index.html", import.meta.url)), coder: fileURLToPath(new URL("./coder/index.html", import.meta.url)), credits: fileURLToPath(new URL("./credits/index.html", import.meta.url)) },
     },
   },
   server: { host: "127.0.0.1" },

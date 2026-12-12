@@ -3,6 +3,7 @@ import { Button, DataTable, FilterBar, FilterChip, SearchInput, Status, Stat, Gr
 import { chassis, modules } from "virtual:opendiag-data";
 import { confidenceLabel, confidenceSummary, filterCars, yearsLabel, type Chassis } from "../lib/cars.ts";
 import { Block } from "./Block.tsx";
+import { CarImage } from "./CarImage.tsx";
 import { Count } from "./Count.tsx";
 import { Info } from "./Info.tsx";
 
@@ -16,6 +17,7 @@ export function Confidence({ level }: { level: string }) {
 }
 
 const COLUMNS: Column<Chassis>[] = [
+  { key: "photo", header: "Photo", render: (c) => <CarImage code={c.code} models={c.models} thumb /> },
   { key: "code", header: "Code", sort: (c) => c.code, render: (c) => <span className="ui-mono strong">{c.code}</span> },
   { key: "models", header: "Models", sort: (c) => c.models[0], render: (c) => c.models.join(", ") },
   { key: "years", header: "Years", sort: (c) => c.years.from, render: (c) => yearsLabel(c.years) },
@@ -51,7 +53,7 @@ export function Cars() {
           </Panel>
         </Grid>
       </div>
-      <div className="rv panel-flat tbl-gap">
+      <div className="rv panel-flat tbl-gap cars-tbl">
         <FilterBar
           count={(q.trim() ? 1 : 0) + levels.length}
           onReset={() => {
