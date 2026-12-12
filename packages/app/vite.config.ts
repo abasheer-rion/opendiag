@@ -10,7 +10,7 @@ const notices = {
   name: "third-party-notices",
   generateBundle(this: { emitFile(f: { type: "asset"; fileName: string; source: string }): void }) {
     const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-    const source = `${read("../../THIRD_PARTY_NOTICES.md")}\n## IBM Plex Mono\n\n${read("./src/fonts/OFL.txt")}`;
+    const source = `${read("../../THIRD_PARTY_NOTICES.md")}\n## Inter\n\n${read("../ui/src/fonts/OFL-Inter.txt")}\n## Roboto Mono\n\n${read("../ui/src/fonts/OFL-Roboto-Mono.txt")}`;
     this.emitFile({ type: "asset", fileName: "THIRD_PARTY_NOTICES.txt", source });
   },
 };

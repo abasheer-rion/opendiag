@@ -2,7 +2,7 @@
 // State lives in a data attribute so React never overwrites it.
 import { staggerDelay } from "./motion.ts";
 
-const TARGETS = ".sec h2, .sec-sub, .sub-h, .tiles > li, .steps > li, .rows > li, .plain > li, .stats > div, .code-block, .search, .tbl-wrap, .more, .foot";
+const TARGETS = ".rv";
 
 export function startReveal(): () => void {
   const root = document.documentElement;

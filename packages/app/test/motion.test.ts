@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const files = {
-  app: join(here, "..", "src", "styles.css"),
-  web: join(here, "..", "..", "site", "src", "styles.css"),
+  app: join(here, "..", "src", "app.css"),
+  ui: join(here, "..", "..", "ui", "src", "ui.css"),
 };
 
 const LAYOUT = /^(width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|margin|padding|font-size|inset|all)\b/;
@@ -54,9 +54,12 @@ for (const [name, path] of Object.entries(files)) {
   });
 }
 
-test("motion (app): timings live in one place, as CSS variables", () => {
-  const css = stripComments(readFileSync(files.app, "utf8"));
-  for (const v of ["--dur-press", "--dur-enter", "--dur-exit", "--dur-screen", "--stagger"]) assert.match(css, new RegExp(`${v}:`));
-  const rest = css.replace(/:root\s*\{[^}]*\}/g, "").replace(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*$/, "");
-  assert.doesNotMatch(rest, /\d(ms|s)\b/);
+test("motion (app): timings live in one place (the library tokens), as CSS variables", () => {
+  const tokens = stripComments(readFileSync(join(here, "..", "..", "ui", "src", "tokens.css"), "utf8"));
+  for (const v of ["--dur-press", "--dur-enter", "--dur-exit", "--dur-screen", "--stagger"]) assert.match(tokens, new RegExp(`${v}:`));
+  for (const f of [files.app, files.ui]) {
+    const css = stripComments(readFileSync(f, "utf8"));
+    const rest = css.replace(/:root\s*\{[^}]*\}/g, "").replace(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*$/, "");
+    assert.doesNotMatch(rest, /\d(ms|s)\b/, f);
+  }
 });

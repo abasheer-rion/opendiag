@@ -1,86 +1,83 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Button, DataTable, FilterBar, FilterChip, SearchInput, Status, Stat, Grid, Panel, type Column, type StatusTone } from "@opendiag/ui";
 import { chassis, modules } from "virtual:opendiag-data";
-import { confidenceLabel, confidenceSummary, filterCars, yearsLabel } from "../lib/cars.ts";
-import { CountUp } from "./CountUp.tsx";
-import { vars } from "./demo/vars.ts";
+import { confidenceLabel, confidenceSummary, filterCars, yearsLabel, type Chassis } from "../lib/cars.ts";
+import { Block } from "./Block.tsx";
+import { Count } from "./Count.tsx";
 import { Info } from "./Info.tsx";
 
 const PREVIEW = 10;
-/** Only the first rows animate, so a long list stays cheap. */
-const ANIMATED = 30;
+const LEVELS = ["high", "medium", "low"] as const;
+const RANK: Record<string, number> = { high: 3, medium: 2, low: 1 };
+const TONE: Record<string, StatusTone> = { high: "info", medium: "neutral", low: "warn" };
 
 export function Confidence({ level }: { level: string }) {
-  return (
-    <span className={`conf c-${level}`}>
-      <span className="dot" aria-hidden="true" />
-      {confidenceLabel(level)}
-    </span>
-  );
+  return <Status tone={TONE[level] ?? "neutral"} value={confidenceLabel(level)} />;
 }
+
+const COLUMNS: Column<Chassis>[] = [
+  { key: "code", header: "Code", sort: (c) => c.code, render: (c) => <span className="ui-mono strong">{c.code}</span> },
+  { key: "models", header: "Models", sort: (c) => c.models[0], render: (c) => c.models.join(", ") },
+  { key: "years", header: "Years", sort: (c) => c.years.from, render: (c) => yearsLabel(c.years) },
+  { key: "engines", header: "Engines", render: (c) => c.engineFamilies.join(" ") || "-" },
+  { key: "conf", header: "Confidence", sort: (c) => RANK[c.confidence] ?? 0, render: (c) => <Confidence level={c.confidence} /> },
+];
 
 export function Cars() {
   const [q, setQ] = useState("");
+  const [levels, setLevels] = useState<string[]>([]);
   const [all, setAll] = useState(false);
-  const rows = useMemo(() => filterCars(chassis, q), [q]);
-  const searching = q.trim() !== "";
-  const shown = searching || all ? rows : rows.slice(0, PREVIEW);
-  const inputId = useId();
+  const rows = useMemo(() => filterCars(chassis, q).filter((c) => levels.length === 0 || levels.includes(c.confidence)), [q, levels]);
+  const filtering = q.trim() !== "" || levels.length > 0;
+  const shown = filtering || all ? rows : rows.slice(0, PREVIEW);
+  const toggle = (l: string) => setLevels((a) => (a.includes(l) ? a.filter((x) => x !== l) : [...a, l]));
 
   return (
-    <section id="cars" className="sec" aria-labelledby="cars-h">
-      <div className="wrap">
-        <h2 id="cars-h">
-          Supported cars
-          <Info label="the car list">Chassis codes come from community sources, restated in our own words. Confidence shows how sure we are. None of it has been checked on a real car.</Info>
-        </h2>
-        <p className="sec-sub">
-          BMW first. <CountUp to={chassis.length} /> chassis ({confidenceSummary(chassis)} confidence) and <CountUp to={modules.length} /> known modules ({confidenceSummary(modules)}).
-        </p>
-        <div className="search">
-          <label htmlFor={inputId}>Find a car</label>
-          <input id={inputId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="F30, 3 Series, B48" autoComplete="off" spellCheck={false} />
-          <span className="count" role="status">
-            {rows.length} of {chassis.length}
-          </span>
-        </div>
-        <div className="tbl-wrap">
-          <table className="tbl cars">
-            <caption className="sr">BMW chassis codes</caption>
-            <thead>
-              <tr>
-                <th scope="col">Code</th>
-                <th scope="col">Models</th>
-                <th scope="col">Years</th>
-                <th scope="col">Engines</th>
-                <th scope="col">Confidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((c, i) => (
-                <tr key={i < ANIMATED ? `${q}|${c.code}` : c.code} className={i < ANIMATED ? "enter" : undefined} style={i < ANIMATED ? vars({ "--i": Math.min(i, 12) }) : undefined}>
-                  <th scope="row" className="code">{c.code}</th>
-                  <td data-label="Models">{c.models.join(", ")}</td>
-                  <td data-label="Years">{yearsLabel(c.years)}</td>
-                  <td data-label="Engines">{c.engineFamilies.join(" ") || "-"}</td>
-                  <td data-label="Confidence">
-                    <Confidence level={c.confidence} />
-                  </td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr className="none">
-                  <td colSpan={5}>No match. Try a chassis code like F30 or a model name.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {!searching && rows.length > PREVIEW && (
-          <button type="button" className="btn small ghost more" aria-expanded={all} onClick={() => setAll((a) => !a)}>
-            {all ? "Show fewer" : `Show all ${rows.length}`}
-          </button>
-        )}
+    <Block
+      id="cars"
+      title="Cars"
+      info={<Info label="the car list">Community sources, restated in our words. Confidence is how sure we are of the data. Nothing is checked on a real car.</Info>}
+    >
+      <div className="rv">
+        <Grid cols={3}>
+          <Panel>
+            <Stat label="Chassis" value={<Count to={chassis.length} />} sub={`${confidenceSummary(chassis)} confidence`} />
+          </Panel>
+          <Panel>
+            <Stat label="Modules" value={<Count to={modules.length} />} sub={`${confidenceSummary(modules)} confidence`} />
+          </Panel>
+          <Panel>
+            <Stat label="Real car" value={<Count to={0} />} />
+          </Panel>
+        </Grid>
       </div>
-    </section>
+      <div className="rv panel-flat tbl-gap">
+        <FilterBar
+          count={(q.trim() ? 1 : 0) + levels.length}
+          onReset={() => {
+            setQ("");
+            setLevels([]);
+          }}
+          right={
+            <span className="ui-label" role="status">
+              {rows.length} of {chassis.length}
+            </span>
+          }
+        >
+          <SearchInput value={q} onChange={setQ} placeholder="Find a car" />
+          {LEVELS.map((l) => (
+            <FilterChip key={l} label={`${confidenceLabel(l)} confidence`} active={levels.includes(l)} onClick={() => toggle(l)} onRemove={() => toggle(l)} />
+          ))}
+        </FilterBar>
+        <DataTable rows={shown} columns={COLUMNS} rowKey={(c) => c.code} initialSort={{ key: "code", dir: "asc" }} caption="BMW chassis codes" empty="No match." />
+      </div>
+      {!filtering && rows.length > PREVIEW && (
+        <div className="rv more">
+          <Button variant="secondary" size="sm" iconRight={all ? "arrowUp" : "arrowDown"} onClick={() => setAll((a) => !a)}>
+            {all ? "Show fewer" : `Show all ${rows.length}`}
+          </Button>
+        </div>
+      )}
+    </Block>
   );
 }

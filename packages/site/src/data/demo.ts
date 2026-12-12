@@ -7,12 +7,13 @@ export interface DemoFault {
   title: string;
   meaning: string;
   module: string;
+  severity: "alert" | "warn";
 }
 
 export const DEMO_FAULTS: readonly DemoFault[] = [
-  { code: "P0301", title: "Cylinder 1 misfire", module: "Engine control", meaning: "The engine skipped a firing on one cylinder. You may feel a rough idle. Worn spark plugs or a weak coil are the usual causes." },
-  { code: "P0420", title: "Exhaust cleaner below target", module: "Engine control", meaning: "The part that cleans the exhaust is working less well than expected. On its own it is not urgent, but it can fail an inspection." },
-  { code: "P0562", title: "System voltage low", module: "Body control", meaning: "The electrical system dipped below its normal level. A tired battery or a loose terminal is a good first thing to look at." },
+  { code: "P0301", severity: "alert", title: "Cylinder 1 misfire", module: "Engine control", meaning: "One cylinder skipped a firing. Often a plug or coil." },
+  { code: "P0420", severity: "warn", title: "Exhaust cleaner below target", module: "Engine control", meaning: "The exhaust cleaner works below target. Can fail an inspection." },
+  { code: "P0562", severity: "warn", title: "System voltage low", module: "Body control", meaning: "Voltage dipped. Check the battery and terminals." },
 ];
 
 export type ModuleState = "ok" | "faults" | "noreply";

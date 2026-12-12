@@ -1,0 +1,129 @@
+/* OpenDiag UI tokens. Dark is the default; light is :root[data-theme="light"].
+   Structure follows the Parity UI (names, scale shape, layout sizes, 8-colour series palette).
+   The neutral, accent and shadow VALUES are OpenDiag's own, written from scratch.
+
+   Rules:
+   - series-1..8 are categorical, assigned in order, by index, never by meaning.
+   - There is no good/bad colour. A change carries a sign (+ or U+2212) and an arrow; colour never carries it alone.
+   - warn and alert are fault severities. They always travel with a word or an icon.
+   - accent is for the one primary action and the selected state, never for data.
+   - Timings live here only. Component CSS reads them by variable. Only transform, opacity and clip-path are animated. */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0b0e13;
+  --canvas: #0f131a;
+  --side-bg: #080b10;
+  --surface: #151a22;
+  --surface-solid: #1a202a;
+  --hover: #1d242f;
+  --border: #252d39;
+  --border-2: #333d4b;
+  --grid: #222a35;
+  --axis: #4a5565;
+  --scrim: rgb(2 4 8 / 0.62);
+
+  /* Text */
+  --text: #f2f4f7;
+  --text-body: #d9dde4;
+  --text-2: #a3acb9;
+  --muted: #8791a0;
+  --on-accent: #07102a;
+  --on-inverse: #0f131a;
+  --inverse: #f2f4f7;
+
+  /* Accent and links */
+  --accent: #5b8cff;
+  --accent-hover: #7aa3ff;
+  --accent-soft: #16264a;
+  --link: #8fb0ff;
+  --focus: #8fb0ff;
+
+  /* Severity (always with a word or icon) */
+  --warn: #e0a030;
+  --alert: #f0706a;
+  --info: #5b8cff;
+
+  /* Direction of a change. Not good or bad: neutral hues, paired with a sign and an arrow. */
+  --up: var(--series-1);
+  --down: var(--series-2);
+
+  /* Series palette (Parity, dark steps) */
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+  --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
+
+  /* Faces */
+  --font-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale */
+  --fs-xs: 13px; --fs-sm: 15px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 32px; --fs-3xl: 44px; --fs-hero: 60px;
+  --lh-xs: 20px; --lh-sm: 24px; --lh-md: 24px; --lh-lg: 28px; --lh-xl: 30px; --lh-2xl: 40px; --lh-3xl: 52px; --lh-hero: 64px;
+  --fw-regular: 400; --fw-medium: 480; --fw-bold: 530;
+
+  /* Space and radius (Parity) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 12px; --radius-pill: 9999px;
+
+  /* Elevation (OpenDiag's own) */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 0 0 1px rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
+
+  /* Motion. Press 150ms at .97, enter 250ms, exit 80% of enter, stagger 30ms. */
+  --dur-1: 100ms; --dur-2: 160ms; --dur-3: 250ms; --dur-4: 300ms;
+  --dur-press: 150ms; --dur-enter: 250ms; --dur-exit: 200ms; --dur-screen: 250ms; --dur-loop: 900ms;
+  --stagger: 30ms;
+  --press-scale: .97; --pop-scale: .95;
+  --ease-out: cubic-bezier(0, 0, .2, 1);
+  --ease-in-out: cubic-bezier(.2, .4, .2, 1);
+  --ease-spring: cubic-bezier(.2, .9, .25, 1);
+  --ease-fade: cubic-bezier(.35, 0, .5, 1);
+
+  /* Layout (Parity) */
+  --side-w: 236px; --topbar-h: 56px; --control-h: 44px; --row-h: 48px; --content-w: 968px; --content-wide: 1440px;
+
+  /* Set from script by the components (never inline style attributes). Defaults only. */
+  --ui-w: 0; --ui-m: 0; --ui-width: 100%; --ui-x: 0px; --ui-y: 0px; --ui-left: 0px; --ui-top: 0px; --ui-origin: center;
+  --ui-delay: 0ms; --ui-dialog-w: 560px; --ui-size: 32px; --ui-pad: 0px; --ui-col-w: auto; --ui-rows: 1;
+
+  font-family: var(--font-text);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f4f6;
+  --canvas: #ffffff;
+  --side-bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --hover: #eef0f3;
+  --border: #e3e6eb;
+  --border-2: #cfd5de;
+  --grid: #e8ebf0;
+  --axis: #9aa3b0;
+  --scrim: rgb(15 20 30 / 0.4);
+  --text: #11141a;
+  --text-body: #1f2430;
+  --text-2: #4b5563;
+  --muted: #667085;
+  --on-accent: #ffffff;
+  --on-inverse: #ffffff;
+  --inverse: #11141a;
+  --accent: #2459d8;
+  --accent-hover: #1b47b3;
+  --accent-soft: #e6eefc;
+  --link: #1b47b3;
+  --focus: #2459d8;
+  --warn: #8a5a00;
+  --alert: #b3261e;
+  --info: #2459d8;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  --series-5: #e87ba4; --series-6: #008300; --series-7: #4a3aa7; --series-8: #e34948;
+  --shadow-1: 0 1px 2px rgb(16 24 40 / 0.08);
+  --shadow-2: 0 0 0 1px rgb(16 24 40 / 0.06), 0 1px 4px rgb(16 24 40 / 0.1);
+  --shadow-3: 0 0 0 1px rgb(16 24 40 / 0.06), 0 8px 24px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.08);
+}

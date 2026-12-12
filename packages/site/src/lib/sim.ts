@@ -30,7 +30,7 @@ export interface GaugeSpec {
 
 export const GAUGES: readonly GaugeSpec[] = [
   { key: "rpm", label: "Engine speed", unit: "rpm", min: 0, max: 4000, digits: 0 },
-  { key: "coolant", label: "Coolant", unit: "C", min: 40, max: 120, digits: 0 },
+  { key: "coolant", label: "Coolant", unit: "°C", min: 40, max: 120, digits: 0 },
   { key: "volts", label: "Battery", unit: "V", min: 11, max: 15, digits: 1 },
 ];
 
@@ -51,17 +51,6 @@ export function makeSim(seed: number): (tSec: number) => Reading {
   };
 }
 
-/** 0 to 1 position of a value between the gauge's own min and max. */
-export function fraction(spec: Pick<GaugeSpec, "min" | "max">, v: number): number {
-  const f = (v - spec.min) / (spec.max - spec.min);
-  return f < 0 ? 0 : f > 1 ? 1 : f;
-}
-
-/** Needle angle in degrees, from -90 (left) to 90 (right). */
-export function needleAngle(spec: Pick<GaugeSpec, "min" | "max">, v: number): number {
-  return -90 + fraction(spec, v) * 180;
-}
-
 export function formatValue(spec: Pick<GaugeSpec, "digits">, v: number): string {
   return v.toFixed(spec.digits);
 }
@@ -69,10 +58,4 @@ export function formatValue(spec: Pick<GaugeSpec, "digits">, v: number): string 
 /** The last `n` samples, `stepSec` apart, ending at `tSec`. Used for the static trace under reduced motion. */
 export function trace(sim: (t: number) => Reading, key: keyof Reading, tSec: number, n: number, stepSec: number): number[] {
   return Array.from({ length: n }, (_, i) => sim(Math.max(0, tSec - (n - 1 - i) * stepSec))[key]);
-}
-
-/** SVG polyline points for a trace inside a w by h box. */
-export function sparkPoints(spec: Pick<GaugeSpec, "min" | "max">, values: readonly number[], w: number, h: number): string {
-  const n = Math.max(values.length - 1, 1);
-  return values.map((v, i) => `${((i / n) * w).toFixed(1)},${((1 - fraction(spec, v)) * (h - 2) + 1).toFixed(1)}`).join(" ");
 }
