@@ -17,6 +17,7 @@ export type Control =
   | { kind: "segmented"; options: readonly (readonly [number, string])[] };
 
 export const GROUPS = [
+  { id: "overview", label: "Overview", section: "Car", icon: "home" },
   { id: "engine", label: "Engine memory", section: "Faults", icon: "engine" },
   { id: "info", label: "Information memory", section: "Faults", icon: "list" },
   { id: "permanent", label: "Permanent", section: "Faults", icon: "lock" },
@@ -36,7 +37,7 @@ export type GroupId = (typeof GROUPS)[number]["id"];
 
 export interface Feature {
   id: string;
-  group: Exclude<GroupId, "backups">;
+  group: Exclude<GroupId, "overview" | "backups">;
   name: string;
   does: string;
   status: Status;

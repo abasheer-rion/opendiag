@@ -1,39 +1,92 @@
 /* Web coder page. Tokens come from @opendiag/ui. */
 .ui-frame:has(.coder-car) .ui-nav-lbl { white-space: normal; }
+.ui-frame:has(.coder-car) .ui-main > * + * { margin-top: var(--space-4); }
+.ui-frame:has(.coder-car) .ui-main > .ui-pagehead + * { margin-top: 0; }
+.ui-frame:has(.coder-car) .ui-pagehead { margin-bottom: var(--space-3); }
 .coder-car { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); white-space: nowrap; }
 .coder-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .coder-tools .ui-search { flex: 1 1 200px; }
 .coder-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .coder-list { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
 .coder-list > * + * { border-top: 1px solid var(--border); }
-.coder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-3); min-height: 48px; padding: 0 var(--space-3); }
+.coder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-2); min-height: 40px; padding: 0 var(--space-2) 0 var(--space-3); }
 .coder-row.changed { box-shadow: inset 3px 0 0 var(--accent); }
 .coder-name { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 200px; min-width: 0; }
-.coder-row h2 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text); }
+.coder-row h2 { margin: 0; font-size: var(--fs-sm); line-height: var(--lh-md); font-weight: var(--fw-medium); color: var(--text); }
 .coder-warn { display: inline-flex; color: var(--warn); }
 .coder-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.coder-fault summary { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-3); color: var(--text); cursor: pointer; }
+.coder-fault summary { display: flex; align-items: center; min-height: 40px; padding: 0 var(--space-3); color: var(--text); cursor: pointer; }
 .coder-fault > :not(summary) { margin: 0 var(--space-3) var(--space-3); }
 /* Finger-sized targets. The toggle keeps its look and grows an invisible edge. */
 @media (max-width: 860px) {
-  .coder-row .ui-select select { height: 44px; }
+  .coder-row .ui-select-btn { height: 44px; }
+  .coder-name .ui-explain { display: inline-block; padding: 10px 0; }
+  .coder-row, .coder-fault summary { min-height: 48px; }
   .ui-toggle { position: relative; }
   .ui-toggle::after { content: ""; position: absolute; inset: -8px 0; }
   .ui-frame:has(.coder-car) .ui-topbar button { min-width: 44px; min-height: 44px; }
 }
 .coder-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .coder-was { font-size: var(--fs-sm); color: var(--accent); }
-.coder-row .ui-select select { height: 34px; }
+.coder-row .ui-select-btn { height: 30px; font-size: var(--fs-sm); }
+@media (max-width: 860px) { .coder-row .ui-select-btn { height: 44px; } }
 /* Card styles: small horizontal cards, or a compact multi-column stack. */
-.coder-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); }
+.coder-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
 .coder-grid .coder-row { flex-wrap: nowrap; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); min-width: 0; }
 .coder-grid .coder-name { flex-basis: 0; }
-.coder-compact { gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
-.coder-compact .coder-row { min-height: 40px; padding: 0 var(--space-2); gap: var(--space-2); }
-.coder-compact h2 { font-size: var(--fs-sm); }
-.coder-compact .ui-select select { height: 30px; font-size: var(--fs-sm); }
-.coder-compact .coder-name .ui-iconbtn { width: 28px; height: 28px; }
+.coder-compact { gap: var(--space-1); grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.coder-compact .coder-row { min-height: 36px; padding: 0 var(--space-1) 0 var(--space-2); }
+.coder-compact h2 { font-size: var(--fs-nav); }
+.coder-compact .ui-select-btn { height: 28px; min-width: 4.5em; padding: 0 6px 0 var(--space-2); font-size: var(--fs-nav); }
 .coder-compact .coder-was { display: none; }
+@media (max-width: 860px) {
+  .coder-compact .coder-row { min-height: 48px; }
+  .coder-compact .ui-select-btn { height: 44px; }
+}
+
+/* Phones: "Needs hardware" goes under the name, so the name keeps the full width. */
+@media (max-width: 560px) {
+  .coder-row.hardware, .coder-grid .coder-row.hardware { flex-wrap: wrap; justify-content: flex-start; padding-bottom: var(--space-2); }
+  .coder-row.hardware .coder-name { flex-basis: 100%; }
+}
+
+/* Top bar: what is connected. */
+.coder-status { display: flex; gap: 6px; }
+.coder-stat { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border-2); border-radius: var(--radius-pill); color: var(--text-2); font-size: var(--fs-nav); white-space: nowrap; }
+.coder-stat i { width: 7px; height: 7px; border-radius: var(--radius-pill); border: 1px solid var(--muted); }
+.coder-stat i.on { background: var(--accent); border-color: var(--accent); }
+.coder-short, .coder-sim-tag { display: none; }
+@media (max-width: 1100px) {
+  .coder-long { display: none; }
+  .coder-short { display: inline; }
+}
+@media (max-width: 860px) {
+  .coder-car { display: none; }
+  .coder-sim-tag { display: inline-flex; }
+  .coder-stat { padding: 0 8px; gap: 4px; }
+}
+
+/* Overview */
+.coder-over { display: grid; gap: var(--space-2); }
+.coder-over .coder-name { flex-basis: 0; }
+.coder-over dl, .coder-over dd { margin: 0; }
+.coder-over dd { color: var(--text-2); font-size: var(--fs-sm); }
+.coder-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.coder-hero h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--text); }
+.coder-hero p { display: flex; align-items: center; gap: var(--space-2); margin: 2px 0 0; }
+.coder-hero p strong { color: var(--text); font-weight: var(--fw-medium); }
+.coder-car-art { width: 120px; height: 48px; color: var(--accent); }
+.coder-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+@media (max-width: 860px) { .coder-links .ui-btn { min-height: 44px; } }
+.coder-counts { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.coder-counts div { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.coder-counts dt { font-size: var(--fs-nav); color: var(--text-2); }
+.coder-counts dd { font-size: var(--fs-xl); color: var(--text); }
+.coder-counts .wide dd { font-size: var(--fs-nav); line-height: var(--lh-xl); }
+
+/* Hover card content */
+.coder-card-title { color: var(--text); font-weight: var(--fw-medium); }
+.coder-card-key { color: var(--muted); }
 
 .coder-faults { display: grid; gap: var(--space-2); }
 .coder-code { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text); margin-right: var(--space-3); }

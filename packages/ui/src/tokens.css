@@ -60,7 +60,7 @@
   --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type scale */
-  --fs-xs: 13px; --fs-sm: 15px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 32px; --fs-3xl: 44px; --fs-hero: 60px;
+  --fs-xs: 13px; --fs-sm: 15px; --fs-nav: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 32px; --fs-3xl: 44px; --fs-hero: 60px;
   --lh-xs: 20px; --lh-sm: 24px; --lh-md: 24px; --lh-lg: 28px; --lh-xl: 30px; --lh-2xl: 40px; --lh-3xl: 52px; --lh-hero: 64px;
   --fw-regular: 400; --fw-medium: 480; --fw-bold: 530;
 
@@ -84,10 +84,11 @@
   --ease-fade: cubic-bezier(.35, 0, .5, 1);
 
   /* Layout (Parity) */
-  --side-w: 236px; --topbar-h: 56px; --control-h: 44px; --row-h: 48px; --content-w: 968px; --content-wide: 1440px;
+  --side-w: 192px; --topbar-h: 56px; --control-h: 44px; --row-h: 48px; --content-w: 968px; --content-wide: 1440px;
 
   /* Set from script by the components (never inline style attributes). Defaults only. */
   --ui-w: 0; --ui-m: 0; --ui-width: 100%; --ui-x: 0px; --ui-y: 0px; --ui-left: 0px; --ui-top: 0px; --ui-origin: center;
+  --ui-min-w: 0px; --ui-max-h: 320px;
   --ui-delay: 0ms; --ui-dialog-w: 560px; --ui-size: 32px; --ui-pad: 0px; --ui-col-w: auto; --ui-rows: 1;
 
   font-family: var(--font-text);

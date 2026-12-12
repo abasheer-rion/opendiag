@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Dialog, FilterChip, Icon, IconButton, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
+import { Badge, Button, Dialog, FilterChip, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "./apply.ts";
 import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "./backups.ts";
 import { SimCar } from "./car.ts";
 import { FEATURES, FILTERS, GROUPS, STATUS_LABEL, feature, searchFeatures, valueLabel, type Feature, type Filter, type GroupId, type Values } from "./catalogue.ts";
 import { chargeEstimate, ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
+import { Overview } from "./Overview.tsx";
+import { Status } from "./Status.tsx";
+import { Legal, Term } from "./Term.tsx";
 
-const SECTIONS = ["Faults", "Change", "Saved"] as const;
+const SECTIONS = ["Car", "Faults", "Change", "Saved"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
   id: s,
-  label: s,
+  ...(s === "Car" ? {} : { label: s }),
   items: GROUPS.filter((g) => g.section === s).map((g) => ({ id: g.id, label: g.label, icon: g.icon, href: `#${g.id}` })),
 }));
 const FAULT_LISTS: Partial<Record<GroupId, readonly SimFault[]>> = { engine: ENGINE_MEMORY, info: INFO_MEMORY, permanent: PERMANENT, pending: PENDING };
@@ -27,7 +30,7 @@ const storedView = (): View => {
   }
 };
 
-const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "lighting";
+const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
 const pause = () => new Promise<void>((r) => window.setTimeout(r, 350));
 const when = (iso: string) => new Date(iso).toLocaleString();
 
@@ -58,7 +61,6 @@ export function Coder() {
   const [group, setGroup] = useState<GroupId>(groupFromHash);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
-  const [info, setInfo] = useState<Feature>();
   const [view, setView] = useState<View>(storedView);
   const pickView = (v: View) => {
     setView(v);
@@ -171,6 +173,9 @@ export function Coder() {
   const title = searching ? "Results" : GROUPS.find((g) => g.id === group)!.label;
   const list = searching ? searchFeatures(filter, query) : FEATURES.filter((f) => f.group === group);
   const faults = searching ? undefined : FAULT_LISTS[group];
+  const overview = !searching && group === "overview";
+  // The word in the page title that has a card, if any.
+  const titleTerm = searching ? undefined : faults ? list[0]?.id : group === "backups" ? "backup" : group === "headlights" ? "retrofit" : undefined;
 
   return (
     <>
@@ -185,28 +190,31 @@ export function Coder() {
           window.location.hash = n.id;
         }}
         topLeft={<span className="coder-car">2017 F30 320i <Badge tone="accent">Simulated</Badge></span>}
-        topRight={<ThemeToggle />}
+        topRight={<><Status /><ThemeToggle /></>}
         sidebarFooter={<span className="ui-label"><Icon name="info" size={12} /> No car is connected.</span>}
       >
         <div ref={head} tabIndex={-1}>
-          <PageHeader title={title} />
+          <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<span className="coder-sim-tag"><Badge tone="accent">Simulated</Badge></span>} />
         </div>
-        <div className="coder-tools">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search features" />
-          <div className="coder-chips" role="group" aria-label="Show">
-            {FILTERS.map(([id, label]) => <FilterChip key={id} label={label} active={filter === id} onClick={() => setFilter(id)} />)}
+        {!overview && (
+          <div className="coder-tools">
+            <SearchInput value={query} onChange={setQuery} placeholder="Search features" />
+            <div className="coder-chips" role="group" aria-label="Show">
+              {FILTERS.map(([id, label]) => <FilterChip key={id} label={label} active={filter === id} onClick={() => setFilter(id)} />)}
+            </div>
+            <Segmented size="sm" label="Card style" value={view} onChange={pickView} options={VIEWS} />
           </div>
-          <Segmented size="sm" label="Card style" value={view} onChange={pickView} options={VIEWS} />
-        </div>
+        )}
 
-        {faults && <Faults list={faults} info={list[0]!} onInfo={setInfo} />}
+        {overview && <Overview lastBackup={store.list()[0]} />}
+        {faults && <Faults list={faults} />}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {!faults && list.length > 0 && (
           <div className={view === "rows" ? "coder-list" : `coder-grid coder-${view}`}>
             {list.map((f) => (
-              <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} onInfo={() => setInfo(f)} open={searching && f.status === "read"} />
+              <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} open={searching && f.status === "read"} />
             ))}
           </div>
         )}
@@ -220,31 +228,6 @@ export function Coder() {
           <Button variant="primary" onClick={review}>Apply</Button>
         </div>
       )}
-
-      <Dialog
-        open={info !== undefined}
-        onClose={() => setInfo(undefined)}
-        title={info?.name ?? ""}
-      >
-        {info && (
-          <>
-            <KeyValues
-              cols={2}
-              items={[
-                ["Status", STATUS_LABEL[info.status]],
-                ["Expected on a 320i (unverified)", info.fit],
-                ["Usually in", info.module ? `${info.module} (low confidence)` : "Not known"],
-                ...(info.parts ? [["Parts needed", info.parts] as const] : []),
-                ...(info.reason ? [["Why not", info.reason] as const] : []),
-              ]}
-            />
-            <p>{info.does}</p>
-            {info.note && <p>{info.note}</p>}
-            {info.legal && <Legal text={info.legal} />}
-            <p className="ui-label">Not tried on a real car.</p>
-          </>
-        )}
-      </Dialog>
 
       <Dialog
         open={job !== undefined}
@@ -273,7 +256,7 @@ export function Coder() {
             <ul className="coder-changes">
               {Object.entries(job.changes).map(([id, v]) => (
                 <li key={id}>
-                  <b>{feature(id)?.name}</b>
+                  <b><Term id={id}>{feature(id)?.name}</Term></b>
                   {valueLabel(id, car[id]!)} {"→"} {valueLabel(id, v)}
                   {feature(id)?.legal && <Legal text={feature(id)!.legal!} />}
                 </li>
@@ -309,22 +292,13 @@ export function Coder() {
   );
 }
 
-function Legal({ text }: { text: string }) {
-  return <p className="coder-legal"><Icon name="alert" size={14} /><span>{text}</span></p>;
-}
-
-function InfoButton({ name, onClick }: { name: string; onClick: () => void }) {
-  return <IconButton icon="info" label={`About ${name}`} variant="plain" size={44} onClick={onClick} />;
-}
-
-function Row({ f, value, was, onChange, onInfo, open }: { f: Feature; value: number | undefined; was: number | undefined; onChange: (v: number) => void; onInfo: () => void; open: boolean }) {
+function Row({ f, value, was, onChange, open }: { f: Feature; value: number | undefined; was: number | undefined; onChange: (v: number) => void; open: boolean }) {
   const c = f.control;
   return (
-    <div className={`coder-row ${was !== undefined ? "changed" : ""}`.trim()}>
+    <div className={`coder-row ${was !== undefined ? "changed" : ""} ${f.status === "hardware" ? "hardware" : ""}`.trim()}>
       <div className="coder-name">
-        <h2>{f.name}</h2>
+        <h2><Term id={f.id}>{f.name}</Term></h2>
         {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
-        <InfoButton name={f.name} onClick={onInfo} />
       </div>
       {was !== undefined && <span className="coder-was">was {valueLabel(f.id, was)}</span>}
       {c && value !== undefined && c.kind !== "toggle" && (
@@ -340,18 +314,17 @@ function Row({ f, value, was, onChange, onInfo, open }: { f: Feature; value: num
         />
       )}
       {c?.kind === "toggle" && value !== undefined && <Toggle on={value === 1} onChange={(v) => onChange(v ? 1 : 0)} label={f.name} />}
-      {f.status !== "sim" && <Badge>{STATUS_LABEL[f.status]}</Badge>}
+      {f.status === "hardware" ? <Term id="retrofit" className="bare"><Badge>{STATUS_LABEL[f.status]}</Badge></Term> : f.status !== "sim" && <Badge>{STATUS_LABEL[f.status]}</Badge>}
       {open && <Button size="sm" href={`#${f.group}`}>Open</Button>}
     </div>
   );
 }
 
-function Faults({ list, info, onInfo }: { list: readonly SimFault[]; info: Feature; onInfo: (f: Feature) => void }) {
+function Faults({ list }: { list: readonly SimFault[] }) {
   return (
     <div className="coder-faults">
       <div className="coder-card-foot">
         <Badge>{STATUS_LABEL.read}</Badge>
-        <InfoButton name={info.name} onClick={() => onInfo(info)} />
       </div>
       <div className="coder-list">
         {list.map((f) => (

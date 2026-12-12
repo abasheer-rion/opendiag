@@ -7,6 +7,8 @@ export * from "./filters";
 export * from "./table";
 export * from "./layout";
 export * from "./overlays";
+export * from "./explain";
+export { moveIndex, typeahead, listPlace } from "./listbox";
 export * from "./motion";
 export * from "./charts";
 export * from "./shell";
