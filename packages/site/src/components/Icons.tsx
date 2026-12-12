@@ -34,3 +34,33 @@ export function TileIcon({ id, size }: { id: TileId; size?: number }) {
 export function Chevron() {
   return (<Svg size={18}><path d="m6 9.5 6 6 6-6" /></Svg>);
 }
+
+export function PlusIcon() {
+  return (<Svg size={18}><path d="M12 5.5v13M5.5 12h13" /></Svg>);
+}
+
+export function MinusIcon() {
+  return (<Svg size={18}><path d="M5.5 12h13" /></Svg>);
+}
+
+export function CheckIcon({ size = 18 }: { size?: number }) {
+  return (<Svg size={size}><path d="m5.5 12.5 4.2 4.2 8.8-9.4" /></Svg>);
+}
+
+export function CopyIcon() {
+  return (<Svg size={18}><rect x="8.5" y="8.5" width="11" height="11" rx="2.2" /><path d="M15.5 8.5V6.2a1.7 1.7 0 0 0-1.7-1.7H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3" /></Svg>);
+}
+
+export function ReplayIcon() {
+  return (<Svg size={16}><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" /><path d="M4.5 4.5v4h4" /></Svg>);
+}
+
+/** Two stacked icons that swap with scale, opacity and a little blur. `on` shows the second one. */
+export function IconSwap({ on, a, b }: { on: boolean; a: ReactNode; b: ReactNode }) {
+  return (
+    <span className="swap" data-on={on} aria-hidden="true">
+      <span className="swap-a">{a}</span>
+      <span className="swap-b">{b}</span>
+    </span>
+  );
+}

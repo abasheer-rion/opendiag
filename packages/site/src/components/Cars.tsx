@@ -1,9 +1,13 @@
 import { useId, useMemo, useState } from "react";
 import { chassis, modules } from "virtual:opendiag-data";
 import { confidenceLabel, confidenceSummary, filterCars, yearsLabel } from "../lib/cars.ts";
+import { CountUp } from "./CountUp.tsx";
+import { vars } from "./demo/vars.ts";
 import { Info } from "./Info.tsx";
 
 const PREVIEW = 10;
+/** Only the first rows animate, so a long list stays cheap. */
+const ANIMATED = 30;
 
 export function Confidence({ level }: { level: string }) {
   return (
@@ -30,7 +34,7 @@ export function Cars() {
           <Info label="the car list">Chassis codes come from community sources, restated in our own words. Confidence shows how sure we are. None of it has been checked on a real car.</Info>
         </h2>
         <p className="sec-sub">
-          BMW first. {chassis.length} chassis ({confidenceSummary(chassis)} confidence) and {modules.length} known modules ({confidenceSummary(modules)}).
+          BMW first. <CountUp to={chassis.length} /> chassis ({confidenceSummary(chassis)} confidence) and <CountUp to={modules.length} /> known modules ({confidenceSummary(modules)}).
         </p>
         <div className="search">
           <label htmlFor={inputId}>Find a car</label>
@@ -52,8 +56,8 @@ export function Cars() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((c) => (
-                <tr key={c.code}>
+              {shown.map((c, i) => (
+                <tr key={i < ANIMATED ? `${q}|${c.code}` : c.code} className={i < ANIMATED ? "enter" : undefined} style={i < ANIMATED ? vars({ "--i": Math.min(i, 12) }) : undefined}>
                   <th scope="row" className="code">{c.code}</th>
                   <td data-label="Models">{c.models.join(", ")}</td>
                   <td data-label="Years">{yearsLabel(c.years)}</td>
