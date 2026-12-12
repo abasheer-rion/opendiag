@@ -6,7 +6,6 @@ import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type
 import { SimCar } from "./car.ts";
 import { FEATURES, FILTERS, GROUPS, STATUS_LABEL, feature, searchFeatures, valueLabel, type Feature, type Filter, type GroupId, type Values } from "./catalogue.ts";
 import { chargeEstimate, ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
-import { Preview } from "./Preview.tsx";
 
 const SECTIONS = ["Faults", "Change", "Saved"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
@@ -178,15 +177,14 @@ export function Coder() {
           </div>
         </div>
 
-        {!searching && group === "lighting" && <Preview values={shown} />}
         {faults && <Faults list={faults} info={list[0]!} onInfo={setInfo} />}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {!faults && list.length > 0 && (
-          <div className="coder-cards">
+          <div className="coder-list">
             {list.map((f) => (
-              <Card key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} onInfo={() => setInfo(f)} open={searching && f.status === "read"} />
+              <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} onInfo={() => setInfo(f)} open={searching && f.status === "read"} />
             ))}
           </div>
         )}
@@ -218,6 +216,7 @@ export function Coder() {
                 ...(info.reason ? [["Why not", info.reason] as const] : []),
               ]}
             />
+            <p>{info.does}</p>
             {info.note && <p>{info.note}</p>}
             {info.legal && <Legal text={info.legal} />}
             <p className="ui-label">Not tried on a real car.</p>
@@ -296,35 +295,27 @@ function InfoButton({ name, onClick }: { name: string; onClick: () => void }) {
   return <IconButton icon="info" label={`About ${name}`} variant="plain" size={44} onClick={onClick} />;
 }
 
-function Card({ f, value, was, onChange, onInfo, open }: { f: Feature; value: number | undefined; was: number | undefined; onChange: (v: number) => void; onInfo: () => void; open: boolean }) {
+function Row({ f, value, was, onChange, onInfo, open }: { f: Feature; value: number | undefined; was: number | undefined; onChange: (v: number) => void; onInfo: () => void; open: boolean }) {
   const c = f.control;
   return (
-    <article className={`coder-card ${was !== undefined ? "changed" : ""}`.trim()}>
-      <div className="coder-card-top">
+    <div className={`coder-row ${was !== undefined ? "changed" : ""}`.trim()}>
+      <div className="coder-name">
         <h2>{f.name}</h2>
+        {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
         <InfoButton name={f.name} onClick={onInfo} />
       </div>
-      <p>{f.does}</p>
-      {f.reason && <p className="ui-label">{f.reason}</p>}
-      {f.legal && <Legal text={f.legal} />}
-      {c && value !== undefined && (
-        <>
-          {c.kind === "slider" && (
-            <label className="coder-range">
-              <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-label={f.name} onChange={(e) => onChange(Number(e.target.value))} />
-              <output>{valueLabel(f.id, value)}</output>
-            </label>
-          )}
-          {c.kind === "segmented" && <Segmented label={f.name} value={String(value)} onChange={(v) => onChange(Number(v))} options={c.options.map(([v, l]) => [String(v), l] as const)} />}
-        </>
+      {was !== undefined && <span className="coder-was">was {valueLabel(f.id, was)}</span>}
+      {c && value !== undefined && c.kind === "slider" && (
+        <label className="coder-range">
+          <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-label={f.name} onChange={(e) => onChange(Number(e.target.value))} />
+          <output>{valueLabel(f.id, value)}</output>
+        </label>
       )}
-      <div className="coder-card-foot">
-        <Badge tone={f.status === "sim" ? "accent" : "neutral"}>{STATUS_LABEL[f.status]}</Badge>
-        {was !== undefined && <span className="coder-was">was {valueLabel(f.id, was)}</span>}
-        {c?.kind === "toggle" && value !== undefined && <Toggle on={value === 1} onChange={(v) => onChange(v ? 1 : 0)} label={f.name} />}
-        {open && <Button size="sm" href={`#${f.group}`}>Open</Button>}
-      </div>
-    </article>
+      {c && value !== undefined && c.kind === "segmented" && <Segmented label={f.name} value={String(value)} onChange={(v) => onChange(Number(v))} options={c.options.map(([v, l]) => [String(v), l] as const)} />}
+      {c?.kind === "toggle" && value !== undefined && <Toggle on={value === 1} onChange={(v) => onChange(v ? 1 : 0)} label={f.name} />}
+      {f.status !== "sim" && <Badge>{STATUS_LABEL[f.status]}</Badge>}
+      {open && <Button size="sm" href={`#${f.group}`}>Open</Button>}
+    </div>
   );
 }
 
@@ -335,11 +326,14 @@ function Faults({ list, info, onInfo }: { list: readonly SimFault[]; info: Featu
         <Badge>{STATUS_LABEL.read}</Badge>
         <InfoButton name={info.name} onClick={() => onInfo(info)} />
       </div>
-      {list.map((f) => (
-        <Panel key={f.code} title={<><span className="coder-code">{f.code}</span>{f.text}</>}>
-          {f.freeze ? <KeyValues cols={4} items={f.freeze} /> : <span className="ui-label">No saved values.</span>}
-        </Panel>
-      ))}
+      <div className="coder-list">
+        {list.map((f) => (
+          <details key={f.code} className="coder-fault">
+            <summary><span className="coder-code">{f.code}</span>{f.text}</summary>
+            {f.freeze ? <KeyValues cols={4} items={f.freeze} /> : <span className="ui-label">No saved values.</span>}
+          </details>
+        ))}
+      </div>
     </div>
   );
 }
@@ -372,17 +366,18 @@ function Backups({ items, damaged, persisted, onRestore }: { items: Backup[]; da
       {!persisted && <Panel>This browser is not saving. Backups last until you close the tab.</Panel>}
       {damaged > 0 && <Panel>Some saved backups were damaged and are not listed.</Panel>}
       {items.length === 0 && <Panel>No backups yet. One is made before every change.</Panel>}
-      {items.map((b) => (
-        <Panel key={b.id} title={b.label}>
-          <div className="coder-card-foot">
-            <span className="ui-label">{when(b.created)}</span>
-            <span className="coder-chips">
-              <Button size="sm" icon="download" onClick={() => download(b)}>Download JSON</Button>
+      {items.length > 0 && (
+        <div className="coder-list">
+          {items.map((b) => (
+            <div className="coder-row" key={b.id}>
+              <div className="coder-name"><h2>{b.label}</h2></div>
+              <span className="ui-label">{when(b.created)}</span>
+              <Button size="sm" icon="download" onClick={() => download(b)}>JSON</Button>
               <Button size="sm" variant="primary" icon="refresh" onClick={() => onRestore(b)}>Restore</Button>
-            </span>
-          </div>
-        </Panel>
-      ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

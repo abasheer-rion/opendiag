@@ -206,11 +206,7 @@ test("coder catalogue: filters and search", () => {
   assert.equal(chargeEstimate(13), 100);
 });
 
-test("coder page: flashing stays under 3 a second and stops with reduced motion; no transport to a car", () => {
-  const css = readFileSync(new URL("../src/coder/coder.css", import.meta.url), "utf8");
-  const period = Number(/coder-flash ([\d.]+)s/.exec(css)?.[1]);
-  assert.ok(period >= 1 / 3, `${period}`);
-  assert.match(css.slice(css.indexOf("prefers-reduced-motion")), /\.pv\.flashing \.pv-tail[^}]*animation: none/);
+test("coder page: no transport to a car", () => {
   for (const f of ["apply", "car", "backups", "catalogue", "faults"]) {
     assert.doesNotMatch(readFileSync(new URL(`../src/coder/${f}.ts`, import.meta.url), "utf8"), /navigator\.|WebSocket|fetch\s*\(|core\/src|lab\/src/, f);
   }
