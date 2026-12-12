@@ -29,6 +29,8 @@ export interface DiagSource {
   /** Try every address, then read the faults of each module that answered. */
   scan(onProgress?: (p: ScanProgress) => void): Promise<ModuleRow[]>;
   faults(address: number): Promise<FaultRow[]>;
+  /** Permanent codes of the engine module. Left out where this build does not read them. */
+  permanent?(): Promise<FaultRow[]>;
   freezeFrame(address: number, code: string): Promise<FreezeRow[]>;
   /** The chosen gauges, or all of them. A gauge the car does not answer is left out. */
   live(pids?: readonly number[]): Promise<LiveRow[]>;

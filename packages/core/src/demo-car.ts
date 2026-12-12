@@ -140,6 +140,7 @@ export function demoCar(opts: DemoCarOptions = {}): SimVehicle {
     const dids: Record<number, number[]> = {};
     const cfg: SimEcuConfig = { vin: DEMO_CAR_VIN, dtcs: m.faults.map(toDtc), dids };
     if (m.address === DEMO_CAR_ENGINE) {
+      cfg.permanent = m.faults.filter((f) => f.code === "P0301").map(toDtc);
       dids[0xf18c] = asciiBytes("SIM0000123");
       dids[0xf191] = asciiBytes("HW-SIM-01");
       dids[0xf195] = asciiBytes("SW-0.1.0");

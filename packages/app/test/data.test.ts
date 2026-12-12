@@ -159,3 +159,8 @@ test("session: module names come from the F table, safety-critical labelled, unk
   assert.equal(moduleName(0x7a).label, "0x7A");
   assert.match(backupLabel(await s.makeBackup()), /^FEM \(0x40/);
 });
+
+test("session: permanent codes are their own list, without the pending ones", async () => {
+  const p = await sessionAt().s.permanent();
+  assert.deepEqual(p.map((f) => [f.code, f.kind]), [["P0301", "permanent"]]);
+});

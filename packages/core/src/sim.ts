@@ -13,6 +13,8 @@ export interface SimDtc {
 export interface SimEcuConfig {
   vin?: string;
   dtcs?: SimDtc[];
+  /** Mode 0x0A (permanent) list, when it differs from the other lists. */
+  permanent?: SimDtc[];
   /** Raw mode-01 PID data (bytes after the PID) by PID number. */
   pids?: Record<number, number[]>;
   /**
@@ -135,7 +137,7 @@ export class SimEcu {
       case 0x03:
       case 0x07:
       case 0x0a: {
-        const list = this.dtcs();
+        const list = sid === 0x0a && this.cfg.permanent ? this.cfg.permanent : this.dtcs();
         const pairs = list.flatMap((d) => [d.bytes[0], d.bytes[1]]);
         return Uint8Array.of(sid + 0x40, list.length, ...pairs);
       }

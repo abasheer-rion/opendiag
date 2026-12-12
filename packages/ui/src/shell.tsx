@@ -37,15 +37,15 @@ function plainClick(e: React.MouseEvent): boolean {
   return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
 
-function NavLink({ node, className, onNavigate, children, tabIndex, current }: { node: NavNode; className: string; onNavigate?: (n: NavNode) => void; children: ReactNode; tabIndex?: number; current?: boolean }) {
+function NavLink({ node, className, onNavigate, onPick, children, tabIndex, current }: { node: NavNode; className: string; onNavigate?: (n: NavNode) => void; onPick?: () => void; children: ReactNode; tabIndex?: number; current?: boolean }) {
   const cur = current ? "page" : undefined;
   if (node.href) {
-    return <a href={node.href} className={className} tabIndex={tabIndex} aria-current={cur} onClick={onNavigate ? (e) => { if (plainClick(e)) { e.preventDefault(); onNavigate(node); } } : undefined}>{children}</a>;
+    return <a href={node.href} className={className} tabIndex={tabIndex} aria-current={cur} onClick={(e) => { onPick?.(); if (onNavigate && plainClick(e)) { e.preventDefault(); onNavigate(node); } }}>{children}</a>;
   }
-  return <button type="button" className={className} tabIndex={tabIndex} aria-current={cur} onClick={() => onNavigate?.(node)}>{children}</button>;
+  return <button type="button" className={className} tabIndex={tabIndex} aria-current={cur} onClick={() => { onPick?.(); onNavigate?.(node); }}>{children}</button>;
 }
 
-export function Sidebar({ brand, workspace, nav, activeId, onNavigate, switcher, footer }: Pick<ShellProps, "brand" | "workspace" | "nav" | "activeId" | "onNavigate" | "switcher"> & { footer?: ReactNode }) {
+export function Sidebar({ brand, workspace, nav, activeId, onNavigate, switcher, footer, onPick, hidden }: Pick<ShellProps, "brand" | "workspace" | "nav" | "activeId" | "onNavigate" | "switcher"> & { footer?: ReactNode; onPick?: () => void; hidden?: boolean }) {
   const brandInner = (
     <>
       <span className="ui-org-mark" aria-hidden>{brand.mark ?? <Icon name="obd" size={16} />}</span>
@@ -54,7 +54,7 @@ export function Sidebar({ brand, workspace, nav, activeId, onNavigate, switcher,
     </>
   );
   return (
-    <aside className="ui-side">
+    <aside className="ui-side" inert={hidden}>
       <div className="ui-org">
         {brand.href
           ? <a className="ui-org-button" href={brand.href} onClick={brand.onClick ? (e) => { if (plainClick(e)) { e.preventDefault(); brand.onClick!(); } } : undefined}>{brandInner}</a>
@@ -81,7 +81,7 @@ export function Sidebar({ brand, workspace, nav, activeId, onNavigate, switcher,
               const current = n.id === activeId;
               return (
                 <div key={n.id}>
-                  <NavLink node={n} current={current} onNavigate={onNavigate} className={`ui-nav-item ${active ? "active" : ""}`.trim()}>
+                  <NavLink node={n} current={current} onNavigate={onNavigate} onPick={onPick} className={`ui-nav-item ${active ? "active" : ""}`.trim()}>
                     <span className="ui-nav-ico">{n.icon && <Icon name={n.icon} size={14} />}</span>
                     <span className="ui-nav-lbl">{n.label}</span>
                     {n.badge && <span className="ui-nav-badge">{n.badge}</span>}
@@ -89,7 +89,7 @@ export function Sidebar({ brand, workspace, nav, activeId, onNavigate, switcher,
                   {n.children && (
                     <div className={`ui-nav-children ${active ? "open" : ""}`.trim()} hidden={!active}>
                       {n.children.map((c) => (
-                        <NavLink key={c.id} node={c} current={c.id === activeId} onNavigate={onNavigate} className={`ui-nav-child ${isActive(nav, c.id, activeId) ? "on" : ""}`.trim()} tabIndex={active ? 0 : -1}>{c.label}</NavLink>
+                        <NavLink key={c.id} node={c} current={c.id === activeId} onNavigate={onNavigate} onPick={onPick} className={`ui-nav-child ${isActive(nav, c.id, activeId) ? "on" : ""}`.trim()} tabIndex={active ? 0 : -1}>{c.label}</NavLink>
                       ))}
                     </div>
                   )}
@@ -125,9 +125,32 @@ export function TopBar({ search, left, right, onMenu }: { search?: ShellProps["s
   );
 }
 
+/** True while the sidebar is a drawer. Matches the breakpoint in ui.css. */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 860px)");
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
 export function Shell({ brand, workspace, nav, activeId, onNavigate, switcher, search, topLeft, topRight, sidebarFooter, wide, children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+  const narrow = useNarrow();
+  // The drawer takes focus when it opens and hands it back to the Menu button when it closes.
+  useEffect(() => {
+    const find = (q: string) => frame.current?.querySelector<HTMLElement>(q);
+    if (open) (find(".ui-side [aria-current=page]") ?? find(".ui-side a, .ui-side button"))?.focus();
+    else if (wasOpen.current) find(".ui-menu-btn")?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open]);
   // Any navigation closes the drawer and puts the page back at the top.
   useEffect(() => { setOpen(false); }, [activeId]);
   useEffect(() => {
@@ -136,10 +159,9 @@ export function Shell({ brand, workspace, nav, activeId, onNavigate, switcher, s
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [open]);
-  const go = onNavigate ? (n: NavNode) => { setOpen(false); onNavigate(n); } : undefined;
   return (
-    <div className={`ui-frame ${open ? "nav-open" : ""}`.trim()}>
-      <Sidebar brand={brand} workspace={workspace} nav={nav} activeId={activeId} onNavigate={go} switcher={switcher} footer={sidebarFooter} />
+    <div ref={frame} className={`ui-frame ${open ? "nav-open" : ""}`.trim()}>
+      <Sidebar brand={brand} workspace={workspace} nav={nav} activeId={activeId} onNavigate={onNavigate} switcher={switcher} footer={sidebarFooter} onPick={() => setOpen(false)} hidden={narrow && !open} />
       <div className="ui-scrim-nav" onClick={() => setOpen(false)} />
       <div className="ui-main-col">
         <TopBar search={search} left={topLeft} right={topRight} onMenu={() => setOpen(true)} />
