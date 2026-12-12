@@ -1,6 +1,7 @@
 // Backups and the simulated car's settings, kept in this browser. Storage may be missing, full or
 // hold junk: then backups stay in memory for this tab and damaged entries are left out.
 import { stockValues, validValue, type Values } from "./catalogue.ts";
+import { isServiceKey } from "./service.ts";
 
 export interface Backup {
   id: string;
@@ -32,13 +33,14 @@ function parseValues(x: unknown): Record<string, number> | undefined {
   return o as Record<string, number>;
 }
 
-/** A saved backup, checked as it was stored and then filled out to every setting. */
+/** A saved backup, checked as it was stored and then filled out to every coding setting. */
 function readBackup(x: unknown): Backup | undefined {
   const b = x as Backup | null;
   if (!b || typeof b.id !== "string" || typeof b.created !== "string" || Number.isNaN(Date.parse(b.created)) || typeof b.label !== "string") return undefined;
   const v = parseValues(b.values);
   if (!v || checksum(v) !== b.sum) return undefined;
-  const values = { ...stockValues(), ...v };
+  // A service counter the backup never held stays out, so restoring it cannot undo a later reset.
+  const values = { ...Object.fromEntries(Object.entries(stockValues()).filter(([id]) => !isServiceKey(id))), ...v };
   return { ...b, values, sum: checksum(values) };
 }
 

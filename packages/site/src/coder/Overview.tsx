@@ -1,20 +1,11 @@
 import { Badge, Button } from "@opendiag/ui";
 import type { Backup } from "./backups.ts";
+import { CarPhoto } from "./CarPhoto.tsx";
 import { FEATURES, searchFeatures } from "./catalogue.ts";
 import { storedFaults } from "./faults.ts";
 import { useOnline } from "./Status.tsx";
 import { Term } from "./Term.tsx";
-
-function CarDrawing() {
-  return (
-    <svg className="coder-car-art" viewBox="0 0 120 48" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 36H8c-3 0-4-1.5-4-4v-5c0-3 2-4 6-5l19-3 14-9c2-1.3 4-2 7-2h19c4 0 7 1 10 3.500L91 20l18 3c5 1 7 3 7 6v3c0 3-1.5 4-4 4h-8M37 36h46" />
-      <path d="M38 19 48 12c1.500-1 3-1.500 5-1.500h8V19zM68 10.500h4c3 0 5 .8 7 2.500l7 6H68z" />
-      <circle cx="27" cy="36" r="8" />
-      <circle cx="93" cy="36" r="8" />
-    </svg>
-  );
-}
+import { SIM_CAR, SIM_VIN } from "./vin.ts";
 
 export function Overview({ lastBackup }: { lastBackup: Backup | undefined }) {
   const online = useOnline();
@@ -32,14 +23,17 @@ export function Overview({ lastBackup }: { lastBackup: Backup | undefined }) {
   return (
     <div className="coder-over">
       <section className="coder-hero" aria-label="Your car">
-        <CarDrawing />
+        <CarPhoto />
         <div>
-          <h2>2017 BMW F30 320i</h2>
+          <h2>{SIM_CAR}</h2>
+          <p className="coder-vin"><Term id="vin">VIN</Term> {SIM_VIN}</p>
           <p><strong><Term id="car">Not connected</Term></strong> <Badge tone="accent">Simulated</Badge></p>
         </div>
         <div className="coder-links">
           <Button size="sm" href="#engine">Faults</Button>
           <Button size="sm" href="#lighting">Lighting</Button>
+          <Button size="sm" href="#service">Service</Button>
+          <Button size="sm" href="#documents">Documents</Button>
           <Button size="sm" href="#backups">Backups</Button>
         </div>
       </section>

@@ -1,6 +1,7 @@
 // Plain explanations for the hover cards: one for every feature, plus the terms around them.
 // Module, legal note and parts come from the catalogue, so they are written in one place.
 import { feature } from "./catalogue.ts";
+import { serviceItem } from "./service.ts";
 
 export const FEATURE_TEXT: Readonly<Record<string, string>> = {
   "engine-memory": "Fault codes the engine computer has saved. A code points at a system with a problem, not always at the broken part.",
@@ -41,6 +42,9 @@ export const FEATURE_TEXT: Readonly<Record<string, string>> = {
 
 export const TERMS = {
   retrofit: ["Retrofit", "Adding equipment the car did not leave the factory with. It usually needs parts, sometimes wiring, then coding."],
+  vin: ["VIN", "Vehicle identification number: the 17 characters that identify one car. This one is made up for the simulated car."],
+  cbs: ["CBS", "Condition Based Service: how a BMW counts down to each service item. Here it is a simulation with made-up intervals. Resetting a real car is not possible yet."],
+  vault: ["Vault", "Files and a service log you keep. They stay in this browser and are not uploaded. Clearing the browser's data removes them, so export a copy."],
   coding: ["Coding", "Changing settings stored in the car's computers to alter how fitted equipment behaves. It does not add hardware."],
   backup: ["Backup", "A copy of the settings from before a change, so they can be put back. Here it holds the simulated car's settings, kept in this browser."],
   simulated: ["Simulated car", "A pretend car inside this page. Its values are made up. Nothing here has been tried on a real car."],
@@ -73,6 +77,11 @@ export function explain(id: string): Explanation | undefined {
     if (f.note && id !== "us-markers" && id !== "permanent-codes") rows.push(["Note", f.note]);
     return { title: f.name, text, rows, ...(f.legal ? { legal: f.legal } : {}) };
   }
+  const s = serviceItem(id);
+  if (s) {
+    const every = [s.km && `${s.km.toLocaleString("en-GB")} km`, s.months && `${s.months} months`].filter(Boolean).join(" or ");
+    return { title: s.name, text: s.text, rows: [["Every (made up for the simulator)", every]] };
+  }
   if (!Object.hasOwn(TERMS, id)) return undefined;
   const [title, text] = TERMS[id as TermId];
   return { title, text, rows: [] };
@@ -82,6 +91,6 @@ export function explain(id: string): Explanation | undefined {
 export function describe(id: string): string {
   const e = explain(id);
   if (!e) return "";
-  const parts = [e.text, ...e.rows.map(([k, v]) => `${k}: ${v}`), e.legal, feature(id) ? "Not tried on a real car." : undefined];
+  const parts = [e.text, ...e.rows.map(([k, v]) => `${k}: ${v}`), e.legal, feature(id) || serviceItem(id) ? "Not tried on a real car." : undefined];
   return parts.flatMap((p) => (p ? [p.replace(/\.?$/, ".")] : [])).join(" ");
 }

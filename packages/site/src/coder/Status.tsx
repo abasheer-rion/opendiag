@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { Icon } from "@opendiag/ui";
 import { Term } from "./Term.tsx";
 
 const subscribe = (on: () => void) => {
@@ -13,14 +14,21 @@ const subscribe = (on: () => void) => {
 /** What the browser reports. It is not a reachability test. */
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine);
 
-/** A browser cannot see an Ethernet adapter or a car, so those two never change. */
+/** Icons only; the words are in the card. A browser cannot see an Ethernet adapter or a car, so those two never change. */
 export function Status() {
   const online = useOnline();
+  const items = [
+    ["internet", online ? "wifi" : "wifiOff", online ? "Online" : "Offline", `Internet: ${online ? "online" : "offline"}`],
+    ["cable", "ethernetOff", "Not available on the web. Mac app only", "Cable: not available, Mac app only"],
+    ["car", "carOff", "Not connected", "Car: not connected"],
+  ] as const;
   return (
     <div className="coder-status" role="group" aria-label="Connections">
-      <Term id="internet" className="bare coder-stat"><i className={online ? "on" : ""} aria-hidden />{online ? "Online" : "Offline"}</Term>
-      <Term id="cable" className="bare coder-stat"><i aria-hidden /><span className="coder-long">Cable: Mac app only</span><span className="coder-short">Cable ?</span></Term>
-      <Term id="car" className="bare coder-stat"><i aria-hidden /><span className="coder-long">Car: not connected</span><span className="coder-short">No car</span></Term>
+      {items.map(([id, icon, state, label]) => (
+        <Term key={id} id={id} state={state} label={label} className={`bare coder-stat ${id === "internet" && online ? "on" : ""}`.trim()}>
+          <Icon name={icon} size={18} />
+        </Term>
+      ))}
     </div>
   );
 }

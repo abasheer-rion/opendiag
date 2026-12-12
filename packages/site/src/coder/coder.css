@@ -6,7 +6,8 @@
 .coder-car { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); white-space: nowrap; }
 .coder-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .coder-tools .ui-search { flex: 1 1 200px; }
-.coder-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.coder-tools .ui-seg button { min-width: 40px; }
+.coder-tools .ui-seg button > span { display: inline-flex; }
 .coder-list { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
 .coder-list > * + * { border-top: 1px solid var(--border); }
 .coder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-2); min-height: 40px; padding: 0 var(--space-2) 0 var(--space-3); }
@@ -22,6 +23,8 @@
   .coder-row .ui-select-btn { height: 44px; }
   .coder-name .ui-explain { display: inline-block; padding: 10px 0; }
   .coder-row, .coder-fault summary { min-height: 48px; }
+  .coder-tools .ui-seg button { min-height: 40px; min-width: 44px; }
+  .coder-stack .ui-btn, .coder-stack .ui-select-btn { min-height: 44px; }
   .ui-toggle { position: relative; }
   .ui-toggle::after { content: ""; position: absolute; inset: -8px 0; }
   .ui-frame:has(.coder-car) .ui-topbar button { min-width: 44px; min-height: 44px; }
@@ -50,21 +53,58 @@
   .coder-row.hardware .coder-name { flex-basis: 100%; }
 }
 
-/* Top bar: what is connected. */
+/* Top bar: the car, and what is connected. */
+.coder-car .coder-id { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; cursor: help; }
+.coder-id > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.coder-id b { font-weight: var(--fw-medium); flex: none; }
+.coder-id > span:last-child { color: var(--text-2); font-size: var(--fs-nav); }
 .coder-status { display: flex; gap: 6px; }
-.coder-stat { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border-2); border-radius: var(--radius-pill); color: var(--text-2); font-size: var(--fs-nav); white-space: nowrap; }
-.coder-stat i { width: 7px; height: 7px; border-radius: var(--radius-pill); border: 1px solid var(--muted); }
-.coder-stat i.on { background: var(--accent); border-color: var(--accent); }
-.coder-short, .coder-sim-tag { display: none; }
-@media (max-width: 1100px) {
-  .coder-long { display: none; }
-  .coder-short { display: inline; }
-}
+.coder-stat { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border-2); border-radius: var(--radius-pill); color: var(--text-2); }
+.coder-stat.on { color: var(--accent); }
+.coder-sim-tag { display: none; }
+@media (max-width: 1100px) { .coder-car > .ui-badge { display: none; } .coder-sim-tag { display: inline-flex; } }
 @media (max-width: 860px) {
-  .coder-car { display: none; }
-  .coder-sim-tag { display: inline-flex; }
-  .coder-stat { padding: 0 8px; gap: 4px; }
+  .coder-car { flex: 1 1 0; }
+  .coder-car .coder-id { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; max-width: 100%; font-size: var(--fs-xs); line-height: 16px; text-align: left; }
+  .coder-id > * { max-width: 100%; }
+  .coder-id b { flex: 0 1 auto; }
+  .coder-car .coder-id > span:last-child { font-size: 11px; }
+  .coder-dot { display: none; }
+  .coder-status { gap: 0; }
+  .ui-frame:has(.coder-car) .ui-topbar { gap: 4px; padding: 0 var(--space-2); }
+  .ui-frame:has(.coder-car) .ui-topbar .coder-stat { min-width: 36px; width: 36px; border-color: transparent; }
+  .ui-frame:has(.coder-car) .ui-topbar-right { gap: 0; }
 }
+
+/* Vault: documents, service and the log. */
+.coder-stack { display: grid; gap: var(--space-3); min-width: 0; }
+.coder-stack ul { list-style: none; margin: 0; padding: 0; }
+.coder-doc { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.coder-doc-text { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.coder-doc-text h2, .coder-log-head h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text); }
+.coder-doc-text p { margin: 0; color: var(--text-body); font-size: var(--fs-sm); white-space: pre-wrap; }
+.coder-doc-actions { display: flex; }
+.coder-doc.service .coder-doc-text { flex-basis: 0; }
+.coder-state { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-sm); }
+.coder-state.soon, .coder-state.overdue { color: var(--warn); }
+.coder-drop { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-5) var(--space-4); border: 2px dashed var(--border-2); border-radius: var(--radius-lg); text-align: center; }
+.coder-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.coder-drop p { margin: 0; color: var(--text); }
+.coder-drop span { display: block; }
+.coder-drop .coder-links { margin: 0; justify-content: center; }
+.coder-log-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+.coder-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.coder-form > label, .coder-form > div { display: grid; gap: 2px; min-width: 0; align-content: start; }
+.coder-form label > span, .coder-form div > span:first-child { font-size: var(--fs-nav); color: var(--text-2); }
+.coder-form .wide { grid-column: 1 / -1; }
+.coder-form input { width: 100%; min-width: 0; }
+@media (max-width: 560px) { .coder-form { grid-template-columns: minmax(0, 1fr); } }
+.coder-form textarea.ui-input { height: auto; resize: vertical; }
+.coder-form .coder-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.coder-form-foot > span[role="alert"] { color: var(--warn); font-size: var(--fs-sm); }
+.coder-panel { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.coder-preview-img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; }
+.coder-preview-text { max-height: 60vh; overflow: auto; margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg); color: var(--text-body); font: var(--fs-xs)/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Overview */
 .coder-over { display: grid; gap: var(--space-2); }
@@ -75,7 +115,20 @@
 .coder-hero h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--text); }
 .coder-hero p { display: flex; align-items: center; gap: var(--space-2); margin: 2px 0 0; }
 .coder-hero p strong { color: var(--text); font-weight: var(--fw-medium); }
-.coder-car-art { width: 120px; height: 48px; color: var(--accent); }
+.coder-vin { font-size: var(--fs-nav); color: var(--text-2); overflow-wrap: anywhere; }
+.coder-photo { flex: 1 0 100%; min-width: 0; display: grid; justify-items: center; gap: var(--space-2); }
+.coder-photo img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--radius-md); }
+.coder-photo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+.coder-sedan { display: block; width: 100%; max-width: 640px; height: auto; }
+.coder-sedan .shadow { fill: var(--text); opacity: .08; }
+.coder-sedan .body { fill: var(--accent); }
+.coder-sedan .glass { fill: var(--bg); opacity: .85; }
+.coder-sedan .line { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; opacity: .5; }
+.coder-sedan .lamp { fill: var(--text); opacity: .85; }
+.coder-sedan .tyre { fill: #14181f; stroke: var(--border-2); stroke-width: 2; }
+.coder-sedan .rim { fill: #aeb6c2; }
+.coder-sedan .spoke { stroke: #3d4654; stroke-width: 4; stroke-linecap: round; }
+.coder-sedan .hub { fill: #3d4654; }
 .coder-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 @media (max-width: 860px) { .coder-links .ui-btn { min-height: 44px; } }
 .coder-counts { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
