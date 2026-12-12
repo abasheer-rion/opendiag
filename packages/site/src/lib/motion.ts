@@ -1,5 +1,5 @@
 // Pure motion helpers. No DOM and no React, so tests can run them in plain Node.
-// The durations here mirror the tokens in motion.css; a test keeps the two in step.
+// The durations here mirror the tokens in @opendiag/ui (tokens.css); a test keeps the two in step.
 
 export const MS = {
   press: 150,
@@ -38,13 +38,4 @@ export function trailDelay(index: number, step: number = MS.stagger, trail: numb
 /** Loops (gauges, sparklines) run only when motion is allowed, the tab is visible and the demo is on screen. */
 export function shouldRunLoop(s: { reduced: boolean; visible: boolean; inView: boolean }): boolean {
   return !s.reduced && s.visible && s.inView;
-}
-
-/** Index of the last section whose top edge has passed `line`, or -1 when none has. */
-export function activeIndex(tops: readonly number[], line: number): number {
-  let found = -1;
-  tops.forEach((t, i) => {
-    if (t <= line) found = i;
-  });
-  return found;
 }

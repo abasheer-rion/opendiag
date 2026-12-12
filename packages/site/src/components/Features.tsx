@@ -1,29 +1,37 @@
-import { FEATURES } from "../data/content.ts";
-import { TileIcon } from "./Icons.tsx";
+import { Grid, Icon, Panel } from "@opendiag/ui";
+import { FEATURES, type TileId } from "../data/content.ts";
+import { Block } from "./Block.tsx";
 import { Info } from "./Info.tsx";
+
+const ICON: Record<TileId, string> = {
+  faults: "alert",
+  live: "gauge",
+  report: "report",
+  modules: "module",
+  vehicle: "car",
+  backups: "backup",
+  readiness: "checkCircle",
+  link: "wifi",
+};
 
 export function Features() {
   return (
-    <section id="features" className="sec" aria-labelledby="features-h">
-      <div className="wrap">
-        <h2 id="features-h">What it does</h2>
-        <ul className="tiles">
-          {FEATURES.map((f) => (
-            <li key={f.id} className={`tile t-${f.id}`}>
+    <Block id="features" title="What it does">
+      <Grid cols={4}>
+        {FEATURES.map((f) => (
+          <div key={f.id} className="rv">
+            <Panel>
               <div className="tile-top">
-                <TileIcon id={f.id} />
-                <Info label={f.title} align="end">
-                  {f.info}
-                </Info>
+                <span className={`tile-ico t-${f.id}`} aria-hidden="true">
+                  <Icon name={ICON[f.id]} size={20} />
+                </span>
+                <Info label={f.title}>{f.info}</Info>
               </div>
-              <div>
-                <h3 className="tile-label">{f.title}</h3>
-                <p className="tile-line">{f.line}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+              <h3 className="tile-label">{f.title}</h3>
+            </Panel>
+          </div>
+        ))}
+      </Grid>
+    </Block>
   );
 }

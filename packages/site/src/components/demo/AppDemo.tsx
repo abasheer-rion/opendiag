@@ -1,61 +1,60 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useState, type ReactNode } from "react";
+import { Badge, Button, Sidebar, Status, Tabs, type NavGroup, type NavNode } from "@opendiag/ui";
 import { DEMO_MODULES } from "../../data/demo.ts";
 import { useReducedMotion } from "../../lib/hooks.ts";
-import { ReplayIcon, TileIcon } from "../Icons.tsx";
-import type { TileId } from "../../data/content.ts";
 import { Connect } from "./Connect.tsx";
 import { FaultsPane } from "./FaultsPane.tsx";
 import { LivePane } from "./LivePane.tsx";
 import { ModulesPane } from "./ModulesPane.tsx";
 import { ReportPane } from "./ReportPane.tsx";
 import { useConnect } from "./useConnect.ts";
-import { vars } from "./vars.ts";
 
-const TABS: readonly { id: TileId; label: string }[] = [
-  { id: "faults", label: "Faults" },
-  { id: "live", label: "Live" },
-  { id: "modules", label: "Modules" },
-  { id: "report", label: "Report" },
-];
+const SCREENS = [
+  { id: "faults", label: "Faults", icon: "alert" },
+  { id: "live", label: "Live", icon: "gauge" },
+  { id: "modules", label: "Modules", icon: "module" },
+  { id: "report", label: "Report", icon: "report" },
+] as const;
+type ScreenId = (typeof SCREENS)[number]["id"];
 
-function Tabs({ tab, set }: { tab: number; set: (i: number) => void }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const key = (e: KeyboardEvent) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!d) return;
-    e.preventDefault();
-    const n = (tab + d + TABS.length) % TABS.length;
-    set(n);
-    refs.current[n]?.focus();
+const NAV: NavGroup[] = [{ id: "screens", items: SCREENS.map((s) => ({ id: s.id, label: s.label, icon: s.icon })) }];
+const MOBILE_TABS = SCREENS.map((s) => [s.id, s.label] as const);
+
+/** The working part of the demo: the app's own sidebar frame and four screens that crossfade. Remounted by Replay so every screen starts fresh. */
+function AppFrame() {
+  const [screen, setScreen] = useState<ScreenId>("faults");
+  const body: Record<ScreenId, ReactNode> = {
+    faults: <FaultsPane />,
+    live: <LivePane active={screen === "live"} />,
+    modules: <ModulesPane />,
+    report: <ReportPane />,
   };
   return (
-    <div className="dtabs" role="tablist" aria-label="Demo sections" style={vars({ "--ti": tab })} onKeyDown={key}>
-      <span className="dtab-ind" aria-hidden="true">
-        <i key={tab} className="dtab-ind-in" />
-      </span>
-      {TABS.map((t, i) => (
-        <button key={t.id} ref={(el) => void (refs.current[i] = el)} type="button" role="tab" id={`dt-${t.id}`} aria-selected={tab === i} aria-controls={`dp-${t.id}`} tabIndex={tab === i ? 0 : -1} className="dtab" onClick={() => set(i)}>
-          <TileIcon id={t.id} size={18} />
-          <span>{t.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** The working part of the demo: four tabs that crossfade. Remounted by Replay so every pane starts fresh. */
-function Panes() {
-  const [tab, setTab] = useState(0);
-  const body = [<FaultsPane key="f" />, <LivePane key="l" active={tab === 1} />, <ModulesPane key="m" />, <ReportPane key="r" />];
-  return (
     <div className="dapp">
-      <Tabs tab={tab} set={setTab} />
-      <div className="dpanes">
-        {TABS.map((t, i) => (
-          <div key={t.id} className={tab === i ? "dpane on" : "dpane"} role="tabpanel" id={`dp-${t.id}`} aria-labelledby={`dt-${t.id}`} inert={tab !== i}>
-            {body[i]}
+      <Sidebar
+        brand={{ name: "OpenDiag", badge: "Demo" }}
+        workspace={
+          <div className="dws">
+            <span className="dws-name">Demo car</span>
+            <Status tone="info" value="Simulated" />
           </div>
-        ))}
+        }
+        nav={NAV}
+        activeId={screen}
+        onNavigate={(n: NavNode) => setScreen(n.id as ScreenId)}
+        footer={<Badge icon="lock">Read only</Badge>}
+      />
+      <div className="dmain">
+        <div className="dtabs-m">
+          <Tabs value={screen} onChange={setScreen} tabs={MOBILE_TABS} label="Demo screens" />
+        </div>
+        <div className="dpanes">
+          {SCREENS.map((s) => (
+            <div key={s.id} className={screen === s.id ? "dpane on" : "dpane"} role="region" aria-label={s.label} inert={screen !== s.id}>
+              {body[s.id]}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -70,24 +69,27 @@ export function AppDemo() {
     <figure className="demo">
       <div className="dwin" role="group" aria-label="Simulated demo of the OpenDiag app">
         <div className="dbar">
-          <span className="dbar-title">Demo car</span>
-          <span className="badge">Simulated demo</span>
-          <button type="button" className="btn small ghost replay" onClick={() => setRun((r) => r + 1)}>
-            <ReplayIcon />
+          <span className="dbar-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="dbar-title">OpenDiag</span>
+          <Badge tone="accent">Simulated</Badge>
+          <span className="dbar-gap" />
+          <Button size="sm" variant="tertiary" icon="refresh" onClick={() => setRun((r) => r + 1)}>
             Replay
-          </button>
+          </Button>
         </div>
         <div className="dbody">
           <div className={s.ready ? "dlayer connect" : "dlayer connect on"} inert={s.ready}>
             <Connect s={s} />
           </div>
           <div className={s.ready ? "dlayer app on" : "dlayer app"} inert={!s.ready}>
-            <Panes key={run} />
+            <AppFrame key={run} />
           </div>
         </div>
-        <p className="dfoot">Read only</p>
       </div>
-      <figcaption>Simulated demo, drawn data. No real car or adapter was used, and nothing is read or written.</figcaption>
     </figure>
   );
 }

@@ -7,7 +7,8 @@ OpenDiag is Apache-2.0. The data below comes from other projects. Each row in th
 | `packages/core/data/dtc/imported.json` | [Caruspex](https://github.com/SenseiIssei/Caruspex), `tools/dtc/extended.csv` and `phrases.py` | 1e1605e | MIT | Generic fault code texts (rows marked `caruspex`) |
 | `packages/core/data/dtc-maker/toyota.json`, `mercedes.json` | Caruspex, `tools/dtc/brand_codes.csv` and `phrases.py` | 1e1605e | MIT | Toyota and Mercedes rows, each with its NHTSA bulletin number |
 | `packages/core/data/dtc-maker/bmw.json` | [bmw-enet-diag](https://github.com/sembsa/bmw-enet-diag), `data/known_codes.json` | 4295cc1 | MIT | Code, module address, English title and description of entries sourced only from NHTSA. No advice text |
-| `packages/app/src/fonts/` | IBM Plex Mono | n/a | SIL OFL 1.1 | Font, licence in `packages/app/src/fonts/OFL.txt` |
+| `packages/ui/src/fonts/` | [Inter](https://rsms.me/inter/) | n/a | SIL OFL 1.1 | Font (variable woff2). Copyright 2016 The Inter Project Authors. Licence in `packages/ui/src/fonts/OFL-Inter.txt` |
+| `packages/ui/src/fonts/` | [Roboto Mono](https://github.com/googlefonts/robotomono) | n/a | SIL OFL 1.1 | Font (variable woff2). Copyright 2015 The Roboto Mono Project Authors. Licence in `packages/ui/src/fonts/OFL-Roboto-Mono.txt` |
 
 Caruspex states that its generic code meanings were checked against [OBDex](https://github.com/foerbsnavi/OBDex) (data CC0-1.0, `LICENSE-DATA` read at 9ba1ffa), General Motors OBD documents and NHTSA bulletins, with its own wording. Rows from one source only are shipped as low confidence. It also states that no paid standard was used as a source.
 

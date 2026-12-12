@@ -1,38 +1,46 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Grid, LineChart, Panel, Sparkline, Stat, Status, Value, type Pt } from "@opendiag/ui";
 import { useFrameLoop } from "../../lib/hooks.ts";
-import { GAUGES, formatValue, makeSim, needleAngle, sparkPoints, trace } from "../../lib/sim.ts";
+import { GAUGES, makeSim, type Reading } from "../../lib/sim.ts";
 
 const SEED = 30;
-const START_S = 20;
-const POINTS = 40;
+const START_S = 30;
 const STEP_S = 0.25;
-const W = 120;
-const H = 28;
+const KEEP = 120;
+const SPARK = 40;
 
-/** Three drawn gauges driven by a seeded simulation. The loop stops off screen, in a hidden tab, and under reduced motion. */
+type Buf = Record<keyof Reading, Pt[]>;
+
+function seed(sim: (t: number) => Reading): Buf {
+  const b: Buf = { rpm: [], coolant: [], volts: [] };
+  for (let i = KEEP - 1; i >= 0; i--) {
+    const t = START_S - i * STEP_S;
+    const r = sim(t);
+    for (const g of GAUGES) b[g.key].push([t, r[g.key]]);
+  }
+  return b;
+}
+
+const round = (v: number) => String(Math.round(v));
+
+/** Three readings with small trend lines and one chart, all from a seeded simulation. The loop stops off screen, in a hidden tab, and under reduced motion. */
 export function LivePane({ active }: { active: boolean }) {
   const root = useRef<HTMLDivElement>(null);
-  const needles = useRef<(HTMLElement | null)[]>([]);
-  const values = useRef<(HTMLElement | null)[]>([]);
-  const lines = useRef<(SVGPolylineElement | null)[]>([]);
   const sim = useMemo(() => makeSim(SEED), []);
-  const first = useMemo(() => sim(START_S), [sim]);
-  const lastSpark = useRef(0);
+  const [buf, setBuf] = useState<Buf>(() => seed(sim));
+  const lastT = useRef(START_S);
 
   const running = useFrameLoop(
     root,
     (_dt, total) => {
       const t = START_S + total / 1000;
+      if (t - lastT.current < STEP_S) return;
+      lastT.current = t;
       const r = sim(t);
-      const sparkNow = total - lastSpark.current > 120;
-      if (sparkNow) lastSpark.current = total;
-      GAUGES.forEach((g, i) => {
-        needles.current[i]?.style.setProperty("transform", `rotate(${needleAngle(g, r[g.key]).toFixed(2)}deg)`);
-        if (sparkNow) {
-          const v = values.current[i];
-          if (v) v.textContent = formatValue(g, r[g.key]);
-          lines.current[i]?.setAttribute("points", sparkPoints(g, trace(sim, g.key, t, POINTS, STEP_S), W, H));
-        }
+      setBuf((b) => {
+        const n = { ...b };
+        for (const g of GAUGES) n[g.key] = [...b[g.key], [t, r[g.key]] as Pt].slice(-KEEP);
+        return n;
       });
     },
     active,
@@ -41,27 +49,24 @@ export function LivePane({ active }: { active: boolean }) {
   return (
     <div className="dp-in" ref={root}>
       <p className="dp-head">
-        <span className="live-dot" data-on={running} aria-hidden="true" />
-        {running ? "Live, simulated values" : "Simulated values, paused"}
+        <Status tone="info" value={running ? "Live, simulated values" : "Simulated values, paused"} />
       </p>
-      <ul className="gauges">
-        {GAUGES.map((g, i) => (
-          <li key={g.key} className="gauge">
-            <div className="dial" aria-hidden="true">
-              <i className="needle" ref={(el) => void (needles.current[i] = el)} style={{ transform: `rotate(${needleAngle(g, first[g.key]).toFixed(2)}deg)` }} />
-            </div>
-            <div className="gread">
-              <span className="glabel">{g.label}</span>
-              <span className="gval">
-                <b ref={(el) => void (values.current[i] = el)}>{formatValue(g, first[g.key])}</b> {g.unit}
-              </span>
-            </div>
-            <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-              <polyline ref={(el) => void (lines.current[i] = el)} points={sparkPoints(g, trace(sim, g.key, START_S, POINTS, STEP_S), W, H)} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-            </svg>
-          </li>
-        ))}
-      </ul>
+      <Grid cols={3}>
+        {GAUGES.map((g, i) => {
+          const pts = buf[g.key];
+          const last = pts[pts.length - 1]?.[1] ?? null;
+          return (
+            <Panel key={g.key}>
+              <Stat size="sm" label={g.label} value={<Value value={last} unit={g.unit} digits={g.digits} />} sub={<Sparkline values={pts.slice(-SPARK)} width={120} index={i} />} />
+            </Panel>
+          );
+        })}
+      </Grid>
+      <div className="dp-gap">
+        <Panel title="Engine speed">
+          <LineChart series={[{ name: "Engine speed (rpm)", points: buf.rpm }]} height={180} format={round} label="Simulated engine speed over the last 30 seconds" yMin={0} />
+        </Panel>
+      </div>
     </div>
   );
 }

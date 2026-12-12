@@ -70,19 +70,32 @@ test("cars: confidence counts match the data and never claim 'all low or medium'
   for (const row of cars) assert.ok(["low", "medium", "high"].includes(row.confidence), row.code);
 });
 
-test("site: font files, licence and two weights ship with the site", () => {
-  for (const n of ["OFL.txt", "ibm-plex-mono-latin-400-normal.woff2", "ibm-plex-mono-latin-600-normal.woff2"]) {
-    assert.ok(existsSync(rel(`../src/fonts/${n}`)), n);
+test("site: fonts come from the UI library, self-hosted, open-licensed, with the licence texts beside them", () => {
+  for (const n of ["OFL-Inter.txt", "OFL-Roboto-Mono.txt", "inter-latin-wght-normal.woff2", "roboto-mono-latin-wght-normal.woff2"]) {
+    assert.ok(existsSync(rel(`../../ui/src/fonts/${n}`)), n);
   }
-  const css = readFileSync(rel("../src/styles.css"), "utf8");
-  const faces = [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => m[0]);
-  assert.equal(faces.length, 2);
-  for (const f of faces) assert.match(f, /font-display:\s*swap/);
-  assert.doesNotMatch(css, /font-weight:\s*(?!400|600)\d+/);
-  const fams = [...css.matchAll(/font-family\s*:\s*([^;}]+)/gi)].map((m) => m[1]!);
-  const shorthand = [...css.matchAll(/(?<![-\w])font\s*:\s*([^;}]+)/gi)].map((m) => m[1]!).filter((v) => v.trim() !== "inherit");
-  for (const f of [...fams, ...shorthand]) assert.match(f, /IBM Plex Mono/, f);
-  assert.doesNotMatch(css, /system-ui|-apple-system|Helvetica|Arial|fonts\.googleapis/);
+  const faces = readFileSync(rel("../../ui/src/fonts.css"), "utf8");
+  assert.equal([...faces.matchAll(/@font-face/g)].length, 2);
+  assert.doesNotMatch(faces, /https?:/);
+  for (const f of ["site.css", "../../ui/src/tokens.css", "../../ui/src/ui.css"]) {
+    const css = readFileSync(rel(`../src/${f}`), "utf8");
+    assert.doesNotMatch(css, /fonts\.googleapis|fonts\.gstatic|IBM Plex|@import\s+url\(["']?https?:/, f);
+  }
+  const site = readFileSync(rel("../src/site.css"), "utf8");
+  assert.doesNotMatch(site, /font-family/, "the site takes its faces from the library tokens");
+});
+
+test("site: no inline style attributes or inline scripts in the page shells, and both pages exist", () => {
+  for (const p of ["../index.html", "../ui/index.html"]) {
+    const html = readFileSync(rel(p), "utf8");
+    assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)/i, p);
+  }
+});
+
+test("site: components never write a style attribute", () => {
+  for (const f of sourceFiles(rel("../src")).filter((p) => p.endsWith(".tsx"))) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /\sstyle=\{/, f);
+  }
 });
 
 function sourceFiles(dir: string): string[] {

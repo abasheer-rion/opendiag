@@ -1,46 +1,45 @@
 // The shareable health report: preview on screen, saved as text or a web page.
 import { useState } from "react";
+import { Button, Checkbox, Panel } from "@opendiag/ui";
 import { reportHtml, reportText } from "./data/core.ts";
 import { collectReport, fileHref } from "./data/report.ts";
 import type { ModuleRow } from "./data/session.ts";
 import type { DiagSource } from "./data/source.ts";
-import { Header, Status, useLoad } from "./ui.tsx";
+import { Load, Page, useLoad } from "./bits.tsx";
 
 export function Report({ s, mods, back }: { s: DiagSource; mods: ModuleRow[]; back: (() => void) | undefined }) {
   const report = useLoad(() => collectReport(s, mods), [s, mods]);
   const [includeVin, setIncludeVin] = useState(false);
+  const r = report.data;
+  const name = r ? `opendiag-report-${r.at.toISOString().slice(0, 10)}` : "opendiag-report";
   return (
-    <>
-      <Header
-        title="Report"
-        onBack={back}
-        info={
+    <Page
+      title="Report"
+      back={back}
+      info={
+        <>
+          <p>The VIN is hidden unless you tick the box. Saving makes a file here. Nothing is sent.</p>
+        </>
+      }
+      actions={
+        r ? (
           <>
-            <p>Faults from the modules that answered, to keep or to send to someone.</p>
-            <p>The VIN is hidden unless you tick the box. Check the text before you share it.</p>
-            <p>Saving makes a file on this computer. Nothing is sent anywhere.</p>
+            <Button size="sm" icon="download" download={`${name}.txt`} href={fileHref("text/plain", reportText(r, { includeVin }))}>Save text</Button>
+            <Button size="sm" icon="download" download={`${name}.html`} href={fileHref("text/html", reportHtml(r, { includeVin }))}>Save page</Button>
           </>
-        }
-      />
-      <Status s={report}>
-        {(r) => {
-          const text = reportText(r, { includeVin });
-          const name = `opendiag-report-${r.at.toISOString().slice(0, 10)}`;
-          return (
-            <>
-              <label className="row">
-                <input type="checkbox" checked={includeVin} onChange={(e) => setIncludeVin(e.target.checked)} />
-                <div className="l">Include VIN</div>
-              </label>
-              <div className="actions">
-                <a className="act" download={`${name}.txt`} href={fileHref("text/plain", text)}>Save text</a>
-                <a className="act" download={`${name}.html`} href={fileHref("text/html", reportHtml(r, { includeVin }))}>Save page</a>
-              </div>
-              <pre>{text}</pre>
-            </>
-          );
-        }}
-      </Status>
-    </>
+        ) : undefined
+      }
+    >
+      <Load s={report}>
+        {(rep) => (
+          <>
+            <Panel>
+              <Checkbox checked={includeVin} onChange={setIncludeVin} label="Include VIN" />
+            </Panel>
+            <Panel title="Preview"><pre>{reportText(rep, { includeVin })}</pre></Panel>
+          </>
+        )}
+      </Load>
+    </Page>
   );
 }

@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 // Vehicle tables are read from core's JSON at build time. Only the fields the page shows are kept,
 // so source links and notes never reach the bundle.
@@ -29,10 +30,28 @@ const vehicleData = {
   },
 };
 
+// The site serves the Inter and Roboto Mono font files, so their licence texts ship with it.
+const notices = {
+  name: "third-party-notices",
+  generateBundle(this: { emitFile(f: { type: "asset"; fileName: string; source: string }): void }) {
+    const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+    const source = `${read("../../THIRD_PARTY_NOTICES.md")}\n## Inter\n\n${read("../ui/src/fonts/OFL-Inter.txt")}\n## Roboto Mono\n\n${read("../ui/src/fonts/OFL-Roboto-Mono.txt")}`;
+    this.emitFile({ type: "asset", fileName: "THIRD_PARTY_NOTICES.txt", source });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), vehicleData],
+  plugins: [react(), vehicleData, notices],
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
-  build: { assetsInlineLimit: 0 },
+  // Two pages: the site and the UI library gallery at /ui/.
+  build: {
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      // The shared chunk (React and the UI library) is named vendor instead of borrowing a component's name.
+      output: { codeSplitting: { groups: [{ name: "vendor", test: /node_modules|packages\/ui\// }] } },
+      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), ui: fileURLToPath(new URL("./ui/index.html", import.meta.url)) },
+    },
+  },
   server: { host: "127.0.0.1" },
   preview: { host: "127.0.0.1" },
 });

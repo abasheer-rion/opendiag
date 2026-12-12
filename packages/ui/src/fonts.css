@@ -1,0 +1,17 @@
+/* Inter and Roboto Mono, variable weight, latin subset, self-hosted. Both SIL OFL 1.1 (see OFL-Inter.txt, OFL-Roboto-Mono.txt). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2") tech(variations);
+}
+@font-face {
+  font-family: "Roboto Mono";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("./fonts/roboto-mono-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("./fonts/roboto-mono-latin-wght-normal.woff2") format("woff2") tech(variations);
+}
