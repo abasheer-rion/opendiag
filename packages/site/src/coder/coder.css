@@ -107,7 +107,24 @@
 .coder-preview-text { max-height: 60vh; overflow: auto; margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg); color: var(--text-body); font: var(--fs-xs)/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Overview */
-.coder-over { display: grid; gap: var(--space-4); width: 100%; max-width: 960px; margin: 0 auto; }
+.coder-over { display: grid; gap: var(--space-4); width: 100%; max-width: 1400px; margin: 0 auto; container-type: inline-size; }
+.coder-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4) var(--space-5); align-items: start; }
+.coder-info { display: grid; gap: var(--space-3); min-width: 0; align-content: start; }
+.coder-car-side { min-width: 0; }
+@container (min-width: 820px) {
+  .coder-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .coder-car-side { position: sticky; top: var(--space-4); }
+}
+.coder-info .coder-links { justify-content: flex-start; }
+.coder-info .coder-details { grid-template-columns: minmax(0, 1fr); }
+.coder-recalls { min-width: 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.coder-recalls h2 { margin: 0 0 var(--space-1); font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text); }
+.coder-recalls p { margin: var(--space-1) 0; }
+.coder-recalls summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 36px; color: var(--text); cursor: pointer; }
+.coder-recalls summary > span:first-child::first-letter { text-transform: uppercase; }
+.coder-recalls summary.urgent { color: var(--warn); }
+.coder-recalls details > p { color: var(--text-2); font-size: var(--fs-sm); }
+@media (max-width: 860px) { .coder-recalls summary { min-height: 44px; } }
 .coder-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .coder-hero h1 { margin: 0; font-size: var(--fs-2xl, 30px); font-weight: var(--fw-medium); color: var(--text); }
 .coder-hero p { margin: 2px 0 0; color: var(--text-2); }
@@ -115,7 +132,10 @@
 .coder-photo { min-width: 0; display: grid; justify-items: center; gap: var(--space-2); animation: coder-in 250ms var(--ease-out) both; }
 /* The car sits on the page itself: no box, no backdrop. */
 .coder-over .car-stage, .coder-add .car-stage { background: none; border-radius: 0; }
-.coder-over .car-stage { padding-top: 0; }
+.coder-over .car-stage { height: auto; min-height: 260px; padding: var(--space-4) 0 56px; }
+.coder-over .car-float { width: 100%; }
+.coder-over .car-float > img { width: 100%; max-height: 460px; object-fit: contain; }
+.coder-over .car-stage.own .car-float > img { width: auto; }
 .coder-add .car-stage { height: 220px; padding-bottom: var(--space-5); }
 .coder-add .car-float > img { max-height: 170px; }
 .coder-add .car-reflect { display: none; }

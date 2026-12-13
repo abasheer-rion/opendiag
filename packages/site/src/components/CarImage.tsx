@@ -2,7 +2,7 @@ import { useState } from "react";
 import manifest from "../data/car-photos.json";
 import { pictureFor, shapeFor, type CarPicture, type Shape } from "../lib/carphoto.ts";
 
-export const PICTURES: Readonly<Record<string, CarPicture>> = manifest;
+export const PICTURES = manifest as Readonly<Record<string, CarPicture>>;
 
 // Our own plain outlines. No badge and no maker's grille.
 const BODY: Record<Shape, { body: string; glass: string }> = {
@@ -35,8 +35,11 @@ function Shadow({ shape }: { shape: Shape }) {
   );
 }
 
+/** A photo of a car pointing left is turned round where the page wants it pointing right. */
+const mirrored = (code: string): boolean => pictureFor(PICTURES, code)?.faces === "left";
+
 /** The car floating on a dark stage, or small in a table. `own` is the reader's own photo and wins. */
-export function CarImage({ code, models, own, onOwnError, thumb = false }: { code: string; models: readonly string[]; own?: string; onOwnError?: () => void; thumb?: boolean }) {
+export function CarImage({ code, models, own, onOwnError, thumb = false, faceRight = false }: { code: string; models: readonly string[]; own?: string; onOwnError?: () => void; thumb?: boolean; faceRight?: boolean }) {
   const [failed, setFailed] = useState<string>();
   const picture = pictureFor(PICTURES, code);
   const src = own ?? (picture && failed !== code ? `/${picture.file}` : undefined);
@@ -54,7 +57,7 @@ export function CarImage({ code, models, own, onOwnError, thumb = false }: { cod
   );
   if (thumb) return <span className="car-thumb">{img || <Shadow shape={shapeFor(models)} />}</span>;
   return (
-    <div className={`car-stage ${own ? "own" : ""}`.trim()}>
+    <div className={`car-stage ${own ? "own" : ""} ${faceRight && mirrored(code) && !own ? "mirror" : ""}`.trim()}>
       <div className="car-float">
         {img || <Shadow shape={shapeFor(models)} />}
         {src && !own && <img className="car-reflect" src={src} alt="" aria-hidden />}
@@ -64,12 +67,12 @@ export function CarImage({ code, models, own, onOwnError, thumb = false }: { cod
 }
 
 /** Who took the photo on the stage. CC licences ask for this next to the picture or one link away. */
-export function CarCredit({ code }: { code: string }) {
+export function CarCredit({ code, faceRight = false }: { code: string; faceRight?: boolean }) {
   const p = pictureFor(PICTURES, code);
   if (!p) return <span className="car-credit">No photo of this car yet.</span>;
   return (
     <span className="car-credit">
-      Photo: <a href={p.source} rel="noreferrer">{p.author}</a>, {p.licenseUrl ? <a href={p.licenseUrl} rel="noreferrer">{p.license}</a> : p.license}, background removed. <a href="/credits/">All credits</a>
+      Photo: <a href={p.source} rel="noreferrer">{p.author}</a>, {p.licenseUrl ? <a href={p.licenseUrl} rel="noreferrer">{p.license}</a> : p.license}, background removed{faceRight && mirrored(code) ? ", mirrored" : ""}. <a href="/credits/">All credits</a>
     </span>
   );
 }

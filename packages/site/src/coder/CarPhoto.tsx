@@ -58,8 +58,8 @@ export function CarPhoto({ code, models }: { code: string; models: readonly stri
 
   return (
     <div className="coder-photo">
-      <CarImage code={code} models={models} own={url} onOwnError={() => { setUrl(undefined); toast("The saved photo is damaged."); }} />
-      {url ? <span className="ui-label">{photo.persisted ? "Your photo, kept in this browser only." : "This browser is not saving the photo."}</span> : <CarCredit code={code} />}
+      <CarImage code={code} models={models} own={url} faceRight onOwnError={() => { setUrl(undefined); toast("The saved photo is damaged."); }} />
+      {url ? <span className="ui-label">{photo.persisted ? "Your photo, kept in this browser only." : "This browser is not saving the photo."}</span> : <CarCredit code={code} faceRight />}
       <div className="coder-photo-foot">
         <Button size="sm" icon="image" disabled={!photo.ready} onClick={() => input.current?.click()}>{stored ? "Change photo" : "Add my photo"}</Button>
         {stored && <Button size="sm" variant="tertiary" icon="trash" onClick={() => void photo.remove(stored, "Photo")}>Remove</Button>}

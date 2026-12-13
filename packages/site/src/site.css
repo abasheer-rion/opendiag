@@ -183,6 +183,8 @@ main:focus { outline: none; }
 .car-float > img, .car-float > svg { position: relative; display: block; max-width: 100%; }
 .car-float > img { width: auto; height: auto; max-height: 300px; }
 .car-float > .car-reflect { position: absolute; top: 100%; transform: scaleY(-1); opacity: .22; filter: blur(1px); -webkit-mask-image: radial-gradient(90% 35% at 50% 100%, #000, transparent); mask-image: radial-gradient(90% 35% at 50% 100%, #000, transparent); pointer-events: none; }
+.car-stage.mirror .car-float > img:not(.car-reflect) { transform: scaleX(-1); }
+.car-stage.mirror .car-float > .car-reflect { transform: scale(-1, -1); }
 .car-stage.own .car-float > img { border-radius: var(--radius-md); }
 .car-float > .car-shadow { width: 100%; height: auto; }
 .car-shadow .body { fill: #4a515d; }

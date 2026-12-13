@@ -9,6 +9,8 @@ export interface CarPicture {
   source: string;
   width: number;
   height: number;
+  /** Which side of the picture the nose points to. */
+  faces?: "left" | "right" | "headon";
 }
 
 export type Shape = "sedan" | "suv" | "coupe";
