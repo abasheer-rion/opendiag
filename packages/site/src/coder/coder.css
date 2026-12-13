@@ -107,27 +107,47 @@
 .coder-preview-text { max-height: 60vh; overflow: auto; margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg); color: var(--text-body); font: var(--fs-xs)/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Overview */
-.coder-over { display: grid; gap: var(--space-2); }
-.coder-over .coder-name { flex-basis: 0; }
-.coder-over dl, .coder-over dd { margin: 0; }
-.coder-over dd { color: var(--text-2); font-size: var(--fs-sm); }
-.coder-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
-.coder-hero h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--text); }
-.coder-hero p { display: flex; align-items: center; gap: var(--space-2); margin: 2px 0 0; }
-.coder-hero p strong { color: var(--text); font-weight: var(--fw-medium); }
-.coder-vin { font-size: var(--fs-nav); color: var(--text-2); overflow-wrap: anywhere; }
-.coder-photo { flex: 1 0 100%; min-width: 0; display: grid; justify-items: center; gap: var(--space-2); }
-.coder-pick { flex: 1 0 100%; display: flex; justify-content: center; min-width: 0; max-width: 100%; }
-.coder-pick .ui-select, .coder-pick .ui-select-btn { max-width: 100%; min-width: 0; }
-.coder-pick .ui-select-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.coder-over { display: grid; gap: var(--space-4); width: 100%; max-width: 960px; margin: 0 auto; }
+.coder-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.coder-hero h1 { margin: 0; font-size: var(--fs-2xl, 30px); font-weight: var(--fw-medium); color: var(--text); }
+.coder-hero p { margin: 2px 0 0; color: var(--text-2); }
+.coder-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.coder-photo { min-width: 0; display: grid; justify-items: center; gap: var(--space-2); animation: coder-in 250ms var(--ease-out) both; }
+/* The car sits on the page itself: no box, no backdrop. */
+.coder-over .car-stage, .coder-add .car-stage { background: none; border-radius: 0; }
+.coder-over .car-stage { padding-top: 0; }
+.coder-add .car-stage { height: 220px; padding-bottom: var(--space-5); }
+.coder-add .car-float > img { max-height: 170px; }
+.coder-add .car-reflect { display: none; }
 .coder-photo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
-.coder-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
-@media (max-width: 860px) { .coder-links .ui-btn { min-height: 44px; } }
-.coder-counts { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-.coder-counts div { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
-.coder-counts dt { font-size: var(--fs-nav); color: var(--text-2); }
-.coder-counts dd { font-size: var(--fs-xl); color: var(--text); }
-.coder-counts .wide dd { font-size: var(--fs-nav); line-height: var(--lh-xl); }
+.coder-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); column-gap: var(--space-6); margin: 0; }
+.coder-details > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--space-3) 0; border-top: 1px solid var(--border); animation: coder-in 250ms var(--ease-out) both; }
+.coder-details > div:nth-child(2) { animation-delay: 30ms; }
+.coder-details > div:nth-child(3) { animation-delay: 60ms; }
+.coder-details > div:nth-child(n+4) { animation-delay: 90ms; }
+.coder-details dt { font-size: var(--fs-nav); color: var(--text-2); }
+.coder-details dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.coder-details dd a { color: inherit; }
+.coder-details .warn dd { color: var(--warn); }
+.coder-over-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.coder-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+@media (max-width: 860px) { .coder-links .ui-btn, .coder-hero-actions .ui-btn, .coder-hero-actions .ui-select-btn { min-height: 44px; } .coder-details dd a { display: block; padding: 6px 0; } }
+@keyframes coder-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Adding a car. */
+.coder-add { display: grid; gap: var(--space-4); width: 100%; max-width: 560px; margin: 0 auto; }
+.coder-add h1 { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-medium); color: var(--text); }
+.coder-add-steps { display: flex; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.coder-add-steps li { flex: 1; padding-top: var(--space-2); border-top: 2px solid var(--border-2); color: var(--text-2); font-size: var(--fs-nav); }
+.coder-add-steps li.on { border-color: var(--accent); color: var(--text); }
+.coder-add-body { display: grid; gap: var(--space-4); min-width: 0; animation: coder-in 200ms var(--ease-out) both; }
+.coder-add label, .coder-add-body > div:not(.car-stage) { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.coder-add label > span, .coder-add-body > div:not(.car-stage) > span { font-size: var(--fs-nav); color: var(--text-2); }
+.coder-add input { width: 100%; }
+.coder-add .ui-select, .coder-add .ui-select-btn, .coder-add .ui-seg { max-width: 100%; }
+.coder-add-problem { margin: 0; color: var(--warn); }
+.coder-add-foot { display: flex; justify-content: space-between; gap: var(--space-3); }
+.coder-add-foot .ui-btn { min-height: 44px; }
 
 /* Hover card content */
 .coder-card-title { color: var(--text); font-weight: var(--fw-medium); }
@@ -155,5 +175,31 @@
 @keyframes coder-pulse { 50% { transform: scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .coder-bar, .coder-result.ok .coder-pulse { animation: none; }
+  .coder-bar, .coder-result.ok .coder-pulse, .coder-photo, .coder-details > div, .coder-add-body { animation: none; }
+}
+
+/* Log reader and report. */
+.coder-logs, .coder-report { display: grid; gap: var(--space-3); min-width: 0; }
+.coder-log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.coder-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.coder-chips > button:not(.ui-btn) { min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border-2); border-radius: var(--radius-pill); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-nav); cursor: pointer; }
+.coder-chips > button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.coder-charts { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); }
+.coder-charts section { min-width: 0; padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.coder-charts section.big { grid-column: 1 / -1; }
+.coder-charts header { display: flex; align-items: center; gap: var(--space-2); }
+.coder-charts h2 { flex: 1; margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-2); }
+.coder-charts b { color: var(--text); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+.coder-report h2 { margin: var(--space-2) 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text); }
+.coder-report p, .coder-report dl, .coder-report dd { margin: 0; }
+.coder-report dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-3); padding: 6px 0; border-top: 1px solid var(--border); }
+.coder-report dt { color: var(--text-2); }
+.coder-report dd { color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 860px) { .coder-chips > button:not(.ui-btn) { min-height: 44px; } }
+/* Paper: the report alone, dark on white. */
+@media print {
+  .ui-frame:has(.coder-car) .ui-sidebar, .ui-frame:has(.coder-car) .ui-topbar, .ui-frame:has(.coder-car) .ui-pagehead, .coder-report .coder-log-bar, .coder-bar { display: none !important; }
+  .ui-frame:has(.coder-car), .ui-frame:has(.coder-car) .ui-main { display: block; height: auto; overflow: visible; margin: 0; padding: 0; background: #fff; }
+  .coder-report, .coder-report h2, .coder-report p, .coder-report dt, .coder-report dd, .coder-report .ui-label { color: #000; }
+  .coder-report section { break-inside: avoid; }
 }

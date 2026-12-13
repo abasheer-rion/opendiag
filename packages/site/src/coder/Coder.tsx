@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
+import { AddCar } from "./AddCar.tsx";
 import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "./apply.ts";
 import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "./backups.ts";
 import { SimCar } from "./car.ts";
@@ -8,14 +9,17 @@ import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, v
 import { Documents } from "./Documents.tsx";
 import { download } from "./download.ts";
 import { chargeEstimate, ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
+import { Logs } from "./Logs.tsx";
 import { Overview } from "./Overview.tsx";
+import { buildReport } from "./report.ts";
+import { ReportPage } from "./ReportPage.tsx";
 import { Service } from "./Service.tsx";
+import { GARAGE_KEY, readGarage, writeGarage, type Garage, type Vehicle } from "./garage.ts";
 import { isServiceKey, resetChanges, type ServiceItem } from "./service.ts";
 import { Status } from "./Status.tsx";
 import { Legal, Term } from "./Term.tsx";
-import { shownCar, SIM_CAR } from "./vin.ts";
+import { carName, SIM_CAR } from "./vin.ts";
 import { chassis } from "virtual:opendiag-data";
-import { pickCode } from "../lib/carphoto.ts";
 
 const SECTIONS = ["Car", "Faults", "Change", "Vault"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
@@ -38,17 +42,17 @@ const storedView = (): View => {
   }
 };
 
-const PICK_KEY = "opendiag.coder.chassis";
-const storedPick = (): string => {
-  let v: string | null = null;
+const storedGarage = (): Garage => {
+  let raw: string | null = null;
   try {
-    v = window.localStorage.getItem(PICK_KEY);
+    raw = window.localStorage.getItem(GARAGE_KEY);
   } catch {
-    // Storage is off: start on the default car.
+    // Storage is off: start on the demo car.
   }
-  return pickCode(v, chassis.map((c) => c.code));
+  return readGarage(raw, chassis.map((c) => c.code));
 };
 
+const ADD_HASH = "#add-car";
 const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
 const pause = () => new Promise<void>((r) => window.setTimeout(r, 350));
 const when = (iso: string) => new Date(iso).toLocaleString();
@@ -88,15 +92,25 @@ export function Coder() {
       // Not saved: the choice lasts until the tab closes.
     }
   };
-  const [code, setCode] = useState(storedPick);
-  const shownAs = shownCar(code, chassis.find((c) => c.code === code)?.models ?? []);
-  const pickCar = (c: string) => {
-    setCode(c);
+  const [garage, setGarage] = useState(storedGarage);
+  const [adding, setAdding] = useState(() => window.location.hash === ADD_HASH);
+  const current = garage.cars.find((c) => c.id === garage.current)!;
+  const keepGarage = (g: Garage) => {
+    setGarage(g);
     try {
-      window.localStorage.setItem(PICK_KEY, c);
+      window.localStorage.setItem(GARAGE_KEY, writeGarage(g));
     } catch {
-      // Not saved: the choice lasts until the tab closes.
+      toast("This browser is not saving. The car lasts until the tab closes.");
     }
+  };
+  const addCar = (v: Vehicle) => {
+    keepGarage(readGarage(writeGarage({ cars: [...garage.cars, v], current: v.id }), chassis.map((c) => c.code)));
+    window.location.hash = "overview";
+  };
+  const removeCar = () => {
+    const before = garage;
+    keepGarage(readGarage(writeGarage({ cars: garage.cars.filter((c) => c.id !== current.id), current: "" }), chassis.map((c) => c.code)));
+    toast(`${carName(current)} removed`, { ms: 10_000, action: { label: "Undo", run: () => keepGarage(before) } });
   };
   const [job, setJob] = useState<Job>();
   const [drop, setDrop] = useState(false);
@@ -133,6 +147,7 @@ export function Coder() {
   useEffect(() => {
     const on = () => {
       setGroup(groupFromHash());
+      setAdding(window.location.hash === ADD_HASH);
       setQuery("");
       window.scrollTo(0, 0);
     };
@@ -209,7 +224,7 @@ export function Coder() {
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
   const faults = searching ? undefined : FAULT_LISTS[group];
   const overview = !searching && group === "overview";
-  const vault = !searching && (group === "documents" || group === "service" || group === "backups");
+  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups");
   const cards = !faults && !vault && !overview && list.length > 0;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : faults ? list[0]?.id : group === "backups" ? "backup" : group === "documents" ? "vault" : group === "headlights" ? "retrofit" : undefined;
@@ -227,8 +242,8 @@ export function Coder() {
         }}
         topLeft={
           <span className="coder-car">
-            <Term id="vin" className="bare coder-id" label={`${shownAs.name}, ${shownAs.vin ? `VIN ${shownAs.vin}` : "VIN not read"}, simulated`} state={shownAs.vin ?? "VIN not read"}>
-              <b>{shownAs.name}</b><span className="coder-dot" aria-hidden>·</span><span>{shownAs.vin ? `VIN ${shownAs.vin}` : "VIN not read"}</span>
+            <Term id="vin" className="bare coder-id" label={`${carName(current)}, ${current.vin ? `VIN ${current.vin}` : "VIN not added"}, simulated`} state={current.vin ?? "VIN not added"}>
+              <b>{carName(current)}</b><span className="coder-dot" aria-hidden>·</span><span>{current.vin ? `VIN ${current.vin}` : "VIN not added"}</span>
             </Term>
             <Badge tone="accent">Simulated</Badge>
           </span>
@@ -236,8 +251,10 @@ export function Coder() {
         topRight={<><Status /><ThemeToggle /></>}
         sidebarFooter={<span className="ui-label"><Icon name="info" size={12} /> No car is connected.</span>}
       >
+        {adding && <AddCar onDone={addCar} onCancel={() => { window.location.hash = "overview"; }} />}
+        {!adding && (<>
         <div ref={head} tabIndex={-1}>
-          <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<span className="coder-sim-tag"><Badge tone="accent">Simulated</Badge></span>} />
+          {!overview && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<span className="coder-sim-tag"><Badge tone="accent">Simulated</Badge></span>} />}
         </div>
         {!overview && !vault && (
           <div className="coder-tools">
@@ -246,7 +263,9 @@ export function Coder() {
           </div>
         )}
 
-        {overview && <Overview lastBackup={store.list()[0]} car={shownAs} onPick={pickCar} />}
+        {overview && <Overview garage={garage} car={car} lastBackup={store.list()[0]} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={removeCar} />}
+        {!searching && group === "logs" && <Logs />}
+        {!searching && group === "report" && <ReportPage report={buildReport(current, car, store.list(), new SimCar().volts())} />}
         {faults && <Faults list={faults} />}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "documents" && <Documents />}
@@ -261,6 +280,7 @@ export function Coder() {
           </div>
         )}
         {searching && list.length === 0 && <Panel>Nothing matches.</Panel>}
+        </>)}
       </Shell>
 
       {changed.length > 0 && !job && (

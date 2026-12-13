@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_CODE, pickCode, pictureFor, shapeFor, type CarPicture } from "../src/lib/carphoto.ts";
-import { shownCar, SIM_VIN } from "../src/coder/vin.ts";
 
 const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const manifest = JSON.parse(readFileSync(rel("../src/data/car-photos.json"), "utf8")) as Record<string, CarPicture>;
@@ -38,6 +37,4 @@ test("car picker: unknown choices fall back to the F30, and only the F30 has a V
   assert.equal(pickCode(null, codes), DEFAULT_CODE);
   assert.equal(pickCode("nope", codes), DEFAULT_CODE);
   assert.equal(pickCode("G20", codes), "G20");
-  assert.equal(shownCar("F30", ["3 Series"]).vin, SIM_VIN);
-  assert.deepEqual(shownCar("F86", ["X6 M"]), { code: "F86", name: "BMW X6 M (F86)", vin: undefined });
 });
