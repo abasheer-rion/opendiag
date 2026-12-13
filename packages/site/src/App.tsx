@@ -76,6 +76,9 @@ export function App() {
               <Button variant="primary" size="lg" href="/coder/" icon="wrench">
                 Try the web coder
               </Button>
+              <Button variant="secondary" size="lg" href="/coder/#demo" icon="eye">
+                See a demo
+              </Button>
               <Button variant="secondary" size="lg" href={REPO} icon="external">
                 Read the code
               </Button>

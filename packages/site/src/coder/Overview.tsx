@@ -15,7 +15,7 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
           <h1>Add your car</h1>
           <p className="coder-link off">Not connected</p>
         </header>
-        <div className="coder-links"><Button variant="primary" href="#add-car">Add your car</Button></div>
+        <div className="coder-links"><Button variant="primary" href="#add-car">Add your car</Button><Button href="#demo">Try the demo</Button></div>
       </div>
     );
   }
@@ -40,6 +40,7 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
           <div className="coder-links">
             <Button size="sm" variant="tertiary" href="#add-car">Add a car</Button>
             <Button size="sm" icon="report" href="#report">Export report</Button>
+            <Button size="sm" variant="tertiary" href="#demo">Try the demo</Button>
             {garage.cars.length > 1 && <Select label="Car" value={v.id} onChange={onPick} options={garage.cars.map((c) => [c.id, `${carName(c)} (${c.code})`] as const)} />}
           </div>
           <Recalls model={v.model} series={models} year={v.year} />

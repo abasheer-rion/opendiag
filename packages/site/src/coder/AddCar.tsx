@@ -9,8 +9,10 @@ const SORTED = [...chassis].sort((a, b) => a.code.localeCompare(b.code));
 const OPTIONS = SORTED.map((c) => [c.code, `${c.code} · ${c.models.join(", ")} · ${yearsLabel(c.years)}`] as const);
 const STEPS = ["VIN", "Model", "Setup"] as const;
 
-export function AddCar({ onDone, onCancel }: { onDone: (v: Vehicle) => void; onCancel: () => void }) {
-  const [step, setStep] = useState(0);
+export function AddCar({ onDone, onCancel, demo = false }: { onDone: (v: Vehicle) => void; onCancel: () => void; demo?: boolean }) {
+  /** A demo car needs no VIN, so it starts at the model. */
+  const first = demo ? 1 : 0;
+  const [step, setStep] = useState(first);
   const [vinText, setVinText] = useState("");
   const [vin, setVin] = useState<string>();
   const [problem, setProblem] = useState<string>();
@@ -42,7 +44,7 @@ export function AddCar({ onDone, onCancel }: { onDone: (v: Vehicle) => void; onC
   return (
     <form className="coder-add" onSubmit={(e) => { e.preventDefault(); next(); }}>
       <ol className="coder-add-steps" aria-label="Steps">
-        {STEPS.map((s, i) => <li key={s} className={i <= step ? "on" : ""} aria-current={i === step ? "step" : undefined}>{s}</li>)}
+        {STEPS.map((s, i) => demo && i === 0 ? null : <li key={s} className={i <= step ? "on" : ""} aria-current={i === step ? "step" : undefined}>{s}</li>)}
       </ol>
       <div className="coder-add-body" key={step}>
         {step === 0 && (
@@ -57,7 +59,7 @@ export function AddCar({ onDone, onCancel }: { onDone: (v: Vehicle) => void; onC
         )}
         {step === 1 && (
           <>
-            <h1>Which model?</h1>
+            <h1>{demo ? "Pick a demo car" : "Which model?"}</h1>
             <CarImage code={code} models={picked.models} faceRight />
             <CarCredit code={code} faceRight />
             <Select label="Chassis" value={code} onChange={setCode} options={OPTIONS} />
@@ -77,8 +79,8 @@ export function AddCar({ onDone, onCancel }: { onDone: (v: Vehicle) => void; onC
         )}
       </div>
       <div className="coder-add-foot">
-        <Button variant="tertiary" onClick={step === 0 ? onCancel : () => setStep(step - 1)}>{step === 0 ? "Cancel" : "Back"}</Button>
-        <Button variant="primary" type="submit" disabled={step === 1 && model.trim() === ""}>{step === 2 ? "Add car" : step === 0 && vinText.trim() === "" ? "Skip" : "Next"}</Button>
+        <Button variant="tertiary" onClick={step === first ? onCancel : () => setStep(step - 1)}>{step === first ? "Cancel" : "Back"}</Button>
+        <Button variant="primary" type="submit" disabled={step === 1 && model.trim() === ""}>{step === 2 ? (demo ? "Start demo" : "Add car") : step === 0 && vinText.trim() === "" ? "Skip" : "Next"}</Button>
       </div>
     </form>
   );

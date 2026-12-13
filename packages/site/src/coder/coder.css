@@ -272,3 +272,9 @@ details.car-credit > span { display: block; }
 .coder-volts .good { color: var(--good); }
 .coder-volts .watch { color: var(--warn); }
 .coder-volts .bad { color: var(--bad); }
+
+.coder-demo-pick { min-height: 100vh; display: grid; align-content: center; padding: var(--space-4); }
+.coder-health { margin: var(--space-2) 0 0; }
+.coder-health.good { color: var(--good); }
+.coder-health.watch { color: var(--warn); }
+.coder-health.bad { color: var(--bad); }
