@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { explainCode } from "../../core/src/dtc-text.ts";
 import { detailFromObd, detailFromUds } from "../../core/src/dtc-detail.ts";
 import { createCarLink, createScanStore } from "../src/coder/car/index.ts";
-import { createSource } from "../src/coder/car-ui.ts";
-import { FEATURES, GROUPS } from "../src/coder/catalogue.ts";
-import { exactCode, isGeneric, lastScan, codeTotal, liveCsv, meaning, moduleCodes, rawHex, readSelection, scanText, type CodeText } from "../src/coder/results.ts";
+import { createSource } from "../src/coder/scan/car-ui.ts";
+import { FEATURES, GROUPS } from "../src/coder/coding/catalogue.ts";
+import { exactCode, isGeneric, lastScan, codeTotal, liveCsv, meaning, moduleCodes, rawHex, readSelection, scanText, type CodeText } from "../src/coder/scan/results.ts";
 
 const memory = () => {
   const m = new Map<string, string>();

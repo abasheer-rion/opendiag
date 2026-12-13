@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { applyChanges, restoreChanges } from "../src/coder/apply.ts";
-import { BACKUPS_KEY, checksum, loadCar, openStore, type KV } from "../src/coder/backups.ts";
-import { SimCar } from "../src/coder/car.ts";
-import { changeLines, stockValues, validValue } from "../src/coder/catalogue.ts";
-import { memoryDb, openDb } from "../src/coder/db.ts";
-import { describe, explain } from "../src/coder/glossary.ts";
-import { checkEntry, csvCell, readEntry, toCsv, type LogForm } from "../src/coder/log.ts";
-import { erase, insert, onChange, save } from "../src/coder/records.ts";
-import { SERVICE_ITEMS, SIM_KM, dayNumber, resetChanges, serviceState } from "../src/coder/service.ts";
-import { MAX_DOCS, MAX_FILE, MAX_TOTAL, cleanName, exportVault, fitSize, makeDoc, readDoc, refuse, searchDocs, viewKind } from "../src/coder/vault.ts";
+import { applyChanges, restoreChanges } from "../src/coder/coding/apply.ts";
+import { BACKUPS_KEY, checksum, loadCar, openStore, type KV } from "../src/coder/coding/backups.ts";
+import { SimCar } from "../src/coder/coding/car.ts";
+import { changeLines, stockValues, validValue } from "../src/coder/coding/catalogue.ts";
+import { memoryDb, openDb } from "../src/coder/records/db.ts";
+import { describe, explain } from "../src/coder/coding/glossary.ts";
+import { checkEntry, csvCell, readEntry, toCsv, type LogForm } from "../src/coder/service/log.ts";
+import { erase, insert, onChange, save } from "../src/coder/records/records.ts";
+import { SERVICE_ITEMS, SIM_KM, dayNumber, resetChanges, serviceState } from "../src/coder/service/service.ts";
+import { MAX_DOCS, MAX_FILE, MAX_TOTAL, cleanName, exportVault, fitSize, makeDoc, readDoc, refuse, searchDocs, viewKind } from "../src/coder/records/vault.ts";
 
 const memory = (): KV => {
   const m = new Map<string, string>();
@@ -38,7 +38,7 @@ test("vault: names are cleaned and only pictures and text are shown in the page"
   assert.equal(viewKind("a.PNG").kind, "image");
   for (const n of ["a.html", "a.svg", "a.log"]) assert.equal(viewKind(n).kind, "text", n);
   for (const n of ["a.pdf", "a.exe", "a", "a.constructor"]) assert.equal(viewKind(n).kind, "none", n);
-  const ui = readFileSync(new URL("../src/coder/Documents.tsx", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/coder/records/Documents.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /dangerouslySetInnerHTML|innerHTML|<iframe|<object|window\.open/);
 });
 
@@ -122,8 +122,8 @@ test("service: a reset is backed up, written and verified, and a dropped link pu
 });
 
 test("vault page: no transport, and pictures from blobs are allowed", () => {
-  for (const f of ["vault", "log", "service", "db", "download"]) {
-    assert.doesNotMatch(readFileSync(new URL(`../src/coder/${f}.ts`, import.meta.url), "utf8"), /navigator\.|WebSocket|fetch\s*\(|XMLHttpRequest|sendBeacon|core\/src|lab\/src/, f);
+  for (const f of ["coder/records/vault", "coder/service/log", "coder/service/service", "coder/records/db", "lib/download"]) {
+    assert.doesNotMatch(readFileSync(new URL(`../src/${f}.ts`, import.meta.url), "utf8"), /navigator\.|WebSocket|fetch\s*\(|XMLHttpRequest|sendBeacon|core\/src|lab\/src/, f);
   }
   assert.match(readFileSync(new URL("../public/_headers", import.meta.url), "utf8"), /img-src 'self' data: blob:;/);
 });

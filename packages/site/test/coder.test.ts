@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { applyChanges, restoreChanges, UNSAVED, type StepId } from "../src/coder/apply.ts";
-import { BACKUPS_KEY, CAR_KEY, isBackup, loadCar, makeBackup, openStore, type KV } from "../src/coder/backups.ts";
-import { SimCar, type SimCarOptions } from "../src/coder/car.ts";
-import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, stockValues, validValue } from "../src/coder/catalogue.ts";
-import { chargeEstimate, storedFaults } from "../src/coder/faults.ts";
-import { FEATURE_TEXT, TERMS, describe, explain } from "../src/coder/glossary.ts";
+import { applyChanges, restoreChanges, UNSAVED, type StepId } from "../src/coder/coding/apply.ts";
+import { BACKUPS_KEY, CAR_KEY, isBackup, loadCar, makeBackup, openStore, type KV } from "../src/coder/coding/backups.ts";
+import { SimCar, type SimCarOptions } from "../src/coder/coding/car.ts";
+import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, stockValues, validValue } from "../src/coder/coding/catalogue.ts";
+import { chargeEstimate, storedFaults } from "../src/coder/demo/faults.ts";
+import { FEATURE_TEXT, TERMS, describe, explain } from "../src/coder/coding/glossary.ts";
 
 const memory = (seed: Record<string, string> = {}): KV => {
   const m = new Map(Object.entries(seed));
@@ -236,7 +236,7 @@ test("coder glossary: the screen reader text matches the card", () => {
 });
 
 test("coder page: no transport to a car", () => {
-  for (const f of ["apply", "car", "backups", "catalogue", "faults", "glossary"]) {
+  for (const f of ["coding/apply", "coding/car", "coding/backups", "coding/catalogue", "demo/faults", "coding/glossary"]) {
     assert.doesNotMatch(readFileSync(new URL(`../src/coder/${f}.ts`, import.meta.url), "utf8"), /navigator\.|WebSocket|fetch\s*\(|core\/src|lab\/src/, f);
   }
 });

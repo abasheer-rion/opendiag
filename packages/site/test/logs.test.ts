@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type Vehicle } from "../src/coder/garage.ts";
-import { addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, MAX_LOGS, MAX_SAMPLES, range, readLogs, SIGNALS, simValue, takeSample, toCsv, type Sample } from "../src/coder/logs.ts";
-import { buildReport, reportText } from "../src/coder/report.ts";
+import { type Vehicle } from "../src/coder/garage/garage.ts";
+import { addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, MAX_LOGS, MAX_SAMPLES, range, readLogs, SIGNALS, simValue, takeSample, toCsv, type Sample } from "../src/coder/logs/logs.ts";
+import { buildReport, reportText } from "../src/coder/report/report.ts";
 
 test("logs: every known sensor moves within a sane range", () => {
   for (const s of SIGNALS) for (let t = 0; t < 120; t += 7) assert.ok(Number.isFinite(simValue(s.id, t)), s.name);

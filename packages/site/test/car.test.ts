@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { demoCar, DEMO_CAR_VIN } from "../../core/src/demo-car.ts";
-import { exportDevice, eraseDevice, type Keys } from "../src/coder/device.ts";
-import { memoryDb } from "../src/coder/db.ts";
+import { exportDevice, eraseDevice, type Keys } from "../src/coder/settings/device.ts";
+import { memoryDb } from "../src/coder/records/db.ts";
 import { ConnectError } from "../src/coder/connect/session.ts";
 import { Adapter, parseMessages, StillWaiting } from "../src/coder/car/elm.ts";
 import { allowedLine } from "../src/coder/car/gate.ts";

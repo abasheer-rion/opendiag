@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CommandPalette, Icon, Shell, Toaster, UIGallery, applyStoredTheme, usePaletteHotkey, type NavGroup, type NavNode, type PaletteItem } from "@opendiag/ui";
 import "@opendiag/ui/styles.css";
 import "./site.css";
+import { Crash } from "./components/Crash.tsx";
 import { REPO } from "./data/content.ts";
 import { ThemeToggle } from "./components/ThemeToggle.tsx";
 
@@ -62,6 +63,8 @@ const root = document.getElementById("root");
 if (!root) throw new Error("missing #root");
 createRoot(root).render(
   <StrictMode>
-    <Page />
+    <Crash>
+      <Page />
+    </Crash>
   </StrictMode>,
 );

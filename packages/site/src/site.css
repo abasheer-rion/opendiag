@@ -239,3 +239,7 @@ main:focus { outline: none; }
 .legal > :nth-child(n+5) { animation-delay: calc(4 * var(--stagger)); }
 @keyframes legal-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .legal > * { animation: none; } }
+
+/* Shown when a page cannot be drawn, or without JavaScript. */
+.crash, .noscript { max-width: 34rem; margin: 0 auto; padding: var(--space-6) var(--space-4); text-align: center; }
+.crash-go { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }

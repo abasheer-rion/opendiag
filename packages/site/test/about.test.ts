@@ -21,7 +21,7 @@ test("about: support and patch notes are built, listed and linked", () => {
     assert.ok(read("vite.config.ts").includes(`./${p}/index.html`), p);
     assert.match(read(`${p}/index.html`), new RegExp(`data-page="${p}"`));
     assert.ok(read("public/sitemap.xml").includes(`/${p}/</loc>`), p);
-    for (const f of ["src/components/SiteBottom.tsx", "src/coder/About.tsx"]) assert.ok(read(f).includes(`"/${p}/"`), `${f} ${p}`);
+    for (const f of ["src/components/SiteBottom.tsx", "src/coder/settings/About.tsx"]) assert.ok(read(f).includes(`"/${p}/"`), `${f} ${p}`);
   }
 });
 

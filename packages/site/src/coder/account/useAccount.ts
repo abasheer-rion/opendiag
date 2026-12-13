@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chassis } from "virtual:opendiag-data";
-import type { Vehicle } from "../garage.ts";
+import type { Vehicle } from "../garage/garage.ts";
 import { COLUMNS, fromRows, toRow } from "./cars.ts";
 import { supabase } from "./client.ts";
+import { registerCar, type CarTable, type Registered } from "./register.ts";
 import { SESSION_KEY } from "./config.ts";
 import { READ_KEY } from "../connect/record.ts";
+
+/** The row rules mean every one of these sees only the signed-in account's cars. */
+const table: CarTable = {
+  async find(vin) {
+    const { data, error } = await supabase.from("vehicles").select(COLUMNS).eq("vin", vin);
+    return { error, car: fromRows(data ?? [], chassis.map((c) => c.code))[0] };
+  },
+  insert: async (v) => ({ error: (await supabase.from("vehicles").insert(toRow(v))).error }),
+};
 
 const IDS_KEY = "opendiag.coder.account-cars";
 const readIds = (): string[] => {
@@ -80,11 +90,10 @@ export function useAccount(sync: (was: readonly string[], cars: readonly Vehicle
     return () => data.subscription.unsubscribe();
   }, [apply, load]);
 
-  /** Returns what to tell the reader when it fails. */
-  const register = async (v: Vehicle): Promise<string | undefined> => {
-    const { error } = await supabase.from("vehicles").insert(toRow(v));
-    if (error) return error.code === "23505" ? "That VIN is already on your account." : error.message === "car limit reached" ? "An account holds 20 cars at most." : "Could not save it. Try again.";
-    await load();
+  const register = async (v: Vehicle): Promise<Registered> => {
+    const done = await registerCar(table, v);
+    if (!("error" in done)) await load();
+    return done;
   };
   const unregister = async (id: string): Promise<boolean> => {
     const { error } = await supabase.from("vehicles").delete().eq("id", id);

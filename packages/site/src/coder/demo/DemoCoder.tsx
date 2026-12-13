@@ -1,30 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { ThemeToggle } from "../../components/ThemeToggle.tsx";
-import { setPrefs, useThemePicks } from "../prefs.ts";
-import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "../apply.ts";
-import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "../backups.ts";
-import { SimCar } from "../car.ts";
-import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, valueLabel, type Feature, type GroupId, type Values } from "../catalogue.ts";
-import { download } from "../download.ts";
-import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "../faults.ts";
-import { Logs } from "../Logs.tsx";
+import { setPrefs, useThemePicks } from "../settings/prefs.ts";
+import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "../coding/apply.ts";
+import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "../coding/backups.ts";
+import { SimCar } from "../coding/car.ts";
+import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, valueLabel, type Feature, type GroupId, type Values } from "../coding/catalogue.ts";
+import { download } from "../../lib/download.ts";
+import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
+import { Logs } from "../logs/Logs.tsx";
 import { DemoOverview } from "./DemoOverview.tsx";
 import { demoReport } from "./report.ts";
-import { demoCarSource } from "../car-ui.ts";
-import { LastScan, ScanFaults } from "../FromScan.tsx";
-import { lastScan } from "../results.ts";
-import { ScanPage } from "../ScanPage.tsx";
-import { Sensors } from "../Sensors.tsx";
-import { useCarState } from "../useCarState.ts";
-import { ReportPage } from "../ReportPage.tsx";
+import { demoCarSource } from "../scan/car-ui.ts";
+import { LastScan, ScanFaults } from "../scan/FromScan.tsx";
+import { lastScan, scanDate } from "../scan/results.ts";
+import { NotFound } from "../shell/NotFound.tsx";
+import { pageTitle, parseRoute } from "../shell/route.ts";
+import { useRoute, useTitle } from "../shell/useRoute.ts";
+import { ScanPage } from "../scan/ScanPage.tsx";
+import { Sensors } from "../scan/Sensors.tsx";
+import { useCarState } from "../scan/useCarState.ts";
+import { ReportPage } from "../report/ReportPage.tsx";
 import { DemoService } from "./DemoService.tsx";
-import type { Vehicle } from "../garage.ts";
-import { isServiceKey, resetChanges, serviceItem, serviceState, type ServiceItem } from "../service.ts";
-import { usePrefs } from "../prefs.ts";
-import { Status } from "../Status.tsx";
-import { Legal, Term } from "../Term.tsx";
-import { carName } from "../vin.ts";
+import type { Vehicle } from "../garage/garage.ts";
+import { isServiceKey, resetChanges, serviceItem, serviceState, type ServiceItem } from "../service/service.ts";
+import { usePrefs } from "../settings/prefs.ts";
+import { Status } from "../coding/Status.tsx";
+import { Legal, Term } from "../coding/Term.tsx";
+import { carName } from "../garage/vin.ts";
 import { BATTERY_WORD, batteryHealth } from "../../../../core/src/battery.ts";
 
 /** The real vault and settings belong to the owner, not to a pretend car. */
@@ -50,7 +53,7 @@ const storedView = (): View => {
   }
 };
 
-const groupFromHash = (): GroupId => DEMO_GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
+const routeFromHash = () => parseRoute(window.location.hash, "overview", DEMO_GROUPS);
 const pause = () => new Promise<void>((r) => window.setTimeout(r, 350));
 const when = (iso: string) => new Date(iso).toLocaleString();
 
@@ -80,8 +83,9 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const [store] = useState(() => openStore(kv.current));
   const [car, setCar] = useState<Record<string, number>>(() => loadCar(kv.current));
   const [edits, setEdits] = useState<Record<string, number>>({});
-  const [group, setGroup] = useState<GroupId>(groupFromHash);
   const [query, setQuery] = useState("");
+  const [route] = useRoute(routeFromHash, () => setQuery(""));
+  const group: GroupId = DEMO_GROUPS.find((g) => g.id === route.page)?.id ?? "overview";
   const [view, setView] = useState<View>(storedView);
   const pickView = (v: View) => {
     setView(v);
@@ -121,16 +125,6 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
     };
     window.addEventListener("storage", on);
     return () => window.removeEventListener("storage", on);
-  }, []);
-
-  useEffect(() => {
-    const on = () => {
-      setGroup(groupFromHash());
-      setQuery("");
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
   }, []);
 
   const shown = useMemo<Values>(() => ({ ...car, ...edits }), [car, edits]);
@@ -203,10 +197,13 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   };
 
   const close = useCallback(() => setJob((j) => (j?.running ? j : undefined)), []);
-  const title = searching ? "Results" : GROUPS.find((g) => g.id === group)!.label;
+  const title = searching ? "Results" : GROUPS.find((g) => g.id === group)?.label ?? "";
+  const scan = group === "scan" && route.part ? scanned.scans.find((r) => r.id === route.part) : undefined;
+  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : undefined, "OpenDiag demo"));
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
+  const missing = !searching && route.page === "missing";
   const faults = searching ? undefined : FAULT_LISTS[group];
-  const overview = !searching && group === "overview";
+  const overview = !searching && !missing && group === "overview";
   const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups");
   const cards = !faults && !vault && !overview && !carPage && list.length > 0;
   // The word in the page title that has a card, if any.
@@ -235,16 +232,16 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>
-          {!overview && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
+          {!overview && !missing && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
         </div>
-        {!overview && !vault && !carPage && (
+        {!overview && !vault && !carPage && !missing && (
           <div className="coder-tools">
             <SearchInput value={query} onChange={setQuery} placeholder="Search features" />
             {cards && <Segmented size="sm" label="Card style" value={view} onChange={pickView} options={VIEW_OPTIONS} />}
           </div>
         )}
 
-        {!searching && group === "scan" && <ScanPage source={source} code={current.code} />}
+        {!searching && group === "scan" && <ScanPage source={source} code={current.code} open={route.part} />}
         {!searching && group === "sensors" && <Sensors source={source} />}
         {overview && last && <LastScan record={last} />}
         {overview && <DemoOverview vehicle={current} car={car} lastBackup={store.list()[0]} />}
@@ -255,10 +252,12 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
+        {missing && <NotFound />}
+
         {cards && (
           <div className={view === "rows" ? "coder-list" : `coder-grid coder-${view}`}>
             {list.map((f) => (
-              <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} open={searching && f.status === "read"} />
+              <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} open={searching && f.status === "read"} picked={!searching && f.id === route.part} />
             ))}
           </div>
         )}
@@ -340,10 +339,10 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   );
 }
 
-function Row({ f, value, was, onChange, open }: { f: Feature; value: number | undefined; was: number | undefined; onChange: (v: number) => void; open: boolean }) {
+function Row({ f, value, was, onChange, open, picked }: { f: Feature; value: number | undefined; was: number | undefined; onChange: (v: number) => void; open: boolean; picked: boolean }) {
   const c = f.control;
   return (
-    <div className={`coder-row ${was !== undefined ? "changed" : ""} ${f.status === "hardware" ? "hardware" : ""}`.trim()}>
+    <div id={`feature-${f.id}`} className={`coder-row ${was !== undefined || picked ? "changed" : ""} ${f.status === "hardware" ? "hardware" : ""}`.trim()}>
       <div className="coder-name">
         <h2><Term id={f.id}>{f.name}</Term></h2>
         {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
@@ -363,7 +362,7 @@ function Row({ f, value, was, onChange, open }: { f: Feature; value: number | un
       )}
       {c?.kind === "toggle" && value !== undefined && <Toggle on={value === 1} onChange={(v) => onChange(v ? 1 : 0)} label={f.name} />}
       {f.status === "hardware" ? <Term id="retrofit" className="bare"><Badge>{STATUS_LABEL[f.status]}</Badge></Term> : f.status !== "sim" && <Badge>{STATUS_LABEL[f.status]}</Badge>}
-      {open && <Button size="sm" href={`#${f.group}`}>Open</Button>}
+      {open && <Button size="sm" href={`#${f.group}/${f.id}`}>Open</Button>}
     </div>
   );
 }

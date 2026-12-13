@@ -4,6 +4,7 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 ## 13 December 2026
 
+- Every page and section has its own link. Adding a car you already registered opens it instead of making a second copy.
 - A Scan page reads the whole car: VIN, odometer, each computer and its codes, with saved scans you can open, copy, download and delete. Not yet tried on a real car.
 - A Sensors page shows live values with low and high, a reset, and CSV recording.
 - The Faults pages and Overview show what the last scan found.

@@ -1,8 +1,8 @@
 import { Button, Icon } from "@opendiag/ui";
-import { SERVICE_ITEMS, SIM_KM, serviceState, type ServiceItem } from "../service.ts";
-import { Term } from "../Term.tsx";
-import { usePrefs } from "../prefs.ts";
-import { formatDistance } from "../units.ts";
+import { SERVICE_ITEMS, SIM_KM, serviceState, type ServiceItem } from "../service/service.ts";
+import { Term } from "../coding/Term.tsx";
+import { usePrefs } from "../settings/prefs.ts";
+import { formatDistance } from "../settings/units.ts";
 
 
 export function DemoService({ car, onReset }: { car: Record<string, number>; onReset: (item: ServiceItem) => void }) {

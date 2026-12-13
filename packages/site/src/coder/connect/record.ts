@@ -1,6 +1,6 @@
 // What was read over OBD, kept in this browser until the car is registered. Pure.
 import { decodeVin } from "../../../../core/src/vin.ts";
-import type { Vehicle } from "../garage.ts";
+import type { Vehicle } from "../garage/garage.ts";
 import type { CarReading } from "./session.ts";
 
 export const READ_KEY = "opendiag.coder.obd-read";
