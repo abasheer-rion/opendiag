@@ -1,0 +1,11 @@
+/* The About card in Settings. */
+.about { display: grid; gap: var(--space-4); }
+.about-state { white-space: nowrap; }
+.about-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.about-actions .ui-btn { min-height: 44px; white-space: nowrap; }
+.about-actions .about-hidden { visibility: hidden; }
+.about .about-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 var(--space-3); list-style: none; margin: 0; padding: 0; }
+.about-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+/* The toast's Reload is a finger-sized target without growing the toast. */
+.ui-toast button { position: relative; white-space: nowrap; }
+.ui-toast button::after { content: ""; position: absolute; inset: -14px -10px; }

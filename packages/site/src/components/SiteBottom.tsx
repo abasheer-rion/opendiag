@@ -7,6 +7,8 @@ export function SiteBottom() {
       <ul className="foot-links">
         <li><a href={REPO}>GitHub</a></li>
         <li><a href="/blog/">Blog</a></li>
+        <li><a href="/changelog/">Patch notes</a></li>
+        <li><a href="/support/">Support</a></li>
         <li><a href={`${BLOB}/LICENSE`}>Licence</a></li>
         <li><a href="/credits/">Photo credits</a></li>
         <li><a href="/THIRD_PARTY_NOTICES.txt">Notices</a></li>

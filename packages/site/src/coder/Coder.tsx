@@ -17,6 +17,7 @@ import { useAccount } from "./account/useAccount.ts";
 import { NeedCar } from "./NeedCar.tsx";
 import { Service } from "./Service.tsx";
 import { Settings } from "./Settings.tsx";
+import { readPrefs, setPrefs, usePrefs, useThemePicks } from "./prefs.ts";
 import { GARAGE_KEY, readGarage, writeGarage, type Garage, type Vehicle } from "./garage.ts";
 import { Status } from "./Status.tsx";
 import { Term } from "./Term.tsx";
@@ -57,7 +58,8 @@ const storedGarage = (): Garage => {
 
 const ADD_HASH = "#add-car";
 const CONNECT_HASH = "#connect";
-const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
+/** With no address after the #, the page picked in Settings. */
+const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === (window.location.hash || `#${readPrefs().start}`))?.id ?? "overview";
 export function Coder() {
   // First, so the page below opens on the account. The one-time code leaves the address bar as it is read.
   const [link, setLink] = useState(() => {
@@ -67,6 +69,8 @@ export function Coder() {
   });
   const [group, setGroup] = useState<GroupId>(groupFromHash);
   const [query, setQuery] = useState("");
+  const prefs = usePrefs();
+  const themePicks = useThemePicks();
   const [view, setView] = useState<View>(storedView);
   const pickView = (v: View) => {
     setView(v);
@@ -173,7 +177,7 @@ export function Coder() {
             </span>
           ) : <span className="coder-car"><b>No car added</b></span>
         }
-        topRight={<><Status /><ThemeToggle /></>}
+        topRight={<><Status /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
         sidebarFooter={<a className="ui-label coder-link off" href={CONNECT_HASH}>Connect a car</a>}
       >
         {adding && <AddCar onDone={addCar} onCancel={() => { window.location.hash = "overview"; }} />}
@@ -191,12 +195,12 @@ export function Coder() {
 
         {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
         {!searching && group === "logs" && needCar}
-        {!searching && group === "report" && (current ? <ReportPage report={buildReport(current)} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
+        {!searching && group === "report" && (current ? <ReportPage report={buildReport(current, undefined, prefs.cars[current.id])} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
         {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && needCar}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service />}
-        {!searching && group === "account" && <AccountPage account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} />}
-        {!searching && group === "settings" && <Settings cars={garage.cars} onRemove={removeCar} />}
+        {!searching && group === "account" && <AccountPage account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} onManage={(id) => keepGarage({ ...garage, current: id })} />}
+        {!searching && group === "settings" && <Settings cars={garage.cars} current={garage.current} view={view} onView={pickView} />}
         {!searching && group === "backups" && <Panel>No backups. Nothing on a car has been changed.</Panel>}
 
         {cards && (

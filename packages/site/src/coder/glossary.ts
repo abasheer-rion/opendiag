@@ -1,7 +1,9 @@
 // Plain explanations for the hover cards: one for every feature, plus the terms around them.
 // Module, legal note and parts come from the catalogue, so they are written in one place.
 import { feature } from "./catalogue.ts";
+import { currentUnits } from "./prefs.ts";
 import { serviceItem } from "./service.ts";
+import { formatDistance } from "./units.ts";
 
 export const FEATURE_TEXT: Readonly<Record<string, string>> = {
   "engine-memory": "Fault codes the engine computer has saved. A code points at a system with a problem, not always at the broken part.",
@@ -61,7 +63,7 @@ export interface Explanation {
   legal?: string;
 }
 
-export function explain(id: string): Explanation | undefined {
+export function explain(id: string, u = currentUnits()): Explanation | undefined {
   const f = feature(id);
   if (f) {
     const text = FEATURE_TEXT[id] ?? (f.status === "later" ? f.does : undefined);
@@ -78,7 +80,7 @@ export function explain(id: string): Explanation | undefined {
   }
   const s = serviceItem(id);
   if (s) {
-    const every = [s.km && `${s.km.toLocaleString("en-GB")} km`, s.months && `${s.months} months`].filter(Boolean).join(" or ");
+    const every = [s.km && formatDistance(s.km, u), s.months && `${s.months} months`].filter(Boolean).join(" or ");
     return { title: s.name, text: s.text, rows: [["Every (made up for the simulator)", every]] };
   }
   if (!Object.hasOwn(TERMS, id)) return undefined;

@@ -229,7 +229,7 @@ function DeleteAccount({ close }: { close: () => void }) {
   );
 }
 
-function Cars({ account, cars }: { account: Account; cars: readonly Vehicle[] }) {
+function Cars({ account, cars, onManage }: { account: Account; cars: readonly Vehicle[]; onManage: (id: string) => void }) {
   const act = useAction();
   const heading = useRef<HTMLHeadingElement>(null);
   const remove = (v: Vehicle) => void act.run(async () => {
@@ -277,7 +277,7 @@ function Cars({ account, cars }: { account: Account; cars: readonly Vehicle[] })
                   ) : (
                     <div className="acc-actions">
                       <a className="ui-btn ui-btn-secondary ui-btn-md" href="#connect" aria-label={`Connect ${carName(c)}`}>Connect</a>
-                      <a className="ui-btn ui-btn-tertiary ui-btn-md" href="#settings" aria-label={`Manage ${carName(c)} in Settings`}>Manage</a>
+                      <a className="ui-btn ui-btn-tertiary ui-btn-md" href="#overview" aria-label={`Manage ${carName(c)} on Overview`} onClick={() => onManage(c.id)}>Manage</a>
                     </div>
                   )}
                 </li>
@@ -294,7 +294,7 @@ function Cars({ account, cars }: { account: Account; cars: readonly Vehicle[] })
   );
 }
 
-function SignedIn({ email, account, cars }: { email: string; account: Account; cars: readonly Vehicle[] }) {
+function SignedIn({ email, account, cars, onManage }: { email: string; account: Account; cars: readonly Vehicle[]; onManage: (id: string) => void }) {
   const [section, setSection] = useState<Section>("profile");
   const top = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
@@ -357,7 +357,7 @@ function SignedIn({ email, account, cars }: { email: string; account: Account; c
         </div>
       </>
     ),
-    cars: <Cars account={account} cars={cars} />,
+    cars: <Cars account={account} cars={cars} onManage={onManage} />,
     privacy: (
       <>
         <h2>Privacy and data</h2>
@@ -401,10 +401,10 @@ function SignedIn({ email, account, cars }: { email: string; account: Account; c
   );
 }
 
-export function AccountPage({ account, cars, link, onLinkDone }: { account: Account; cars: readonly Vehicle[]; link: EmailLink | undefined; onLinkDone: () => void }) {
+export function AccountPage({ account, cars, link, onLinkDone, onManage }: { account: Account; cars: readonly Vehicle[]; link: EmailLink | undefined; onLinkDone: () => void; onManage: (id: string) => void }) {
   const [step, setStep] = useState<Step>("email");
   if (link) return <AuthShell><EmailedLink link={link} onDone={onLinkDone} /></AuthShell>;
   // A reset by code signs the reader in first, so the new-password screen stays until saved.
-  if (account.email && step !== "choose") return <SignedIn email={account.email} account={account} cars={cars} />;
+  if (account.email && step !== "choose") return <SignedIn email={account.email} account={account} cars={cars} onManage={onManage} />;
   return <AuthShell><AuthFlow step={step} setStep={setStep} /></AuthShell>;
 }

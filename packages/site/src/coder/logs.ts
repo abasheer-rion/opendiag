@@ -1,6 +1,7 @@
 // The log reader's data. The sensors are the standard ones OpenDiag knows how to decode; the
 // readings here are made up, because a web page has no way to reach a car.
 import { PIDS } from "../../../core/src/obd.ts";
+import { convert, unitName, type Units } from "./units.ts";
 
 export interface Signal {
   id: string;
@@ -59,11 +60,14 @@ export function takeSample(ids: readonly string[], startedAt: number, at: number
 
 export const addSample = (samples: readonly Sample[], s: Sample): Sample[] => [...samples.slice(-(MAX_SAMPLES - 1)), s];
 
+/** One reading in the reader's unit, or blank. */
+export const shownValue = (id: string, v: number | undefined, u?: Units): number | "" => (v === undefined ? "" : convert(v, signal(id).unit, u).value);
+
 /** Every sensor that has any reading gets a column; a sensor added later leaves earlier cells empty. */
-export function toCsv(samples: readonly Sample[]): string {
+export function toCsv(samples: readonly Sample[], u?: Units): string {
   const used = SIGNALS.filter((s) => samples.some((x) => s.id in x.values));
-  const head = ["time", "seconds", ...used.map((s) => `${s.name} (${s.unit}) simulated`)];
-  const rows = samples.map((x) => [new Date(x.at).toISOString(), x.seconds, ...used.map((s) => x.values[s.id] ?? "")]);
+  const head = ["time", "seconds", ...used.map((s) => `${s.name} (${unitName(s.unit, u)}) simulated`)];
+  const rows = samples.map((x) => [new Date(x.at).toISOString(), x.seconds, ...used.map((s) => shownValue(s.id, x.values[s.id], u))]);
   return [head, ...rows].map((r) => r.join(",")).join("\n") + "\n";
 }
 

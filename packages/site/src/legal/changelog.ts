@@ -1,0 +1,37 @@
+// Patch notes, newest first, taken from the git history. CHANGELOG.md says the same things; a test keeps them in step.
+export interface Release { date: string; notes: readonly string[] }
+
+export const CHANGES: readonly Release[] = [
+  { date: "13 December 2026", notes: [
+    "New support and patch notes pages. The app shows its version and says when an update is ready.",
+    "Connect a car over a USB or Bluetooth OBD adapter and read its VIN and code counts. Not yet tried on a real car.",
+    "Optional accounts with email sign-in, and cars registered to you.",
+    "Privacy, terms and accessibility pages, and a blog.",
+    "A demo with a car of your choice, and a Settings page.",
+    "Settings now has units, theme, reduce motion, opening page, notes about your car, and export or erase of this browser's data.",
+    "Adapters are listed by name, with more Bluetooth ones.",
+    "Export a fault list as CSV, view saved data logs as charts, and choose which sensors and modules to read.",
+  ] },
+  { date: "12 December 2026", notes: [
+    "New web app for the F30, running on a simulated car.",
+    "Documents, service log, car photos with credits, and report export.",
+  ] },
+  { date: "11 December 2026", notes: ["A rebuilt website with a shared look."] },
+  { date: "10 December 2026", notes: [
+    "Connection check and adapter search.",
+    "Health report export, live gauges and CSV recording.",
+  ] },
+  { date: "6 December 2026", notes: [
+    "First Mac app, and a made-up demo car.",
+    "A new app design with less text.",
+  ] },
+  { date: "5 December 2026", notes: [
+    "BMW and MINI chassis and module tables, and offline VIN decoding.",
+    "Bluetooth LE support for the OBDLink CX. Not tried on hardware.",
+  ] },
+  { date: "24 November 2026", notes: [
+    "First read-only app in the browser.",
+    "Freeze frames, readiness checks, fault meanings and saved backups.",
+  ] },
+  { date: "19 November 2026", notes: ["Project started: read-only diagnostics, a simulator and a command-line tool."] },
+];

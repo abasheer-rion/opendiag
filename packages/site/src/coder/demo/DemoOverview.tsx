@@ -8,6 +8,8 @@ import { chargeEstimate, ENGINE_MEMORY } from "../faults.ts";
 import { SimCar } from "../car.ts";
 import { Recalls } from "../Recalls.tsx";
 import { FUELS, TUNES, type Vehicle } from "../garage.ts";
+import { usePrefs } from "../prefs.ts";
+import { formatDistance } from "../units.ts";
 import { isServiceKey, SERVICE_ITEMS, serviceState, SIM_KM } from "../service.ts";
 import { carName } from "../vin.ts";
 
@@ -19,13 +21,14 @@ interface Detail {
 }
 
 export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle; car: Values; lastBackup: Backup | undefined }) {
+  const { units, recalls } = usePrefs();
   const models = chassis.find((c) => c.code === v.code)?.models ?? [];
   const label = (list: readonly (readonly [string, string])[], id: string) => list.find(([k]) => k === id)![1];
 
   // The website cannot reach a car: readings exist for the demo car only, and are made up.
   const stock = stockValues();
   const changed = Object.keys(stock).filter((k) => !isServiceKey(k) && car[k] !== stock[k]).length;
-  const due = SERVICE_ITEMS.map((item) => ({ item, state: serviceState(item, car) })).sort((a, b) => rank(a.state.level) - rank(b.state.level))[0]!;
+  const due = SERVICE_ITEMS.map((item) => ({ item, state: serviceState(item, car, undefined, units) })).sort((a, b) => rank(a.state.level) - rank(b.state.level))[0]!;
   const fault = ENGINE_MEMORY[0]!;
   const volts = new SimCar().volts();
   const plugIn = v.fuel === "hybrid" || v.fuel === "electric";
@@ -40,7 +43,7 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
   const rest: Detail[] = [
     { name: "Engine software", value: v.tune === "unsure" ? "Not known" : label(TUNES, v.tune) },
     { name: "Car settings", value: changed ? `${changed} changed from stock` : "Stock", href: "#backups" },
-    { name: "Mileage", value: `${SIM_KM.toLocaleString("en-GB")} km` },
+    { name: "Mileage", value: formatDistance(SIM_KM, units) },
     { name: "Fuel", value: label(FUELS, v.fuel) },
     { name: "Last backup", value: lastBackup ? new Date(lastBackup.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "None yet", href: "#backups" },
   ];
@@ -70,13 +73,13 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
             <Button size="sm" icon="chart" href="#logs">Log reader</Button>
             <Button size="sm" icon="report" href="#report">Export report</Button>
           </div>
-          <Recalls model={v.model} series={models} year={v.year} />
+          {recalls && <Recalls model={v.model} series={models} year={v.year} />}
           {rows(key)}
         </div>
       </div>
       {rows(rest)}
       {v.code !== DEFAULT_CODE && <p className="ui-label">The coder features are modelled on the F30.</p>}
-      <p className="ui-label">Made-up readings. Recalls are real.</p>
+      <p className="ui-label">Made-up readings.{recalls && " Recalls are real."}</p>
     </div>
   );
 }

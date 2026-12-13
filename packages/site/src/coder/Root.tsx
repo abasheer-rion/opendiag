@@ -4,6 +4,8 @@ import { AddCar } from "./AddCar.tsx";
 import { Coder } from "./Coder.tsx";
 import { DemoCoder } from "./demo/DemoCoder.tsx";
 import { readGarage, writeGarage, type Vehicle } from "./garage.ts";
+import { startPrefs } from "./prefs.ts";
+import "./settings.css";
 
 /** Kept for this tab only, so the demo never turns up among the owner's cars. */
 const KEY = "opendiag.coder.demo";
@@ -18,6 +20,7 @@ const stored = (): Vehicle | undefined => {
 export function Root() {
   const [demo, setDemo] = useState(stored);
   const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(startPrefs, []);
   useEffect(() => {
     const on = () => setHash(window.location.hash);
     window.addEventListener("hashchange", on);

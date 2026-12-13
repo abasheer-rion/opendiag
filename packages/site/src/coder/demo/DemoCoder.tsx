@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { ThemeToggle } from "../../components/ThemeToggle.tsx";
+import { setPrefs, useThemePicks } from "../prefs.ts";
 import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "../apply.ts";
 import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "../backups.ts";
 import { SimCar } from "../car.ts";
 import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, valueLabel, type Feature, type GroupId, type Values } from "../catalogue.ts";
 import { download } from "../download.ts";
-import { chargeEstimate, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "../faults.ts";
+import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "../faults.ts";
 import { Logs } from "../Logs.tsx";
 import { DemoOverview } from "./DemoOverview.tsx";
 import { demoReport } from "./report.ts";
 import { ReportPage } from "../ReportPage.tsx";
 import { DemoService } from "./DemoService.tsx";
 import type { Vehicle } from "../garage.ts";
-import { isServiceKey, resetChanges, type ServiceItem } from "../service.ts";
+import { isServiceKey, resetChanges, serviceItem, serviceState, type ServiceItem } from "../service.ts";
+import { usePrefs } from "../prefs.ts";
 import { Status } from "../Status.tsx";
 import { Legal, Term } from "../Term.tsx";
 import { carName } from "../vin.ts";
@@ -66,6 +68,8 @@ const RESULT_TEXT = (r: Result): string => {
 };
 
 export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onExit: () => void }) {
+  const themePicks = useThemePicks();
+  const { units } = usePrefs();
   const kv = useRef(browserStorage());
   const [store] = useState(() => openStore(kv.current));
   const [car, setCar] = useState<Record<string, number>>(() => loadCar(kv.current));
@@ -216,7 +220,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
             <Badge tone="accent">Demo</Badge>
           </span>
         }
-        topRight={<><Status /><ThemeToggle /></>}
+        topRight={<><Status /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>
@@ -231,7 +235,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
 
         {overview && <DemoOverview vehicle={current} car={car} lastBackup={store.list()[0]} />}
         {!searching && group === "logs" && <Logs />}
-        {!searching && group === "report" && <ReportPage report={demoReport(current, car, store.list(), new SimCar().volts())} />}
+        {!searching && group === "report" && <ReportPage report={demoReport(current, car, store.list(), new SimCar().volts(), undefined, units)} />}
         {faults && <Faults id={group} name={title} list={faults} />}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
@@ -280,7 +284,10 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {job && !job.running && !job.result && (
           <>
             <ul className="coder-changes">
-              {changeLines(car, job.changes).map((l) => (
+              {changeLines(car, job.changes).map((line) => {
+                const item = serviceItem(line.id);
+                return item ? { ...line, from: serviceState(item, car, undefined, units).text, to: serviceState(item, { ...car, ...job.changes }, undefined, units).text } : line;
+              }).map((l) => (
                 <li key={l.id}>
                   <b><Term id={l.id}>{l.name}</Term></b>
                   {l.from} {"→"} {l.to}
@@ -347,7 +354,8 @@ function Row({ f, value, was, onChange, open }: { f: Feature; value: number | un
   );
 }
 
-function Faults({ id, name, list }: { id: string; name: string; list: readonly SimFault[] }) {
+function Faults({ id, name, list: stored }: { id: string; name: string; list: readonly SimFault[] }) {
+  const list = inUnits(stored, usePrefs().units);
   return (
     <div className="coder-faults">
       <div className="coder-card-foot">
