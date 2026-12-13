@@ -48,6 +48,7 @@ async function pack(): Promise<void> {
     out: join(desktop, "release"),
     name: "OpenDiag",
     platform: "darwin",
+    icon: join(desktop, "icon.icns"), // made from icon.svg with rsvg-convert + iconutil
     overwrite: true,
     prune: false,
     // Ship only package.json and dist/. No sources, tests, node_modules or config.
