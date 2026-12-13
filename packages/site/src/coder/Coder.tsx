@@ -13,6 +13,7 @@ import { withAccountCars } from "./account/cars.ts";
 import { supabase } from "./account/client.ts";
 import { readLink } from "./account/link.ts";
 import { useAccount } from "./account/useAccount.ts";
+import { NeedCar } from "./NeedCar.tsx";
 import { Service } from "./Service.tsx";
 import { Settings } from "./Settings.tsx";
 import { GARAGE_KEY, readGarage, writeGarage, type Garage, type Vehicle } from "./garage.ts";
@@ -135,6 +136,7 @@ export function Coder() {
   }, []);
 
   const searching = query.trim() !== "";
+  const needCar = <NeedCar added={!!current} registered={!!current && account.ids.includes(current.id)} />;
 
   const title = searching ? "Results" : GROUPS.find((g) => g.id === group)!.label;
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
@@ -181,9 +183,9 @@ export function Coder() {
         )}
 
         {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
-        {!searching && group === "logs" && <Panel>No logs. Logging needs a connected car, and the website cannot connect to one yet.</Panel>}
+        {!searching && group === "logs" && needCar}
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current)} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
-        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && <Panel>Not read yet. No car is connected.</Panel>}
+        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && needCar}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service />}
         {!searching && group === "account" && <AccountPage account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} />}
