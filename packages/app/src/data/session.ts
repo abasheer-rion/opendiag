@@ -48,6 +48,8 @@ export interface ModuleRow {
   faultCount: number;
   /** The module answered the scan but would not list its faults. faultCount is 0 then, not "none". */
   faultsUnreadable?: boolean;
+  /** The owner unticked this module, so its faults were not asked for. */
+  skipped?: boolean;
 }
 
 /** Scan progress: first the addresses are tried, then each module that answered is asked for its faults. */
@@ -56,6 +58,8 @@ export interface ScanProgress {
   done: number;
   total: number;
   found: number;
+  /** Modules already read, shown while the rest are still being looked for. */
+  rows?: ModuleRow[];
 }
 
 export interface VinFact {

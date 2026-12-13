@@ -30,6 +30,12 @@ export interface DiagSource {
   /** Try every address, then read the faults of each module that answered. */
   scan(onProgress?: (p: ScanProgress) => void): Promise<ModuleRow[]>;
   faults(address: number): Promise<FaultRow[]>;
+  /** Where the car is remembered: choose which modules to read, and scan again. Mac app only. */
+  choose?: {
+    skipped(): Promise<number[]>;
+    /** Saves the choice. The next scan() follows it. */
+    setSkipped(addresses: number[]): Promise<void>;
+  };
   /** Permanent codes of the engine module. Left out where this build does not read them. */
   permanent?(): Promise<FaultRow[]>;
   freezeFrame(address: number, code: string): Promise<FreezeRow[]>;

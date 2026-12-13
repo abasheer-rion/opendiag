@@ -49,7 +49,7 @@ export function Battery({ car }: { car: string }) {
             {Object.values(BATTERY_LIMITS).map((l) => (
               <tr key={l.label}>
                 <th scope="row">{l.label}</th>
-                <td>{l.min} to {l.max} V</td>
+                <td>{l.label === BATTERY_LIMITS.off.label ? `${l.min} V or more` : `${l.min} to ${l.max} V`}</td>
                 <td>{l.lowest} to {l.min} V{l.label === BATTERY_LIMITS.running.label ? `, or ${l.max} to ${l.highest} V` : ""}</td>
                 <td>under {l.lowest} V, or over {l.highest} V</td>
               </tr>

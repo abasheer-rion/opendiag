@@ -26,7 +26,8 @@ export function App() {
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const screen = stack[stack.length - 1] as Screen;
-  const scan = useScan(source);
+  const [again, setAgain] = useState(0);
+  const scan = useScan(source, again);
   // Kept above the screens so a recording is not lost by looking elsewhere.
   const [recorder] = useState<Recorder>({});
   const link = useLinkWord(source?.kind === "enet" ? bridge : undefined);
@@ -119,6 +120,7 @@ export function App() {
             jump({ name: "home" });
           }}
           onDisconnect={disconnect}
+          onRescan={() => setAgain((n) => n + 1)}
         />
       </Shell>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={items} />
@@ -137,9 +139,10 @@ interface BodyProps extends Nav {
   onTheme: (t: Theme) => void;
   onSource: (s: DiagSource) => void;
   onDisconnect: () => void;
+  onRescan: () => void;
 }
 
-function Body({ bridge, source: s, screen, scan, recorder, theme, onTheme, go, back, onSource, onDisconnect }: BodyProps) {
+function Body({ bridge, source: s, screen, scan, recorder, theme, onTheme, go, back, onSource, onDisconnect, onRescan }: BodyProps) {
   if (screen.name === "prefs") return <Prefs theme={theme} onTheme={onTheme} canDisconnect={bridge !== undefined} connected={s !== undefined} onDisconnect={onDisconnect} />;
   if (screen.name === "doctor" && bridge) return <Doctor bridge={bridge} host={screen.host} back={back} />;
   // Only the Mac app gets here without a car. The browser starts on Car with the simulator already running.
@@ -147,7 +150,7 @@ function Body({ bridge, source: s, screen, scan, recorder, theme, onTheme, go, b
   switch (screen.name) {
     case "home": return <Home s={s} scan={scan} go={go} />;
     case "vehicle": return <Vehicle s={s} back={back} />;
-    case "modules": return <Modules scan={scan} go={go} back={back} />;
+    case "modules": return <Modules s={s} scan={scan} go={go} back={back} onRescan={onRescan} />;
     case "faults": return <Faults s={s} scan={scan} go={go} back={back} />;
     case "module": return <ModuleScreen s={s} mod={screen.mod} go={go} back={back} />;
     case "fault": return <FaultDetail s={s} mod={screen.mod} fault={screen.fault} back={back} />;
@@ -189,7 +192,7 @@ function Workspace({ source, desktop, onDisconnect }: { source: DiagSource | und
 }
 
 /** One scan per connection. Car, Faults, Modules and Report all read it. */
-function useScan(source: DiagSource | undefined): Scan {
+function useScan(source: DiagSource | undefined, again: number): Scan {
   const [progress, setProgress] = useState<ScanProgress>();
   const [mods, setMods] = useState<Loaded<ModuleRow[]>>({ data: undefined, error: undefined });
   useEffect(() => {
@@ -204,7 +207,7 @@ function useScan(source: DiagSource | undefined): Scan {
     return () => {
       live = false;
     };
-  }, [source]);
+  }, [source, again]);
   return { mods, progress };
 }
 

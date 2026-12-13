@@ -10,6 +10,7 @@ import type { DiagSource } from "./data/source.ts";
 import { Note, Page } from "./bits.tsx";
 
 const POLL_MS = 500;
+const BATCH = 8;
 const STORE_KEY = "opendiag.gauges";
 /** Readings kept per gauge for the chart: about five minutes. */
 const KEEP = 600;
@@ -60,9 +61,21 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
   // The car is asked once which sensors it has.
   useEffect(() => {
     let live = true;
-    s.sensors().then((list) => live && setSensors(list), (e) => live && setErr(plainError(e)));
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // Ignition off, or a slow module: keep asking.
+    const ask = () =>
+      void s.sensors().then(
+        (list) => live && setSensors(list),
+        (e) => {
+          if (!live) return;
+          setErr(plainError(e));
+          again = setTimeout(ask, 3000);
+        },
+      );
+    ask();
     return () => {
       live = false;
+      clearTimeout(again);
     };
   }, [s]);
 
@@ -78,7 +91,13 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
     const tick = async () => {
       const got = new Map<number, number>();
       try {
-        for (const r of await s.live(chosen)) got.set(r.pid, r.number);
+        // A few at a time, so the first ones show while a long list is still being read.
+        for (let i = 0; i < chosen.length && live; i += BATCH) {
+          const part = await s.live(chosen.slice(i, i + BATCH));
+          for (const r of part) got.set(r.pid, r.number);
+          const seen = Date.now();
+          if (live && chosen.length > BATCH) setReadings((old) => new Map([...old, ...part.map((r) => [r.pid, { value: r.number, at: seen }] as const)]));
+        }
         if (live) setErr(undefined);
       } catch (e) {
         if (live) setErr(plainError(e));
@@ -91,7 +110,8 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
       }
       setReadings((old) => {
         const next = new Map(old);
-        for (const [pid, value] of got) next.set(pid, { value, at });
+        // A long list keeps the time each value actually arrived.
+        if (chosen.length <= BATCH) for (const [pid, value] of got) next.set(pid, { value, at });
         return next;
       });
       setHistory((old) => {
@@ -244,7 +264,7 @@ function GaugeCard({ g, r, pts, now, asked, index, rpm }: { rpm: Reading | undef
   const volts = g.pid === 0x42 && r && !old;
   const running = rpm !== undefined && freshness(rpm.at, now) === "live" ? rpm.value > 400 : undefined;
   const health = volts && running !== undefined ? batteryHealth(r.value, running) : undefined;
-  const word = health ? `${BATTERY_WORD[health]} (engine ${running ? "running" : "off"})` : volts ? "Pick engine speed too, to rate the battery" : undefined;
+  const word = health ? `${BATTERY_WORD[health]} (${running ? "engine running" : "engine off; anything switched on lowers it"})` : volts ? "Pick engine speed too, to rate the battery" : undefined;
   return (
     <section className={`ui-panel app-gauge${old ? " old" : ""}`} aria-label={g.name}>
       <div className="app-gauge-top">

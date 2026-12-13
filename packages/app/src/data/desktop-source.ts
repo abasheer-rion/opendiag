@@ -4,6 +4,7 @@ import type { AdapterInfo, ConnectArgs, DoctorResult, FoundAdapter, LinkStatus, 
 import { plainError } from "./errors.ts";
 import { faultRowFromDetail, liveText, orderFromText, summarizeOrder, vinFactsOf } from "./session.ts";
 import type { FaultRow, FreezeRow, LiveRow, ModuleRow, ScanProgress, VinFact } from "./session.ts";
+import { recall, remember } from "./memory.ts";
 import type { Caps, DiagSource, OrderResult } from "./source.ts";
 
 /** The gauges shown first, the same as the in-page simulator. */
@@ -137,36 +138,82 @@ export class DesktopSource implements DiagSource {
     for (const l of this.listeners) l(p);
   }
 
+  readonly choose = {
+    skipped: async (): Promise<number[]> => recall(await this.readVin()).skip,
+    setSkipped: async (skip: number[]): Promise<void> => {
+      const vin = await this.readVin();
+      remember(vin, { modules: recall(vin).modules, skip });
+      this.scanCache = undefined;
+      this.lastProgress = undefined;
+      this.cutShort = false;
+    },
+  };
+
+  /**
+   * Modules seen on this car before are asked first, so their faults show early. Every address is
+   * still swept afterwards, so a module that is new (or was missed) is found.
+   */
   private async runScan(): Promise<ModuleRow[]> {
-    const found: { address: number; label: string; safetyCritical: boolean }[] = [];
-    const total = SCAN_LAST + 1;
-    this.emit({ phase: "addresses", done: 0, total, found: 0 });
-    for (let lo = 0; lo <= SCAN_LAST; lo += SCAN_CHUNK) {
+    const vin = await this.readVin().catch(() => undefined);
+    const memory = vin === undefined ? { modules: [], skip: [] } : recall(vin);
+    const skip = new Set(memory.skip);
+    const found = new Map<number, { address: number; label: string; safetyCritical: boolean }>();
+    const rows = new Map<number, ModuleRow>();
+    const soFar = () => [...rows.values()].sort((a, b) => a.address - b.address);
+    const early = () => (memory.modules.length ? { rows: soFar() } : {});
+
+    const look = async (lo: number, hi: number) => {
       this.stopIfClosed();
-      const hi = Math.min(lo + SCAN_CHUNK - 1, SCAN_LAST);
       const r = await plain(this.api.scan({ range: [lo, hi] }));
       this.stopIfClosed();
       if (!r.complete) this.cutShort = true;
-      for (const m of r.modules) found.push({ address: parseInt(m.address, 16), label: m.name.label, safetyCritical: m.name.safetyCritical });
-      this.emit({ phase: "addresses", done: hi + 1, total, found: found.length });
-    }
-    const rows: ModuleRow[] = [];
-    this.emit({ phase: "faults", done: 0, total: found.length, found: found.length });
-    for (const m of found) {
-      this.stopIfClosed();
-      const row: ModuleRow = { address: m.address, name: m.label, safetyCritical: m.safetyCritical, faultCount: 0 };
-      try {
-        row.faultCount = (await this.api.readFaults({ target: m.address })).faults.length;
-      } catch (e) {
-        // A module that will not list its faults is shown as such. A lost link stops the whole scan.
-        const text = plainError(e);
-        if (/^Link lost|^Adapter not found|^Not connected/.test(text)) throw new PlainError(text);
-        row.faultsUnreadable = true;
+      for (const m of r.modules) {
+        const address = parseInt(m.address, 16);
+        found.set(address, { address, label: m.name.label, safetyCritical: m.name.safetyCritical });
       }
-      rows.push(row);
-      this.emit({ phase: "faults", done: rows.length, total: found.length, found: found.length });
+    };
+    const readFaults = async () => {
+      const todo = [...found.values()].filter((m) => !rows.has(m.address));
+      let done = rows.size;
+      this.emit({ phase: "faults", done, total: found.size, found: found.size, ...early() });
+      for (const m of todo) {
+        this.stopIfClosed();
+        const row: ModuleRow = { address: m.address, name: m.label, safetyCritical: m.safetyCritical, faultCount: 0 };
+        if (skip.has(m.address)) {
+          row.skipped = true;
+        } else {
+          try {
+            row.faultCount = (await this.api.readFaults({ target: m.address })).faults.length;
+          } catch (e) {
+            // A module that will not list its faults is shown as such. A lost link stops the whole scan.
+            const text = plainError(e);
+            if (/^Link lost|^Adapter not found|^Not connected/.test(text)) throw new PlainError(text);
+            row.faultsUnreadable = true;
+          }
+        }
+        rows.set(m.address, row);
+        this.emit({ phase: "faults", done: ++done, total: found.size, found: found.size, ...early() });
+      }
+    };
+
+    const total = SCAN_LAST + 1;
+    this.emit({ phase: "addresses", done: 0, total, found: 0 });
+    if (memory.modules.length) {
+      for (const a of memory.modules) await look(a, a);
+      await readFaults();
     }
-    return rows;
+    for (let lo = 0; lo <= SCAN_LAST; lo += SCAN_CHUNK) {
+      const hi = Math.min(lo + SCAN_CHUNK - 1, SCAN_LAST);
+      await look(lo, hi);
+      this.emit({ phase: "addresses", done: hi + 1, total, found: found.size, ...early() });
+    }
+    await readFaults();
+    if (vin !== undefined) {
+      // A scan cut short must not make the car forget modules it has.
+      const seen = this.cutShort ? [...new Set([...memory.modules, ...found.keys()])] : [...found.keys()];
+      remember(vin, { modules: seen, skip: recall(vin).skip });
+    }
+    return soFar();
   }
 
   async faults(address: number): Promise<FaultRow[]> {

@@ -1,3 +1,4 @@
+import { TimeoutError } from "../../core/src/util.ts";
 import {
   CarState,
   DEMO_CAR_CODING_MODULE,
@@ -233,14 +234,18 @@ export class DesktopSession {
         if (bad !== undefined) throw new IpcRejected(`live: value 0x${bad.toString(16)} is not on the allowed list`);
       }
       const rows: { pid: number; name: string; value: number; unit: string }[] = [];
+      let silent: unknown;
       for (const pid of pids) {
         try {
           const v = await c.readPid(pid, DEFAULT_MODULE);
           if (v) rows.push({ pid, name: v.name, value: v.value, unit: v.unit });
         } catch (e) {
-          if (!(e instanceof NegativeResponse)) throw e;
+          // One sensor that stays silent must not lose the others.
+          if (e instanceof TimeoutError) silent = e;
+          else if (!(e instanceof NegativeResponse)) throw e;
         }
       }
+      if (silent !== undefined && rows.length === 0) throw silent;
       this.state.recordLive(rows);
       return rows;
     });

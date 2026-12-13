@@ -43,7 +43,7 @@ const MORE: PidDef[] = [
   def(0x4e, "Time since codes cleared", "min", 2, ab),
   def(0x52, "Ethanol in fuel", "%", 1, pct),
   def(0x53, "Evaporative system absolute pressure", "kPa", 2, (d) => ab(d) / 200),
-  ...run(0x55, ["Short secondary oxygen trim bank 1", "Long secondary oxygen trim bank 1", "Short secondary oxygen trim bank 2", "Long secondary oxygen trim bank 2"], "%", 2, trim),
+  ...run(0x55, ["Short secondary oxygen trim bank 1", "Long secondary oxygen trim bank 1", "Short secondary oxygen trim bank 2", "Long secondary oxygen trim bank 2"], "%", 1, trim),
   def(0x59, "Fuel rail absolute pressure", "kPa", 2, (d) => ab(d) * 10),
   def(0x5a, "Relative accelerator pedal", "%", 1, pct),
   def(0x5b, "Hybrid battery remaining", "%", 1, pct),
