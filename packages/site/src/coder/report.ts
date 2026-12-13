@@ -1,5 +1,6 @@
 // The car report: the details typed in. Nothing is read from a car. Pure.
 import { FUELS, TUNES, type Vehicle } from "./garage.ts";
+import { noteRows, type CarNote } from "./prefs.ts";
 import { carName } from "./vin.ts";
 
 export interface Section {
@@ -13,11 +14,11 @@ export interface Report {
   sections: Section[];
 }
 
-export function buildReport(v: Vehicle, now = new Date()): Report {
+export function buildReport(v: Vehicle, now = new Date(), note?: CarNote): Report {
   const label = (list: readonly (readonly [string, string])[], id: string) => list.find(([k]) => k === id)![1];
   const about: Section = {
     title: "Car",
-    rows: [["Car", carName(v)], ["Chassis", v.code], ["VIN", v.vin ?? "Not added"], ["Fuel", label(FUELS, v.fuel)], ["Engine software", label(TUNES, v.tune)]],
+    rows: [["Car", carName(v)], ["Chassis", v.code], ["VIN", v.vin ?? "Not added"], ["Fuel", label(FUELS, v.fuel)], ["Engine software", label(TUNES, v.tune)], ...noteRows(note)],
   };
   return { note: "Nothing has been read from this car. These are the details typed in.", created: now.toISOString(), sections: [about] };
 }

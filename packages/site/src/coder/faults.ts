@@ -1,4 +1,5 @@
 // Made-up readings for the simulated car. Nothing here was read from a real one.
+import { convertText, type Units } from "./units.ts";
 
 export interface SimFault {
   code: string;
@@ -21,6 +22,10 @@ export const INFO_MEMORY: readonly SimFault[] = [
   { code: "SIM-02", text: "A module woke the car overnight" },
   { code: "SIM-03", text: "Short loss of one network message" },
 ];
+
+/** The same faults with their saved values in the reader's units. */
+export const inUnits = (list: readonly SimFault[], u?: Units): SimFault[] =>
+  list.map((f) => (f.freeze ? { ...f, freeze: f.freeze.map(([k, v]) => [k, convertText(v, u)] as const) } : f));
 
 const cell = (v: string): string => `"${v.replaceAll('"', '""')}"`;
 

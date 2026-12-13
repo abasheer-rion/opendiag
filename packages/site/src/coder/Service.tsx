@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button, IconButton, Panel, Select } from "@opendiag/ui";
 import { download } from "./download.ts";
 import { checkEntry, readEntry, sortLog, toCsv, type LogEntry, type LogForm } from "./log.ts";
+import { usePrefs } from "./prefs.ts";
+import { formatDistance, unitName } from "./units.ts";
 import { useRecords } from "./useRecords.ts";
 import { localDate, newId, readDoc } from "./vault.ts";
 
@@ -16,6 +18,7 @@ export function Service() {
 }
 
 function Log() {
+  const { units } = usePrefs();
   const log = useRecords("log", readEntry);
   const docs = useRecords("docs", readDoc);
   const [form, setForm] = useState<LogForm>(blank);
@@ -28,7 +31,7 @@ function Log() {
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = checkEntry(form, newId());
+    const r = checkEntry(form, newId(), units);
     if ("error" in r) return setError(r.error);
     setError("");
     if (await log.put(r.entry)) setForm(blank());
@@ -39,7 +42,7 @@ function Log() {
     <section className="coder-stack" aria-labelledby="coder-log">
       <div className="coder-log-head">
         <h2 id="coder-log">My service log</h2>
-        <Button size="sm" icon="download" disabled={list.length === 0} onClick={() => download(`service-log-${localDate()}.csv`, "﻿" + toCsv(list, docName), "text/csv")}>CSV</Button>
+        <Button size="sm" icon="download" disabled={list.length === 0} onClick={() => download(`service-log-${localDate()}.csv`, "﻿" + toCsv(list, docName, units), "text/csv")}>CSV</Button>
       </div>
       <span className="ui-label">Kept in this browser only, which can clear it. Save a CSV to keep your own copy.</span>
       {log.ready && !log.persisted && <Panel>This browser is not saving. The log lasts until you close the tab.</Panel>}
@@ -49,7 +52,7 @@ function Log() {
       <form className="coder-form coder-panel" noValidate onSubmit={(e) => void add(e)}>
         {field("what", "What was done", { maxLength: 120, placeholder: "Oil and filter change" }, true)}
         {field("date", "Date", { type: "date" })}
-        {field("km", "Mileage (km)", { inputMode: "numeric" })}
+        {field("km", `Mileage (${unitName("km", units)})`, { inputMode: "numeric" })}
         {field("cost", "Cost", { inputMode: "decimal" })}
         <div>
           <span>Vault file</span>
@@ -69,7 +72,7 @@ function Log() {
               <li className="coder-doc" key={e.id}>
                 <div className="coder-doc-text">
                   <h2>{e.what}</h2>
-                  <span className="ui-label">{[e.date, e.km !== undefined && `${e.km.toLocaleString("en-GB")} km`, e.cost !== undefined && `cost ${e.cost}`].filter(Boolean).join(" · ")}</span>
+                  <span className="ui-label">{[e.date, e.km !== undefined && formatDistance(e.km, units), e.cost !== undefined && `cost ${e.cost}`].filter(Boolean).join(" · ")}</span>
                   {e.note && <p>{e.note}</p>}
                 </div>
                 <div className="coder-doc-actions">

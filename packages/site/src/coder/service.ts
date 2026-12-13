@@ -1,3 +1,5 @@
+import { formatDistance, type Units } from "./units.ts";
+
 // Service counters of the simulated car. Intervals, mileage and dates are all made up. A reset
 // writes "done at this mileage, on this day" through the same backup and verify flow as any
 // other change. This is not BMW's CBS and nothing here can reach a real car.
@@ -64,7 +66,7 @@ export interface ServiceState {
   text: string;
 }
 
-export function serviceState(item: ServiceItem, values: Readonly<Record<string, number>>, today = todayDay()): ServiceState {
+export function serviceState(item: ServiceItem, values: Readonly<Record<string, number>>, today = todayDay(), u?: Units): ServiceState {
   const kmLeft = item.km === undefined ? undefined : values[kmKey(item.id)]! + item.km - SIM_KM;
   const dueDay = item.months === undefined ? undefined : addMonths(values[dayKey(item.id)]!, item.months);
   const daysLeft = dueDay === undefined ? undefined : dueDay - today;
@@ -72,7 +74,7 @@ export function serviceState(item: ServiceItem, values: Readonly<Record<string, 
   const soon = (kmLeft !== undefined && kmLeft <= 2000) || (daysLeft !== undefined && daysLeft <= 30);
   const level = overdue ? "overdue" : soon ? "soon" : "ok";
   const parts: string[] = [];
-  if (kmLeft !== undefined) parts.push(kmLeft < 0 ? `${(-kmLeft).toLocaleString("en-GB")} km over` : `${kmLeft.toLocaleString("en-GB")} km left`);
+  if (kmLeft !== undefined) parts.push(kmLeft < 0 ? `${formatDistance(-kmLeft, u)} over` : `${formatDistance(kmLeft, u)} left`);
   if (dueDay !== undefined) parts.push(`${daysLeft! < 0 ? "was due" : "by"} ${new Date(dueDay * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`);
   const word = level === "overdue" ? "Overdue: " : level === "soon" ? "Due soon: " : "";
   return { ...(kmLeft === undefined ? {} : { kmLeft }), ...(dueDay === undefined ? {} : { due: dayIso(dueDay), daysLeft: daysLeft! }), level, text: word + parts.join(" · ") };

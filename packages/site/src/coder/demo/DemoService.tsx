@@ -1,15 +1,18 @@
 import { Button, Icon } from "@opendiag/ui";
 import { SERVICE_ITEMS, SIM_KM, serviceState, type ServiceItem } from "../service.ts";
 import { Term } from "../Term.tsx";
+import { usePrefs } from "../prefs.ts";
+import { formatDistance } from "../units.ts";
 
 
 export function DemoService({ car, onReset }: { car: Record<string, number>; onReset: (item: ServiceItem) => void }) {
+  const { units } = usePrefs();
   return (
     <div className="coder-stack">
-      <p className="ui-label"><Term id="cbs">CBS</Term> on the demo car at {SIM_KM.toLocaleString("en-GB")} km. Made-up numbers.</p>
+      <p className="ui-label"><Term id="cbs">CBS</Term> on the demo car at {formatDistance(SIM_KM, units)}. Made-up numbers.</p>
       <ul className="coder-list">
         {SERVICE_ITEMS.map((item) => {
-          const s = serviceState(item, car);
+          const s = serviceState(item, car, undefined, units);
           return (
             <li className="coder-doc service" key={item.id}>
               <div className="coder-doc-text">

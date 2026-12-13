@@ -1,8 +1,10 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import { Button, DataTable, Panel, SearchInput, Segmented, Select, type Column } from "@opendiag/ui";
 import { download } from "./download.ts";
+import { usePrefs } from "./prefs.ts";
+import { unitName } from "./units.ts";
 import {
-  addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, LOGS_KEY, PLOT_H, PLOT_W, place, range, readLogs, signal, SIGNALS, takeSample, toCsv,
+  addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, LOGS_KEY, PLOT_H, PLOT_W, place, range, readLogs, shownValue, signal, SIGNALS, takeSample, toCsv,
   type Sample, type SavedLog,
 } from "./logs.ts";
 
@@ -22,6 +24,7 @@ const when = (at: number) => new Date(at).toLocaleString("en-GB", { day: "numeri
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
 export function Logs() {
+  const { units } = usePrefs();
   const [logs, setLogs] = useState(stored);
   const [open, setOpen] = useState(0);
   const [samples, setSamples] = useState(kept.samples);
@@ -60,7 +63,7 @@ export function Logs() {
         <Button variant="primary" icon="record" onClick={start}>Start datalog</Button>
         {log && <Select label="Saved logs" value={String(log.at)} onChange={(v) => setOpen(logs.findIndex((l) => String(l.at) === v))} options={logs.map((l) => [String(l.at), `${when(l.at)} · ${clock(l.samples.at(-1)!.seconds)}`] as const)} />}
         <span className="spacer" />
-        {log && <Button icon="download" onClick={() => download("simulated-log.csv", toCsv(log.samples), "text/csv")}>CSV</Button>}
+        {log && <Button icon="download" onClick={() => download("simulated-log.csv", toCsv(log.samples, units), "text/csv")}>CSV</Button>}
         {log && <Button variant="tertiary" icon="trash" onClick={() => keep(logs.filter((l) => l !== log))}>Delete</Button>}
       </div>
       {!log && <Panel>No logs yet. Press Start datalog. Readings are simulated.</Panel>}
@@ -70,6 +73,7 @@ export function Logs() {
 }
 
 function Live({ samples, onStop }: { samples: readonly Sample[]; onStop: () => void }) {
+  const { units } = usePrefs();
   const last = samples.at(-1)!;
   return (
     <div className="coder-logs">
@@ -81,10 +85,10 @@ function Live({ samples, onStop }: { samples: readonly Sample[]; onStop: () => v
           const share = hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100;
           return (
             <div key={id} className={`coder-gauge${id === "pid-0c" || id === "boost" ? " wide" : ""}`} onDoubleClick={onStop}>
-              <span>{s.name} · {s.unit}</span>
-              <b>{v}</b>
+              <span>{s.name} · {unitName(s.unit, units)}</span>
+              <b>{shownValue(id, v, units)}</b>
               <svg aria-hidden="true"><rect className="track" width="100%" height="4" /><rect className="fill" width={`${share}%`} height="4" /></svg>
-              <small><span>min {lo}</span><span>max {hi}</span></small>
+              <small><span>min {shownValue(id, lo, units)}</span><span>max {shownValue(id, hi, units)}</span></small>
             </div>
           );
         })}
@@ -97,6 +101,7 @@ function Live({ samples, onStop }: { samples: readonly Sample[]; onStop: () => v
 }
 
 function Viewer({ log }: { log: SavedLog }) {
+  const { units } = usePrefs();
   const { samples } = log;
   const end = samples.length - 1;
   const [at, setAt] = useState(end);
@@ -130,7 +135,7 @@ function Viewer({ log }: { log: SavedLog }) {
   const listed = (id: string) => view !== "all" || signal(id).name.toLowerCase().includes(query.trim().toLowerCase());
   const columns: Column<Sample>[] = [
     { key: "t", header: "Seconds", sort: (r) => r.seconds, render: (r) => r.seconds.toFixed(1) },
-    ...SIGNALS.filter((s) => !hidden.has(s.id)).map((s) => ({ key: s.id, header: `${s.name} (${s.unit})`, align: "right" as const, render: (r: Sample) => r.values[s.id] ?? "" })),
+    ...SIGNALS.filter((s) => !hidden.has(s.id)).map((s) => ({ key: s.id, header: `${s.name} (${unitName(s.unit, units)})`, align: "right" as const, render: (r: Sample) => shownValue(s.id, r.values[s.id], units) })),
   ];
 
   return (
@@ -152,7 +157,7 @@ function Viewer({ log }: { log: SavedLog }) {
                 {g.ids.map((id, i) => listed(id) && (
                   <li key={id}>
                     <button type="button" className={`coder-s${i % 8}`} aria-pressed={!hidden.has(id)} onClick={() => toggle(id)}>
-                      <i /><span>{signal(id).name} {signal(id).unit}</span><b>{now.values[id] ?? ""}</b>
+                      <i /><span>{signal(id).name} {unitName(signal(id).unit, units)}</span><b>{shownValue(id, now.values[id], units)}</b>
                     </button>
                   </li>
                 ))}

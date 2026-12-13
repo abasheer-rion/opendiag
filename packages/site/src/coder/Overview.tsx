@@ -4,9 +4,11 @@ import { DEFAULT_CODE } from "../lib/carphoto.ts";
 import { CarPhoto } from "./CarPhoto.tsx";
 import { Recalls } from "./Recalls.tsx";
 import { FUELS, TUNES, type Garage } from "./garage.ts";
+import { noteRows, usePrefs } from "./prefs.ts";
 import { carName } from "./vin.ts";
 
 export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick: (id: string) => void; onRemove: () => void }) {
+  const prefs = usePrefs();
   const v = garage.cars.find((c) => c.id === garage.current);
   if (!v) {
     return (
@@ -25,6 +27,7 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
   const details: [string, string][] = [
     ["Engine software", v.tune === "unsure" ? "Not known" : label(TUNES, v.tune)],
     ["Fuel", label(FUELS, v.fuel)],
+    ...noteRows(prefs.cars[v.id]),
   ];
 
   return (
@@ -41,10 +44,11 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
           <div className="coder-links">
             <Button size="sm" variant="primary" href="#connect">Connect a car</Button>
             <Button size="sm" icon="report" href="#report">Export report</Button>
+            <Button size="sm" variant="tertiary" href="#add-car">Add a car</Button>
             <Button size="sm" variant="tertiary" href="#demo">Try the demo</Button>
             {garage.cars.length > 1 && <Select label="Car" value={v.id} onChange={onPick} options={garage.cars.map((c) => [c.id, `${carName(c)} (${c.code})`] as const)} />}
           </div>
-          <Recalls model={v.model} series={models} year={v.year} />
+          {prefs.recalls ? <Recalls model={v.model} series={models} year={v.year} /> : <p className="ui-label">Recall check is off. <a href="#settings">Settings</a></p>}
           <dl className="coder-details">
             {details.map(([name, value]) => (
               <div key={name}><dt>{name}</dt><dd>{value}</dd></div>

@@ -1,8 +1,11 @@
+import type { JSX } from "react";
 import { SiteBottom } from "../components/SiteBottom.tsx";
 import { SiteTop } from "../components/SiteTop.tsx";
 import { BLOB, REPO } from "../data/content.ts";
 import { Accessibility } from "./Accessibility.tsx";
+import { Changelog } from "./Changelog.tsx";
 import { Privacy } from "./Privacy.tsx";
+import { Support } from "./Support.tsx";
 import { Terms } from "./Terms.tsx";
 
 export const UPDATED = "13 December 2026";
@@ -20,8 +23,10 @@ function Missing() {
   );
 }
 
+const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support };
+
 export function Legal({ page }: { page: string | undefined }) {
-  const Body = page === "privacy" ? Privacy : page === "terms" ? Terms : page === "accessibility" ? Accessibility : Missing;
+  const Body = PAGES[page ?? ""] ?? Missing;
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
