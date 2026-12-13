@@ -64,7 +64,7 @@ export interface Explanation {
 export function explain(id: string): Explanation | undefined {
   const f = feature(id);
   if (f) {
-    const text = FEATURE_TEXT[id];
+    const text = FEATURE_TEXT[id] ?? (f.status === "later" ? f.does : undefined);
     if (!text) return undefined;
     const rows: (readonly [string, string])[] = [
       ["Usually in", f.module ? `${f.module} (low confidence)` : "Not known"],
