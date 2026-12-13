@@ -4,6 +4,7 @@
 // Routing is the caller's: pass hrefs for hash links, or onNavigate to route in state.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
+import { Logo } from "./logo";
 import { Kbd } from "./text";
 import { filterPalette, isActive, type NavGroup, type NavNode, type PaletteItem } from "./nav";
 import { createPortal } from "react-dom";
@@ -48,7 +49,7 @@ function NavLink({ node, className, onNavigate, onPick, children, tabIndex, curr
 export function Sidebar({ brand, workspace, nav, activeId, onNavigate, switcher, footer, onPick, hidden }: Pick<ShellProps, "brand" | "workspace" | "nav" | "activeId" | "onNavigate" | "switcher"> & { footer?: ReactNode; onPick?: () => void; hidden?: boolean }) {
   const brandInner = (
     <>
-      <span className="ui-org-mark" aria-hidden>{brand.mark ?? <Icon name="obd" size={16} />}</span>
+      <span className="ui-org-mark" aria-hidden>{brand.mark ?? <Logo size={18} />}</span>
       <span className="ui-org-name">{brand.name}</span>
       {brand.badge && <span className="ui-org-badge">{brand.badge}</span>}
     </>

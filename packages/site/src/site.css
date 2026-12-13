@@ -15,10 +15,6 @@ main:focus { outline: none; }
 /* Hero */
 .ui-hero { padding-top: 64px; }
 .ui-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.honest { display: flex; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-4); color: var(--text-2); font-size: var(--fs-md); line-height: var(--lh-md); }
-.honest .icon { color: var(--muted); }
-.honest strong { color: var(--text); font-weight: var(--fw-medium); }
-
 /* Sections */
 .s-sec { padding: 72px 0 0; }
 .s-head { margin-bottom: var(--space-6); }
@@ -34,10 +30,32 @@ main:focus { outline: none; }
 .panel-flat .ui-table th:last-child, .panel-flat .ui-table td:last-child { padding-right: var(--space-4); }
 .panel-flat .ui-empty-inline { padding: var(--space-8) var(--space-4); }
 
-/* Feature and step tiles */
-.tile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-.tile-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); }
-.tile-label { margin: 0; font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-medium); color: var(--text); }
+/* A trace that keeps moving: two copies side by side, shifted by one width. */
+.signal { overflow: hidden; margin-top: var(--space-4); color: var(--accent); -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
+.signal svg { display: block; width: 200%; height: 72px; animation: signal-run 14s linear infinite; }
+.signal path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+@keyframes signal-run { to { transform: translateX(-50%); } }
+
+/* Why: one plain sentence at a time. */
+.why { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.why li { max-width: 26ch; font-size: clamp(24px, 3.6vw, 40px); line-height: 1.25; letter-spacing: -0.02em; color: var(--text-2); text-wrap: balance; }
+.why li:last-child { color: var(--text); }
+
+/* What it does: the path from the car to you, then one job at a time. */
+.flow { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-8); padding: 0; list-style: none; }
+.flow .node { display: grid; justify-items: center; gap: var(--space-2); color: var(--text); font-size: var(--fs-md); }
+.flow .node span { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--border-2); border-radius: var(--radius-pill); color: var(--accent); }
+.flow .wire { position: relative; align-self: start; margin-top: 27px; height: 2px; overflow: hidden; background: var(--border-2); }
+.flow .wire::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 70%, var(--accent)); animation: flow-run 2.4s linear infinite; }
+@keyframes flow-run { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.does { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-6); align-items: start; }
+.does-side { min-height: 8lh; }
+[data-still] .signal svg, [data-still] .flow .wire::after { animation-play-state: paused; }
+.does-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.does-list button { width: 100%; min-height: 44px; padding: 0 var(--space-4); border: 0; border-left: 2px solid var(--border); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-lg); text-align: left; cursor: pointer; transition: color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out); }
+.does-list button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+.does-say { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-xl); color: var(--text); animation: does-in var(--dur-enter) var(--ease-out) both; }
+@keyframes does-in { from { opacity: 0; transform: translateY(8px); } }
 .rv > .ui-panel { height: 100%; }
 .ui-grid > .rv { min-width: 0; }
 .info-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--muted); cursor: pointer; transition: transform var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
@@ -150,6 +168,7 @@ main:focus { outline: none; }
   .dtabs-m { display: block; }
   .dbody { height: 640px; }
   .dpane { padding: var(--space-4); overflow-x: auto; }
+  .does { grid-template-columns: minmax(0, 1fr); }
   .dbar-dots { display: none; }
   .code-block { padding-right: var(--space-4); padding-bottom: 56px; }
   .copy-btn { top: auto; bottom: var(--space-3); }
@@ -158,6 +177,8 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   [data-rv="wait"] { translate: none; }
+  .signal svg, .flow .wire::after, .does-say { animation: none; }
+  .flow .wire::after { display: none; }
   .faq-q:active, .frow-b:active, .info-btn:active { transform: none; }
 }
 

@@ -24,3 +24,4 @@ export { place, originFor } from "./placement";
 export { niceTicks, extent, scale, linePath, nearestIndex, downsample } from "./chart-math";
 export { nextSort, sortRows, applyFilters, toggleId } from "./sort";
 export { formatNumber, formatValue, formatDelta, formatPercent, formatSignedPercent, formatCompact, formatClock, directionOf, signOf } from "./format";
+export * from "./logo";

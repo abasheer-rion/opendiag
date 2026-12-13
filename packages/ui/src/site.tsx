@@ -2,6 +2,7 @@
 // The page content is the caller's. Styles are in ui.css; nothing here writes a style attribute.
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
+import { Logo } from "./logo";
 import type { NavNode } from "./nav";
 import type { Brand } from "./shell";
 
@@ -21,7 +22,7 @@ export function SiteHeader({ brand, links, actions, onNavigate }: { brand: Brand
     <header className={`ui-site-head ${open ? "open" : ""}`.trim()}>
       <div className="ui-site-head-in">
         <a className="ui-org-button" href={brand.href ?? "/"} onClick={brand.onClick ? (e) => { e.preventDefault(); brand.onClick!(); } : undefined}>
-          <span className="ui-org-mark" aria-hidden>{brand.mark ?? <Icon name="obd" size={16} />}</span>
+          <span className="ui-org-mark" aria-hidden>{brand.mark ?? <Logo size={18} />}</span>
           <span className="ui-org-name">{brand.name}</span>
           {brand.badge && <span className="ui-org-badge">{brand.badge}</span>}
         </a>

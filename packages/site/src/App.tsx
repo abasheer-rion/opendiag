@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, CommandPalette, Hero, Icon, SiteFooter, SiteHeader, Kbd, usePaletteHotkey, type NavNode, type PaletteItem } from "@opendiag/ui";
+import { Badge, Button, CommandPalette, Hero, SiteFooter, SiteHeader, Kbd, usePaletteHotkey, type NavNode, type PaletteItem } from "@opendiag/ui";
 import { startReveal } from "./lib/reveal.ts";
 import { BLOB, REPO } from "./data/content.ts";
 import { AppDemo } from "./components/demo/AppDemo.tsx";
 import { Features } from "./components/Features.tsx";
+import { Signal, Why } from "./components/Why.tsx";
 import { Adapters } from "./components/Adapters.tsx";
 import { Cars } from "./components/Cars.tsx";
 import { Tested } from "./components/Tested.tsx";
@@ -13,14 +14,14 @@ import { ThemeToggle } from "./components/ThemeToggle.tsx";
 
 const LINKS: NavNode[] = [
   { id: "coder", label: "Web coder", href: "/coder/" },
-  { id: "features", label: "Features", href: "#features" },
-  { id: "adapters", label: "Adapters", href: "#adapters" },
+  { id: "why", label: "Why", href: "#why" },
   { id: "cars", label: "Cars", href: "#cars" },
   { id: "tested", label: "Tested", href: "#tested" },
   { id: "faq", label: "FAQ", href: "#faq" },
 ];
 
 const SECTIONS: readonly [id: string, title: string, icon: string][] = [
+  ["why", "Why", "info"],
   ["features", "What it does", "sparkle"],
   ["adapters", "Adapters", "wifi"],
   ["cars", "Supported cars", "car"],
@@ -69,31 +70,22 @@ export function App() {
         <span id="top" />
         <Hero
           eyebrow={<Badge tone="accent">Simulator only</Badge>}
-          title="See what your car says."
-          lead="Free, open-source car diagnostics."
+          title="It's your car. Read it yourself."
+          lead="OpenDiag is a free, open-source tool for fault codes and live data."
           actions={
             <>
               <Button variant="primary" size="lg" href="/coder/" icon="wrench">
-                Web coder (simulated)
-              </Button>
-              <Button variant="secondary" size="lg" href="#get" iconRight="arrowRight">
-                Get the app
+                Try the web coder
               </Button>
               <Button variant="secondary" size="lg" href={REPO} icon="external">
-                View on GitHub
+                Read the code
               </Button>
             </>
           }
           media={<AppDemo />}
         />
-        <div className="wrap">
-          <p className="honest">
-            <Icon name="lock" size={16} />
-            <span>
-              <strong>Read only.</strong> Simulator only so far.
-            </span>
-          </p>
-        </div>
+        <Signal />
+        <Why />
         <Features />
         <Adapters />
         <Cars />
