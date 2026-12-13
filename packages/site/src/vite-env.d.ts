@@ -5,3 +5,8 @@ declare module "virtual:opendiag-data" {
   export const chassis: Chassis[];
   export const modules: ModuleInfo[];
 }
+
+declare module "virtual:opendiag-dtc" {
+  const text: import("./coder/results.ts").CodeText;
+  export default text;
+}

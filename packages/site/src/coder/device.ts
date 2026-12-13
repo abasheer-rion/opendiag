@@ -1,5 +1,6 @@
 // Everything OpenDiag keeps in this browser: read out as one file, or erased.
 import { SESSION_KEY } from "./account/config.ts";
+import { forgetScans } from "./car/history.ts";
 import type { Db, StoreName } from "./db.ts";
 import { erase } from "./records.ts";
 
@@ -39,8 +40,11 @@ export async function exportDevice(storages: readonly Keys[], db: Db, now = new 
 }
 
 export async function eraseDevice(storages: readonly Keys[], db: Db): Promise<void> {
+  forgetScans();
   for (const n of STORES) {
     for (const item of await db.all(n)) await erase(db, n, (item as { id: string }).id);
   }
   for (const s of storages) for (const k of ours(s)) s.removeItem(k);
+  // Again, for a scan started while the records above were going.
+  forgetScans();
 }

@@ -11,6 +11,12 @@ import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING
 import { Logs } from "../Logs.tsx";
 import { DemoOverview } from "./DemoOverview.tsx";
 import { demoReport } from "./report.ts";
+import { demoCarSource } from "../car-ui.ts";
+import { LastScan, ScanFaults } from "../FromScan.tsx";
+import { lastScan } from "../results.ts";
+import { ScanPage } from "../ScanPage.tsx";
+import { Sensors } from "../Sensors.tsx";
+import { useCarState } from "../useCarState.ts";
 import { ReportPage } from "../ReportPage.tsx";
 import { DemoService } from "./DemoService.tsx";
 import type { Vehicle } from "../garage.ts";
@@ -130,6 +136,11 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const shown = useMemo<Values>(() => ({ ...car, ...edits }), [car, edits]);
   const changed = Object.entries(edits);
   const searching = query.trim() !== "";
+  const source = demoCarSource();
+  const scanned = useCarState(source);
+  const last = lastScan(scanned.scans);
+  useEffect(() => () => void source.disconnect(), [source]);
+  const carPage = !searching && (group === "scan" || group === "sensors");
 
   const set = (id: string, v: number) =>
     setEdits((e) => {
@@ -197,7 +208,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const faults = searching ? undefined : FAULT_LISTS[group];
   const overview = !searching && group === "overview";
   const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups");
-  const cards = !faults && !vault && !overview && list.length > 0;
+  const cards = !faults && !vault && !overview && !carPage && list.length > 0;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : faults ? list[0]?.id : group === "backups" ? "backup" : group === "headlights" ? "retrofit" : undefined;
 
@@ -220,23 +231,26 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
             <Badge tone="accent">Demo</Badge>
           </span>
         }
-        topRight={<><Status /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
+        topRight={<><Status car={scanned.link.status} /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>
           {!overview && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
         </div>
-        {!overview && !vault && (
+        {!overview && !vault && !carPage && (
           <div className="coder-tools">
             <SearchInput value={query} onChange={setQuery} placeholder="Search features" />
             {cards && <Segmented size="sm" label="Card style" value={view} onChange={pickView} options={VIEW_OPTIONS} />}
           </div>
         )}
 
+        {!searching && group === "scan" && <ScanPage source={source} code={current.code} />}
+        {!searching && group === "sensors" && <Sensors source={source} />}
+        {overview && last && <LastScan record={last} />}
         {overview && <DemoOverview vehicle={current} car={car} lastBackup={store.list()[0]} />}
         {!searching && group === "logs" && <Logs />}
         {!searching && group === "report" && <ReportPage report={demoReport(current, car, store.list(), new SimCar().volts(), undefined, units)} />}
-        {faults && <Faults id={group} name={title} list={faults} />}
+        {faults && (last ? <ScanFaults group={group} record={last} /> : <Faults id={group} name={title} list={faults} />)}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}

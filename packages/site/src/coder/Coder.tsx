@@ -14,6 +14,12 @@ import { withAccountCars } from "./account/cars.ts";
 import { supabase } from "./account/client.ts";
 import { readLink } from "./account/link.ts";
 import { useAccount } from "./account/useAccount.ts";
+import { realCar } from "./car-ui.ts";
+import { LastScan, SCAN_PAGES, ScanFaults } from "./FromScan.tsx";
+import { lastScan } from "./results.ts";
+import { ScanPage } from "./ScanPage.tsx";
+import { Sensors } from "./Sensors.tsx";
+import { useCarState } from "./useCarState.ts";
 import { NeedCar } from "./NeedCar.tsx";
 import { Service } from "./Service.tsx";
 import { Settings } from "./Settings.tsx";
@@ -145,6 +151,13 @@ export function Coder() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
+  // Onboarding opens the adapter itself, so the pages let go of it first.
+  useEffect(() => {
+    if (connecting) void realCar.disconnect();
+  }, [connecting]);
+  const car = useCarState(realCar);
+  const last = lastScan(car.scans, current?.vin);
+
   const searching = query.trim() !== "";
   const needCar = <NeedCar added={!!current} registered={!!current && account.ids.includes(current.id)} />;
 
@@ -153,7 +166,8 @@ export function Coder() {
   const reading = !searching && READINGS.includes(group);
   const overview = !searching && group === "overview";
   const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings" || group === "account");
-  const cards = !reading && !vault && !overview && list.length > 0;
+  const carPage = !searching && (group === "scan" || group === "sensors");
+  const cards = !reading && !vault && !overview && !carPage && list.length > 0;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : reading ? list[0]?.id : group === "backups" ? "backup" : group === "documents" ? "vault" : group === "headlights" ? "retrofit" : undefined;
 
@@ -177,7 +191,7 @@ export function Coder() {
             </span>
           ) : <span className="coder-car"><b>No car added</b></span>
         }
-        topRight={<><Status /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
+        topRight={<><Status car={car.link.status} /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
         sidebarFooter={<a className="ui-label coder-link off" href={CONNECT_HASH}>Connect a car</a>}
       >
         {adding && <AddCar onDone={addCar} onCancel={() => { window.location.hash = "overview"; }} />}
@@ -186,17 +200,19 @@ export function Coder() {
         <div>
           {!overview && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} />}
         </div>
-        {!overview && !vault && !reading && (
+        {!overview && !vault && !reading && !carPage && (
           <div className="coder-tools">
             <SearchInput value={query} onChange={setQuery} placeholder="Search features" />
             {cards && <Segmented size="sm" label="Card style" value={view} onChange={pickView} options={VIEW_OPTIONS} />}
           </div>
         )}
 
-        {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
+        {!searching && group === "scan" && <ScanPage source={realCar} code={current?.code} />}
+        {!searching && group === "sensors" && <Sensors source={realCar} />}
+        {overview && <Overview last={last} link={car.link.status} garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
         {!searching && group === "logs" && needCar}
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current, undefined, prefs.cars[current.id])} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
-        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && needCar}
+        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && (last && SCAN_PAGES.includes(group) ? <ScanFaults group={group} record={last} /> : needCar)}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service />}
         {!searching && group === "account" && <AccountPage account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} onManage={(id) => keepGarage({ ...garage, current: id })} />}

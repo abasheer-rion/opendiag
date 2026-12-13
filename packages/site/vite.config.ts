@@ -1,7 +1,8 @@
+import { isGeneric } from "./src/coder/results.ts";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // Vehicle tables are read from core's JSON at build time. Only the fields the page shows are kept,
@@ -24,10 +25,30 @@ const vehicleData = {
       code: c.code, models: c.models, years: c.years, engineFamilies: c.engineFamilies, transport: c.transport, confidence: c.confidence,
     }));
     const modules = (JSON.parse(readFileSync(FILES.modules, "utf8")) as Record<string, unknown>[]).map((m) => ({
-      address: m.address, short: m.short, safety: m.safety, confidence: m.confidence,
+      address: m.address, short: m.short, safety: m.safety, confidence: m.confidence, families: m.families,
     }));
     for (const f of Object.values(FILES)) this.addWatchFile(f.pathname);
     return `export const chassis = ${JSON.stringify(chassis)};\nexport const modules = ${JSON.stringify(modules)};\n`;
+  },
+};
+
+// Plain-words lines for standard codes only (core/data/dtc), in a file of their own that loads when codes are shown.
+const DTC = "virtual:opendiag-dtc";
+const codeText = {
+  name: "opendiag-dtc-text",
+  resolveId(id: string) {
+    return id === DTC ? `\0${DTC}` : null;
+  },
+  load(this: { addWatchFile(f: string): void }, id: string) {
+    if (id !== `\0${DTC}`) return null;
+    const table: Record<string, [string, string]> = {};
+    const dir = new URL("../core/data/dtc/", import.meta.url);
+    for (const name of readdirSync(dir).filter((n) => n.endsWith(".json")).sort()) {
+      const file = new URL(name, dir);
+      this.addWatchFile(file.pathname);
+      for (const e of JSON.parse(readFileSync(file, "utf8")) as { code: string; text: string; confidence: string }[]) if (isGeneric(e.code)) table[e.code] = [e.text, e.confidence];
+    }
+    return `export default JSON.parse(${JSON.stringify(JSON.stringify(table))});\n`;
   },
 };
 
@@ -61,7 +82,7 @@ const versionFile = {
 };
 
 export default defineConfig({
-  plugins: [react(), vehicleData, notices, versionFile],
+  plugins: [react(), vehicleData, codeText, notices, versionFile],
   define: { __APP_VERSION__: JSON.stringify(version), __BUILD_ID__: JSON.stringify(build) },
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
   // The pages: the site, /blog/, the UI library gallery at /ui/, the Web coder at /coder/, /credits/, /privacy/, /terms/, /accessibility/, /changelog/, /support/ and the 404 page.
