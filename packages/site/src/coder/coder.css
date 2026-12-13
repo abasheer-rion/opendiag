@@ -278,3 +278,6 @@ details.car-credit > span { display: block; }
 .coder-health.good { color: var(--good); }
 .coder-health.watch { color: var(--warn); }
 .coder-health.bad { color: var(--bad); }
+
+.coder-account { display: grid; gap: var(--space-3); max-width: 24rem; margin: var(--space-3) 0; }
+.coder-account label { display: grid; gap: var(--space-1); }

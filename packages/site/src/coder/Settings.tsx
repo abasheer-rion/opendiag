@@ -6,7 +6,7 @@ import { carName } from "./vin.ts";
 export function Settings({ cars, onRemove }: { cars: readonly Vehicle[]; onRemove: (id: string) => void }) {
   return (
     <div className="coder-stack">
-      <Panel title="Account"><p>Sign-in is not available yet. Everything stays in this browser.</p></Panel>
+      <Panel title="Account"><div className="coder-links"><Button href="#account">Sign in or manage your account</Button></div></Panel>
       <Panel title="Your cars">
         {cars.length === 0 && <p>No cars yet.</p>}
         <ul>

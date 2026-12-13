@@ -26,5 +26,5 @@ test("recalls: an empty list is an answer even when the status is 400", async ()
 
 test("recalls: only model and year are sent, to an address the page policy allows", () => {
   assert.equal(recallUrl("3 SERIES", 2017), `${NHTSA_ORIGIN}/recalls/recallsByVehicle?make=BMW&model=3%20SERIES&modelYear=2017`);
-  assert.match(readFileSync(new URL("../public/_headers", import.meta.url), "utf8"), /connect-src 'self' https:\/\/api\.nhtsa\.gov;/);
+  assert.match(readFileSync(new URL("../public/_headers", import.meta.url), "utf8"), /connect-src 'self' https:\/\/api\.nhtsa\.gov https:\/\/rnrcofhoofhwiiqjqver\.supabase\.co;/);
 });
