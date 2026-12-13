@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "@opendiag/ui";
 import manifest from "../data/car-photos.json";
 import { pictureFor, shapeFor, type CarPicture, type Shape } from "../lib/carphoto.ts";
 
@@ -71,8 +72,9 @@ export function CarCredit({ code, faceRight = false }: { code: string; faceRight
   const p = pictureFor(PICTURES, code);
   if (!p) return <span className="car-credit">No photo of this car yet.</span>;
   return (
-    <span className="car-credit">
-      Photo: <a href={p.source} rel="noreferrer">{p.author}</a>, {p.licenseUrl ? <a href={p.licenseUrl} rel="noreferrer">{p.license}</a> : p.license}, background removed{faceRight && mirrored(code) ? ", mirrored" : ""}. <a href="/credits/">All credits</a>
-    </span>
+    <details className="car-credit">
+      <summary aria-label="Photo credit" title="Photo credit"><Icon name="info" size={14} /></summary>
+      <span>Photo: <a href={p.source} rel="noreferrer">{p.author}</a>, {p.licenseUrl ? <a href={p.licenseUrl} rel="noreferrer">{p.license}</a> : p.license}, background removed{faceRight && mirrored(code) ? ", mirrored" : ""}. <a href="/credits/">All credits</a></span>
+    </details>
   );
 }

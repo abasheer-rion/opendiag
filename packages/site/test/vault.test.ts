@@ -10,8 +10,7 @@ import { describe, explain } from "../src/coder/glossary.ts";
 import { checkEntry, csvCell, readEntry, toCsv, type LogForm } from "../src/coder/log.ts";
 import { erase, insert, onChange, save } from "../src/coder/records.ts";
 import { SERVICE_ITEMS, SIM_KM, dayNumber, resetChanges, serviceState } from "../src/coder/service.ts";
-import { MAX_DOCS, MAX_FILE, MAX_TOTAL, cleanName, exportVault, faultReport, fitSize, makeDoc, readDoc, refuse, searchDocs, viewKind } from "../src/coder/vault.ts";
-import { SIM_VIN } from "../src/coder/vin.ts";
+import { MAX_DOCS, MAX_FILE, MAX_TOTAL, cleanName, exportVault, fitSize, makeDoc, readDoc, refuse, searchDocs, viewKind } from "../src/coder/vault.ts";
 
 const memory = (): KV => {
   const m = new Map<string, string>();
@@ -54,8 +53,6 @@ test("vault: damaged records are refused, search and export keep the content", a
   const out = JSON.parse(await exportVault([doc], [{ id: "1" }])) as { documents: { base64: string; name: string }[]; serviceLog: unknown[] };
   assert.equal(Buffer.from(out.documents[0]!.base64, "base64").toString("utf8"), "héllo");
   assert.equal(out.serviceLog.length, 1);
-  assert.match(faultReport(SIM_VIN), /^SIMULATED[\s\S]*P0301[\s\S]*P0171/);
-  assert.equal(SIM_VIN.length, 17);
   assert.deepEqual(fitSize(4000, 3000, 1600), [1600, 1200]);
   assert.deepEqual(fitSize(100, 50, 1600), [100, 50]);
 });

@@ -1,20 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chassisYears, DEMO, readGarage, readVin, writeGarage, type Vehicle } from "../src/coder/garage.ts";
+import { chassisYears, readGarage, readVin, writeGarage, type Vehicle } from "../src/coder/garage.ts";
 
 const CODES = ["F30", "G20"];
 const own: Vehicle = { id: "a", code: "G20", model: "330e", year: 2021, fuel: "hybrid", tune: "stock" };
 
-test("garage: empty or damaged storage gives the demo car", () => {
+test("garage: empty or damaged storage gives no car", () => {
   for (const raw of [null, "{nope", "null", '{"cars":5}', '{"cars":[{"id":"x","code":"Z9"}]}']) {
-    assert.deepEqual(readGarage(raw, CODES), { cars: [DEMO], current: "demo" });
+    assert.deepEqual(readGarage(raw, CODES), { cars: [], current: "" });
   }
 });
 
-test("garage: an added car replaces the demo car and survives a reload", () => {
-  const raw = writeGarage({ cars: [DEMO, own], current: "a" });
-  assert.deepEqual(readGarage(raw, CODES), { cars: [own], current: "a" });
-  assert.equal(raw.includes(DEMO.vin!), false);
+test("garage: an added car survives a reload, and an old saved demo car is dropped", () => {
+  const demo: Vehicle = { ...own, id: "demo" };
+  assert.deepEqual(readGarage(writeGarage({ cars: [demo, own], current: "demo" }), CODES), { cars: [own], current: "a" });
 });
 
 test("garage: years of a chassis, newest first", () => {

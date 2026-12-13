@@ -3,8 +3,7 @@ import { Badge, Button, Dialog, IconButton, Panel, SearchInput, Select, toast } 
 import { download } from "./download.ts";
 import { readEntry } from "./log.ts";
 import { useRecords } from "./useRecords.ts";
-import { MAX_FILE, MAX_TOTAL, TAGS, exportVault, faultReport, formatSize, isDate, localDate, makeDoc, readDoc, refuse, searchDocs, viewKind, type Doc, type Tag } from "./vault.ts";
-import { SIM_VIN } from "./vin.ts";
+import { MAX_FILE, MAX_TOTAL, TAGS, exportVault, formatSize, isDate, localDate, makeDoc, readDoc, refuse, searchDocs, viewKind, type Doc, type Tag } from "./vault.ts";
 
 const TEXT_LIMIT = 200 * 1024;
 
@@ -55,12 +54,6 @@ export function Documents() {
     }
   };
 
-  const saveReport = async () => {
-    const text = new Blob([faultReport(SIM_VIN)]);
-    const doc = { ...makeDoc(`simulated-fault-report-${localDate()}.txt`, text, new Date(), "Error report"), title: "Simulated fault report" };
-    if ((await docs.add(doc, room(doc))) === "added") toast("Fault report saved");
-  };
-
   const shown = searchDocs(docs.items, query);
   const used = docs.items.reduce((n, d) => n + d.blob.size, 0);
 
@@ -75,7 +68,6 @@ export function Documents() {
         <p><strong>Drop files here</strong> <span className="ui-label">Logs, reports, PDFs, pictures, text. Up to {formatSize(MAX_FILE)} each.</span></p>
         <div className="coder-links">
           <Button variant="primary" icon="upload" disabled={!docs.ready} onClick={() => input.current?.click()}>Add files</Button>
-          <Button icon="report" disabled={!docs.ready} onClick={() => void saveReport()}>Save current fault report</Button>
         </div>
         <input ref={input} type="file" multiple hidden aria-label="Add files" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; void add(f); }} />
       </div>

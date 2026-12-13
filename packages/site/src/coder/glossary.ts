@@ -16,7 +16,7 @@ export const FEATURE_TEXT: Readonly<Record<string, string>> = {
   "brake-force": "Under very hard braking the brake lamps flash or light a bigger area, to warn the driver behind.",
   "blink-count": "How many times the indicators flash after one light tap of the stalk.",
   "lock-flash": "The indicators blink when you lock or unlock, so you know it worked.",
-  "us-markers": "The amber lamps on the sides of US cars. This is a stand-in setting that exists only in the simulator.",
+  "us-markers": "The amber lamps on the sides of US cars.",
   "led-headlights": "Headlamp units that use LEDs. They are physical parts, so a setting cannot create them.",
   "high-beam-assist": "A windscreen camera dips the high beams for oncoming cars and cars ahead.",
   "fog-lamps": "Low, wide lights at the front for fog, heavy rain or snow.",
@@ -42,13 +42,12 @@ export const FEATURE_TEXT: Readonly<Record<string, string>> = {
 
 export const TERMS = {
   retrofit: ["Retrofit", "Adding equipment the car did not leave the factory with. It usually needs parts, sometimes wiring, then coding."],
-  vin: ["VIN", "Vehicle identification number: the 17 characters that identify one car. This one is made up for the simulated car."],
-  cbs: ["CBS", "Condition Based Service: how a BMW counts down to each service item. Here it is a simulation with made-up intervals. Resetting a real car is not possible yet."],
+  vin: ["VIN", "Vehicle identification number: the 17 characters that identify one car."],
+  cbs: ["CBS", "Condition Based Service: how a BMW counts down to each service item. Reading or resetting it is not possible here yet."],
   vault: ["Vault", "Files and a service log you keep. They stay in this browser and are not uploaded. Clearing the browser's data removes them, so export a copy."],
   coding: ["Coding", "Changing settings stored in the car's computers to alter how fitted equipment behaves. It does not add hardware."],
-  backup: ["Backup", "A copy of the settings from before a change, so they can be put back. Here it holds the simulated car's settings, kept in this browser."],
-  simulated: ["Simulated car", "A pretend car inside this page. Its values are made up. Nothing here has been tried on a real car."],
-  car: ["Your car", "No car is connected. The web coder only changes a simulated car that lives in this page."],
+  backup: ["Backup", "A copy of the settings from before a change, so they can be put back."],
+  car: ["Your car", "No car is connected. The website cannot connect to one yet."],
   internet: ["Internet", "Whether this browser reports a network connection. It does not prove any site can be reached."],
   cable: ["Cable (ENET)", "ENET is an Ethernet cable to the car's diagnostic port. A web page cannot see adapters or cables. Connecting by cable is only in the Mac app."],
 } as const satisfies Record<string, readonly [string, string]>;
