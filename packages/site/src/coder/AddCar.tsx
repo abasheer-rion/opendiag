@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Segmented, Select } from "@opendiag/ui";
 import { chassis } from "virtual:opendiag-data";
-import { CarImage } from "../components/CarImage.tsx";
+import { CarCredit, CarImage } from "../components/CarImage.tsx";
 import { yearsLabel } from "../lib/cars.ts";
 import { chassisYears, FUELS, readVin, TUNES, type Fuel, type Tune, type Vehicle } from "./garage.ts";
 
@@ -59,6 +59,7 @@ export function AddCar({ onDone, onCancel }: { onDone: (v: Vehicle) => void; onC
           <>
             <h1>Which model?</h1>
             <CarImage code={code} models={picked.models} faceRight />
+            <CarCredit code={code} faceRight />
             <Select label="Chassis" value={code} onChange={setCode} options={OPTIONS} />
             <label>
               <span>Badge on the car</span>

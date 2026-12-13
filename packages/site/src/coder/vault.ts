@@ -1,6 +1,4 @@
-// The document vault's rules: limits, checks on what was stored, the export and the simulated fault
-// report. Pure, so it can be tested; the browser storage is in db.ts.
-import { ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT } from "./faults.ts";
+// The document vault's rules: limits, checks on what was stored, the export. Pure, so it can be tested; the browser storage is in db.ts.
 
 export const MAX_FILE = 10 * 1024 * 1024;
 export const MAX_TOTAL = 100 * 1024 * 1024;
@@ -110,17 +108,6 @@ export async function exportVault(docs: readonly Doc[], serviceLog: readonly unk
   const documents = [];
   for (const { blob, ...meta } of docs) documents.push({ ...meta, size: blob.size, base64: await base64(blob) });
   return JSON.stringify({ type: "opendiag-vault", version: 1, exported: now.toISOString(), documents, serviceLog }, null, 2);
-}
-
-export function faultReport(vin: string, now = new Date()): string {
-  const lists = [["Engine memory", ENGINE_MEMORY], ["Information memory", INFO_MEMORY], ["Permanent", PERMANENT], ["Pending", PENDING]] as const;
-  return [
-    "SIMULATED fault report. Made-up data, not read from a real car.",
-    `Car: 2017 BMW 320i (simulated), VIN ${vin}`,
-    `Saved: ${now.toISOString()}`,
-    ...lists.flatMap(([name, list]) => ["", name, ...list.flatMap((f) => [`  ${f.code}  ${f.text}`, ...(f.freeze ?? []).map(([k, v]) => `    ${k}: ${v}`)])]),
-    "",
-  ].join("\n");
 }
 
 /** The size that fits inside max by max, never enlarged. */

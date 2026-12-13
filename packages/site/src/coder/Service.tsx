@@ -1,32 +1,15 @@
 import { useState } from "react";
-import { Badge, Button, Icon, IconButton, Panel, Select } from "@opendiag/ui";
+import { Button, IconButton, Panel, Select } from "@opendiag/ui";
 import { download } from "./download.ts";
 import { checkEntry, readEntry, sortLog, toCsv, type LogEntry, type LogForm } from "./log.ts";
-import { SERVICE_ITEMS, SIM_KM, serviceState, type ServiceItem } from "./service.ts";
-import { Term } from "./Term.tsx";
 import { useRecords } from "./useRecords.ts";
 import { localDate, newId, readDoc } from "./vault.ts";
 
 const blank = (): LogForm => ({ date: localDate(), km: "", what: "", cost: "", note: "", docId: "" });
 
-export function Service({ car, onReset }: { car: Record<string, number>; onReset: (item: ServiceItem) => void }) {
+export function Service() {
   return (
     <div className="coder-stack">
-      <p className="ui-label"><Term id="cbs">CBS</Term> on the simulated car at {SIM_KM.toLocaleString("en-GB")} km. Made-up numbers. Resetting a real car is not possible yet.</p>
-      <ul className="coder-list">
-        {SERVICE_ITEMS.map((item) => {
-          const s = serviceState(item, car);
-          return (
-            <li className="coder-doc service" key={item.id}>
-              <div className="coder-doc-text">
-                <h2><Term id={item.id}>{item.name}</Term></h2>
-                <span className={`coder-state ${s.level}`}>{s.level !== "ok" && <Icon name="alert" size={14} />}{s.text}</span>
-              </div>
-              <Button icon="refresh" aria-label={`Reset ${item.name} on the simulated car`} onClick={() => onReset(item)}>Reset</Button>
-            </li>
-          );
-        })}
-      </ul>
       <Log />
     </div>
   );
@@ -55,7 +38,7 @@ function Log() {
   return (
     <section className="coder-stack" aria-labelledby="coder-log">
       <div className="coder-log-head">
-        <h2 id="coder-log">My service log <Badge>Your real car</Badge></h2>
+        <h2 id="coder-log">My service log</h2>
         <Button size="sm" icon="download" disabled={list.length === 0} onClick={() => download(`service-log-${localDate()}.csv`, "﻿" + toCsv(list, docName), "text/csv")}>CSV</Button>
       </div>
       <span className="ui-label">Kept in this browser only, which can clear it. Save a CSV to keep your own copy.</span>

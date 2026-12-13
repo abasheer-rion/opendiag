@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, CommandPalette, Hero, SiteFooter, SiteHeader, Kbd, usePaletteHotkey, type NavNode, type PaletteItem } from "@opendiag/ui";
 import { startReveal } from "./lib/reveal.ts";
 import { BLOB, REPO } from "./data/content.ts";
-import { AppDemo } from "./components/demo/AppDemo.tsx";
 import { Features } from "./components/Features.tsx";
 import { Signal, Why } from "./components/Why.tsx";
 import { Adapters } from "./components/Adapters.tsx";
@@ -69,7 +68,7 @@ export function App() {
       <main id="main" tabIndex={-1}>
         <span id="top" />
         <Hero
-          eyebrow={<Badge tone="accent">Simulator only</Badge>}
+          eyebrow={<Badge tone="accent">Early: not yet tried on a real car</Badge>}
           title="It's your car. Read it yourself."
           lead="OpenDiag is a free, open-source tool for fault codes and live data."
           actions={
@@ -82,7 +81,6 @@ export function App() {
               </Button>
             </>
           }
-          media={<AppDemo />}
         />
         <Signal />
         <Why />
@@ -100,7 +98,6 @@ export function App() {
           <li><a href="/THIRD_PARTY_NOTICES.txt">Notices</a></li>
           <li><a href="/credits/">Photo credits</a></li>
           <li><a href="/coder/">Web coder</a></li>
-          <li><a href="/ui/">UI library</a></li>
         </ul>
         <p>Not affiliated with BMW, Mercedes-Benz, Toyota or Lexus. Use at your own risk.</p>
       </SiteFooter>

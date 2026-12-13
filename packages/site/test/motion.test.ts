@@ -100,10 +100,7 @@ test("motion tokens: one place (the UI library), matching the numbers the code u
   assert.doesNotMatch(readFileSync(rel("../src/site.css"), "utf8"), /--(dur|ease|stagger|press-scale|pop-scale)[\w-]*\s*:/);
 });
 
-test("demo: the window says it is simulated and the css never animates layout properties", () => {
-  const demo = readFileSync(rel("../src/components/demo/AppDemo.tsx"), "utf8");
-  assert.match(demo, /<Badge tone="accent">Simulated<\/Badge>/);
-  assert.match(demo, /Read only/);
+test("css never animates layout properties", () => {
   for (const css of [readFileSync(rel("../src/site.css"), "utf8"), readFileSync(rel("../../ui/src/ui.css"), "utf8")]) {
     const f = "css";
     for (const m of css.matchAll(/transition:\s*([^;}]+)/g)) assert.doesNotMatch(m[1]!, /\b(width|height|top|left|right|bottom|margin|padding)\b/, `${f}: ${m[0]}`);

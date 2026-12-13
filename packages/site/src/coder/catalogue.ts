@@ -7,7 +7,7 @@ import { SERVICE_ITEMS, isServiceKey, serviceState, serviceStock, todayDay, vali
 export type Status = "sim" | "read" | "hardware" | "none";
 
 export const STATUS_LABEL: Record<Status, string> = {
-  sim: "Try in simulator",
+  sim: "Not possible yet",
   read: "Read only",
   hardware: "Needs hardware (not codable)",
   none: "Not offered",
@@ -66,7 +66,7 @@ const EQUIP = "Depends on factory options. Check your VIN.";
 
 export const FEATURES: readonly Feature[] = [
   { id: "engine-memory", group: "engine", name: "Engine memory", does: "Codes stored by the engine computer.", status: "read", module: "DME", fit: "Yes." },
-  { id: "info-memory", group: "info", name: "Information memory", does: "Background entries, usually with no warning lamp.", status: "read", fit: "Likely.", note: "These entries are made up." },
+  { id: "info-memory", group: "info", name: "Information memory", does: "Background entries, usually with no warning lamp.", status: "read", fit: "Likely." },
   { id: "permanent-codes", group: "permanent", name: "Permanent codes", does: "Emissions codes no tool can erase.", status: "read", module: "DME", fit: "Likely.", note: "The car drops them by itself after its own checks pass." },
   { id: "pending-codes", group: "pending", name: "Pending codes", does: "Seen once, not confirmed yet.", status: "read", module: "DME", fit: "Yes." },
   { id: "battery-status", group: "battery", name: "Battery status", does: "Voltage and estimated charge.", status: "read", fit: "Likely." },

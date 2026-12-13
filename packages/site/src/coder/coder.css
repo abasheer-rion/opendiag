@@ -60,9 +60,18 @@
 .coder-id > span:last-child { color: var(--text-2); font-size: var(--fs-nav); }
 .coder-status { display: flex; gap: 6px; }
 .coder-stat { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border-2); border-radius: var(--radius-pill); color: var(--text-2); }
-.coder-stat.on { color: var(--accent); }
-.coder-sim-tag { display: none; }
-@media (max-width: 1100px) { .coder-car > .ui-badge { display: none; } .coder-sim-tag { display: inline-flex; } }
+.coder-stat.off { color: var(--bad); border-color: currentColor; }
+.coder-stat.wait { color: var(--warn); border-color: currentColor; }
+.coder-stat.on { color: var(--good); border-color: currentColor; }
+.coder-link::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bad); }
+.coder-link.wait::before { background: var(--warn); }
+.coder-link.on::before { background: var(--good); }
+:root { --good: #34c172; --bad: #ff5c5c; }
+:root[data-theme="light"] { --good: #137a43; --bad: #c62828; }
+.car-credit summary { display: inline-grid; place-items: center; width: 28px; height: 28px; list-style: none; cursor: pointer; color: var(--text-2); }
+.car-credit summary::-webkit-details-marker { display: none; }
+details.car-credit { text-align: center; }
+details.car-credit > span { display: block; }
 @media (max-width: 860px) {
   .coder-car { flex: 1 1 0; }
   .coder-car .coder-id { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; max-width: 100%; font-size: var(--fs-xs); line-height: 16px; text-align: left; }
@@ -125,7 +134,7 @@
 .coder-recalls summary.urgent { color: var(--warn); }
 .coder-recalls details > p { color: var(--text-2); font-size: var(--fs-sm); }
 @media (max-width: 860px) { .coder-recalls summary { min-height: 44px; } }
-.coder-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.coder-hero { display: grid; gap: var(--space-2); }
 .coder-hero h1 { margin: 0; font-size: var(--fs-2xl, 30px); font-weight: var(--fw-medium); color: var(--text); }
 .coder-hero p { margin: 2px 0 0; color: var(--text-2); }
 .coder-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

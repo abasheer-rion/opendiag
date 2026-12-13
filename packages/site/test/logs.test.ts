@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stockValues } from "../src/coder/catalogue.ts";
-import { DEMO, type Vehicle } from "../src/coder/garage.ts";
+import { type Vehicle } from "../src/coder/garage.ts";
 import { addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, MAX_LOGS, MAX_SAMPLES, range, readLogs, SIGNALS, simValue, takeSample, toCsv, type Sample } from "../src/coder/logs.ts";
 import { buildReport, reportText } from "../src/coder/report.ts";
 
@@ -41,13 +40,9 @@ test("logs: saved logs are capped and bad storage is ignored", () => {
   for (const bad of ["{", "{}", "[1]", '[{"at":1,"samples":[{"at":1,"seconds":0,"values":{"a":"x"}}]}]']) assert.deepEqual(readLogs(bad), []);
 });
 
-test("report: the demo car is marked simulated", () => {
-  const text = reportText(buildReport(DEMO, stockValues(), [], 12.6));
-  assert.match(text, /SIMULATED[\s\S]*P0301[\s\S]*All stock/);
-});
-
-test("report: a real car carries no made-up readings", () => {
-  const own: Vehicle = { id: "a", code: "F30", model: "320i", year: 2017, fuel: "petrol", tune: "stock" };
-  const text = reportText(buildReport(own, stockValues(), [], 12.6));
-  assert.doesNotMatch(text, /P0301|12\.6|Service/);
+test("report: only what was typed in, never readings", () => {
+  const car: Vehicle = { id: "a", code: "F30", model: "320i", year: 2017, fuel: "petrol", tune: "stock" };
+  const r = buildReport(car);
+  assert.deepEqual(r.sections.map((s) => s.title), ["Car"]);
+  assert.match(reportText(r), /Nothing has been read/);
 });
