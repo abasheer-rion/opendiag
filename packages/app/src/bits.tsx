@@ -102,7 +102,7 @@ export function scanFraction(p: ScanProgress | undefined): number | undefined {
 export function ScanBar({ p }: { p: ScanProgress | undefined }) {
   return (
     <div className="app-scan" role="status">
-      <span>Scanning modules</span>
+      <span>{p?.phase === "faults" ? "Reading faults" : `Looking for modules${p?.found ? ` · ${p.found} found` : ""}`}</span>
       <Meter value={scanFraction(p) ?? 0} label="Scan" />
       <span className="app-scan-n">{p ? `${p.done}/${p.total}` : "..."}</span>
     </div>

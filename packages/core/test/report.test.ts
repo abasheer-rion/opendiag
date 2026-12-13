@@ -46,7 +46,7 @@ test("report: the web page escapes text and loads nothing", () => {
 
 test("gauges: one per allowed live value, and a saved choice cannot add others", () => {
   assert.deepEqual(GAUGES.map((g) => g.pid), [...LIVE_PIDS]);
-  assert.deepEqual(pickGauges([0x0c, 0x0c, 0x99, "5", 0x05]).map((g) => g.pid), [0x0c, 0x05]);
+  assert.deepEqual(pickGauges([0x0c, 0x0c, 0x01, "5", 0x05]).map((g) => g.pid), [0x0c, 0x05]);
 });
 
 test("gauges: a reading goes stale after 2 s and stopped after 10 s", () => {

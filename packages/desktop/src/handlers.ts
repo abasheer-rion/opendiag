@@ -1,3 +1,4 @@
+import { TimeoutError } from "../../core/src/util.ts";
 import {
   CarState,
   DEMO_CAR_CODING_MODULE,
@@ -21,7 +22,8 @@ import {
 } from "../../core/src/index.ts";
 import type { DiagTransport, DoctorOptions, DoctorResult, FoundAdapter } from "../../core/src/index.ts";
 import { collectDtcReport } from "../../cli/src/dtc-cmd.ts";
-import { ADAPTERS, CHANNELS, IpcRejected, isAllowedChannel, isLocalIpv4, parseConnect, parseDoctor, parseFaults, parseLive, parseNoArgs, parseOrder, parseScan } from "./contract.ts";
+import { ADAPTERS, CHANNELS, IpcRejected, isAllowedChannel, isLocalIpv4, parseConnect, parseDoctor, parseFaults, parseLive, parseNoArgs, parseOrder, parseScan , LIVE_PIDS } from "./contract.ts";
+import { sensorsFrom } from "../../core/src/sensors.ts";
 import type { ConnectArgs, DoctorArgs, LinkStatus, ScanArgs } from "./contract.ts";
 
 /** Same cap the capture session uses for car time. */
@@ -206,20 +208,44 @@ export class DesktopSession {
     });
   }
 
-  /** A few plain engine gauges, one request each. A module that does not have one is skipped. */
+  /** The list the car gave, kept for as long as this connection lasts. */
+  private supported = new WeakMap<object, number[]>();
+
+  private async supportedBy(t: ReturnType<DesktopSession["need"]>["t"]): Promise<number[]> {
+    let list = this.supported.get(t);
+    if (!list) this.supported.set(t, (list = await new DiagClient(t).supportedPids(DEFAULT_MODULE)));
+    return list;
+  }
+
+  /** Every sensor the connected car says it has. */
+  sensors() {
+    return this.serial(async () => sensorsFrom(await this.supportedBy(this.need().t)));
+  }
+
+  /** The chosen sensors, one request each. One that does not answer is skipped. */
   live(pids: number[]) {
     return this.serial(async () => {
       const { t } = this.need();
       const c = new DiagClient(t);
+      // Only the plain gauges, or what the car listed, are ever asked for.
+      if (pids.some((p) => !LIVE_PIDS.includes(p))) {
+        const listed = await this.supportedBy(t);
+        const bad = pids.find((p) => !LIVE_PIDS.includes(p) && !listed.includes(p));
+        if (bad !== undefined) throw new IpcRejected(`live: value 0x${bad.toString(16)} is not on the allowed list`);
+      }
       const rows: { pid: number; name: string; value: number; unit: string }[] = [];
+      let silent: unknown;
       for (const pid of pids) {
         try {
           const v = await c.readPid(pid, DEFAULT_MODULE);
           if (v) rows.push({ pid, name: v.name, value: v.value, unit: v.unit });
         } catch (e) {
-          if (!(e instanceof NegativeResponse)) throw e;
+          // One sensor that stays silent must not lose the others.
+          if (e instanceof TimeoutError) silent = e;
+          else if (!(e instanceof NegativeResponse)) throw e;
         }
       }
+      if (silent !== undefined && rows.length === 0) throw silent;
       this.state.recordLive(rows);
       return rows;
     });
@@ -268,6 +294,9 @@ export function createDispatcher(session: DesktopSession = new DesktopSession())
           return plain(await session.vehicleInfo());
         case CHANNELS.live:
           return plain(await session.live(parseLive(args).pids));
+        case CHANNELS.sensors:
+          parseNoArgs(args, "live:sensors");
+          return plain(await session.sensors());
         case CHANNELS.vehicleOrder: {
           const o = parseOrder(args);
           return plain(await session.vehicleOrder(o.target, o.did));

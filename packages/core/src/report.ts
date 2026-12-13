@@ -16,6 +16,8 @@ export interface ReportModule {
   faults: ReportFault[];
   /** The module answered but would not list its faults. Not the same as "no faults". */
   unreadable?: boolean;
+  /** The owner chose not to read this one. */
+  skipped?: boolean;
 }
 
 export interface HealthReport {
@@ -72,7 +74,9 @@ function parts(r: HealthReport, o: ReportOptions): Part[] {
     out.push({ title: m.name, lines: m.faults.map((f) => `${f.code} (${f.state}): ${f.meaning} [${f.trust}]`) });
   }
   if (unreadable.length) out.push({ title: "Not readable", lines: unreadable.map((m) => m.name) });
-  const quiet = r.modules.filter((m) => !m.faults.length && !m.unreadable);
+  const skipped = r.modules.filter((m) => m.skipped);
+  if (skipped.length) out.push({ title: "Not read (unticked by you)", lines: skipped.map((m) => m.name) });
+  const quiet = r.modules.filter((m) => !m.faults.length && !m.unreadable && !m.skipped);
   if (quiet.length) out.push({ title: "No faults listed", lines: quiet.map((m) => m.name) });
   out.push({
     title: "Readiness checks",

@@ -7,6 +7,7 @@
  * argument is checked before anything touches an adapter.
  */
 import { LIVE_PIDS } from "../../core/src/car-state.ts";
+import { isSensor } from "../../core/src/sensors.ts";
 
 export const CHANNELS = {
   adaptersList: "adapters:list",
@@ -17,6 +18,7 @@ export const CHANNELS = {
   vehicleInfo: "vehicle:info",
   vehicleOrder: "vehicle:order",
   live: "live:read",
+  sensors: "live:sensors",
   find: "adapters:find",
   doctor: "doctor:run",
   status: "link:status",
@@ -58,7 +60,7 @@ export interface LiveArgs {
   pids: number[];
 }
 
-/** The only live values the window may ask for: engine speed, road speed and a few plain gauges. */
+/** The gauges shown first. Anything else must be on the list the connected car itself reported. */
 export { LIVE_PIDS };
 
 export interface DoctorArgs {
@@ -162,9 +164,9 @@ export function parseLive(v: unknown): LiveArgs {
   const o = plainObject(v, "live");
   onlyKeys(o, ["pids"], "live");
   const p = o.pids;
-  if (!Array.isArray(p) || p.length === 0 || p.length > LIVE_PIDS.length) throw new IpcRejected("live: pids must be a short list");
+  if (!Array.isArray(p) || p.length === 0 || p.length > 0x100) throw new IpcRejected("live: pids must be a short list");
   const pids = p.map((x) => int(x, "pid", 0, 0xff));
-  for (const x of pids) if (!LIVE_PIDS.includes(x)) throw new IpcRejected(`live: value 0x${x.toString(16)} is not on the allowed list`);
+  for (const x of pids) if (!isSensor(x)) throw new IpcRejected(`live: value 0x${x.toString(16)} is not on the allowed list`);
   return { pids: [...new Set(pids)] };
 }
 

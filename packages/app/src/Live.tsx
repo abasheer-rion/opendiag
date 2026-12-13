@@ -1,15 +1,16 @@
 // Live gauges the person picks, with stale labels, a chart of recent readings and a recording that can be saved as CSV.
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Checkbox, Dialog, Grid, LineChart, Meter, Panel, RANGES, Select, Sparkline, Tabs, Value, toast } from "@opendiag/ui";
+import { Badge, Button, Checkbox, Dialog, Grid, LineChart, Meter, Panel, RANGES, SearchInput, Select, Sparkline, Tabs, Value, toast } from "@opendiag/ui";
 import type { Pt, RangeKey } from "@opendiag/ui";
-import { GAUGES, MAX_ROWS, Recording, freshness, pickGauges } from "./data/core.ts";
-import type { Gauge } from "./data/core.ts";
+import { BATTERY_WORD, GAUGES, MAX_ROWS, batteryHealth, Recording, freshness, pickGauges } from "./data/core.ts";
+import type { Gauge, Sensor } from "./data/core.ts";
 import { plainError } from "./data/errors.ts";
 import { fileHref } from "./data/report.ts";
 import type { DiagSource } from "./data/source.ts";
 import { Note, Page } from "./bits.tsx";
 
 const POLL_MS = 500;
+const BATCH = 8;
 const STORE_KEY = "opendiag.gauges";
 /** Readings kept per gauge for the chart: about five minutes. */
 const KEEP = 600;
@@ -37,7 +38,10 @@ interface Reading {
 
 export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder; back: (() => void) | undefined }) {
   const [pids, setPids] = useState(savedPids);
-  const [choosing, setChoosing] = useState(false);
+  /** "record": the picker was opened to start a datalog. */
+  const [choosing, setChoosing] = useState<"gauges" | "record">();
+  const [query, setQuery] = useState("");
+  const [sensors, setSensors] = useState<Sensor[]>();
   const [readings, setReadings] = useState<ReadonlyMap<number, Reading>>(new Map());
   const [history, setHistory] = useState<ReadonlyMap<number, Pt[]>>(new Map());
   const [asked, setAsked] = useState(false);
@@ -54,13 +58,46 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
     return () => clearInterval(timer);
   }, []);
 
+  // The car is asked once which sensors it has.
   useEffect(() => {
+    let live = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // Ignition off, or a slow module: keep asking.
+    const ask = () =>
+      void s.sensors().then(
+        (list) => live && setSensors(list),
+        (e) => {
+          if (!live) return;
+          setErr(plainError(e));
+          again = setTimeout(ask, 3000);
+        },
+      );
+    ask();
+    return () => {
+      live = false;
+      clearTimeout(again);
+    };
+  }, [s]);
+
+  const has = new Set(sensors?.map((x) => x.pid));
+  /** What is picked and this car has. */
+  const chosen = pids.filter((p) => has.has(p));
+  const asking = chosen.join(",");
+
+  useEffect(() => {
+    if (!asking) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
       const got = new Map<number, number>();
       try {
-        for (const r of await s.live(pids)) got.set(r.pid, r.number);
+        // A few at a time, so the first ones show while a long list is still being read.
+        for (let i = 0; i < chosen.length && live; i += BATCH) {
+          const part = await s.live(chosen.slice(i, i + BATCH));
+          for (const r of part) got.set(r.pid, r.number);
+          const seen = Date.now();
+          if (live && chosen.length > BATCH) setReadings((old) => new Map([...old, ...part.map((r) => [r.pid, { value: r.number, at: seen }] as const)]));
+        }
         if (live) setErr(undefined);
       } catch (e) {
         if (live) setErr(plainError(e));
@@ -73,7 +110,8 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
       }
       setReadings((old) => {
         const next = new Map(old);
-        for (const [pid, value] of got) next.set(pid, { value, at });
+        // A long list keeps the time each value actually arrived.
+        if (chosen.length <= BATCH) for (const [pid, value] of got) next.set(pid, { value, at });
         return next;
       });
       setHistory((old) => {
@@ -90,11 +128,9 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
       live = false;
       clearTimeout(timer);
     };
-  }, [s, pids, recording]);
+  }, [s, asking, recording]);
 
-  const toggle = (pid: number) => {
-    const next = pids.includes(pid) ? pids.filter((p) => p !== pid) : [...pids, pid];
-    if (!next.length) return;
+  const choose = (next: number[]) => {
     setPids(next);
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(next));
@@ -102,10 +138,11 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
       // The choice then lasts until the screen is closed.
     }
   };
+  const toggle = (pid: number) => choose(pids.includes(pid) ? pids.filter((p) => p !== pid) : [...pids, pid]);
 
   const start = () => {
-    recorder.recording = new Recording(pickGauges(pids));
-    setChoosing(false);
+    recorder.recording = new Recording(pickGauges(chosen));
+    setChoosing(undefined);
     setRecording(true);
     toast("Recording started");
   };
@@ -114,7 +151,8 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
     toast("Recording stopped");
   };
 
-  const shown = pickGauges(pids);
+  const shown = pickGauges(chosen);
+  const found = (sensors ?? []).filter((x) => x.name.toLowerCase().includes(query.trim().toLowerCase()));
   const chartGauge = shown.find((g) => g.pid === chartPid) ?? shown[0];
   const chartPts = chartGauge ? (history.get(chartGauge.pid) ?? []) : [];
 
@@ -130,17 +168,48 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
       }
       actions={
         <>
-          <Button size="sm" icon="gauge" disabled={recording} onClick={() => setChoosing(true)}>Gauges</Button>
-          <Button size="sm" variant={recording ? "secondary" : "primary"} icon={recording ? "stop" : "record"} onClick={recording ? stop : start}>{recording ? "Stop" : "Record"}</Button>
+          <Button size="sm" icon="gauge" disabled={recording} onClick={() => setChoosing("gauges")}>Sensors</Button>
+          <Button size="sm" variant={recording ? "secondary" : "primary"} icon={recording ? "stop" : "record"} onClick={recording ? stop : () => setChoosing("record")}>{recording ? "Stop" : "Start datalog"}</Button>
         </>
       }
     >
-      <Dialog open={choosing} onClose={() => setChoosing(false)} title="Gauges" width={420}>
-        <div className="app-gauge-pick">
-          {GAUGES.map((g) => (
-            <Checkbox key={g.pid} checked={pids.includes(g.pid)} onChange={() => toggle(g.pid)} label={g.name} />
-          ))}
-        </div>
+      <Dialog
+        open={choosing !== undefined}
+        onClose={() => setChoosing(undefined)}
+        title={sensors ? `Sensors on this car · ${sensors.length}` : "Sensors on this car"}
+        width={640}
+        footer={
+          <>
+            <span className="app-pick-count">{chosen.length} picked</span>
+            {choosing === "record" ? (
+              <Button variant="primary" icon="record" disabled={chosen.length === 0} onClick={start}>Start datalog</Button>
+            ) : (
+              <Button variant="primary" onClick={() => setChoosing(undefined)}>Done</Button>
+            )}
+          </>
+        }
+      >
+        {!sensors && <p>{err ?? "Asking the car…"}</p>}
+        {sensors && (
+          <>
+            <div className="app-pick-tools">
+              <SearchInput value={query} onChange={setQuery} placeholder="Search sensors" />
+              <Button size="sm" onClick={() => choose([...new Set([...pids, ...found.map((x) => x.pid)])])}>All</Button>
+              <Button size="sm" variant="tertiary" onClick={() => choose(pids.filter((p) => !found.some((x) => x.pid === p)))}>None</Button>
+            </div>
+            <table className="app-pick">
+              <thead><tr><th scope="col">Sensor</th><th scope="col">Unit</th></tr></thead>
+              <tbody>
+                {found.map((x) => (
+                  <tr key={x.pid}>
+                    <td><Checkbox checked={pids.includes(x.pid)} onChange={() => toggle(x.pid)} label={x.name} /></td>
+                    <td>{x.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
       </Dialog>
       {err && <Note tone="bad">Could not read: {err}</Note>}
       {rec && rec.rows > 0 && (
@@ -154,7 +223,7 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
       )}
       <Grid cols={3}>
         {shown.map((g) => (
-          <GaugeCard key={g.pid} g={g} r={readings.get(g.pid)} pts={history.get(g.pid) ?? []} now={now} asked={asked} index={GAUGES.findIndex((x) => x.pid === g.pid)} />
+          <GaugeCard key={g.pid} g={g} rpm={readings.get(0x0c)} r={readings.get(g.pid)} pts={history.get(g.pid) ?? []} now={now} asked={asked} index={shown.findIndex((x) => x.pid === g.pid) % GAUGES.length} />
         ))}
       </Grid>
       {chartGauge && (
@@ -180,7 +249,7 @@ export function Live({ s, recorder, back }: { s: DiagSource; recorder: Recorder;
   );
 }
 
-function GaugeCard({ g, r, pts, now, asked, index }: { g: Gauge; r: Reading | undefined; pts: Pt[]; now: number; asked: boolean; index: number }) {
+function GaugeCard({ g, r, pts, now, asked, index, rpm }: { rpm: Reading | undefined; g: Gauge; r: Reading | undefined; pts: Pt[]; now: number; asked: boolean; index: number }) {
   const state = r ? freshness(r.at, now) : undefined;
   const part = r ? Math.min(1, Math.max(0, (r.value - g.min) / (g.max - g.min))) : 0;
   const note = !r
@@ -191,17 +260,22 @@ function GaugeCard({ g, r, pts, now, asked, index }: { g: Gauge; r: Reading | un
         ? `Stopped. Last value at ${new Date(r.at).toLocaleTimeString()}`
         : undefined;
   const old = state !== undefined && state !== "live";
+  // Voltage is coloured only when engine speed says whether the engine is running.
+  const volts = g.pid === 0x42 && r && !old;
+  const running = rpm !== undefined && freshness(rpm.at, now) === "live" ? rpm.value > 400 : undefined;
+  const health = volts && running !== undefined ? batteryHealth(r.value, running) : undefined;
+  const word = health ? `${BATTERY_WORD[health]} (${running ? "engine running" : "engine off; anything switched on lowers it"})` : volts ? "Pick engine speed too, to rate the battery" : undefined;
   return (
     <section className={`ui-panel app-gauge${old ? " old" : ""}`} aria-label={g.name}>
       <div className="app-gauge-top">
         <span className="ui-stat-label">{g.name}</span>
         <Sparkline values={pts.slice(-60)} width={72} height={24} index={index} />
       </div>
-      <div className="app-gauge-num ui-stat-value">
+      <div className={`app-gauge-num ui-stat-value ${health ?? ""}`.trim()}>
         {r ? <Value value={r.value} unit={g.unit} digits={g.decimals} /> : asked ? "-" : "..."}
       </div>
       <Meter value={part} label={`${g.name}: ${r ? r.value.toFixed(g.decimals) : "no value"} ${g.unit}`.trim()} />
-      <div className="app-gauge-note">{note ?? "\u00a0"}</div>
+      <div className="app-gauge-note">{note ?? word ?? "\u00a0"}</div>
     </section>
   );
 }

@@ -117,7 +117,8 @@ export function adapterStatus(kind: "browser-sim" | "bridge-sim" | "enet" | unde
 }
 
 /** What a module's fault count says, as a word and a tone. */
-export function moduleState(m: Pick<ModuleRow, "faultCount" | "faultsUnreadable">): { word: string; tone: Tone } {
+export function moduleState(m: Pick<ModuleRow, "faultCount" | "faultsUnreadable" | "skipped">): { word: string; tone: Tone } {
+  if (m.skipped) return { word: "Not read", tone: "neutral" };
   if (m.faultsUnreadable) return { word: "Unreadable", tone: "alert" };
   if (m.faultCount > 0) return { word: m.faultCount === 1 ? "1 fault" : `${m.faultCount} faults`, tone: "warn" };
   return { word: "OK", tone: "ok" };

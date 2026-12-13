@@ -15,7 +15,7 @@ const sim = () => createDispatcher();
 const rejects = (p: Promise<unknown>, re: RegExp) => assert.rejects(p, (e) => e instanceof IpcRejected && re.test(e.message));
 
 test("allow-list is exactly the eleven read-only calls", () => {
-  assert.deepEqual([...ALLOWED_CHANNELS].sort(), ["adapters:find", "adapters:list", "doctor:run", "faults:read", "link:status", "live:read", "scan:run", "session:connect", "session:disconnect", "vehicle:info", "vehicle:order"]);
+  assert.deepEqual([...ALLOWED_CHANNELS].sort(), ["adapters:find", "adapters:list", "doctor:run", "faults:read", "link:status", "live:read", "live:sensors", "scan:run", "session:connect", "session:disconnect", "vehicle:info", "vehicle:order"]);
   assert.ok(Object.isFrozen(ALLOWED_CHANNELS));
 });
 
@@ -218,10 +218,10 @@ test("source: the main process registers exactly the allow-list and nothing that
 });
 
 test("channel table has no entry that was not reviewed", () => {
-  assert.deepEqual(Object.keys(CHANNELS).sort(), ["adaptersList", "connect", "disconnect", "doctor", "faults", "find", "live", "scan", "status", "vehicleInfo", "vehicleOrder"]);
+  assert.deepEqual(Object.keys(CHANNELS).sort(), ["adaptersList", "connect", "disconnect", "doctor", "faults", "find", "live", "scan", "sensors", "status", "vehicleInfo", "vehicleOrder"]);
 });
 
-test("live: only the short list of plain gauges can be asked for", async () => {
+test("live: only the short list of plain gauges and listed sensors can be asked for", async () => {
   const d = sim();
   await d.invoke("session:connect", { adapter: "demo" });
   const rows = (await d.invoke("live:read", { pids: [0x0c, 0x0d, 0x05] })) as { pid: number; name: string; value: number; unit: string }[];
@@ -232,7 +232,7 @@ test("live: only the short list of plain gauges can be asked for", async () => {
     await rejects(d.invoke("live:read", { pids: [bad] }), /pid must be|not on the allowed list/);
   }
   await rejects(d.invoke("live:read", { pids: [] }), /short list/);
-  await rejects(d.invoke("live:read", { pids: new Array(20).fill(0x0c) }), /short list/);
+  await rejects(d.invoke("live:read", { pids: new Array(300).fill(0x0c) }), /short list/);
   await rejects(d.invoke("live:read", { pids: [0x0c], mode: 0x04 }), /unknown field "mode"/);
   await rejects(d.invoke("live:read", { pids: [0x0c], write: true }), /unknown field/);
   await rejects(d.invoke("live:read", {}), /short list/);
@@ -372,4 +372,15 @@ test("what was read is kept in memory for this connection only", async () => {
   assert.equal(snap.live[0]?.samples.length, 1);
   await d.invoke("session:disconnect", undefined);
   assert.deepEqual([session.state.vin(), session.state.exportSnapshot().faults], [undefined, []]);
+});
+
+test("sensors: the car's own list is offered, and only listed sensors are read", async () => {
+  const d = createDispatcher();
+  await d.invoke("session:connect", { adapter: "demo" });
+  const list = (await d.invoke("live:sensors", undefined)) as { pid: number; name: string }[];
+  assert.ok(list.length > 0);
+  const rows = (await d.invoke("live:read", { pids: list.map((x) => x.pid) })) as { pid: number }[];
+  assert.deepEqual(rows.map((r) => r.pid), list.map((x) => x.pid));
+  assert.ok(!list.some((x) => x.pid === 0xa6));
+  await rejects(d.invoke("live:read", { pids: [0xa6] }), /not on the allowed list/);
 });

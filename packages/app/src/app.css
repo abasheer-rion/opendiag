@@ -39,7 +39,6 @@
 .app-gauge-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 32px; }
 .app-gauge-num { font-size: var(--fs-2xl); line-height: var(--lh-2xl); }
 .app-gauge-note { min-height: var(--lh-sm); font-size: var(--fs-sm); color: var(--muted); }
-.app-gauge-pick { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-2); }
 .app-rec { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); color: var(--text-2); font-size: var(--fs-md); }
 .app-chart-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 
@@ -62,3 +61,17 @@ pre { margin: 0; overflow: auto; font: var(--fs-sm)/var(--lh-md) var(--font-mono
   .app-ws-btn, .app-gauge { transition: none; }
   .app-ws-btn:active { transform: none; }
 }
+
+/* The sensor picker: every sensor the car listed. */
+.app-pick-tools { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.app-pick-tools .ui-search { flex: 1; }
+.app-pick { width: 100%; border-collapse: collapse; }
+.app-pick th { text-align: left; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-2); }
+.app-pick th, .app-pick td { padding: 6px 0; border-bottom: 1px solid var(--border-2); }
+.app-pick td:last-child, .app-pick th:last-child { width: 64px; text-align: right; color: var(--text-2); }
+.app-pick-count { margin-right: auto; color: var(--text-2); font-size: var(--fs-sm); }
+
+/* Battery voltage: the colour always comes with its word underneath. */
+.app-gauge-num.good { color: var(--ok); }
+.app-gauge-num.watch { color: var(--warn); }
+.app-gauge-num.bad { color: var(--alert); }

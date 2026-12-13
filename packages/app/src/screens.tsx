@@ -1,7 +1,7 @@
 // The screens. Each one reads through the connection (a DiagSource) and only reads.
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Badge, Button, Checkbox, DataTable, Grid, KeyValues, Kbd, Panel, Segmented, SettingsRow, Stat, Status, Text, toast } from "@opendiag/ui";
+import { Dialog, Badge, Button, Checkbox, DataTable, Grid, KeyValues, Kbd, Panel, Segmented, SettingsRow, Stat, Status, Text, toast } from "@opendiag/ui";
 import type { Column, Theme } from "@opendiag/ui";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
 import type { Backup } from "./data/core.ts";
@@ -40,12 +40,20 @@ const FAULT_INFO = (
 );
 
 /** A scan result, or the progress bar while it runs. */
-function ScanLoad({ scan, children }: { scan: Scan; children: (rows: ModuleRow[]) => ReactNode }) {
-  if (scan.mods.data === undefined && !scan.mods.error) return <ScanBar p={scan.progress} />;
+function ScanLoad({ scan, partial, children }: { scan: Scan; partial?: boolean; children: (rows: ModuleRow[]) => ReactNode }) {
+  if (scan.mods.data === undefined && !scan.mods.error) {
+    const early = partial ? scan.progress?.rows : undefined;
+    return (
+      <>
+        <ScanBar p={scan.progress} />
+        {early && early.length > 0 && children(early)}
+      </>
+    );
+  }
   return <Load s={scan.mods}>{children}</Load>;
 }
 
-function StateStatus({ m }: { m: Pick<ModuleRow, "faultCount" | "faultsUnreadable"> }) {
+function StateStatus({ m }: { m: Pick<ModuleRow, "faultCount" | "faultsUnreadable" | "skipped"> }) {
   const st = moduleState(m);
   return <Status value={st.word} tone={st.tone} />;
 }
@@ -57,10 +65,11 @@ const moduleColumns = (): Column<ModuleRow>[] => [
 ];
 
 export function Home({ s, scan, go }: { s: DiagSource; scan: Scan } & Pick<Nav, "go">) {
-  const rows = scan.mods.data;
+  // While scanning, what has been read so far (from a car seen before).
+  const rows = scan.mods.data ?? (scan.progress?.rows?.length ? scan.progress.rows : undefined);
   const totalFaults = rows?.reduce((n, m) => n + m.faultCount, 0);
   const bad = rows ? withFaults(rows) : [];
-  const scanning = rows === undefined && !scan.mods.error;
+  const scanning = scan.mods.data === undefined && !scan.mods.error;
   return (
     <Page
       title="Car"
@@ -74,11 +83,11 @@ export function Home({ s, scan, go }: { s: DiagSource; scan: Scan } & Pick<Nav, 
       {scanning && <ScanBar p={scan.progress} />}
       {scan.mods.error && <Note tone="bad">Could not read: {scan.mods.error}</Note>}
       <Grid cols={3}>
-        <Panel><Stat label="Faults" value={totalFaults ?? "..."} sub={rows ? (bad.length ? `in ${bad.length} ${bad.length === 1 ? "module" : "modules"}` : undefined) : undefined} /></Panel>
-        <Panel><Stat label="Modules" value={rows?.length ?? "..."} /></Panel>
+        <Panel><Stat label={scanning && rows ? "Faults so far" : "Faults"} value={totalFaults ?? "..."} sub={rows ? (bad.length ? `in ${bad.length} ${bad.length === 1 ? "module" : "modules"}` : undefined) : undefined} /></Panel>
+        <Panel><Stat label={scanning && rows ? "Modules so far" : "Modules"} value={rows?.length ?? "..."} /></Panel>
         <Panel><Stat label="Adapter" value={s.kind === "enet" ? "ENET" : "Simulator"} /></Panel>
       </Grid>
-      {rows && (
+      {rows && (!scanning || bad.length > 0) && (
         <Panel title="Faults" flush actions={bad.length ? <Button size="sm" variant="tertiary" iconRight="arrowRight" onClick={() => go({ name: "faults" })}>All faults</Button> : undefined}>
           <DataTable
             rows={bad}
@@ -165,24 +174,53 @@ export function Vehicle({ s, back }: { s: DiagSource; back: Nav["back"] }) {
   );
 }
 
-export function Modules({ scan, go, back }: { scan: Scan } & Nav) {
+export function Modules({ s, scan, go, back, onRescan }: { s: DiagSource; scan: Scan; onRescan: () => void } & Nav) {
+  const [picking, setPicking] = useState<ReadonlySet<number>>();
+  const failed = (e: unknown) => toast(plainError(e));
+  const open = () => s.choose!.skipped().then((list) => setPicking(new Set(list)), failed);
+  const save = () =>
+    s.choose!.setSkipped([...picking!]).then(() => {
+      setPicking(undefined);
+      onRescan();
+    }, failed);
+  const all = scan.mods.data ?? [];
+  const tick = (address: number) => {
+    const next = new Set(picking);
+    if (!next.delete(address)) next.add(address);
+    setPicking(next);
+  };
   return (
     <Page
       title="Modules"
       back={back}
+      actions={s.choose && <Button size="sm" icon="list" disabled={scan.mods.data === undefined} onClick={() => void open()}>Choose modules</Button>}
       info={
         <>
           <p>{MODULE_NAME_NOTE}</p>
+          {s.choose && <p>This car's modules are remembered on this computer, so their faults show sooner next time.</p>}
         </>
       }
     >
-      <ScanLoad scan={scan}>
+      <ScanLoad scan={scan} partial>
         {(rows) => (
           <Panel flush>
             <DataTable rows={rows} rowKey={(m) => String(m.address)} columns={moduleColumns()} initialSort={{ key: "address", dir: "asc" }} onRowClick={(m) => go({ name: "module", mod: m })} caption="Modules that answered" empty="No modules answered." />
           </Panel>
         )}
       </ScanLoad>
+      <Dialog
+        open={picking !== undefined}
+        onClose={() => setPicking(undefined)}
+        title="Modules to read"
+        width={520}
+        footer={<Button variant="primary" onClick={() => void save()}>Save and scan again</Button>}
+      >
+        {all.map((m) => (
+          <div key={m.address}>
+            <Checkbox checked={!picking?.has(m.address)} onChange={() => tick(m.address)} label={`${shortName(m.name)} · 0x${hex(m.address)}`} />
+          </div>
+        ))}
+      </Dialog>
     </Page>
   );
 }
@@ -224,7 +262,9 @@ function FaultsByKind({ s, rows, go }: { s: DiagSource; rows: ModuleRow[]; go: N
             return <Panel title={shortName(engine.name)} flush><FaultRows rows={permanent} mod={engine} go={go} /></Panel>;
           }
           const shown = lists.map(({ m, faults }) => ({ m, faults: faults.filter((f) => f.kind === kind) })).filter((x) => x.faults.length > 0 || x.m.faultsUnreadable);
-          if (shown.length === 0) return <Panel><Status value={`No ${kind} faults`} tone="ok" /></Panel>;
+          const left = rows.filter((m) => m.skipped).length;
+          const note = left > 0 ? <Note>{left} {left === 1 ? "module was" : "modules were"} unticked and not read.</Note> : null;
+          if (shown.length === 0) return <Panel>{note ?? <Status value={`No ${kind} faults`} tone="ok" />}{note && <p>No {kind} faults in the others.</p>}</Panel>;
           return (
             <>
               {shown.map(({ m, faults }) => (

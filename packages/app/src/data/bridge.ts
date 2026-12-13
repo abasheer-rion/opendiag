@@ -3,9 +3,10 @@
 import type { AdapterInfo, ConnectArgs, DoctorArgs, LinkStatus } from "../../../desktop/src/contract.ts";
 import type { DoctorResult } from "../../../core/src/doctor.ts";
 import type { FoundAdapter } from "../../../core/src/discovery.ts";
+import type { Sensor } from "../../../core/src/sensors.ts";
 import type { DtcDetail, OrderReadResult, VinResult } from "./core.ts";
 
-export type { AdapterInfo, ConnectArgs, DoctorArgs, DoctorResult, FoundAdapter, LinkStatus };
+export type { AdapterInfo, ConnectArgs, DoctorArgs, DoctorResult, FoundAdapter, LinkStatus, Sensor };
 
 export interface ConnectReply {
   connected: true;
@@ -50,6 +51,7 @@ export interface OpenDiagApi {
   vehicleInfo(): Promise<VehicleInfoReply>;
   vehicleOrder(args: { target: number; did: number }): Promise<OrderReadResult>;
   readLive(args: { pids: number[] }): Promise<LiveReply[]>;
+  listSensors(): Promise<Sensor[]>;
   findAdapters(): Promise<FoundAdapter[]>;
   runDoctor(args?: DoctorArgs): Promise<DoctorResult>;
   linkStatus(): Promise<LinkStatus>;

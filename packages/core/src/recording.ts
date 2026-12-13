@@ -3,7 +3,7 @@
  * is left empty and marked, never filled in with the last one.
  */
 import { LIVE_PIDS } from "./car-state.ts";
-import { pidDef } from "./obd.ts";
+import { isSensor, sensorInfo } from "./sensors.ts";
 
 export interface Gauge {
   pid: number;
@@ -25,17 +25,21 @@ const RANGE: Record<number, [number, number, number]> = {
   0x42: [8, 16, 1],
 };
 
-export const GAUGES: readonly Gauge[] = Object.freeze(
-  LIVE_PIDS.map((pid) => {
-    const d = pidDef(pid);
-    const [min, max, decimals] = RANGE[pid] ?? [0, 100, 1];
-    return { pid, name: d?.name ?? `PID ${pid}`, unit: d?.unit ?? "", min, max, decimals };
-  }),
-);
+/** Bar ends by unit, for sensors with no range of their own. */
+const UNIT_RANGE: Record<string, [number, number, number]> = { "%": [0, 100, 1], "°C": [-40, 215, 0], kPa: [0, 255, 0], V: [0, 16, 2], "λ": [0, 2, 3], km: [0, 100_000, 0], rpm: [0, 8000, 0] };
+
+export function gaugeFor(pid: number): Gauge {
+  const s = sensorInfo(pid);
+  const [min, max, decimals] = RANGE[pid] ?? UNIT_RANGE[s.unit] ?? [0, 255, 1];
+  return { ...s, min, max, decimals };
+}
+
+/** The gauges shown until the person chooses. */
+export const GAUGES: readonly Gauge[] = Object.freeze(LIVE_PIDS.map(gaugeFor));
 
 /** The chosen gauges, in the order they were chosen. Unknown or repeated values are dropped. */
 export function pickGauges(pids: readonly unknown[]): Gauge[] {
-  return [...new Set(pids)].flatMap((p) => GAUGES.filter((g) => g.pid === p));
+  return [...new Set(pids)].flatMap((p) => (typeof p === "number" && isSensor(p) ? [gaugeFor(p)] : []));
 }
 
 export const STALE_MS = 2_000;
