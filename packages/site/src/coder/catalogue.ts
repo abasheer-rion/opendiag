@@ -20,6 +20,8 @@ export type Control =
 
 export const GROUPS = [
   { id: "overview", label: "Overview", section: "Car", icon: "home" },
+  { id: "logs", label: "Log reader", section: "Car", icon: "chart" },
+  { id: "report", label: "Report", section: "Car", icon: "report" },
   { id: "engine", label: "Engine memory", section: "Faults", icon: "engine" },
   { id: "info", label: "Information memory", section: "Faults", icon: "list" },
   { id: "permanent", label: "Permanent", section: "Faults", icon: "lock" },
@@ -37,11 +39,11 @@ export const GROUPS = [
   { id: "backups", label: "Backups", section: "Vault", icon: "backup" },
 ] as const;
 
-export type GroupId = (typeof GROUPS)[number]["id"];
+export type GroupId = "logs" | "report" | (typeof GROUPS)[number]["id"];
 
 export interface Feature {
   id: string;
-  group: Exclude<GroupId, "overview" | "documents" | "service" | "backups">;
+  group: Exclude<GroupId, "overview" | "logs" | "report" | "documents" | "service" | "backups">;
   name: string;
   does: string;
   status: Status;
