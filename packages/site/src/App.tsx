@@ -1,110 +1,84 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Button, CommandPalette, Hero, SiteFooter, SiteHeader, Kbd, usePaletteHotkey, type NavNode, type PaletteItem } from "@opendiag/ui";
+import { useEffect } from "react";
+import { Button, Icon } from "@opendiag/ui";
 import { startReveal } from "./lib/reveal.ts";
-import { BLOB, REPO } from "./data/content.ts";
-import { Features } from "./components/Features.tsx";
-import { Signal, Why } from "./components/Why.tsx";
-import { Adapters } from "./components/Adapters.tsx";
-import { Cars } from "./components/Cars.tsx";
-import { Tested } from "./components/Tested.tsx";
-import { Download } from "./components/Download.tsx";
+import { BLOB, BRANDS, DOES, HELP, REPO, SHOTS } from "./data/content.ts";
 import { Faq } from "./components/Faq.tsx";
-import { ThemeToggle } from "./components/ThemeToggle.tsx";
-
-const LINKS: NavNode[] = [
-  { id: "coder", label: "Web coder", href: "/coder/" },
-  { id: "why", label: "Why", href: "#why" },
-  { id: "cars", label: "Cars", href: "#cars" },
-  { id: "tested", label: "Tested", href: "#tested" },
-  { id: "faq", label: "FAQ", href: "#faq" },
-];
-
-const SECTIONS: readonly [id: string, title: string, icon: string][] = [
-  ["why", "Why", "info"],
-  ["features", "What it does", "sparkle"],
-  ["adapters", "Adapters", "wifi"],
-  ["cars", "Supported cars", "car"],
-  ["tested", "What was tested", "checkCircle"],
-  ["get", "Get the app", "download"],
-  ["faq", "Questions", "info"],
-];
+import { SiteBottom } from "./components/SiteBottom.tsx";
+import { SiteTop } from "./components/SiteTop.tsx";
 
 export function App() {
-  const [palette, setPalette] = useState(false);
   useEffect(() => startReveal(), []);
-  const open = useCallback(() => setPalette(true), []);
-  usePaletteHotkey(open);
-
-  const items = useMemo<PaletteItem[]>(
-    () => [
-      ...SECTIONS.map(([id, title, icon]) => ({ id, title, icon, kind: "Section", run: () => void (window.location.hash = id) })),
-      { id: "coder", title: "Web coder", icon: "wrench", kind: "Page", run: () => void (window.location.href = "/coder/") },
-      { id: "ui", title: "UI library", icon: "palette", kind: "Page", run: () => void (window.location.href = "/ui/") },
-      { id: "github", title: "OpenDiag on GitHub", icon: "external", kind: "Link", run: () => void (window.location.href = REPO) },
-    ],
-    [],
-  );
-
   return (
     <>
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <SiteHeader
-        brand={{ name: "OpenDiag", href: "#top", badge: "Early" }}
-        links={LINKS}
-        actions={
-          <>
-            <Button variant="tertiary" size="sm" icon="search" onClick={open} title="Search">
-              Search <Kbd>{"⌘K"}</Kbd>
-            </Button>
-            <ThemeToggle />
-            <Button variant="secondary" size="sm" href={REPO}>
-              GitHub
-            </Button>
-          </>
-        }
-      />
+      <a className="skip" href="#main">Skip to content</a>
+      <SiteTop />
       <main id="main" tabIndex={-1}>
-        <span id="top" />
-        <Hero
-          eyebrow={<Badge tone="accent">Early: not yet tried on a real car</Badge>}
-          title="It's your car. Read it yourself."
-          lead="OpenDiag is a free, open-source tool for fault codes and live data."
-          actions={
-            <>
-              <Button variant="primary" size="lg" href="/coder/" icon="wrench">
-                Try the web coder
-              </Button>
-              <Button variant="secondary" size="lg" href="/coder/#demo" icon="eye">
-                See a demo
-              </Button>
-              <Button variant="secondary" size="lg" href={REPO} icon="external">
-                Read the code
-              </Button>
-            </>
-          }
-        />
-        <Signal />
-        <Why />
-        <Features />
-        <Adapters />
-        <Cars />
-        <Tested />
-        <Download />
+        <section className="home-hero wrap">
+          <h1>Open-source car diagnostics and coding</h1>
+          <p>Read faults and live data from your own car. Free, and built in the open.</p>
+          <div className="home-actions">
+            <Button variant="primary" size="lg" href="/coder/#demo" icon="eye">Try the demo</Button>
+            <Button variant="secondary" size="lg" href="/coder/#account">Create an account</Button>
+          </div>
+          <img className="home-hero-shot" src="/shots/logs.jpg" alt="OpenDiag recording live engine data (demo)" width={1280} height={800} />
+          <p className="home-note">Early: not yet tried on a real car. Coding is not available yet.</p>
+        </section>
+
+        <section className="home-sec wrap" aria-label="What it does">
+          <ul className="home-cards">
+            {DOES.map((d) => (
+              <li key={d.title} className="rv">
+                <Icon name={d.icon} size={22} />
+                <h3>{d.title}</h3>
+                <p>{d.say}</p>
+              </li>
+            ))}
+          </ul>
+          {SHOTS.map((s) => (
+            <figure key={s.file} className="home-shot rv">
+              <img src={`/shots/${s.file}.jpg`} alt={s.alt} width={1280} height={800} loading="lazy" />
+              <figcaption>{s.say}</figcaption>
+            </figure>
+          ))}
+          <div className="home-actions">
+            <Button variant="primary" size="lg" href="/coder/#demo" icon="eye">Try the demo</Button>
+            <Button variant="tertiary" size="lg" href="/coder/">Add your own car</Button>
+          </div>
+        </section>
+
+        <section id="cars" className="home-sec wrap" aria-labelledby="cars-h">
+          <h2 id="cars-h">Cars</h2>
+          <ul className="home-cards">
+            {BRANDS.map((b) => (
+              <li key={b.name} className="rv">
+                <span className="home-tag">{b.status}</span>
+                <h3>{b.name}</h3>
+                <p>{b.say}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="help" className="home-sec wrap" aria-labelledby="help-h">
+          <h2 id="help-h">Help build it</h2>
+          <p className="home-lead">The goal is free diagnostic access for everyone. It needs more than one person.</p>
+          <ul className="home-cards">
+            {HELP.map((h) => (
+              <li key={h.title} className="rv">
+                <h3>{h.title}</h3>
+                <p>{h.say}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="home-actions">
+            <Button variant="primary" href={`${BLOB}/CONTRIBUTING.md`}>How to contribute</Button>
+            <Button variant="tertiary" href={`${REPO}/issues`}>Open issues</Button>
+          </div>
+        </section>
+
         <Faq />
       </main>
-      <SiteFooter>
-        <ul className="foot-links">
-          <li><a href={REPO}>GitHub</a></li>
-          <li><a href={`${BLOB}/LICENSE`}>Licence</a></li>
-          <li><a href="/THIRD_PARTY_NOTICES.txt">Notices</a></li>
-          <li><a href="/credits/">Photo credits</a></li>
-          <li><a href="/coder/">Web coder</a></li>
-        </ul>
-        <p>Not affiliated with BMW, Mercedes-Benz, Toyota or Lexus. Use at your own risk.</p>
-      </SiteFooter>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} items={items} placeholder="Jump to" />
+      <SiteBottom />
     </>
   );
 }

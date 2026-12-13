@@ -1,0 +1,17 @@
+import { SiteFooter } from "@opendiag/ui";
+import { BLOB, REPO } from "../data/content.ts";
+
+export function SiteBottom() {
+  return (
+    <SiteFooter>
+      <ul className="foot-links">
+        <li><a href={REPO}>GitHub</a></li>
+        <li><a href="/blog/">Blog</a></li>
+        <li><a href={`${BLOB}/LICENSE`}>Licence</a></li>
+        <li><a href="/credits/">Photo credits</a></li>
+        <li><a href="/THIRD_PARTY_NOTICES.txt">Notices</a></li>
+      </ul>
+      <p>Not affiliated with BMW, Mercedes-Benz, Toyota or Lexus. Use at your own risk.</p>
+    </SiteFooter>
+  );
+}
