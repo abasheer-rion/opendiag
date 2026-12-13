@@ -8,9 +8,21 @@ export interface Signal {
   unit: string;
 }
 
-export const SIGNALS: readonly Signal[] = PIDS.map((p) => ({ id: `pid-${p.pid.toString(16).padStart(2, "0")}`, name: p.name, unit: p.unit }));
+/** Worked out from intake pressure and air pressure, not a sensor of its own. */
+const BOOST: Signal = { id: "boost", name: "Boost", unit: "psi" };
 
-export const DEFAULT_SIGNALS = ["pid-0c", "pid-0d", "pid-05", "pid-42"];
+export const SIGNALS: readonly Signal[] = [...PIDS.map((p) => ({ id: `pid-${p.pid.toString(16).padStart(2, "0")}`, name: p.name, unit: p.unit })), BOOST];
+
+export const signal = (id: string): Signal => SIGNALS.find((s) => s.id === id)!;
+
+/** How the channels are laid out in the viewer, one chart per group. */
+export const CHANNEL_GROUPS: readonly { name: string; ids: readonly string[] }[] = [
+  { name: "Driver request", ids: ["pid-11", "pid-04", "pid-0c", "pid-0d"] },
+  { name: "Boost and air", ids: ["boost", "pid-0b", "pid-33", "pid-10"] },
+  { name: "Ignition and fuel", ids: ["pid-0e", "pid-06", "pid-07"] },
+  { name: "Temperatures", ids: ["pid-05", "pid-5c", "pid-0f", "pid-46"] },
+  { name: "Car", ids: ["pid-42", "pid-2f", "pid-1f"] },
+];
 
 // Middle value, swing and how fast it moves, per sensor.
 const SHAPE: Record<string, readonly [number, number, number]> = {
@@ -23,9 +35,11 @@ const SHAPE: Record<string, readonly [number, number, number]> = {
 /** One made-up reading `seconds` into a recording. The same time always gives the same value. */
 export function simValue(id: string, seconds: number): number {
   if (id === "pid-1f") return Math.round(600 + seconds);
+  if (id === "boost") return Math.round((simValue("pid-0b", seconds) - simValue("pid-33", seconds)) * 14.5038) / 100;
   const [mid, swing, speed] = SHAPE[id] ?? [0, 0, 0];
   const wave = Math.sin(seconds * speed + mid) * 0.8 + Math.sin(seconds * speed * 2.7 + swing) * 0.2;
-  return Math.round((mid + swing * wave) * 100) / 100;
+  const step = id === "pid-0c" || id === "pid-0d" ? 1 : 10;
+  return Math.round((mid + swing * wave) * step) / step;
 }
 
 export interface Sample {
@@ -51,4 +65,65 @@ export function toCsv(samples: readonly Sample[]): string {
   const head = ["time", "seconds", ...used.map((s) => `${s.name} (${s.unit}) simulated`)];
   const rows = samples.map((x) => [new Date(x.at).toISOString(), x.seconds, ...used.map((s) => x.values[s.id] ?? "")]);
   return [head, ...rows].map((r) => r.join(",")).join("\n") + "\n";
+}
+
+/** Lowest and highest reading of one channel. */
+export function range(samples: readonly Sample[], id: string): readonly [number, number] | undefined {
+  let lo = Infinity, hi = -Infinity;
+  for (const x of samples) {
+    const v = x.values[id];
+    if (v === undefined) continue;
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  return lo <= hi ? [lo, hi] : undefined;
+}
+
+/** The reading closest to a time, for the cursor. */
+export function indexAt(samples: readonly Sample[], seconds: number): number {
+  let best = 0;
+  for (let i = 1; i < samples.length; i++) if (Math.abs(samples[i]!.seconds - seconds) <= Math.abs(samples[best]!.seconds - seconds)) best = i;
+  return best;
+}
+
+export const PLOT_W = 1000;
+export const PLOT_H = 100;
+
+/** Where a reading sits in the plot. Every channel is scaled to its own range, as units differ. */
+export function place(samples: readonly Sample[], id: string, i: number, span: readonly [number, number]): readonly [number, number] {
+  const first = samples[0]!.seconds, length = samples.at(-1)!.seconds - first;
+  const x = length ? ((samples[i]!.seconds - first) / length) * PLOT_W : 0;
+  const y = span[1] === span[0] ? PLOT_H / 2 : PLOT_H - 4 - ((samples[i]!.values[id]! - span[0]) / (span[1] - span[0])) * (PLOT_H - 8);
+  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+}
+
+export function linePath(samples: readonly Sample[], id: string): string {
+  const span = range(samples, id);
+  if (!span) return "";
+  let d = "";
+  samples.forEach((x, i) => { if (id in x.values) d += `${d ? "L" : "M"}${place(samples, id, i, span).join(" ")}`; });
+  return d;
+}
+
+export interface SavedLog {
+  /** When it started, in milliseconds since 1970. */
+  at: number;
+  samples: Sample[];
+}
+
+export const LOGS_KEY = "opendiag.coder.datalogs";
+export const MAX_LOGS = 5;
+
+export const addLog = (logs: readonly SavedLog[], log: SavedLog): SavedLog[] => [log, ...logs].slice(0, MAX_LOGS);
+
+/** Saved logs from storage. Anything that is not the expected shape is left out. */
+export function readLogs(text: string | null): SavedLog[] {
+  try {
+    const data: unknown = JSON.parse(text ?? "[]");
+    if (!Array.isArray(data)) return [];
+    const good = (s: Sample) => typeof s?.at === "number" && typeof s.seconds === "number" && typeof s.values === "object" && s.values !== null && Object.values(s.values).every((v) => typeof v === "number");
+    return (data as SavedLog[]).filter((l) => typeof l?.at === "number" && Array.isArray(l.samples) && l.samples.length > 0 && l.samples.every(good)).slice(0, MAX_LOGS);
+  } catch {
+    return [];
+  }
 }
