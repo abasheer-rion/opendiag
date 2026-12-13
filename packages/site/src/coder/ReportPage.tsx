@@ -3,7 +3,7 @@ import { download } from "./download.ts";
 import { reportText, type Report } from "./report.ts";
 
 export function ReportPage({ report }: { report: Report }) {
-  const name = `opendiag-report-${report.created.slice(0, 10)}`;
+  const name = `${report.note.startsWith("DEMO") ? "demo" : "opendiag"}-report-${report.created.slice(0, 10)}`;
   return (
     <div className="coder-report">
       <div className="coder-log-bar">

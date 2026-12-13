@@ -9,13 +9,14 @@ import { Overview } from "./Overview.tsx";
 import { buildReport } from "./report.ts";
 import { ReportPage } from "./ReportPage.tsx";
 import { Service } from "./Service.tsx";
+import { Settings } from "./Settings.tsx";
 import { GARAGE_KEY, readGarage, writeGarage, type Garage, type Vehicle } from "./garage.ts";
 import { Status } from "./Status.tsx";
 import { Term } from "./Term.tsx";
 import { carName } from "./vin.ts";
 import { chassis } from "virtual:opendiag-data";
 
-const SECTIONS = ["Car", "Faults", "Change", "Vault"] as const;
+const SECTIONS = ["Car", "Faults", "Change", "Vault", "Account"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
   id: s,
   ...(s === "Car" ? {} : { label: s }),
@@ -76,11 +77,21 @@ export function Coder() {
     keepGarage(readGarage(writeGarage({ cars: [...garage.cars, v], current: v.id }), chassis.map((c) => c.code)));
     window.location.hash = "overview";
   };
-  const removeCar = () => {
-    if (!current) return;
-    const before = garage;
-    keepGarage(readGarage(writeGarage({ cars: garage.cars.filter((c) => c.id !== current.id), current: "" }), chassis.map((c) => c.code)));
-    toast(`${carName(current)} removed`, { ms: 10_000, action: { label: "Undo", run: () => keepGarage(before) } });
+  const removeCar = (id = garage.current) => {
+    const gone = garage.cars.find((c) => c.id === id);
+    if (!gone) return;
+    keepGarage(readGarage(writeGarage({ cars: garage.cars.filter((c) => c.id !== id), current: garage.current }), chassis.map((c) => c.code)));
+    toast(`${carName(gone)} removed`, { ms: 10_000, action: { label: "Undo", run: () => {
+      // Only this car comes back: anything done since stays.
+      let raw: string | null = null;
+      try {
+        raw = window.localStorage.getItem(GARAGE_KEY);
+      } catch {
+        // Storage is off.
+      }
+      const now = readGarage(raw, chassis.map((c) => c.code));
+      if (!now.cars.some((c) => c.id === gone.id)) keepGarage({ cars: [...now.cars, gone], current: gone.id });
+    } } });
   };
   useEffect(() => {
     const on = () => {
@@ -99,7 +110,7 @@ export function Coder() {
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
   const reading = !searching && READINGS.includes(group);
   const overview = !searching && group === "overview";
-  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups");
+  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings");
   const cards = !reading && !vault && !overview && list.length > 0;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : reading ? list[0]?.id : group === "backups" ? "backup" : group === "documents" ? "vault" : group === "headlights" ? "retrofit" : undefined;
@@ -139,12 +150,13 @@ export function Coder() {
           </div>
         )}
 
-        {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={removeCar} />}
+        {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => removeCar()} />}
         {!searching && group === "logs" && <Panel>No logs. Logging needs a connected car, and the website cannot connect to one yet.</Panel>}
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current)} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
         {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && <Panel>Not read yet. No car is connected.</Panel>}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service />}
+        {!searching && group === "settings" && <Settings cars={garage.cars} onRemove={removeCar} />}
         {!searching && group === "backups" && <Panel>No backups. Nothing on a car has been changed.</Panel>}
 
         {cards && (
