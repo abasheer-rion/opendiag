@@ -58,7 +58,7 @@ export function AddCar({ onDone, onCancel }: { onDone: (v: Vehicle) => void; onC
         {step === 1 && (
           <>
             <h1>Which model?</h1>
-            <CarImage code={code} models={picked.models} />
+            <CarImage code={code} models={picked.models} faceRight />
             <Select label="Chassis" value={code} onChange={setCode} options={OPTIONS} />
             <label>
               <span>Badge on the car</span>

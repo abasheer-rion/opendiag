@@ -27,3 +27,5 @@ CLOUDFLARE_API_TOKEN="$(security find-generic-password -w -s <keychain item name
 ## Custom domain and DNS
 
 Add `opendiag.endyland.com` as a custom domain on the Pages project. The DNS records as they were before this project are saved in [dns-before-opendiag.txt](dns-before-opendiag.txt). Compare against that file to undo a change.
+
+The web coder overview asks NHTSA (api.nhtsa.gov) for US recalls, sending only make, model and year. It is the one outside address the page policy allows. Never send the VIN.
