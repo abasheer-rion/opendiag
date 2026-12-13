@@ -35,6 +35,10 @@
 .co-choice:hover:enabled { border-color: var(--accent); }
 .co-choice:active:enabled { transform: scale(var(--press-scale)); }
 .co-choice:disabled { cursor: not-allowed; border-style: dashed; }
+.co-sub { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--text-2); }
+.co-other { display: grid; gap: var(--space-2); margin: 0; font-size: var(--fs-sm); }
+.co-other div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
+.co-other dd { margin: 0; color: var(--text-2); }
 .co-field { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
 .co-field > span { font-size: var(--fs-nav); color: var(--text-2); }
 .co .ui-input, .co .ui-select-btn { min-height: 44px; }

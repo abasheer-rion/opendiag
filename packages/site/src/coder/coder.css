@@ -1,5 +1,7 @@
 /* Web coder page. Tokens come from @opendiag/ui. */
-.ui-frame:has(.coder-car) .ui-nav-lbl { white-space: normal; }
+/* Menu names stay on one line, and nothing moves when one is pressed. */
+:root { --side-w: 224px; }
+.ui-nav-item:active { transform: none; }
 .ui-frame:has(.coder-car) .ui-main > * + * { margin-top: var(--space-4); }
 .ui-frame:has(.coder-car) .ui-main > .ui-pagehead + * { margin-top: 0; }
 .ui-frame:has(.coder-car) .ui-pagehead { margin-bottom: var(--space-3); }

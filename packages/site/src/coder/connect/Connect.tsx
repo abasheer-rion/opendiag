@@ -13,6 +13,14 @@ import "./connect.css";
 const SORTED = [...chassis].sort((a, b) => a.code.localeCompare(b.code));
 const OPTIONS = [["", "Choose your chassis"] as const, ...SORTED.map((c) => [c.code, `${c.code} · ${c.models.join(", ")} · ${yearsLabel(c.years)}`] as const)];
 
+/** Adapters a web page cannot drive, and what can. */
+const ELSEWHERE = [
+  ["ENET (Ethernet) cable", "Mac app"],
+  ["Wi-Fi ELM327", "Command-line tool"],
+  ["bootmod3 and MHD wireless adapters", "Not supported yet"],
+  ["K+DCAN cable", "Not supported yet"],
+] as const;
+
 const STEPS = ["Prepare", "Connect", "Read", "Confirm", "Register"] as const;
 type Screen = "prepare" | "pick" | "reading" | "problem" | "confirm" | "register" | "done";
 const STEP_OF: Record<Screen, number> = { prepare: 0, pick: 1, reading: 2, problem: 1, confirm: 3, register: 4, done: 4 };
@@ -211,12 +219,19 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
             <p>Your browser will ask which one to use.</p>
             <div className="co-choices">
               <button type="button" className="co-choice" disabled={!can.serial} onClick={() => void pick(pickSerial)}>
-                <b>USB or paired Bluetooth</b><span>{can.serial ? "Cables, and older Bluetooth adapters" : "Not available in this browser"}</span>
+                <b>USB cable</b><span>{can.serial ? "OBDLink EX or SX, ELM327 USB" : "Not available in this browser"}</span>
               </button>
               <button type="button" className="co-choice" disabled={!can.bluetooth} onClick={() => void pick(pickBluetooth)}>
-                <b>Bluetooth LE</b><span>{can.bluetooth ? "Low energy adapters. No pairing needed" : "Not available in this browser"}</span>
+                <b>Bluetooth LE</b><span>{can.bluetooth ? "OBDLink CX, Veepeak BLE, Vgate iCar Pro. No pairing needed" : "Not available in this browser"}</span>
+              </button>
+              <button type="button" className="co-choice" disabled={!can.serial} onClick={() => void pick(pickSerial)}>
+                <b>Paired Bluetooth</b><span>{can.serial ? "OBDLink MX+ or LX, older ELM327. Pair it in your computer first" : "Not available in this browser"}</span>
               </button>
             </div>
+            <h2 className="co-sub">Not from a browser</h2>
+            <dl className="co-other">
+              {ELSEWHERE.map(([name, where]) => <div key={name}><dt>{name}</dt><dd>{where}</dd></div>)}
+            </dl>
             {foot(<Button variant="tertiary" onClick={() => setScreen("prepare")}>Back</Button>)}
           </>
         )}
