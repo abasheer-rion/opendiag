@@ -35,6 +35,7 @@ function bridge(session = new DesktopSession()): { api: OpenDiagApi; calls: stri
     vehicleInfo: () => call("vehicle:info"),
     vehicleOrder: (a) => call("vehicle:order", a),
     readLive: (a) => call("live:read", a),
+    listSensors: () => call("live:sensors"),
     findAdapters: () => call("adapters:find"),
     runDoctor: (a) => call("doctor:run", a),
     linkStatus: () => call("link:status"),

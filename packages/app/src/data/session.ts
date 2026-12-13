@@ -21,8 +21,9 @@ import {
   readUdsDtcDetails,
   readOnly,
   verifyBackupHash,
+ sensorsFrom,
 } from "./core.ts";
-import type { Backup, ChassisRow, DidDiff, DiagTransport, DtcDetail, ModuleName, ModuleTableRow, OrderChassis, SaCodeRow, VehicleOrder } from "./core.ts";
+import type { Sensor, Backup, ChassisRow, DidDiff, DiagTransport, DtcDetail, ModuleName, ModuleTableRow, OrderChassis, SaCodeRow, VehicleOrder } from "./core.ts";
 import MODULE_TABLE from "../../../core/data/vehicles/bmw-modules.json" with { type: "json" };
 import CHASSIS_TABLE from "../../../core/data/vehicles/bmw-chassis.json" with { type: "json" };
 import SA_CODES from "../../../core/data/vehicles/bmw-sa-codes.json" with { type: "json" };
@@ -306,6 +307,10 @@ export class SimSession implements DiagSource {
       storedFaultCount: r.storedFaultCount,
       monitors: r.monitors.filter((m) => m.available).map((m) => ({ name: m.name, state: m.complete ? "complete" : "not finished" })),
     };
+  }
+
+  async sensors(): Promise<Sensor[]> {
+    return sensorsFrom(await this.client.supportedPids(ENGINE));
   }
 
   async live(pids: readonly number[] = LIVE_PIDS): Promise<LiveRow[]> {

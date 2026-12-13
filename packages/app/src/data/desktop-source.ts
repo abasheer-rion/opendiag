@@ -6,7 +6,7 @@ import { faultRowFromDetail, liveText, orderFromText, summarizeOrder, vinFactsOf
 import type { FaultRow, FreezeRow, LiveRow, ModuleRow, ScanProgress, VinFact } from "./session.ts";
 import type { Caps, DiagSource, OrderResult } from "./source.ts";
 
-/** Same gauges the in-page simulator shows. The Mac app only accepts these. */
+/** The gauges shown first, the same as the in-page simulator. */
 export const LIVE_PIDS = [0x0c, 0x0d, 0x05, 0x42, 0x04, 0x11, 0x0f] as const;
 /** How many addresses are asked per request, so the screen can show progress. */
 export const SCAN_CHUNK = 16;
@@ -177,6 +177,10 @@ export class DesktopSource implements DiagSource {
   /** The Mac app does not offer freeze frames yet. */
   async freezeFrame(): Promise<FreezeRow[]> {
     return [];
+  }
+
+  sensors() {
+    return plain(this.api.listSensors());
   }
 
   async live(pids: readonly number[] = LIVE_PIDS): Promise<LiveRow[]> {

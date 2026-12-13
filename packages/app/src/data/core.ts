@@ -30,4 +30,7 @@ export type { DtcDetail } from "../../../core/src/dtc-detail.ts";
 export { reportText, reportHtml } from "../../../core/src/report.ts";
 export type { HealthReport, ReportFault, ReportModule } from "../../../core/src/report.ts";
 export { GAUGES, MAX_ROWS, Recording, freshness, pickGauges } from "../../../core/src/recording.ts";
+export { sensorsFrom } from "../../../core/src/sensors.ts";
+export type { Sensor } from "../../../core/src/sensors.ts";
+export { BATTERY_WORD, batteryHealth } from "../../../core/src/battery.ts";
 export type { Gauge } from "../../../core/src/recording.ts";

@@ -1,5 +1,6 @@
 // What the screens talk to. They never know whether the car is the in-page simulator (browser build)
 // or a car behind the Mac app's read-only bridge. Every method here only reads.
+import type { Sensor } from "./core.ts";
 import type { FaultRow, FreezeRow, LiveRow, ModuleRow, OrderSummary, ScanProgress, SimSession, VinFact } from "./session.ts";
 
 export interface Caps {
@@ -32,6 +33,8 @@ export interface DiagSource {
   /** Permanent codes of the engine module. Left out where this build does not read them. */
   permanent?(): Promise<FaultRow[]>;
   freezeFrame(address: number, code: string): Promise<FreezeRow[]>;
+  /** Every sensor the car says it has. */
+  sensors(): Promise<Sensor[]>;
   /** The chosen gauges, or all of them. A gauge the car does not answer is left out. */
   live(pids?: readonly number[]): Promise<LiveRow[]>;
   disconnect(): Promise<void>;

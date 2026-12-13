@@ -2,7 +2,8 @@ import { at } from "./util.ts";
 import type { Bytes } from "./util.ts";
 import type { DiagTransport } from "./transport.ts";
 import { TimeoutError } from "./util.ts";
-import { decodePid, obdRequest, parseDtcList, parseSupported, parseVin } from "./obd.ts";
+import { obdRequest, parseDtcList, parseSupported, parseVin } from "./obd.ts";
+import { decodeSensor } from "./sensors.ts";
 import type { PidValue } from "./obd.ts";
 import {
   NegativeResponse,
@@ -73,13 +74,20 @@ export class DiagClient {
 
   async readPid(pid: number, target = 0x7e0): Promise<PidValue | undefined> {
     const body = await this.call(target, obdRequest(0x01, pid));
-    return decodePid(pid, body.subarray(1));
+    return decodeSensor(pid, body.subarray(1));
   }
 
   async supportedPids(target = 0x7e0): Promise<number[]> {
     const out: number[] = [];
-    for (const base of [0x00, 0x20, 0x40, 0x60]) {
-      const body = await this.call(target, obdRequest(0x01, base));
+    // Each block of 32 says whether the next one exists.
+    for (let base = 0x00; base <= 0xe0; base += 0x20) {
+      let body: Uint8Array;
+      try {
+        body = await this.call(target, obdRequest(0x01, base));
+      } catch (e) {
+        if (base > 0 && e instanceof NegativeResponse) break;
+        throw e;
+      }
       const found = parseSupported(base, body.subarray(1));
       out.push(...found);
       if (!found.includes(base + 0x20)) break;

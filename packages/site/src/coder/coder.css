@@ -265,3 +265,10 @@ details.car-credit > span { display: block; }
   .coder-report, .coder-report h2, .coder-report p, .coder-report dt, .coder-report dd, .coder-report .ui-label { color: #000; }
   .coder-report section { break-inside: avoid; }
 }
+
+/* Battery limits: the column heading says the colour's meaning. */
+.coder-volts { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.coder-volts th, .coder-volts td { padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--border-2); text-align: left; vertical-align: top; }
+.coder-volts .good { color: var(--good); }
+.coder-volts .watch { color: var(--warn); }
+.coder-volts .bad { color: var(--bad); }

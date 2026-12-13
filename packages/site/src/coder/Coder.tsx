@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Icon, PageHeader, Panel, SearchInput, Segmented, Shell, Toaster, toast, type NavGroup } from "@opendiag/ui";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
+import { Battery } from "./Battery.tsx";
 import { AddCar } from "./AddCar.tsx";
 import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, type Feature, type GroupId } from "./catalogue.ts";
 import { Documents } from "./Documents.tsx";
@@ -141,7 +142,7 @@ export function Coder() {
         {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={removeCar} />}
         {!searching && group === "logs" && <Panel>No logs. Logging needs a connected car, and the website cannot connect to one yet.</Panel>}
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current)} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
-        {reading && <Panel>Not read yet. No car is connected.</Panel>}
+        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && <Panel>Not read yet. No car is connected.</Panel>}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service />}
         {!searching && group === "backups" && <Panel>No backups. Nothing on a car has been changed.</Panel>}
