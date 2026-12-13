@@ -1,0 +1,40 @@
+/* Scan, Sensors and the pages filled from a scan. Widths are fixed so nothing moves as values change. */
+.coder-fixed { min-width: 11rem; justify-content: center; }
+.coder-status-line { margin: 0; min-height: 1.5em; color: var(--warn); font-size: var(--fs-sm); }
+.coder-scan-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text); }
+.coder-progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+.coder-progress-count { font-variant-numeric: tabular-nums; }
+.coder-progress-module { min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coder-found { max-height: 12rem; overflow: auto; margin: 0; padding-left: var(--space-4); }
+.coder-saved { flex-direction: column; align-items: flex-start; gap: 0; padding: var(--space-2) 0; }
+.coder-saved h3 { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text); }
+.coder-module > summary { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-1) var(--space-3); cursor: pointer; color: var(--text); }
+.coder-module-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.coder-module-name small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+.coder-module-count { flex: none; color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.coder-module-body { display: grid; gap: var(--space-3); padding: var(--space-3); border-top: 1px solid var(--border); min-width: 0; }
+.coder-module-body h3, .coder-scan-block h4 { margin: 0 0 var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text); }
+.coder-scan-block, .coder-kv { min-width: 0; overflow-wrap: anywhere; }
+.coder-scan-block p { margin: 0 0 var(--space-1); }
+.coder-fault-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.coder-fault code { overflow-wrap: anywhere; }
+.coder-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--space-2) var(--space-4); margin: 0; }
+.coder-kv dt { font-size: var(--fs-nav); color: var(--text-2); }
+.coder-kv dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.coder-bits { list-style: none; margin: 0; padding: 0; }
+.coder-bits li { display: flex; gap: var(--space-2); color: var(--text-2); font-size: var(--fs-sm); }
+.coder-bits li b { flex: none; width: 2.5em; }
+.coder-bits li.set { color: var(--text); }
+.coder-hint { min-height: 1.5em; margin: 0; }
+.coder-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--space-1) var(--space-3); align-content: start; height: 16rem; overflow: auto; margin: var(--space-3) 0; }
+.coder-picker fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.coder-picker fieldset:disabled { opacity: .6; }
+.coder-picker .ui-check { min-height: 32px; }
+.coder-count { min-width: 6rem; color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.coder-live { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.coder-live th, .coder-live td { padding: var(--space-2) var(--space-1); border-top: 1px solid var(--border); text-align: right; color: var(--text); white-space: nowrap; }
+.coder-live thead th { color: var(--text-2); font-size: var(--fs-nav); font-weight: var(--fw-medium); width: 5.5rem; }
+.coder-live thead th:first-child { width: auto; text-align: left; }
+.coder-live tbody th { text-align: left; font-weight: var(--fw-medium); white-space: normal; overflow-wrap: break-word; }
+.coder-live small { display: block; color: var(--text-2); font-weight: normal; }
+@media (max-width: 560px) { .coder-live thead th { width: 3.75rem; } .coder-live th, .coder-live td { font-size: var(--fs-xs); } }

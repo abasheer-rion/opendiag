@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { chassis } from "virtual:opendiag-data";
 import { AddCar } from "./AddCar.tsx";
+import { supabase } from "./account/client.ts";
+import { carLink, releaseOnSignOut } from "./car/index.ts";
 import { Coder } from "./Coder.tsx";
 import { DemoCoder } from "./demo/DemoCoder.tsx";
 import { readGarage, writeGarage, type Vehicle } from "./garage.ts";
@@ -21,6 +23,7 @@ export function Root() {
   const [demo, setDemo] = useState(stored);
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(startPrefs, []);
+  useEffect(() => releaseOnSignOut(carLink, supabase.auth), []);
   useEffect(() => {
     const on = () => setHash(window.location.hash);
     window.addEventListener("hashchange", on);

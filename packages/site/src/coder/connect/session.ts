@@ -1,12 +1,13 @@
 // One read of a car through an ELM327 adapter. Pure apart from the byte stream handed in, so a fake adapter can test it.
-// Only adapter setup commands and OBD modes 01, 03, 07 and 09 can leave this file.
+// It asks for OBD modes 01, 03, 07 and 09 only, and everything written passes the list in ../car/gate.ts.
 import { Elm327Transport, type ByteStream } from "../../../../core/src/elm327.ts";
 import { parseDtcList, parseVin } from "../../../../core/src/obd.ts";
 import { readOnly } from "../../../../core/src/transport.ts";
 import { normalizeVin, vinProblems } from "../../../../core/src/vin.ts";
+import { allowedLine } from "../car/gate.ts";
 
 /** A stream to one adapter. `released` resolves once the port is free to be opened again. */
-export type Port = ByteStream & { released?: () => Promise<void> };
+export type Port = ByteStream & { released?: () => Promise<void>; simulated?: boolean };
 export type Opener = () => Promise<Port>;
 
 export type Stage = "adapter" | "car" | "vin" | "codes";
@@ -28,7 +29,6 @@ export interface CarReading {
   pending: number | null;
 }
 
-const ALLOWED = /^(AT(Z|E0|L0|S0|H0|CAF1|SP0|SH[0-9A-F]{3})|01[0-9A-F]{2}|03|07|09[0-9A-F]{2})\r$/;
 /** Every module listens here. */
 const ALL = 0x7df;
 /** The engine computer. */
@@ -47,7 +47,7 @@ const release = async (p: Port) => {
 };
 
 /** Opens a port, giving up on cancel or after `ms`. A port that turns up late is closed again. */
-function open(opener: Opener, ms: number, signal?: AbortSignal): Promise<Port> {
+export function open(opener: Opener, ms: number, signal?: AbortSignal): Promise<Port> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new ConnectError("cancelled"));
     let over = false;
@@ -85,7 +85,7 @@ function guard(port: Port) {
   });
   const stream: ByteStream = {
     write(data) {
-      if (!ALLOWED.test(data)) throw new Error(`refused: ${data.trim()}`);
+      if (!allowedLine(data)) throw new Error(`refused: ${data.trim()}`);
       if (state.lost || state.done) return closed();
       port.write(data);
     },

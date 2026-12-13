@@ -14,16 +14,18 @@ const subscribe = (on: () => void) => {
 /** What the browser reports. It is not a reachability test. */
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine);
 
-/** Red is off, amber is connecting, green is on. A connection only lasts while onboarding reads the car. */
+/** Red is off, amber is connecting, green is on. The car shows green while the pages hold a connection. */
 export type Link = "off" | "wait" | "on";
 
-/** Icons only; the words are in the card. Neither the cable nor the car stays connected, so those two never change. */
-export function Status() {
+/** Icons only; the words are in the card. A cable cannot be used, so it never changes. */
+export function Status({ car = "disconnected" }: { car?: "disconnected" | "connecting" | "connected" }) {
   const online = useOnline();
   const items = [
     ["internet", online ? "on" : "off", online ? "wifi" : "wifiOff", online ? "Online" : "Offline", `Internet: ${online ? "online" : "offline"}`],
     ["cable", "off", "ethernetOff", "ENET cables cannot be used from a browser", "Cable: ENET cannot be used from a browser"],
-    ["car", "off", "carOff", "Not connected", "Car: not connected"],
+    car === "connected" ? ["car", "on", "car", "Connected", "Car: connected"]
+      : car === "connecting" ? ["car", "wait", "car", "Connecting", "Car: connecting"]
+      : ["car", "off", "carOff", "Not connected", "Car: not connected"],
   ] as const satisfies readonly (readonly [string, Link, string, string, string])[];
   return (
     <div className="coder-status" role="group" aria-label="Connections">

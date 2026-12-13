@@ -4,6 +4,9 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 ## 13 December 2026
 
+- A Scan page reads the whole car: VIN, odometer, each computer and its codes, with saved scans you can open, copy, download and delete. Not yet tried on a real car.
+- A Sensors page shows live values with low and high, a reset, and CSV recording.
+- The Faults pages and Overview show what the last scan found.
 - New support and patch notes pages. The app shows its version and says when an update is ready.
 - Connect a car over a USB or Bluetooth OBD adapter and read its VIN and code counts. Not yet tried on a real car.
 - Optional accounts with email sign-in, and cars registered to you.
