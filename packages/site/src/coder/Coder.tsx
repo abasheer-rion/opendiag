@@ -8,7 +8,7 @@ import { SimCar } from "./car.ts";
 import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, valueLabel, type Feature, type GroupId, type Values } from "./catalogue.ts";
 import { Documents } from "./Documents.tsx";
 import { download } from "./download.ts";
-import { chargeEstimate, ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
+import { chargeEstimate, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
 import { Logs } from "./Logs.tsx";
 import { Overview } from "./Overview.tsx";
 import { buildReport } from "./report.ts";
@@ -266,7 +266,7 @@ export function Coder() {
         {overview && <Overview garage={garage} car={car} lastBackup={store.list()[0]} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={removeCar} />}
         {!searching && group === "logs" && <Logs />}
         {!searching && group === "report" && <ReportPage report={buildReport(current, car, store.list(), new SimCar().volts())} />}
-        {faults && <Faults list={faults} />}
+        {faults && <Faults id={group} name={title} list={faults} />}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service car={car} onReset={reset} />}
@@ -383,11 +383,12 @@ function Row({ f, value, was, onChange, open }: { f: Feature; value: number | un
   );
 }
 
-function Faults({ list }: { list: readonly SimFault[] }) {
+function Faults({ id, name, list }: { id: string; name: string; list: readonly SimFault[] }) {
   return (
     <div className="coder-faults">
       <div className="coder-card-foot">
         <Badge>{STATUS_LABEL.read}</Badge>
+        <Button size="sm" onClick={() => download(`simulated-faults-${id}.csv`, faultsCsv(name, list), "text/csv")}>Export CSV</Button>
       </div>
       <div className="coder-list">
         {list.map((f) => (
