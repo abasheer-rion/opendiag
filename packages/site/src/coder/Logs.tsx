@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from "react";
-import { Button, DataTable, Panel, Segmented, Select, type Column } from "@opendiag/ui";
+import { Button, DataTable, Panel, SearchInput, Segmented, Select, type Column } from "@opendiag/ui";
 import { download } from "./download.ts";
 import {
   addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, LOGS_KEY, PLOT_H, PLOT_W, place, range, readLogs, signal, SIGNALS, takeSample, toCsv,
@@ -58,7 +58,7 @@ export function Logs() {
     <div className="coder-logs">
       <div className="coder-log-bar">
         <Button variant="primary" icon="record" onClick={start}>Start datalog</Button>
-        {log && <Select label="Saved logs" value={String(log.at)} onChange={(v) => setOpen(logs.findIndex((l) => String(l.at) === v))} options={logs.map((l) => [String(l.at), when(l.at)] as const)} />}
+        {log && <Select label="Saved logs" value={String(log.at)} onChange={(v) => setOpen(logs.findIndex((l) => String(l.at) === v))} options={logs.map((l) => [String(l.at), `${when(l.at)} · ${clock(l.samples.at(-1)!.seconds)}`] as const)} />}
         <span className="spacer" />
         {log && <Button icon="download" onClick={() => download("simulated-log.csv", toCsv(log.samples), "text/csv")}>CSV</Button>}
         {log && <Button variant="tertiary" icon="trash" onClick={() => keep(logs.filter((l) => l !== log))}>Delete</Button>}
@@ -80,7 +80,7 @@ function Live({ samples, onStop }: { samples: readonly Sample[]; onStop: () => v
           const v = last.values[id]!;
           const share = hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100;
           return (
-            <div key={id} className={`coder-gauge${id === "pid-0c" || id === "boost" ? " wide" : ""}`}>
+            <div key={id} className={`coder-gauge${id === "pid-0c" || id === "boost" ? " wide" : ""}`} onDoubleClick={onStop}>
               <span>{s.name} · {s.unit}</span>
               <b>{v}</b>
               <svg aria-hidden="true"><rect className="track" width="100%" height="4" /><rect className="fill" width={`${share}%`} height="4" /></svg>
@@ -103,7 +103,8 @@ function Viewer({ log }: { log: SavedLog }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<"1" | "2" | "4">("1");
-  const [view, setView] = useState<"chart" | "table">("chart");
+  const [view, setView] = useState<"chart" | "all" | "table">("chart");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!playing) return;
@@ -124,6 +125,9 @@ function Viewer({ log }: { log: SavedLog }) {
     setAt(indexAt(samples, first + share * (samples[end]!.seconds - first)));
   };
   const toggle = (id: string) => setHidden((h) => new Set(h.has(id) ? [...h].filter((v) => v !== id) : [...h, id]));
+  // Grouped draws a plot per group; overlaid draws every channel in one.
+  const groups = view === "all" ? [{ name: "All channels", ids: ALL }] : CHANNEL_GROUPS;
+  const listed = (id: string) => view !== "all" || signal(id).name.toLowerCase().includes(query.trim().toLowerCase());
   const columns: Column<Sample>[] = [
     { key: "t", header: "Seconds", sort: (r) => r.seconds, render: (r) => r.seconds.toFixed(1) },
     ...SIGNALS.filter((s) => !hidden.has(s.id)).map((s) => ({ key: s.id, header: `${s.name} (${s.unit})`, align: "right" as const, render: (r: Sample) => r.values[s.id] ?? "" })),
@@ -132,21 +136,22 @@ function Viewer({ log }: { log: SavedLog }) {
   return (
     <>
       <div className="coder-log-bar">
-        <Segmented size="sm" label="View" value={view} onChange={setView} options={[["chart", "Chart"], ["table", "Table"]]} />
+        <Segmented size="sm" label="View" value={view} onChange={setView} options={[["chart", "Grouped"], ["all", "Overlaid"], ["table", "Table"]]} />
         <Button size="sm" variant="tertiary" icon="eye" onClick={() => setHidden(new Set())}>Show all</Button>
         <Button size="sm" variant="tertiary" icon="eyeOff" onClick={() => setHidden(new Set(ALL))}>Hide all</Button>
         <span className="ui-label">{samples.length} readings · simulated</span>
       </div>
       {view === "table" && <DataTable rows={samples} columns={columns} rowKey={(r) => String(r.at)} caption="Recorded readings" dense />}
-      {view === "chart" && (
-        <div className="coder-viewer">
-          {CHANNEL_GROUPS.map((g) => (
+      {view !== "table" && (
+        <div className={`coder-viewer${view === "all" ? " all" : ""}`}>
+          {groups.map((g) => (
             <section key={g.name}>
               <ul>
                 <li><h2>{g.name}</h2></li>
-                {g.ids.map((id, i) => (
+                {view === "all" && <li><SearchInput value={query} onChange={setQuery} placeholder="Search channels" /></li>}
+                {g.ids.map((id, i) => listed(id) && (
                   <li key={id}>
-                    <button type="button" className={`coder-s${i}`} aria-pressed={!hidden.has(id)} onClick={() => toggle(id)}>
+                    <button type="button" className={`coder-s${i % 8}`} aria-pressed={!hidden.has(id)} onClick={() => toggle(id)}>
                       <i /><span>{signal(id).name} {signal(id).unit}</span><b>{now.values[id] ?? ""}</b>
                     </button>
                   </li>
@@ -158,7 +163,7 @@ function Viewer({ log }: { log: SavedLog }) {
                   const span = hidden.has(id) ? undefined : range(samples, id);
                   if (!span) return null;
                   return (
-                    <g key={id} className={`coder-s${i}`}>
+                    <g key={id} className={`coder-s${i % 8}`}>
                       <path d={linePath(samples, id)} />
                       {id in now.values && <path className="dot" d={`M${place(samples, id, at, span).join(" ")}h0`} />}
                     </g>

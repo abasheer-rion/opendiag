@@ -241,6 +241,8 @@
 .coder-transport input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--accent); }
 .coder-transport output { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: var(--fs-sm); }
 .coder-s0 { --c: var(--series-1); } .coder-s1 { --c: var(--series-2); } .coder-s2 { --c: var(--series-3); } .coder-s3 { --c: var(--series-4); }
+.coder-s4 { --c: var(--series-5); } .coder-s5 { --c: var(--series-6); } .coder-s6 { --c: var(--series-7); } .coder-s7 { --c: var(--series-8); }
+.coder-viewer.all .coder-plot { min-height: 420px; }
 .coder-plot g { color: var(--c); }
 @media (max-width: 860px) {
   .coder-viewer section { grid-template-columns: minmax(0, 1fr); }
