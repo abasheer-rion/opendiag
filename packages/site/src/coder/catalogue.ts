@@ -2,15 +2,17 @@
 // simulated car: no real option names, addresses or byte values. Module names are a low-confidence
 // "usually in". Nothing here has been tried on a real car.
 
+import { PLANNED } from "./planned.ts";
 import { SERVICE_ITEMS, isServiceKey, serviceState, serviceStock, todayDay, validServiceValue } from "./service.ts";
 
-export type Status = "sim" | "read" | "hardware" | "none";
+export type Status = "sim" | "read" | "hardware" | "none" | "later";
 
 export const STATUS_LABEL: Record<Status, string> = {
   sim: "Not possible yet",
   read: "Read only",
   hardware: "Needs hardware (not codable)",
   none: "Not offered",
+  later: "Not possible yet",
 };
 
 export type Control =
@@ -30,6 +32,7 @@ export const GROUPS = [
   { id: "lighting", label: "Lighting", section: "Change", icon: "bolt" },
   { id: "headlights", label: "Headlights & retrofits", section: "Change", icon: "wrench" },
   { id: "comfort", label: "Comfort", section: "Change", icon: "car" },
+  { id: "locking", label: "Locking", section: "Change", icon: "lock" },
   { id: "cluster", label: "Cluster", section: "Change", icon: "gauge" },
   { id: "idrive", label: "iDrive", section: "Change", icon: "module" },
   { id: "exhaust", label: "Exhaust", section: "Change", icon: "thermometer" },
@@ -64,7 +67,7 @@ export interface Feature {
 const onOff = { kind: "toggle" } as const;
 const EQUIP = "Depends on factory options. Check your VIN.";
 
-export const FEATURES: readonly Feature[] = [
+const CORE: readonly Feature[] = [
   { id: "engine-memory", group: "engine", name: "Engine memory", does: "Codes stored by the engine computer.", status: "read", module: "DME", fit: "Yes." },
   { id: "info-memory", group: "info", name: "Information memory", does: "Background entries, usually with no warning lamp.", status: "read", fit: "Likely." },
   { id: "permanent-codes", group: "permanent", name: "Permanent codes", does: "Emissions codes no tool can erase.", status: "read", module: "DME", fit: "Likely.", note: "The car drops them by itself after its own checks pass." },
@@ -107,6 +110,8 @@ export const FEATURES: readonly Feature[] = [
   { id: "immobiliser", group: "never", name: "Immobiliser", does: "Anti-theft coding.", status: "none", reason: "Theft protection.", fit: "Not offered." },
   { id: "mileage", group: "never", name: "Mileage", does: "Changes the odometer.", status: "none", reason: "Fraud.", fit: "Not offered." },
 ];
+
+export const FEATURES: readonly Feature[] = [...CORE, ...PLANNED];
 
 export const feature = (id: string): Feature | undefined => FEATURES.find((f) => f.id === id);
 

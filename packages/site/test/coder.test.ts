@@ -182,6 +182,13 @@ test("coder catalogue: every feature has one status, and only simulator ones can
   }
 });
 
+test("coder catalogue: the wish list is long and nothing on it can be changed", () => {
+  const later = FEATURES.filter((f) => f.status === "later");
+  assert.ok(later.length >= 80);
+  assert.ok(later.every((f) => !f.control && f.stock === undefined));
+  for (const f of later) assert.doesNotMatch(`${f.name} ${f.does}`, /emission|airbag|immobili|mileage|odometer|start.?stop|seat.?belt|collision|lane|video in motion/i, f.id);
+});
+
 test("coder catalogue: nothing forbidden can be changed", () => {
   const forbidden = /emission|filter|airbag|\bsrs\b|\babs\b|\bdsc\b|immobili|mileage|odometer|start.?stop|engine light|check.?engine|collision|lane|video|registration/i;
   for (const f of FEATURES.filter((x) => x.status === "sim")) assert.doesNotMatch(`${f.id} ${f.name} ${f.does}`, forbidden, f.id);
