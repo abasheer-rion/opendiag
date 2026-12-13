@@ -1,0 +1,85 @@
+/* The signed-in account page. Colours, sizes and timings come from the UI tokens. */
+.acc { display: grid; gap: var(--space-5); width: 100%; max-width: var(--content-w); min-width: 0; container-type: inline-size; }
+.acc h2 { margin: 0 0 var(--space-2); font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-medium); color: var(--text); }
+.acc h3 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text); }
+.acc p { margin: 0; }
+.acc-text { display: grid; gap: 2px; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.acc-label { font-size: var(--fs-nav); color: var(--text-2); }
+.acc-value { color: var(--text); }
+
+.acc-head:focus { outline: none; }
+.acc-head { display: flex; align-items: center; gap: var(--space-4); animation: acc-rise var(--dur-enter) var(--ease-out) both; }
+.acc-avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--text); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+.acc-head .acc-email { color: var(--text); font-size: var(--fs-xl); line-height: var(--lh-xl); }
+.acc-head .acc-label { animation: acc-fade var(--dur-enter) var(--ease-out) 50ms both; }
+
+.acc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.acc-tabs { display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; padding: var(--space-1); }
+.acc-tabs button { position: relative; isolation: isolate; display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-md); text-align: left; white-space: nowrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.acc-tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hover); opacity: 0; transform: scale(var(--pop-scale)); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.acc-tabs button:hover { color: var(--text); }
+.acc-tabs button[aria-selected="true"] { color: var(--text); font-weight: var(--fw-medium); }
+.acc-tabs button[aria-selected="true"]::before { opacity: 1; transform: none; }
+.acc-tabs button:active { transform: scale(var(--press-scale)); }
+@container (min-width: 640px) {
+  .acc-body { grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-6); }
+  .acc-tabs { flex-direction: column; overflow: visible; position: sticky; top: var(--space-4); }
+}
+
+/* A section never starts fully clear, so switching has no empty frame. */
+.acc-panel { display: grid; gap: var(--space-2); min-width: 0; animation: acc-switch var(--dur-2) var(--ease-out) both; }
+.acc-panel[hidden] { display: none; }
+.acc-rows, .acc-cars { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.acc-cars { list-style: none; margin: 0; padding: 0; }
+.acc-rows > * + *, .acc-cars > * + * { border-top: 1px solid var(--border); }
+.acc-row, .acc-car { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.acc-rows > *, .acc-cars > * { animation: acc-rise var(--dur-enter) var(--ease-out) both; }
+.acc-rows > :nth-child(2), .acc-cars > :nth-child(2) { animation-delay: var(--stagger); }
+.acc-rows > :nth-child(3), .acc-cars > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.acc-rows > :nth-child(n+4), .acc-cars > :nth-child(n+4) { animation-delay: calc(var(--stagger) * 3); }
+.acc-row > .acc-text > .acc-value, .acc-car > .acc-text > .acc-label { animation: acc-fade var(--dur-enter) var(--ease-out) 50ms both; }
+
+/* A car's own "Remove" sits in a row of its own with no words beside it. */
+.acc-car .acc-row { display: contents; }
+.acc-car .acc-row > .acc-text { display: none; }
+.acc-car .car-thumb { width: 112px; height: 64px; background: var(--canvas); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.acc-car .car-thumb img, .acc-car .car-thumb svg { max-width: 104px; max-height: 58px; }
+.acc-car .car-thumb svg { width: 104px; }
+
+/* What a button opens grows from that button, and leaves a fifth faster than it came. */
+.acc-reveal { flex-basis: 100%; min-width: 0; padding-top: var(--space-2); transform-origin: top right; animation: acc-pop 200ms var(--ease-out) both; }
+.acc-reveal[data-closing] { animation: acc-pop-out 160ms var(--ease-out) both; pointer-events: none; }
+.acc-form { display: grid; gap: var(--space-3); min-width: 0; }
+.acc-field { display: grid; gap: var(--space-1); max-width: 360px; }
+.acc-field > span { font-size: var(--fs-nav); color: var(--text-2); }
+.acc-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.acc .ui-btn { min-height: 44px; }
+
+.acc-result { flex-basis: 100%; }
+.acc-result:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.acc-result p { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--fs-sm); animation: acc-rise var(--dur-enter) var(--ease-out) both; }
+.acc-result .icon { flex: none; margin-top: 4px; }
+.acc-result .ok { color: var(--text); }
+.acc-result .ok .icon { color: var(--ok); animation: acc-pulse var(--dur-4) var(--ease-out) var(--dur-enter) 1; }
+.acc-result .bad { color: var(--alert); }
+
+.acc-links { list-style: none; margin: 0; padding: 0; }
+.acc-links li + li { border-top: 1px solid var(--border); }
+.acc-links a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); color: var(--text); }
+
+.acc-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); border: 2px dashed var(--border-2); border-radius: var(--radius-lg); text-align: center; animation: acc-rise var(--dur-enter) var(--ease-out) both; }
+.acc-empty p { max-width: 28rem; color: var(--text-2); }
+.acc-empty-icon { display: grid; place-items: center; width: 96px; height: 96px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--text); }
+.acc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
+.acc-link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); }
+
+@keyframes acc-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes acc-fade { from { opacity: 0; } }
+@keyframes acc-switch { from { opacity: .4; transform: translateY(4px); } }
+@keyframes acc-pop { from { opacity: 0; transform: scale(var(--pop-scale)); } }
+@keyframes acc-pop-out { to { opacity: 0; transform: scale(var(--pop-scale)); } }
+@keyframes acc-pulse { 50% { transform: scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .acc *, .acc { animation: none !important; transition: none !important; }
+}

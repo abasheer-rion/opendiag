@@ -35,8 +35,8 @@ export function Root() {
     window.location.hash = "overview";
   };
 
-  // An email link always opens the real app, even in a tab that was showing the demo.
-  if (window.location.search.includes("token_hash=") || hash === "#account") return <Coder />;
+  // An email link, or adding or connecting a car, always opens the real app, even in a tab that was showing the demo.
+  if (window.location.search.includes("token_hash=") || hash === "#account" || hash === "#connect" || hash === "#add-car") return <Coder />;
   if (hash === "#demo") {
     return (
       <main className="coder-demo-pick">

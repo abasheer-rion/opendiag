@@ -45,7 +45,8 @@ main:focus { outline: none; }
 .copy-btn { position: absolute; top: var(--space-3); right: var(--space-3); }
 
 /* Footer */
-.foot-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.foot-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 .ui-site-foot { margin-top: 96px; }
 .ui-site-foot p { margin: 0; max-width: 70ch; }
 
@@ -216,3 +217,25 @@ main:focus { outline: none; }
 .home-shot + .home-shot { margin-top: var(--space-8); }
 .home-shot + .home-actions { margin-top: var(--space-6); }
 @media (max-width: 700px) { .ui-site-head .ui-btn[href="/coder/#account"] { display: none; } }
+
+/* 44px targets in the header. */
+.ui-site-head .ui-btn, .ui-site-links a { min-height: 44px; }
+.ui-site-links a { display: inline-flex; align-items: center; }
+.ui-site-head .ui-icon-btn, .ui-site-head .ui-iconbtn { min-width: 44px; min-height: 44px; }
+.ui-site-head .ui-org-button { min-height: 44px; }
+
+/* Privacy, terms, accessibility and the 404 page. */
+.legal { padding-top: 56px; }
+.legal h1 { margin: 0; font-size: var(--fs-3xl); line-height: var(--lh-3xl); letter-spacing: -0.03em; }
+.legal h2 { margin: var(--space-10) 0 var(--space-3); font-size: var(--fs-xl); line-height: var(--lh-xl); }
+.legal p, .legal li { color: var(--text-2); line-height: 1.7; }
+.legal ul { display: grid; gap: var(--space-2); padding-left: var(--space-5); }
+.legal a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.legal .legal-go a { display: inline-flex; align-items: center; min-height: 44px; margin-right: var(--space-5); }
+.legal > * { animation: legal-in var(--dur-enter) var(--ease-out) both; }
+.legal > :nth-child(2) { animation-delay: var(--stagger); }
+.legal > :nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
+.legal > :nth-child(4) { animation-delay: calc(3 * var(--stagger)); }
+.legal > :nth-child(n+5) { animation-delay: calc(4 * var(--stagger)); }
+@keyframes legal-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .legal > * { animation: none; } }

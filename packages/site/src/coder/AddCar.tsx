@@ -54,7 +54,7 @@ export function AddCar({ onDone, onCancel, demo = false }: { onDone: (v: Vehicle
               <span>VIN (optional)</span>
               <input className="ui-input" value={vinText} autoFocus autoComplete="off" spellCheck={false} maxLength={20} placeholder="17 characters" onChange={(e) => { setVinText(e.target.value.toUpperCase()); setProblem(undefined); }} />
             </label>
-            {problem ? <p className="coder-add-problem" role="alert">{problem}</p> : <p className="ui-label">Stays in this browser unless you register the car to an account.</p>}
+            {problem ? <p className="coder-add-problem" role="alert">{problem}</p> : <p className="ui-label">Stays in this browser. A car added by hand cannot be registered; <a href="#connect">connect it</a> instead.</p>}
           </>
         )}
         {step === 1 && (

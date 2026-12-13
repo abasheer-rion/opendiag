@@ -3,6 +3,7 @@ import { Badge, Button, Icon, PageHeader, Panel, SearchInput, Segmented, Shell, 
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
 import { Battery } from "./Battery.tsx";
 import { AddCar } from "./AddCar.tsx";
+import { Connect } from "./connect/Connect.tsx";
 import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, type Feature, type GroupId } from "./catalogue.ts";
 import { Documents } from "./Documents.tsx";
 import { Overview } from "./Overview.tsx";
@@ -55,6 +56,7 @@ const storedGarage = (): Garage => {
 };
 
 const ADD_HASH = "#add-car";
+const CONNECT_HASH = "#connect";
 const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
 export function Coder() {
   // First, so the page below opens on the account. The one-time code leaves the address bar as it is read.
@@ -76,6 +78,7 @@ export function Coder() {
   };
   const [garage, setGarage] = useState(storedGarage);
   const [adding, setAdding] = useState(() => window.location.hash === ADD_HASH);
+  const [connecting, setConnecting] = useState(() => window.location.hash === CONNECT_HASH);
   const current = garage.cars.find((c) => c.id === garage.current);
   const keepGarage = (g: Garage) => {
     setGarage(g);
@@ -100,6 +103,8 @@ export function Coder() {
     keepGarage(readGarage(writeGarage({ cars: [...garage.cars, v], current: v.id }), chassis.map((c) => c.code)));
     window.location.hash = "overview";
   };
+  /** Saves a car without leaving the page. One with the same id is replaced. */
+  const saveCar = (v: Vehicle) => keepGarage(readGarage(writeGarage({ cars: [...garage.cars.filter((c) => c.id !== v.id), v], current: v.id }), chassis.map((c) => c.code)));
   const removeCar = async (id = garage.current) => {
     const gone = garage.cars.find((c) => c.id === id);
     if (!gone) return;
@@ -128,6 +133,7 @@ export function Coder() {
     const on = () => {
       setGroup(groupFromHash());
       setAdding(window.location.hash === ADD_HASH);
+      setConnecting(window.location.hash === CONNECT_HASH);
       setQuery("");
       window.scrollTo(0, 0);
     };
@@ -168,10 +174,11 @@ export function Coder() {
           ) : <span className="coder-car"><b>No car added</b></span>
         }
         topRight={<><Status /><ThemeToggle /></>}
-        sidebarFooter={<span className="ui-label coder-link off">No car is connected.</span>}
+        sidebarFooter={<a className="ui-label coder-link off" href={CONNECT_HASH}>Connect a car</a>}
       >
         {adding && <AddCar onDone={addCar} onCancel={() => { window.location.hash = "overview"; }} />}
-        {!adding && (<>
+        {connecting && <Connect cars={garage.cars} email={account.email} registered={account.ids} onSave={saveCar} onRegister={account.register} />}
+        {!adding && !connecting && (<>
         <div>
           {!overview && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} />}
         </div>

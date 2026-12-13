@@ -43,14 +43,14 @@ const notices = {
 export default defineConfig({
   plugins: [react(), vehicleData, notices],
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
-  // Five pages: a blog at /blog/, the site, the UI library gallery at /ui/, the Web coder at /coder/ and photo credits at /credits/.
+  // The pages: the site, /blog/, the UI library gallery at /ui/, the Web coder at /coder/, /credits/, /privacy/, /terms/, /accessibility/ and the 404 page.
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {
       // The shared chunk (React and the UI library) is named vendor instead of borrowing a component's name.
       // The sign-in library is only for the coder, so it stays out of what every page loads.
       output: { codeSplitting: { groups: [{ name: "accounts", test: /@supabase|iceberg-js|tslib/, priority: 1 }, { name: "vendor", test: /node_modules|packages\/ui\// }] } },
-      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), ui: fileURLToPath(new URL("./ui/index.html", import.meta.url)), coder: fileURLToPath(new URL("./coder/index.html", import.meta.url)), credits: fileURLToPath(new URL("./credits/index.html", import.meta.url)), blog: fileURLToPath(new URL("./blog/index.html", import.meta.url)) },
+      input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), ui: fileURLToPath(new URL("./ui/index.html", import.meta.url)), coder: fileURLToPath(new URL("./coder/index.html", import.meta.url)), credits: fileURLToPath(new URL("./credits/index.html", import.meta.url)), blog: fileURLToPath(new URL("./blog/index.html", import.meta.url)), privacy: fileURLToPath(new URL("./privacy/index.html", import.meta.url)), terms: fileURLToPath(new URL("./terms/index.html", import.meta.url)), accessibility: fileURLToPath(new URL("./accessibility/index.html", import.meta.url)), missing: fileURLToPath(new URL("./404.html", import.meta.url)) },
     },
   },
   server: { host: "127.0.0.1" },

@@ -12,10 +12,11 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
     return (
       <div className="coder-over">
         <header className="coder-hero">
-          <h1>Add your car</h1>
+          <h1>Connect your car</h1>
           <p className="coder-link off">Not connected</p>
         </header>
-        <div className="coder-links"><Button variant="primary" href="#add-car">Add your car</Button><Button href="#demo">Try the demo</Button></div>
+        <p>Read its VIN through an adapter to register it.</p>
+        <div className="coder-links"><Button variant="primary" href="#connect">Connect your car</Button><Button href="#demo">Try the demo</Button><Button variant="tertiary" href="#add-car">Add without connecting</Button></div>
       </div>
     );
   }
@@ -38,7 +39,7 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
             <p>{v.code} · <span className="coder-link off">Not connected</span></p>
           </header>
           <div className="coder-links">
-            <Button size="sm" variant="tertiary" href="#add-car">Add a car</Button>
+            <Button size="sm" variant="primary" href="#connect">Connect a car</Button>
             <Button size="sm" icon="report" href="#report">Export report</Button>
             <Button size="sm" variant="tertiary" href="#demo">Try the demo</Button>
             {garage.cars.length > 1 && <Select label="Car" value={v.id} onChange={onPick} options={garage.cars.map((c) => [c.id, `${carName(c)} (${c.code})`] as const)} />}
@@ -53,7 +54,7 @@ export function Overview({ garage, onPick, onRemove }: { garage: Garage; onPick:
       </div>
       {v.code !== DEFAULT_CODE && <p className="ui-label">The coder features are modelled on the F30.</p>}
       <div className="coder-over-foot">
-        <span className="ui-label">The website cannot connect to a car yet, so nothing has been read from yours.</span>
+        <span className="ui-label">No car is connected, so nothing is being read.</span>
         <Button size="sm" variant="tertiary" icon="trash" onClick={onRemove}>Remove this car</Button>
       </div>
     </div>

@@ -47,9 +47,9 @@ export const TERMS = {
   vault: ["Vault", "Files and a service log you keep. They stay in this browser and are not uploaded. Clearing the browser's data removes them, so export a copy."],
   coding: ["Coding", "Changing settings stored in the car's computers to alter how fitted equipment behaves. It does not add hardware."],
   backup: ["Backup", "A copy of the settings from before a change, so they can be put back."],
-  car: ["Your car", "No car is connected. The website cannot connect to one yet."],
+  car: ["Your car", "Connect a car to read its VIN and count its codes, using a USB or Bluetooth adapter in Chrome or Edge."],
   internet: ["Internet", "Whether this browser reports a network connection. It does not prove any site can be reached."],
-  cable: ["Cable (ENET)", "ENET is an Ethernet cable to the car's diagnostic port. A web page cannot see adapters or cables. Connecting by cable is only in the Mac app."],
+  cable: ["Cable (ENET)", "ENET is an Ethernet cable to the car's diagnostic port. A web page cannot use it. Connecting by ENET is only in the Mac app."],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TermId = keyof typeof TERMS;

@@ -21,7 +21,8 @@ export function Settings({ cars, onRemove }: { cars: readonly Vehicle[]; onRemov
           ))}
         </ul>
         <div className="coder-links">
-          <Button variant="primary" href="#add-car">Add a car</Button>
+          <Button variant="primary" href="#connect">Connect a car</Button>
+          <Button variant="tertiary" href="#add-car">Add without connecting</Button>
           <Button href="#demo">Try the demo</Button>
         </div>
       </Panel>
