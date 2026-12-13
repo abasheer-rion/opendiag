@@ -1,0 +1,62 @@
+.co { display: grid; gap: var(--space-5, var(--space-4)); width: 100%; max-width: 560px; margin: 0 auto; }
+.co h1 { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-medium); color: var(--text); }
+/* Headings take focus when the screen changes, for screen readers; they are not controls. */
+.co h1:focus { outline: none; }
+.co p { margin: 0; color: var(--text-2); }
+.co b { color: var(--text); }
+.co .co-small { font-size: var(--fs-sm); }
+.co .co-warn { color: var(--warn); }
+.co-steps { display: flex; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.co-steps li { position: relative; flex: 1; min-width: 0; padding-top: var(--space-2); border-top: 2px solid var(--border-2); color: var(--text-2); font-size: var(--fs-sm); }
+.co-steps li::before { content: ""; position: absolute; inset: -2px 0 auto; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
+.co-steps li.on { color: var(--text); }
+.co-steps li.on::before { transform: none; }
+.co-steps span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-body, .co-form { display: grid; gap: var(--space-4); min-width: 0; }
+/* The next step starts part-visible, so there is never an empty frame between two. */
+.co-body { animation: co-in 200ms var(--ease-out) both; }
+.co-body > * { animation: co-rise 200ms var(--ease-out) both; }
+.co-body > :nth-child(3) { animation-delay: 30ms; }
+.co-body > :nth-child(4) { animation-delay: 60ms; }
+.co-body > :nth-child(n + 5) { animation-delay: 80ms; }
+.co-list { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.co-list li { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface); color: var(--text); animation: co-rise 200ms var(--ease-out) both; }
+.co-list li:nth-child(2) { animation-delay: 30ms; }
+.co-list li:nth-child(3) { animation-delay: 60ms; }
+.co-list li:nth-child(4) { animation-delay: 90ms; }
+.co-list li > :first-child { flex: none; }
+.co-list li.next { color: var(--text-2); }
+.co-tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-2); }
+.co-list li.done .co-tick { border-color: var(--good); color: var(--good); animation: co-rise 200ms var(--ease-out) 50ms both; }
+.co-list li.now .co-tick { border-color: var(--accent); border-right-color: transparent; animation: ui-spin var(--dur-loop) linear infinite; }
+.co-choices { display: grid; gap: var(--space-3); }
+.co-choice { display: grid; gap: var(--space-1); min-height: 72px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-2); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.co-choice span { color: var(--text-2); font-size: var(--fs-sm); }
+.co-choice:hover:enabled { border-color: var(--accent); }
+.co-choice:active:enabled { transform: scale(var(--press-scale)); }
+.co-choice:disabled { cursor: not-allowed; border-style: dashed; }
+.co-field { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.co-field > span { font-size: var(--fs-nav); color: var(--text-2); }
+.co .ui-input, .co .ui-select-btn { min-height: 44px; }
+.co .ui-input { width: 100%; }
+.co .ui-select, .co .ui-select-btn, .co .ui-seg { max-width: 100%; }
+.co .ui-seg { flex-wrap: wrap; }
+.co .ui-seg button { min-height: 44px; }
+.co-vin { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.co-reading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.co-reading div { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); }
+.co-reading dt { color: var(--text-2); font-size: var(--fs-sm); }
+.co-reading dd { margin: 0; color: var(--text); font-size: var(--fs-xl); }
+.co-mark { display: grid; place-items: center; width: 5rem; height: 5rem; border-radius: 50%; background: var(--surface); color: var(--text); }
+.co-pulse { color: var(--good); }
+.co-body > .co-pulse { animation: co-pulse 300ms var(--ease-in-out) 200ms 1; }
+.co-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
+.co .ui-btn { min-height: 44px; }
+a.coder-link { display: inline-flex; align-items: center; min-height: 44px; }
+@keyframes co-in { from { opacity: .4; } }
+@keyframes co-rise { from { opacity: .4; transform: translateY(8px); } }
+@keyframes co-pulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .co-body, .co-body > *, .co-body > .co-pulse, .co-list li, .co-list li .co-tick { animation: none; }
+  .co-steps li::before, .co-choice { transition: none; }
+}

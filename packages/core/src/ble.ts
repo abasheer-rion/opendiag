@@ -143,6 +143,7 @@ export class BleStream implements ByteStream {
     if (this._lost) return;
     this._lost = true;
     this.lostReason = reason;
+    void this.link.disconnect().catch(() => undefined);
     for (const cb of this.closeCbs) cb();
   }
 }

@@ -22,3 +22,8 @@ export function withAccountCars(g: Garage, was: readonly string[], account: read
   const own = g.cars.filter((c) => !was.includes(c.id) && !account.some((a) => a.id === c.id));
   return readGarage(writeGarage({ cars: [...own, ...account], current: g.current }), codes);
 }
+
+/** What "Download my data" hands over. */
+export function exportData(email: string, registered: readonly Vehicle[], garage: readonly Vehicle[], at: Date): string {
+  return JSON.stringify({ exportedAt: at.toISOString(), account: { email }, registeredCars: registered, thisBrowserGarage: garage }, null, 2);
+}

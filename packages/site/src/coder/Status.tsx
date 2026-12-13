@@ -14,15 +14,15 @@ const subscribe = (on: () => void) => {
 /** What the browser reports. It is not a reachability test. */
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine);
 
-/** Red is off, amber is connecting, green is on. A web page never gets as far as connecting. */
+/** Red is off, amber is connecting, green is on. A connection only lasts while onboarding reads the car. */
 export type Link = "off" | "wait" | "on";
 
-/** Icons only; the words are in the card. A browser cannot see an Ethernet adapter or a car, so those two never change. */
+/** Icons only; the words are in the card. Neither the cable nor the car stays connected, so those two never change. */
 export function Status() {
   const online = useOnline();
   const items = [
     ["internet", online ? "on" : "off", online ? "wifi" : "wifiOff", online ? "Online" : "Offline", `Internet: ${online ? "online" : "offline"}`],
-    ["cable", "off", "ethernetOff", "Not available on the web. Mac app only", "Cable: not available, Mac app only"],
+    ["cable", "off", "ethernetOff", "ENET cables cannot be used from a browser", "Cable: ENET cannot be used from a browser"],
     ["car", "off", "carOff", "Not connected", "Car: not connected"],
   ] as const satisfies readonly (readonly [string, Link, string, string, string])[];
   return (

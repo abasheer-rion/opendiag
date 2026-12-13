@@ -4,6 +4,7 @@ import type { Vehicle } from "../garage.ts";
 import { COLUMNS, fromRows, toRow } from "./cars.ts";
 import { supabase } from "./client.ts";
 import { SESSION_KEY } from "./config.ts";
+import { READ_KEY } from "../connect/record.ts";
 
 const IDS_KEY = "opendiag.coder.account-cars";
 const readIds = (): string[] => {
@@ -32,6 +33,7 @@ const writeIds = (ids: string[]) => {
 /** `sync` is handed the ids that came from the account before, and the cars it holds now. */
 export function useAccount(sync: (was: readonly string[], cars: readonly Vehicle[]) => void) {
   const [email, setEmail] = useState<string>();
+  const [since, setSince] = useState<string>();
   const [ids, setIds] = useState(readIds);
   const syncRef = useRef(sync);
   syncRef.current = sync;
@@ -58,7 +60,16 @@ export function useAccount(sync: (was: readonly string[], cars: readonly Vehicle
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user.id !== who) turn.current++;
       who = session?.user.id;
+      // Whoever signs in next must read the car themselves.
+      if (event === "SIGNED_OUT") {
+        try {
+          window.localStorage.removeItem(READ_KEY);
+        } catch {
+          // Storage is off: nothing was kept.
+        }
+      }
       setEmail(session?.user.email);
+      setSince(session?.user.created_at);
       // Outside the callback: the library holds a lock while it runs.
       setTimeout(() => {
         if (session) void load();
@@ -84,6 +95,6 @@ export function useAccount(sync: (was: readonly string[], cars: readonly Vehicle
     setIds(left);
     return true;
   };
-  return { email, ids, register, unregister };
+  return { email, since, ids, register, unregister };
 }
 export type Account = ReturnType<typeof useAccount>;

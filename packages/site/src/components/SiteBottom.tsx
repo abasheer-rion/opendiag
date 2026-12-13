@@ -10,6 +10,9 @@ export function SiteBottom() {
         <li><a href={`${BLOB}/LICENSE`}>Licence</a></li>
         <li><a href="/credits/">Photo credits</a></li>
         <li><a href="/THIRD_PARTY_NOTICES.txt">Notices</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="/terms/">Terms</a></li>
+        <li><a href="/accessibility/">Accessibility</a></li>
       </ul>
       <p>Not affiliated with BMW, Mercedes-Benz, Toyota or Lexus. Use at your own risk.</p>
     </SiteFooter>
