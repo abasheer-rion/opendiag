@@ -8,6 +8,12 @@ import { Documents } from "./Documents.tsx";
 import { Overview } from "./Overview.tsx";
 import { buildReport } from "./report.ts";
 import { ReportPage } from "./ReportPage.tsx";
+import { AccountPage } from "./account/AccountPage.tsx";
+import { withAccountCars } from "./account/cars.ts";
+import { supabase } from "./account/client.ts";
+import { readLink } from "./account/link.ts";
+import { useAccount } from "./account/useAccount.ts";
+import { NeedCar } from "./NeedCar.tsx";
 import { Service } from "./Service.tsx";
 import { Settings } from "./Settings.tsx";
 import { GARAGE_KEY, readGarage, writeGarage, type Garage, type Vehicle } from "./garage.ts";
@@ -51,6 +57,12 @@ const storedGarage = (): Garage => {
 const ADD_HASH = "#add-car";
 const groupFromHash = (): GroupId => GROUPS.find((g) => `#${g.id}` === window.location.hash)?.id ?? "overview";
 export function Coder() {
+  // First, so the page below opens on the account. The one-time code leaves the address bar as it is read.
+  const [link, setLink] = useState(() => {
+    const found = readLink(window.location.search);
+    if (found) window.history.replaceState(null, "", `${window.location.pathname}#account`);
+    return found;
+  });
   const [group, setGroup] = useState<GroupId>(groupFromHash);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>(storedView);
@@ -73,15 +85,33 @@ export function Coder() {
       toast("This browser is not saving. The car lasts until the tab closes.");
     }
   };
+  // Another tab signing out or removing a car is picked up here, so this one cannot write it back.
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key === GARAGE_KEY || e.key === null) setGarage(storedGarage());
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, []);
+  const account = useAccount((was, cars) => {
+    keepGarage(withAccountCars(storedGarage(), was, cars, chassis.map((c) => c.code)));
+  });
   const addCar = (v: Vehicle) => {
     keepGarage(readGarage(writeGarage({ cars: [...garage.cars, v], current: v.id }), chassis.map((c) => c.code)));
     window.location.hash = "overview";
   };
-  const removeCar = (id = garage.current) => {
+  const removeCar = async (id = garage.current) => {
     const gone = garage.cars.find((c) => c.id === id);
     if (!gone) return;
-    keepGarage(readGarage(writeGarage({ cars: garage.cars.filter((c) => c.id !== id), current: garage.current }), chassis.map((c) => c.code)));
-    toast(`${carName(gone)} removed`, { ms: 10_000, action: { label: "Undo", run: () => {
+    const registered = account.ids.includes(id);
+    const who = registered ? (await supabase.auth.getSession()).data.session?.user.id : undefined;
+    // Off the account first: otherwise it would only come back on the next load.
+    if (registered && !(await account.unregister(id))) return toast("Could not take it off your account. Try again when online.");
+    const left = storedGarage();
+    keepGarage(readGarage(writeGarage({ cars: left.cars.filter((c) => c.id !== id), current: left.current }), chassis.map((c) => c.code)));
+    toast(`${carName(gone)} removed`, { ms: 10_000, action: { label: "Undo", run: async () => {
+      // A registered car returns only to the account it came from, never to a signed-out browser.
+      if (registered && (await supabase.auth.getSession()).data.session?.user.id !== who) return toast("Sign in again to bring that car back.");
       // Only this car comes back: anything done since stays.
       let raw: string | null = null;
       try {
@@ -91,6 +121,7 @@ export function Coder() {
       }
       const now = readGarage(raw, chassis.map((c) => c.code));
       if (!now.cars.some((c) => c.id === gone.id)) keepGarage({ cars: [...now.cars, gone], current: gone.id });
+      if (registered) void account.register(gone);
     } } });
   };
   useEffect(() => {
@@ -105,12 +136,13 @@ export function Coder() {
   }, []);
 
   const searching = query.trim() !== "";
+  const needCar = <NeedCar added={!!current} registered={!!current && account.ids.includes(current.id)} />;
 
   const title = searching ? "Results" : GROUPS.find((g) => g.id === group)!.label;
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
   const reading = !searching && READINGS.includes(group);
   const overview = !searching && group === "overview";
-  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings");
+  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings" || group === "account");
   const cards = !reading && !vault && !overview && list.length > 0;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : reading ? list[0]?.id : group === "backups" ? "backup" : group === "documents" ? "vault" : group === "headlights" ? "retrofit" : undefined;
@@ -150,12 +182,13 @@ export function Coder() {
           </div>
         )}
 
-        {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => removeCar()} />}
-        {!searching && group === "logs" && <Panel>No logs. Logging needs a connected car, and the website cannot connect to one yet.</Panel>}
+        {overview && <Overview garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
+        {!searching && group === "logs" && needCar}
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current)} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
-        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && <Panel>Not read yet. No car is connected.</Panel>}
+        {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && needCar}
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service />}
+        {!searching && group === "account" && <AccountPage account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} />}
         {!searching && group === "settings" && <Settings cars={garage.cars} onRemove={removeCar} />}
         {!searching && group === "backups" && <Panel>No backups. Nothing on a car has been changed.</Panel>}
 

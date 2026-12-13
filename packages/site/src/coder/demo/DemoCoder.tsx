@@ -20,7 +20,7 @@ import { carName } from "../vin.ts";
 import { BATTERY_WORD, batteryHealth } from "../../../../core/src/battery.ts";
 
 /** The real vault and settings belong to the owner, not to a pretend car. */
-const DEMO_GROUPS = GROUPS.filter((g) => g.id !== "documents" && g.id !== "settings");
+const DEMO_GROUPS = GROUPS.filter((g) => g.id !== "documents" && g.id !== "settings" && g.id !== "account");
 const SECTIONS = ["Car", "Faults", "Change", "Vault"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
   id: s,

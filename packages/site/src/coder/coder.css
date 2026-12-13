@@ -278,3 +278,11 @@ details.car-credit > span { display: block; }
 .coder-health.good { color: var(--good); }
 .coder-health.watch { color: var(--warn); }
 .coder-health.bad { color: var(--bad); }
+
+.coder-account { display: grid; gap: var(--space-3); max-width: 24rem; margin: var(--space-3) 0; }
+.coder-account label { display: grid; gap: var(--space-1); }
+
+.coder-need { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; }
+.coder-need h2, .coder-need p { margin: 0; }
+.coder-need p { max-width: 28rem; color: var(--text-2); }
+.coder-need-icon { display: grid; place-items: center; width: 7rem; height: 7rem; border-radius: 50%; background: var(--surface); }

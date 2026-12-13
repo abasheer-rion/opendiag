@@ -48,7 +48,8 @@ export default defineConfig({
     assetsInlineLimit: 0,
     rolldownOptions: {
       // The shared chunk (React and the UI library) is named vendor instead of borrowing a component's name.
-      output: { codeSplitting: { groups: [{ name: "vendor", test: /node_modules|packages\/ui\// }] } },
+      // The sign-in library is only for the coder, so it stays out of what every page loads.
+      output: { codeSplitting: { groups: [{ name: "accounts", test: /@supabase|iceberg-js|tslib/, priority: 1 }, { name: "vendor", test: /node_modules|packages\/ui\// }] } },
       input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), ui: fileURLToPath(new URL("./ui/index.html", import.meta.url)), coder: fileURLToPath(new URL("./coder/index.html", import.meta.url)), credits: fileURLToPath(new URL("./credits/index.html", import.meta.url)) },
     },
   },
