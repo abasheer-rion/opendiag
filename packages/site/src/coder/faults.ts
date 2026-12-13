@@ -22,6 +22,17 @@ export const INFO_MEMORY: readonly SimFault[] = [
   { code: "SIM-03", text: "Short loss of one network message" },
 ];
 
+const cell = (v: string): string => `"${v.replaceAll('"', '""')}"`;
+
+/** One fault memory as CSV. The first line says the data is made up. */
+export const faultsCsv = (name: string, list: readonly SimFault[]): string =>
+  [
+    cell(`SIMULATED. ${name}. Not read from a real car.`),
+    "Code,Fault,Saved values",
+    ...list.map((f) => [f.code, f.text, (f.freeze ?? []).map(([k, v]) => `${k} ${v}`).join("; ")].map(cell).join(",")),
+    "",
+  ].join("\n");
+
 /** Rough charge from a resting 12 V battery voltage. An estimate, not a health test. */
 export function chargeEstimate(volts: number): number {
   const points = [[11.9, 0], [12.0, 25], [12.2, 50], [12.4, 75], [12.7, 100]] as const;
