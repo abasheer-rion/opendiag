@@ -16,10 +16,10 @@ export const FEATURES: readonly Feature[] = [
   { id: "live", title: "Live data", info: "Choose the gauges you care about. Each value shows how old it is, and old values are labelled stale instead of looking fresh." },
   { id: "report", title: "Health report", info: "A summary of faults, readiness and vehicle details as text or a web page. The VIN is hidden unless you choose to include it." },
   { id: "modules", title: "Module scan", info: "Lists each control unit and its fault count. A module that will not report faults is marked unreadable, not healthy." },
-  { id: "vehicle", title: "Vehicle order", info: "Reads the order stored in the car and summarises it. Works with a VIN decode for maker and year, and a chassis guess." },
+  { id: "vehicle", title: "Vehicle order", info: "Summarises a car's factory option list. Practice data only for now: reading it from a real car is not confirmed." },
   { id: "backups", title: "Coding backup", info: "Saves a copy of a module's coding so you can inspect it and compare two copies. OpenDiag cannot write coding back to a car." },
   { id: "readiness", title: "Ready check", info: "Shows which readiness monitors have finished, which is useful before an inspection." },
-  { id: "link", title: "Connection doctor", info: "Checks the link step by step and searches the network for adapters, so you can see where it breaks." },
+  { id: "link", title: "Connection doctor", info: "For BMW ENET adapters: finds the adapter and checks the link step by step." },
 ];
 
 export interface Adapter {

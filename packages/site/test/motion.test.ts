@@ -108,6 +108,6 @@ test("demo: the window says it is simulated and the css never animates layout pr
     const f = "css";
     for (const m of css.matchAll(/transition:\s*([^;}]+)/g)) assert.doesNotMatch(m[1]!, /\b(width|height|top|left|right|bottom|margin|padding)\b/, `${f}: ${m[0]}`);
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    for (const line of bare.split("\n").filter((l) => /\blinear\b/.test(l))) assert.match(line, /animation:\s*(ui-grow|ui-spin)\b|animation-duration/, `${f}: linear outside progress bars and the spinner: ${line.trim()}`);
+    for (const line of bare.split("\n").filter((l) => /\blinear\b/.test(l))) assert.match(line, /animation:\s*(ui-grow|ui-spin|signal-run|flow-run)\b|animation-duration/, `${f}: linear outside progress bars, the spinner and the two endless strips on the home page: ${line.trim()}`);
   }
 });
