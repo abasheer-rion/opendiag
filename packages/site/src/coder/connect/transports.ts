@@ -89,11 +89,18 @@ export async function pickSerial(): Promise<Opener[] | undefined> {
 
 const uuid = (short: string) => parseInt(short, 16);
 
+/** The serial service differs by maker: each is [service, notify, write]. */
+const SERIAL_SERVICES = [
+  [OBDLINK_BLE.service, OBDLINK_BLE.notify, OBDLINK_BLE.write],
+  ["18f0", "2af0", "2af1"],
+  ["ffe0", "ffe1", "ffe1"],
+] as const;
+
 /** Bluetooth LE adapters with the published serial service. */
 export async function pickBluetooth(): Promise<Opener[] | undefined> {
   let device: BluetoothDevice;
   try {
-    device = await nav().bluetooth!.requestDevice({ acceptAllDevices: true, optionalServices: [uuid(OBDLINK_BLE.service)] });
+    device = await nav().bluetooth!.requestDevice({ acceptAllDevices: true, optionalServices: SERIAL_SERVICES.map(([s]) => uuid(s)) });
   } catch (e) {
     return dismissed(e);
   }
@@ -101,9 +108,19 @@ export async function pickBluetooth(): Promise<Opener[] | undefined> {
     const gatt = device.gatt;
     if (!gatt) throw new ConnectError("open");
     try {
-      const service = await (await gatt.connect()).getPrimaryService(uuid(OBDLINK_BLE.service));
-      const notify = await service.getCharacteristic(uuid(OBDLINK_BLE.notify));
-      const write = await service.getCharacteristic(uuid(OBDLINK_BLE.write));
+      const server = await gatt.connect();
+      let found: { notify: Characteristic; write: Characteristic } | undefined;
+      for (const [id, from, to] of SERIAL_SERVICES) {
+        try {
+          const service = await server.getPrimaryService(uuid(id));
+          found = { notify: await service.getCharacteristic(uuid(from)), write: await service.getCharacteristic(uuid(to)) };
+          break;
+        } catch {
+          // Not this kind of adapter: try the next.
+        }
+      }
+      if (!found) throw new ConnectError("open");
+      const { notify, write } = found;
       await notify.startNotifications();
       let heard: (e: Event) => void = () => {};
       let gone: () => void = () => {};
