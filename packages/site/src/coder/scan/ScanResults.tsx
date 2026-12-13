@@ -1,0 +1,179 @@
+// One scan, shown in full. Every value is what the car sent; what it did not send says so.
+import { Badge, Button, Panel, toast } from "@opendiag/ui";
+import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
+import type { FaultRecords, ModuleFault, ModuleRead, ScanRecord } from "../car/scan.ts";
+import { download } from "../../lib/download.ts";
+import { usePrefs } from "../settings/prefs.ts";
+import {
+  count, engineText, exactCode, faultText, meaning, moduleCodes, moduleText, MODULES_NOTE, NO_HELP, NOT_REPORTED,
+  odometerText, OUTCOME, readingText, scanDate, scanText, type CodeText,
+} from "./results.ts";
+import { useCodeText } from "./useCarState.ts";
+
+const hexByte = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
+
+export function copy(text: string) {
+  if (!navigator.clipboard) return toast("This browser cannot copy. Use the download.");
+  navigator.clipboard.writeText(text).then(() => toast("Copied"), () => toast("Could not copy"));
+}
+
+export const SimulatedBadge = () => <Badge tone="accent">Simulated car</Badge>;
+
+function Records({ name, records }: { name: string; records: FaultRecords<{ records: readonly { recordNumber: number; hex?: string; identifiers?: readonly { did: number; hex: string }[] }[]; leftoverHex?: string }> | null }) {
+  return (
+    <div className="coder-scan-block">
+      <h4>{name}</h4>
+      {!records && <p className="ui-label">{NOT_REPORTED}</p>}
+      {records?.decoded?.records.map((r) => (
+        <div key={r.recordNumber}>
+          <p>Record {hexByte(r.recordNumber)}{r.hex !== undefined && <>: <code>{r.hex || "empty"}</code></>}</p>
+          {r.identifiers?.map((i) => <p key={i.did}>Identifier {hexByte(i.did >> 8)}{hexByte(i.did & 0xff)}: <code>{i.hex}</code></p>)}
+        </div>
+      ))}
+      {records?.decoded?.leftoverHex && <p>Not split into values: <code>{records.decoded.leftoverHex}</code></p>}
+      {records && <p className="ui-label">As sent: <code>{records.rawHex}</code></p>}
+    </div>
+  );
+}
+
+export function Fault({ d, table }: { d: DtcDetail | ModuleFault; table: CodeText }) {
+  const text = meaning(d, table);
+  return (
+    <details className="coder-fault">
+      <summary><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? "No description"}</span></summary>
+      <div className="coder-scan-block">
+        <p>{text ?? NO_HELP}</p>
+        <dl className="coder-kv">
+          <div><dt>Bytes</dt><dd><code>{d.rawHex}</code></dd></div>
+          {d.udsHex && <div><dt>First two bytes as a standard code</dt><dd><code>{d.code}</code></dd></div>}
+          {d.listedAs && <div><dt>List</dt><dd>{d.listedAs}</dd></div>}
+        </dl>
+      </div>
+      {"bits" in d && (
+        <>
+          <div className="coder-scan-block">
+            <h4>Status byte {d.status === undefined ? NOT_REPORTED : hexByte(d.status)}</h4>
+            <ul className="coder-bits">
+              {d.bits.map((b) => (
+                <li key={b.bit} className={b.set ? "set" : undefined}><b>{b.set ? "Yes" : "No"}</b><span>{b.line}</span></li>
+              ))}
+            </ul>
+          </div>
+          <Records name="Snapshot" records={d.snapshot} />
+          <Records name="Extended data" records={d.extended} />
+        </>
+      )}
+      <div className="coder-links coder-scan-block"><Button size="sm" onClick={() => copy(faultText(d, table))}>Copy code</Button></div>
+    </details>
+  );
+}
+
+export function Faults({ list, table, none = "No codes." }: { list: readonly DtcDetail[] | null; table: CodeText; none?: string }) {
+  if (!list) return <p className="ui-label">{NOT_REPORTED}</p>;
+  if (!list.length) return <p className="ui-label">{none}</p>;
+  return <div className="coder-list">{list.map((d, i) => <Fault key={`${exactCode(d)}-${i}`} d={d} table={table} />)}</div>;
+}
+
+export function Freeze({ record }: { record: ScanRecord }) {
+  const { units } = usePrefs();
+  const f = record.engine.freeze;
+  return (
+    <div className="coder-scan-block">
+      <h4>Freeze frame{f?.dtc ? ` for ${f.dtc}` : ""}</h4>
+      {!f && <p className="ui-label">{NOT_REPORTED}</p>}
+      {f && (
+        <dl className="coder-kv">
+          {f.values.map((v) => <div key={v.pid}><dt>{v.name}</dt><dd>{readingText(v.value, v.unit, units)}</dd></div>)}
+          {f.unknown.map((v) => <div key={v.pid}><dt>Number {hexByte(v.pid)} (raw)</dt><dd><code>{v.hex}</code></dd></div>)}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function Engine({ record, table }: { record: ScanRecord; table: CodeText }) {
+  const { units } = usePrefs();
+  const e = record.engine;
+  const ready = e.readiness?.sinceClear;
+  return (
+    <details className="coder-module">
+      <summary>
+        <span className="coder-module-name">Engine computer (OBD)</span>
+        <span className="coder-module-count">{e.stored ? `${e.stored.length} stored` : NOT_REPORTED}</span>
+      </summary>
+      <div className="coder-module-body">
+        {([["Stored codes", e.stored], ["Pending codes", e.pending], ["Permanent codes", e.permanent]] as const).map(([name, list]) => (
+          <section key={name}><h3>{name}</h3><Faults list={list} table={table} /></section>
+        ))}
+        <Freeze record={record} />
+        <div className="coder-scan-block">
+          <h4>Readiness checks since codes were last cleared</h4>
+          {!ready && <p className="ui-label">{NOT_REPORTED}</p>}
+          {ready && (
+            <dl className="coder-kv">
+              <div><dt>Warning lamp</dt><dd>{ready.lampOn ? "On" : "Off"}</dd></div>
+              {ready.monitors.filter((m) => m.available).map((m, i) => <div key={i}><dt>{m.name}</dt><dd>{m.complete ? "Finished" : "Not finished"}</dd></div>)}
+            </dl>
+          )}
+        </div>
+        <dl className="coder-kv">
+          <div><dt>Calibration IDs</dt><dd>{e.calibrationIds?.join(", ") || NOT_REPORTED}</dd></div>
+          <div><dt>Calibration check numbers</dt><dd>{e.cvns?.join(", ") || NOT_REPORTED}</dd></div>
+        </dl>
+        <div className="coder-links"><Button size="sm" onClick={() => copy(engineText(record, table, units))}>Copy engine computer</Button></div>
+      </div>
+    </details>
+  );
+}
+
+function Module({ m, table }: { m: ModuleRead; table: CodeText }) {
+  return (
+    <details className="coder-module">
+      <summary>
+        <span className="coder-module-name">{m.label.replace(" [safety-critical]", "").replace(/ \(0x[0-9A-F]+(, low confidence)?\)/, "")}<small>Address {hexByte(m.address)} · {m.identification.find((i) => i.text)?.text ?? "No identification"}</small></span>
+        <span className="coder-module-count">{m.faults ? `${m.faults.length} ${m.faults.length === 1 ? "code" : "codes"}` : NOT_REPORTED}</span>
+      </summary>
+      <div className="coder-module-body">
+        <dl className="coder-kv">
+          {!m.identification.length && <div><dt>Identification</dt><dd>{NOT_REPORTED}</dd></div>}
+          {m.identification.map((i) => <div key={i.did}><dt>{i.name}</dt><dd>{i.text ?? <code>{i.hex}</code>}</dd></div>)}
+        </dl>
+        <Faults list={m.faults} table={table} />
+        {m.notRun.length > 0 && <p className="ui-label">Checks not yet run, not counted as faults: <code>{m.notRun.map(exactCode).join(", ")}</code></p>}
+        {m.errors.map((e, i) => <p key={i} className="ui-label">{e}</p>)}
+        <div className="coder-links"><Button size="sm" onClick={() => copy(moduleText(m, table))}>Copy this computer</Button></div>
+      </div>
+    </details>
+  );
+}
+
+export function ScanResults({ record }: { record: ScanRecord }) {
+  const { units } = usePrefs();
+  const table = useCodeText();
+  const name = `${record.simulated ? "simulated-" : ""}scan-${record.started.slice(0, 10)}`;
+  return (
+    <div className="coder-stack">
+      <Panel title={`Scan of ${scanDate(record)}`} actions={record.simulated ? <SimulatedBadge /> : undefined}>
+        <dl className="coder-kv">
+          <div><dt>VIN</dt><dd>{record.vin ?? NOT_REPORTED}</dd></div>
+          <div><dt>Odometer</dt><dd>{odometerText(record, units)}</dd></div>
+          <div><dt>Result</dt><dd>{OUTCOME[record.outcome]}</dd></div>
+          <div><dt>Engine codes (stored, pending, permanent)</dt><dd>{count(record.engine.stored)}, {count(record.engine.pending)}, {count(record.engine.permanent)}</dd></div>
+          <div><dt>Other computers found</dt><dd>{record.modules.list.length}</dd></div>
+          <div><dt>Codes in them</dt><dd>{moduleCodes(record)}</dd></div>
+        </dl>
+        <p className="ui-label">{MODULES_NOTE[record.modules.status]} Computer names come from public lists and are not verified on a car.</p>
+        {record.errors.map((e, i) => <p key={i} className="ui-label">{e}</p>)}
+        <div className="coder-links">
+          <Button size="sm" onClick={() => copy(scanText(record, table, units))}>Copy all</Button>
+          <Button size="sm" icon="download" onClick={() => download(`${name}.txt`, scanText(record, table, units), "text/plain")}>Text</Button>
+          <Button size="sm" icon="download" onClick={() => download(`${name}.json`, JSON.stringify(record, null, 2), "application/json")}>Data (JSON)</Button>
+        </div>
+      </Panel>
+      <div className="coder-list">
+        <Engine record={record} table={table} />
+        {record.modules.list.map((m) => <Module key={m.address} m={m} table={table} />)}
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chassisYears, readGarage, readVin, writeGarage, type Vehicle } from "../src/coder/garage.ts";
+import { chassisYears, readGarage, readVin, writeGarage, type Vehicle } from "../src/coder/garage/garage.ts";
 
 const CODES = ["F30", "G20"];
 const own: Vehicle = { id: "a", code: "G20", model: "330e", year: 2021, fuel: "hybrid", tune: "stock" };

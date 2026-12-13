@@ -1,4 +1,4 @@
-import { isGeneric } from "./src/coder/results.ts";
+import { isGeneric } from "./src/coder/scan/results.ts";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";

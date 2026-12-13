@@ -7,6 +7,6 @@ declare module "virtual:opendiag-data" {
 }
 
 declare module "virtual:opendiag-dtc" {
-  const text: import("./coder/results.ts").CodeText;
+  const text: import("./coder/scan/results.ts").CodeText;
   export default text;
 }

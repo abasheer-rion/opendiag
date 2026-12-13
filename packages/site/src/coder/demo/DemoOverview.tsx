@@ -1,17 +1,17 @@
 import { Button, Select } from "@opendiag/ui";
 import { chassis } from "virtual:opendiag-data";
 import { DEFAULT_CODE } from "../../lib/carphoto.ts";
-import type { Backup } from "../backups.ts";
-import { CarPhoto } from "../CarPhoto.tsx";
-import { stockValues, type Values } from "../catalogue.ts";
-import { chargeEstimate, ENGINE_MEMORY } from "../faults.ts";
-import { SimCar } from "../car.ts";
-import { Recalls } from "../Recalls.tsx";
-import { FUELS, TUNES, type Vehicle } from "../garage.ts";
-import { usePrefs } from "../prefs.ts";
-import { formatDistance } from "../units.ts";
-import { isServiceKey, SERVICE_ITEMS, serviceState, SIM_KM } from "../service.ts";
-import { carName } from "../vin.ts";
+import type { Backup } from "../coding/backups.ts";
+import { CarPhoto } from "../garage/CarPhoto.tsx";
+import { stockValues, type Values } from "../coding/catalogue.ts";
+import { chargeEstimate, ENGINE_MEMORY } from "./faults.ts";
+import { SimCar } from "../coding/car.ts";
+import { Recalls } from "../garage/Recalls.tsx";
+import { FUELS, TUNES, type Vehicle } from "../garage/garage.ts";
+import { usePrefs } from "../settings/prefs.ts";
+import { formatDistance } from "../settings/units.ts";
+import { isServiceKey, SERVICE_ITEMS, serviceState, SIM_KM } from "../service/service.ts";
+import { carName } from "../garage/vin.ts";
 
 interface Detail {
   name: string;

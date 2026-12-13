@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fromRows, toRow, withAccountCars } from "../src/coder/account/cars.ts";
 import { readLink } from "../src/coder/account/link.ts";
-import type { Vehicle } from "../src/coder/garage.ts";
+import type { Vehicle } from "../src/coder/garage/garage.ts";
 
 const car = (id: string, extra: Partial<Vehicle> = {}): Vehicle => ({ id, code: "F30", model: "320i", year: 2017, fuel: "petrol", tune: "stock", ...extra });
 const codes = ["F30"];

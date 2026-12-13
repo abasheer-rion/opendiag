@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { faultsCsv } from "../src/coder/faults.ts";
+import { faultsCsv } from "../src/coder/demo/faults.ts";
 
 test("fault export says it is simulated and quotes cells", () => {
   const csv = faultsCsv("Engine memory", [{ code: "P1", text: 'A "b", c', freeze: [["Coolant", "83 °C"]] }]);

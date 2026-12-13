@@ -1,4 +1,5 @@
-import type { JSX } from "react";
+import { useEffect, type JSX } from "react";
+import { followHash } from "../lib/focus.ts";
 import { SiteBottom } from "../components/SiteBottom.tsx";
 import { SiteTop } from "../components/SiteTop.tsx";
 import { BLOB, REPO } from "../data/content.ts";
@@ -27,6 +28,7 @@ const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Term
 
 export function Legal({ page }: { page: string | undefined }) {
   const Body = PAGES[page ?? ""] ?? Missing;
+  useEffect(followHash, []);
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>

@@ -1,8 +1,11 @@
+import { useEffect } from "react";
+import { followHash } from "./lib/focus.ts";
 import { POSTS } from "./data/posts.ts";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
 
 export function Blog() {
+  useEffect(followHash, []);
   return (
     <>
       <SiteTop />

@@ -2,16 +2,17 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import { Icon, toast } from "@opendiag/ui";
 import { AuthFlow, type Step } from "./AuthFlow.tsx";
 import { CarImage } from "../../components/CarImage.tsx";
-import { download } from "../download.ts";
+import { download } from "../../lib/download.ts";
 import { emailProblem, passwordProblem, passwordRules } from "./rules.ts";
 import { AuthShell, Notice, PasswordField, Rules, Screen, Submit, TextButton } from "./ui.tsx";
-import type { Vehicle } from "../garage.ts";
-import { carName } from "../vin.ts";
+import type { Vehicle } from "../garage/garage.ts";
+import { carName } from "../garage/vin.ts";
 import { chassis } from "virtual:opendiag-data";
 import { COLUMNS, exportData, fromRows } from "./cars.ts";
 import { linkClient, supabase } from "./client.ts";
 import type { EmailLink } from "./link.ts";
 import type { Account } from "./useAccount.ts";
+import { ACCOUNT_TABS, type AccountTab } from "../shell/route.ts";
 import "./account.css";
 
 const HOME = () => `${window.location.origin}/coder/`;
@@ -84,8 +85,9 @@ function EmailedLink({ link, onDone }: { link: EmailLink; onDone: () => void }) 
   );
 }
 
-const SECTIONS = [["profile", "Profile", "user"], ["security", "Security", "lock"], ["cars", "Your cars", "car"], ["privacy", "Privacy and data", "shield"]] as const;
-type Section = (typeof SECTIONS)[number][0];
+const ICONS = { profile: "user", security: "lock", cars: "car", privacy: "shield" } as const;
+const SECTIONS = ACCOUNT_TABS.map(([id, name]) => [id, name, ICONS[id]] as const);
+type Section = AccountTab;
 /** Matches the exit animation in account.css: a fifth shorter than the 200ms entrance. */
 const EXIT_MS = 160;
 const DELETE_WORD = "DELETE";
@@ -294,8 +296,8 @@ function Cars({ account, cars, onManage }: { account: Account; cars: readonly Ve
   );
 }
 
-function SignedIn({ email, account, cars, onManage }: { email: string; account: Account; cars: readonly Vehicle[]; onManage: (id: string) => void }) {
-  const [section, setSection] = useState<Section>("profile");
+function SignedIn({ email, account, cars, section, onManage }: { email: string; account: Account; cars: readonly Vehicle[]; section: Section; onManage: (id: string) => void }) {
+  const setSection = (id: Section) => { window.location.hash = `account/${id}`; };
   const top = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const password = useAction();
@@ -401,10 +403,10 @@ function SignedIn({ email, account, cars, onManage }: { email: string; account: 
   );
 }
 
-export function AccountPage({ account, cars, link, onLinkDone, onManage }: { account: Account; cars: readonly Vehicle[]; link: EmailLink | undefined; onLinkDone: () => void; onManage: (id: string) => void }) {
+export function AccountPage({ account, cars, link, onLinkDone, section, onManage }: { account: Account; cars: readonly Vehicle[]; section: AccountTab | undefined; link: EmailLink | undefined; onLinkDone: () => void; onManage: (id: string) => void }) {
   const [step, setStep] = useState<Step>("email");
   if (link) return <AuthShell><EmailedLink link={link} onDone={onLinkDone} /></AuthShell>;
   // A reset by code signs the reader in first, so the new-password screen stays until saved.
-  if (account.email && step !== "choose") return <SignedIn email={account.email} account={account} cars={cars} onManage={onManage} />;
+  if (account.email && step !== "choose") return <SignedIn email={account.email} account={account} cars={cars} section={section ?? "profile"} onManage={onManage} />;
   return <AuthShell><AuthFlow step={step} setStep={setStep} /></AuthShell>;
 }

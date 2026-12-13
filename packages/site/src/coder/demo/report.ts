@@ -1,12 +1,12 @@
 // The car report: what the page knows, as sections of name and value. Pure.
-import { changeLines, FEATURES, GROUPS, stockValues, valueLabel, type Values } from "../catalogue.ts";
-import { chargeEstimate, inUnits, ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT } from "../faults.ts";
-import { FUELS, TUNES, type Vehicle } from "../garage.ts";
-import { isServiceKey, SERVICE_ITEMS, serviceState, SIM_KM } from "../service.ts";
-import { carName } from "../vin.ts";
-import { formatDistance, type Units } from "../units.ts";
+import { changeLines, FEATURES, GROUPS, stockValues, valueLabel, type Values } from "../coding/catalogue.ts";
+import { chargeEstimate, inUnits, ENGINE_MEMORY, INFO_MEMORY, PENDING, PERMANENT } from "./faults.ts";
+import { FUELS, TUNES, type Vehicle } from "../garage/garage.ts";
+import { isServiceKey, SERVICE_ITEMS, serviceState, SIM_KM } from "../service/service.ts";
+import { carName } from "../garage/vin.ts";
+import { formatDistance, type Units } from "../settings/units.ts";
 
-import type { Report, Section } from "../report.ts";
+import type { Report, Section } from "../report/report.ts";
 
 export function demoReport(v: Vehicle, car: Values, backups: readonly { label: string; created: string }[], volts: number, now = new Date(), u?: Units): Report {
   const label = (list: readonly (readonly [string, string])[], id: string) => list.find(([k]) => k === id)![1];

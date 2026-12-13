@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exportDevice, eraseDevice, type Keys } from "../src/coder/device.ts";
-import { memoryDb } from "../src/coder/db.ts";
-import { inUnits, PENDING } from "../src/coder/faults.ts";
-import { checkEntry, toCsv, type LogForm } from "../src/coder/log.ts";
-import { takeSample, toCsv as logCsv } from "../src/coder/logs.ts";
-import { engineComputers, headUnits, noteRows, parsePrefs } from "../src/coder/prefs.ts";
-import { SERVICE_ITEMS, dayNumber, serviceState, serviceStock } from "../src/coder/service.ts";
-import { convert, convertText, defaultUnits, formatDistance, toKm, type Units } from "../src/coder/units.ts";
+import { exportDevice, eraseDevice, type Keys } from "../src/coder/settings/device.ts";
+import { memoryDb } from "../src/coder/records/db.ts";
+import { inUnits, PENDING } from "../src/coder/demo/faults.ts";
+import { checkEntry, toCsv, type LogForm } from "../src/coder/service/log.ts";
+import { takeSample, toCsv as logCsv } from "../src/coder/logs/logs.ts";
+import { engineComputers, headUnits, noteRows, parsePrefs } from "../src/coder/settings/prefs.ts";
+import { SERVICE_ITEMS, dayNumber, serviceState, serviceStock } from "../src/coder/service/service.ts";
+import { convert, convertText, defaultUnits, formatDistance, toKm, type Units } from "../src/coder/settings/units.ts";
 
 const US: Units = { distance: "mi", temp: "F", pressure: "psi" };
 const METRIC: Units = { distance: "km", temp: "C", pressure: "bar" };

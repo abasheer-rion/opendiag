@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Icon, Segmented, Select } from "@opendiag/ui";
 import { chassis } from "virtual:opendiag-data";
 import { yearsLabel } from "../../lib/cars.ts";
-import { chassisYears, FUELS, TUNES, type Fuel, type Tune, type Vehicle } from "../garage.ts";
-import { carName } from "../vin.ts";
+import { chassisYears, FUELS, TUNES, type Fuel, type Tune, type Vehicle } from "../garage/garage.ts";
+import { carName } from "../garage/vin.ts";
+import type { Registered } from "../account/register.ts";
 import { READ_KEY, readPending, vinMaker, type ObdRead } from "./record.ts";
 import { ConnectError, readFromCar, type Failure, type Opener, type Stage } from "./session.ts";
 import { pickBluetooth, pickSerial, support } from "./transports.ts";
@@ -61,10 +62,13 @@ export interface ConnectProps {
   email: string | undefined;
   registered: readonly string[];
   onSave: (v: Vehicle) => void;
-  onRegister: (v: Vehicle) => Promise<string | undefined>;
+  onRegister: (v: Vehicle) => Promise<Registered>;
+  onDiscard: (id: string) => void;
+  /** Makes this the car the app is showing. */
+  onOpen: (id: string) => void;
 }
 
-export function Connect({ cars, email, registered, onSave, onRegister }: ConnectProps) {
+export function Connect({ cars, email, registered, onSave, onRegister, onDiscard, onOpen }: ConnectProps) {
   const can = support();
   const supported = can.serial || can.bluetooth;
   /** A car read earlier in this browser and not yet on the account: it can be finished without the car. */
@@ -84,6 +88,8 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
   const [tune, setTune] = useState<Tune>("unsure");
   const [note, setNote] = useState<string>();
   const [busy, setBusy] = useState(false);
+  /** The account already has this VIN, and this is its copy. */
+  const [had, setHad] = useState<Vehicle>();
   const openers = useRef<Opener[]>(undefined);
   const abort = useRef<AbortController>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -97,7 +103,7 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
   const wanted = year ?? maker?.year;
   const shownYear = wanted !== undefined && years.includes(wanted) ? wanted : years[0];
   // Not while saving: the account's list can update before the success screen is up.
-  const on = !busy && !!car && registered.includes(car.id);
+  const on = !busy && !!car && (car.id === had?.id || registered.includes(car.id));
 
   const fail = (p: Problem) => {
     setProblem(p);
@@ -117,16 +123,19 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
       const known = cars.find((c) => c.vin === r.vin);
       setRead({ ...r, carId: known?.id ?? crypto.randomUUID(), at: Date.now() });
       setFresh(true);
-      // Already on the account: show the reading, change nothing.
-      if (known && registered.includes(known.id)) {
-        setCar(known);
-        return setScreen("register");
-      }
+      setNote(undefined);
+      const mine = known && registered.includes(known.id) ? known : undefined;
+      setHad(mine);
       setCode(known?.code ?? "");
       setModel(known?.model ?? "");
       setYear(known?.year);
       setFuel(known?.fuel ?? "petrol");
       setTune(known?.tune ?? "unsure");
+      // Already on the account: show the reading, change nothing.
+      if (mine) {
+        setCar(mine);
+        return setScreen("register");
+      }
       setScreen("confirm");
     } catch (e) {
       const kind = e instanceof ConnectError ? e.kind : "open";
@@ -146,12 +155,27 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
     }
   };
 
-  const save = () => {
+  const save = async () => {
     if (!read || shownYear === undefined) return;
-    const v: Vehicle = { id: read.carId, code, model: model.trim(), year: shownYear, fuel, tune, vin: read.vin };
+    const v: Vehicle = { id: had?.id ?? read.carId, code, model: model.trim(), year: shownYear, fuel, tune, vin: read.vin };
+    added.current = cars.some((c) => c.id === v.id) ? undefined : v.id;
     onSave(v);
     keep(READ_KEY, JSON.stringify(read));
     setCar(v);
+    setNote(undefined);
+    setScreen("register");
+  };
+
+  /** The car this flow put in the browser, to take out again if the account turns out to hold it. */
+  const added = useRef<string>(undefined);
+
+  /** The account has this VIN already: show its copy instead of making another. */
+  const found = (existing: Vehicle) => {
+    if (added.current && added.current !== existing.id) onDiscard(added.current);
+    added.current = undefined;
+    keep(READ_KEY, undefined);
+    setHad(existing);
+    setCar(existing);
     setNote(undefined);
     setScreen("register");
   };
@@ -160,9 +184,10 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
     if (!car) return;
     setBusy(true);
     setNote(undefined);
-    const wrong = await onRegister(car);
+    const done = await onRegister(car);
     setBusy(false);
-    if (wrong) return setNote(wrong);
+    if ("error" in done) return setNote(done.error);
+    if ("existing" in done) return found(done.existing);
     keep(READ_KEY, undefined);
     setScreen("done");
   };
@@ -171,6 +196,7 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
     keep(READ_KEY, undefined);
     setRead(undefined);
     setCar(undefined);
+    setHad(undefined);
     setNote(undefined);
     setScreen("prepare");
   };
@@ -263,7 +289,7 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
           </>
         )}
         {screen === "confirm" && read && (
-          <form className="co-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <form className="co-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
             {title("Is this your car?")}
             <label className="co-field">
               <span>VIN, read from the car</span>
@@ -281,7 +307,7 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
             <div className="co-field"><span aria-hidden>Engine software</span><Segmented label="Engine software" value={tune} onChange={setTune} options={TUNES} /></div>
             {foot(<>
               <Button variant="tertiary" onClick={again}>Start over</Button>
-              <Button variant="primary" type="submit" disabled={!picked || model.trim() === ""}>Save car</Button>
+              <Button variant="primary" type="submit" loading={busy} disabled={!picked || model.trim() === ""}>Save car</Button>
             </>)}
           </form>
         )}
@@ -299,7 +325,7 @@ export function Connect({ cars, email, registered, onSave, onRegister }: Connect
             {note && <p className="co-warn" role="alert">{note}</p>}
             {foot(<>
               <Button variant="tertiary" onClick={again}>Read a car again</Button>
-              {on ? <Button variant="primary" href="#overview">Go to overview</Button>
+              {on ? <Button variant="primary" href="#overview" onClick={() => onOpen(car.id)}>Open car</Button>
                 : email ? <Button variant="primary" loading={busy} onClick={() => void register()}>Register car</Button>
                 : <Button variant="primary" href="#account">Sign in</Button>}
             </>)}

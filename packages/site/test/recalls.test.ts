@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fetchRecalls, mergeRecalls, NHTSA_ORIGIN, parseRecalls, recallModels, recallUrl } from "../src/coder/recalls.ts";
+import { fetchRecalls, mergeRecalls, NHTSA_ORIGIN, parseRecalls, recallModels, recallUrl } from "../src/coder/garage/recalls.ts";
 
 const row = (id: string, date: string) => ({ NHTSACampaignNumber: id, ReportReceivedDate: date, Component: "AIR BAGS:FRONTAL", Summary: "s", parkIt: false });
 

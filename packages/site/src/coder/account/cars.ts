@@ -1,5 +1,5 @@
 // Cars registered to an account, and how they sit beside the ones only this browser knows. Pure.
-import { readGarage, writeGarage, type Garage, type Vehicle } from "../garage.ts";
+import { readGarage, writeGarage, type Garage, type Vehicle } from "../garage/garage.ts";
 
 export const COLUMNS = "id,code,model,year,fuel,tune,vin";
 
