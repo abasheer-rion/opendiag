@@ -3,37 +3,29 @@
 export const REPO = "https://github.com/abasheer-rion/opendiag";
 export const BLOB = `${REPO}/blob/main`;
 
-export type TileId = "faults" | "modules" | "live" | "vehicle" | "readiness" | "backups" | "report" | "link";
+export const DOES = [
+  { icon: "engine", title: "Faults", say: "Read and understand stored fault codes. Export a report." },
+  { icon: "gauge", title: "Live data", say: "Pick your sensors, watch them and record a log." },
+  { icon: "wrench", title: "Coding", say: "Not available yet. It is the next big job." },
+] as const;
 
-export interface Feature {
-  id: TileId;
-  title: string;
-  info: string;
-}
+/** Pictures of our own web app in demo mode. */
+export const SHOTS = [
+  { file: "battery", say: "Battery health at a glance. Demo readings are made up.", alt: "Battery page with voltage and healthy limits" },
+  { file: "features", say: "The coding list we are working towards.", alt: "List of car settings" },
+] as const;
 
-export const FEATURES: readonly Feature[] = [
-  { id: "faults", title: "Read faults", info: "Reads stored fault codes plus the snapshot taken when they set. Meanings come from an offline list. Maker-specific meanings for BMW, Toyota and Mercedes are only partly covered." },
-  { id: "live", title: "Live data", info: "Choose the gauges you care about. Each value shows how old it is, and old values are labelled stale instead of looking fresh." },
-  { id: "report", title: "Health report", info: "A summary of faults, readiness and vehicle details as text or a web page. The VIN is hidden unless you choose to include it." },
-  { id: "modules", title: "Module scan", info: "Lists each control unit and its fault count. A module that will not report faults is marked unreadable, not healthy." },
-  { id: "vehicle", title: "Vehicle order", info: "Summarises a car's factory option list. Practice data only for now: reading it from a real car is not confirmed." },
-  { id: "backups", title: "Coding backup", info: "Saves a copy of a module's coding so you can inspect it and compare two copies. OpenDiag cannot write coding back to a car." },
-  { id: "readiness", title: "Ready check", info: "Shows which readiness monitors have finished, which is useful before an inspection." },
-  { id: "link", title: "Connection doctor", info: "For BMW ENET adapters: finds the adapter and checks the link step by step." },
-];
+export const BRANDS = [
+  { name: "BMW", status: "Main focus", say: "Modules, fault codes, live data and car list from E36 to G-series." },
+  { name: "Mercedes-Benz", status: "Planned", say: "Standard engine codes and live data for now." },
+  { name: "Toyota and Lexus", status: "Planned", say: "Standard engine codes and live data for now." },
+] as const;
 
-export interface Adapter {
-  name: string;
-  status: string;
-  info: string;
-}
-
-export const ADAPTERS: readonly Adapter[] = [
-  { name: "ENET (HSFZ) WiFi", status: "Simulator only", info: "Tested against our own fake gateway. Never tried on a real BMW." },
-  { name: "DoIP", status: "Simulator only", info: "Tested against our own fake gateway. Never tried on a real car." },
-  { name: "ELM327 WiFi or Bluetooth", status: "Fake adapter only", info: "Tested against a fake adapter. Real ones vary a lot in quality, and none has been tried." },
-  { name: "OBDLink CX (Bluetooth LE)", status: "Fake device only", info: "Tested against a fake device. No real adapter has been tried." },
-];
+export const HELP = [
+  { title: "Try it on your car", say: "Tell us your adapter, car and what happened." },
+  { title: "Write code", say: "TypeScript. Web, Mac, and next Windows and phones." },
+  { title: "Share knowledge", say: "Fault meanings and coding you have checked yourself." },
+] as const;
 
 export interface Faq {
   q: string;
@@ -42,13 +34,9 @@ export interface Faq {
 
 export const FAQS: readonly Faq[] = [
   { q: "Does it work on my car?", a: "Unknown. Nothing has been tried on a real car yet." },
-  { q: "Can it change my car?", a: "The app cannot write coding. The command-line tool can clear fault codes when asked." },
+  { q: "Can it change my car?", a: "Not coding, not yet. The command-line tool can clear fault codes when asked." },
   { q: "Is it free?", a: "Yes. Apache-2.0." },
-  { q: "Does it send my VIN anywhere?", a: "No, unless you use the optional online lookup. It shows the address first." },
+  { q: "Does it send my VIN anywhere?", a: "Only if you register a car to an account, or use the optional online lookup." },
+  { q: "Do I need an account?", a: "No. It keeps your cars with you on other devices." },
   { q: "I tried it on a car.", a: "Open a GitHub issue with the adapter, car and result. Leave out the VIN." },
 ];
-
-export const BUILD_STEPS = `git clone ${REPO}.git
-cd opendiag
-pnpm install
-pnpm desktop:dev`;
