@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { Button, Panel, Segmented, toast } from "@opendiag/ui";
+import { Button, Panel, toast } from "@opendiag/ui";
+import { AuthFlow, type Step } from "./AuthFlow.tsx";
+import { passwordProblem, passwordRules } from "./rules.ts";
+import { AuthShell, Notice, PasswordField, Rules, Screen, Submit, TextButton } from "./ui.tsx";
 import type { Vehicle } from "../garage.ts";
 import { carName } from "../vin.ts";
 import { linkClient, supabase } from "./client.ts";
@@ -7,76 +10,7 @@ import type { EmailLink } from "./link.ts";
 import type { Account } from "./useAccount.ts";
 
 const HOME = () => `${window.location.origin}/coder/`;
-type Mode = "in" | "up" | "forgot";
-const MODES = [["in", "Sign in"], ["up", "Create account"], ["forgot", "Forgot password"]] as const;
-
-/** What the reader hears. Nothing here says whether an address has an account. */
-const say = (error: { code?: string; status?: number } | null): string | undefined => {
-  if (!error) return undefined;
-  if (error.status === 429) return "Too many tries. Wait a few minutes.";
-  if (error.code === "invalid_credentials") return "That email and password do not match.";
-  if (error.code === "email_not_confirmed") return "Confirm your email first. Check your inbox.";
-  if (error.code === "weak_password") return "Choose a longer password, 10 characters or more.";
-  if (error.code === "same_password") return "That is already your password.";
-  return "That did not work. Try again.";
-};
-
-function Field({ label, type, value, onChange, autoComplete, minLength }: { label: string; type: string; value: string; onChange: (v: string) => void; autoComplete: string; minLength?: number }) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input className="ui-input" type={type} required value={value} autoComplete={autoComplete} minLength={minLength} maxLength={type === "password" ? 72 : 254} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  );
-}
-
-function SignedOut() {
-  const [mode, setMode] = useState<Mode>("in");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [note, setNote] = useState<string>();
-  const [busy, setBusy] = useState(false);
-
-  const run = async (work: () => Promise<string | undefined>) => {
-    setBusy(true);
-    setNote(undefined);
-    try {
-      setNote(await work());
-    } catch {
-      setNote("Could not reach the account service.");
-    }
-    setBusy(false);
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void run(async () => {
-      if (mode === "in") return say((await supabase.auth.signInWithPassword({ email, password })).error);
-      if (mode === "up") return say((await supabase.auth.signUp({ email, password, options: { emailRedirectTo: HOME() } })).error) ?? "Check your email to confirm the address.";
-      return say((await supabase.auth.resetPasswordForEmail(email, { redirectTo: HOME() })).error) ?? "If that address has an account, a reset link is on its way.";
-    });
-  };
-  const sendLink = () => void run(async () => {
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: HOME() } });
-    // An unknown address is answered the same way as a known one.
-    return error?.status === 429 ? say(error) : "If that address has an account, a sign-in link is on its way.";
-  });
-
-  return (
-    <Panel title="Account">
-      <Segmented size="sm" label="Account action" value={mode} onChange={(m) => { setMode(m); setNote(undefined); }} options={MODES} />
-      <form className="coder-account" onSubmit={submit}>
-        <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-        {mode !== "forgot" && <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete={mode === "up" ? "new-password" : "current-password"} {...(mode === "up" ? { minLength: 10 } : {})} />}
-        <div className="coder-links">
-          <Button variant="primary" type="submit" disabled={busy}>{mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</Button>
-          {mode === "in" && <Button variant="tertiary" disabled={busy || !email.includes("@")} onClick={sendLink}>Email me a link instead</Button>}
-        </div>
-        {note && <p role="status">{note}</p>}
-      </form>
-      <p className="ui-label">You do not need an account. It keeps your cars and VINs with you on any device.</p>
-    </Panel>
-  );
-}
+const say = (error: { status?: number } | null): string | undefined => (!error ? undefined : error.status === 429 ? "Too many tries. Wait a few minutes." : "That did not work. Try again.");
 
 /** What an email link opened. Held in memory until the reader says it is theirs. */
 interface Opened {
@@ -126,21 +60,22 @@ function EmailedLink({ link, onDone }: { link: EmailLink; onDone: () => void }) 
   };
 
   return (
-    <Panel title={title}>
+    <Screen title={title} lead={opened ? opened.email : "Press Continue to use the link from your email."}>
       {opened?.recovering ? (
-        <form className="coder-account" onSubmit={(e) => void save(e, opened)}>
-          <p>New password for {opened.email}</p>
-          <Field label="New password" type="password" value={password} onChange={setPassword} autoComplete="new-password" minLength={10} />
-          <Button variant="primary" type="submit">Save password</Button>
+        <form className="au-form" onSubmit={(e) => void save(e, opened)}>
+          <PasswordField label="New password" fresh focus value={password} onChange={setPassword} />
+          <Rules rules={passwordRules(password)} />
+          <Submit disabled={passwordProblem(password) !== null}>Save password</Submit>
         </form>
-      ) : opened && <p>Sign in as {opened.email}?</p>}
-      <div className="coder-links">
-        {!opened && !note && <Button variant="primary" disabled={busy} onClick={() => void open()}>Continue</Button>}
-        {opened && !opened.recovering && <Button variant="primary" onClick={() => void accept(opened)}>Yes, that is me</Button>}
-        <Button variant="tertiary" onClick={() => { if (opened) drop(opened); onDone(); }}>{opened ? "Not my account" : note ? "Close" : "Cancel"}</Button>
-      </div>
-      {note && <p role="status">{note}</p>}
-    </Panel>
+      ) : (
+        <form className="au-form" onSubmit={(e) => { e.preventDefault(); void (opened ? accept(opened) : open()); }}>
+          {opened && <p className="au-small">Sign in as {opened.email}?</p>}
+          {!note && <Submit busy={busy}>{opened ? "Yes, that is me" : "Continue"}</Submit>}
+        </form>
+      )}
+      <Notice tone="info">{note}</Notice>
+      <div className="au-alt"><TextButton onClick={() => { if (opened) drop(opened); onDone(); }}>{opened ? "Not my account" : note ? "Close" : "Cancel"}</TextButton></div>
+    </Screen>
   );
 }
 
@@ -201,11 +136,9 @@ function SignedIn({ email, account, cars }: { email: string; account: Account; c
 }
 
 export function AccountPage({ account, cars, link, onLinkDone }: { account: Account; cars: readonly Vehicle[]; link: EmailLink | undefined; onLinkDone: () => void }) {
-  return (
-    <div className="coder-stack">
-      {link ? <EmailedLink link={link} onDone={onLinkDone} />
-        : account.email ? <SignedIn email={account.email} account={account} cars={cars} />
-        : <SignedOut />}
-    </div>
-  );
+  const [step, setStep] = useState<Step>("email");
+  if (link) return <AuthShell><EmailedLink link={link} onDone={onLinkDone} /></AuthShell>;
+  // A reset by code signs the reader in first, so the new-password screen stays until saved.
+  if (account.email && step !== "choose") return <div className="coder-stack"><SignedIn email={account.email} account={account} cars={cars} /></div>;
+  return <AuthShell><AuthFlow step={step} setStep={setStep} /></AuthShell>;
 }
