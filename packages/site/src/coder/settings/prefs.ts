@@ -1,6 +1,5 @@
 // What the reader chose on the Settings page. Kept in this browser only.
 import { useSyncExternalStore } from "react";
-import { getTheme, setTheme, type Theme } from "../../../../ui/src/theme.ts";
 import { DISTANCE, PRESSURE, TEMPERATURE, defaultUnits, type Units } from "./units.ts";
 
 export const PREFS_KEY = "opendiag.coder.prefs";
@@ -17,8 +16,6 @@ export interface CarNote {
 export interface Prefs {
   units: Units;
   reduceMotion: boolean;
-  /** Set while the theme follows the device: the one it last applied. Picking a theme anywhere else ends that. */
-  systemTheme?: Theme;
   start: Start;
   recalls: boolean;
   cars: Record<string, CarNote>;
@@ -58,7 +55,6 @@ export function parsePrefs(raw: string | null | undefined, language?: string): P
   return {
     units: { distance: pick(DISTANCE, u.distance, base.distance), temp: pick(TEMPERATURE, u.temp, base.temp), pressure: pick(PRESSURE, u.pressure, base.pressure) },
     reduceMotion: d.reduceMotion === true,
-    ...(d.systemTheme === "dark" || d.systemTheme === "light" ? { systemTheme: d.systemTheme } : {}),
     start: pick(STARTS.map(([id]) => id), d.start, "overview"),
     recalls: d.recalls !== false,
     cars: Object.fromEntries(cars.flatMap(([id, n]) => (n && typeof n.head === "string" && typeof n.ecu === "string" ? [[id, { head: n.head, ecu: n.ecu }]] : []))),
@@ -114,42 +110,13 @@ export const usePrefs = (): Prefs => useSyncExternalStore(subscribe, readPrefs);
 /** For text made outside a component. Outside a browser there is no preference. */
 export const currentUnits = (): Units | undefined => (typeof window === "undefined" ? undefined : readPrefs().units);
 
-export type ThemeChoice = Theme | "system";
-const deviceTheme = (): Theme => (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-
-export const themeChoice = (p: Prefs, now: Theme = getTheme()): ThemeChoice => (p.systemTheme === now ? "system" : now);
-
-/** Counts themes set from here, so the header's own button can be redrawn. Its own clicks do not count. */
-let picks = 0;
-export const useThemePicks = (): number => useSyncExternalStore(subscribe, () => picks);
-
-export function chooseTheme(choice: ThemeChoice): void {
-  const theme = choice === "system" ? deviceTheme() : choice;
-  setTheme(theme);
-  picks++;
-  setPrefs({ systemTheme: choice === "system" ? theme : undefined });
-}
-
 export function applyMotion(reduce: boolean = readPrefs().reduceMotion): void {
   if (reduce) document.documentElement.setAttribute("data-motion", "reduce");
   else document.documentElement.removeAttribute("data-motion");
 }
 
-/** Run once at start: the motion choice, and the device's theme while that is being followed. */
+/** Run once at start: the motion choice, kept up to date. The theme looks after itself (ui/src/theme.ts). */
 export function startPrefs(): () => void {
-  const follow = () => {
-    if (themeChoice(readPrefs()) === "system") chooseTheme("system");
-  };
-  const all = () => {
-    applyMotion();
-    follow();
-  };
-  all();
-  const media = window.matchMedia("(prefers-color-scheme: light)");
-  media.addEventListener("change", follow);
-  const off = subscribe(() => applyMotion());
-  return () => {
-    media.removeEventListener("change", follow);
-    off();
-  };
+  applyMotion();
+  return subscribe(() => applyMotion());
 }

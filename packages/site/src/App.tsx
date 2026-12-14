@@ -1,14 +1,12 @@
 import { useEffect } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import { followHash } from "./lib/focus.ts";
-import { startReveal } from "./lib/reveal.ts";
 import { BLOB, BRANDS, DOES, HELP, REPO, SHOTS } from "./data/content.ts";
 import { Faq } from "./components/Faq.tsx";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
 
 export function App() {
-  useEffect(() => startReveal(), []);
   useEffect(followHash, []);
   return (
     <>

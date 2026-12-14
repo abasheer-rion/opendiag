@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
-import { ThemeToggle } from "../../components/ThemeToggle.tsx";
-import { setPrefs, useThemePicks } from "../settings/prefs.ts";
+import { AppAccount } from "../../components/AppAccount.tsx";
+import { } from "../settings/prefs.ts";
 import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "../coding/apply.ts";
 import { BACKUPS_KEY, CAR_KEY, browserStorage, loadCar, openStore, saveCar, type Backup } from "../coding/backups.ts";
 import { SimCar } from "../coding/car.ts";
@@ -77,7 +77,6 @@ const RESULT_TEXT = (r: Result): string => {
 };
 
 export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onExit: () => void }) {
-  const themePicks = useThemePicks();
   const { units } = usePrefs();
   const kv = useRef(browserStorage());
   const [store] = useState(() => openStore(kv.current));
@@ -228,7 +227,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
             <Badge tone="accent">Demo</Badge>
           </span>
         }
-        topRight={<><Status car={scanned.link.status} /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
+        topRight={<><Status car={scanned.link.status} /><AppAccount /></>}
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>

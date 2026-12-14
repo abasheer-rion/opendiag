@@ -4,6 +4,7 @@ import { AuthFlow, type Step } from "./AuthFlow.tsx";
 import { CarImage } from "../../components/CarImage.tsx";
 import { download } from "../../lib/download.ts";
 import { emailProblem, passwordProblem, passwordRules } from "./rules.ts";
+import { ThemePick } from "./ThemePick.tsx";
 import { AuthShell, Notice, PasswordField, Rules, Screen, Submit, TextButton } from "./ui.tsx";
 import type { Vehicle } from "../garage/garage.ts";
 import { carName } from "../garage/vin.ts";
@@ -340,6 +341,7 @@ function SignedIn({ email, account, cars, section, onManage }: { email: string; 
         <div className="acc-rows">
           <Reveal label="Email" value={email} open="Change" name="Change email">{(close) => <ChangeEmail email={email} close={close} />}</Reveal>
           {account.since && <Row label="Account created" value={new Date(account.since).toLocaleDateString(undefined, { dateStyle: "long" })} />}
+          <Row label="Theme" value="For this browser. System follows your device." action={<ThemePick />} />
         </div>
       </>
     ),
@@ -408,5 +410,10 @@ export function AccountPage({ account, cars, link, onLinkDone, section, onManage
   if (link) return <AuthShell><EmailedLink link={link} onDone={onLinkDone} /></AuthShell>;
   // A reset by code signs the reader in first, so the new-password screen stays until saved.
   if (account.email && step !== "choose") return <SignedIn email={account.email} account={account} cars={cars} section={section ?? "profile"} onManage={onManage} />;
-  return <AuthShell><AuthFlow step={step} setStep={setStep} /></AuthShell>;
+  return (
+    <AuthShell>
+      <AuthFlow step={step} setStep={setStep} />
+      <div className="au-theme"><span aria-hidden>Theme</span><ThemePick /></div>
+    </AuthShell>
+  );
 }

@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import { blog } from "./blog.plugin.ts";
 import { fileURLToPath } from "node:url";
 
 // Vehicle tables are read from core's JSON at build time. Only the fields the page shows are kept,
@@ -82,7 +83,7 @@ const versionFile = {
 };
 
 export default defineConfig({
-  plugins: [react(), vehicleData, codeText, notices, versionFile],
+  plugins: [react(), vehicleData, codeText, notices, versionFile, blog()],
   define: { __APP_VERSION__: JSON.stringify(version), __BUILD_ID__: JSON.stringify(build) },
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
   // The pages: the site, /blog/, the UI library gallery at /ui/, the Web coder at /coder/, /credits/, /privacy/, /terms/, /accessibility/, /changelog/, /support/ and the 404 page.
