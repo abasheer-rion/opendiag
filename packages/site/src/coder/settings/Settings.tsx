@@ -1,5 +1,5 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Button, Dialog, Panel, Segmented, Select, Toggle, getTheme, toast } from "@opendiag/ui";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button, Dialog, Panel, Segmented, Select, Toggle, toast } from "@opendiag/ui";
 import { About } from "./About.tsx";
 import { SETTINGS_SECTIONS, type SettingsSection } from "../shell/route.ts";
 import { supabase } from "../account/client.ts";
@@ -7,20 +7,13 @@ import { vaultDb } from "../records/db.ts";
 import { eraseDevice, exportDevice } from "./device.ts";
 import { download } from "../../lib/download.ts";
 import type { Vehicle } from "../garage/garage.ts";
-import { applyMotion, chooseTheme, engineComputers, headUnits, NOT_SURE, setPrefs, STARTS, themeChoice, usePrefs, type CarNote } from "./prefs.ts";
+import { applyMotion, engineComputers, headUnits, NOT_SURE, setPrefs, STARTS, usePrefs, type CarNote } from "./prefs.ts";
 import type { Units } from "./units.ts";
 import { localDate } from "../records/vault.ts";
 import { carName } from "../garage/vin.ts";
 
 export const CARD_STYLES = [["cards", "Cards"], ["rows", "Rows"], ["compact", "Compact"]] as const;
 export type CardStyle = (typeof CARD_STYLES)[number][0];
-
-/** The header has its own theme button, so the page watches what is actually applied. */
-const watchTheme = (fn: () => void) => {
-  const o = new MutationObserver(fn);
-  o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => o.disconnect();
-};
 
 /** Each section's title is its own link. */
 const heading = (id: SettingsSection) => <a className="set-link" href={`#settings/${id}`}>{SETTINGS_SECTIONS.find(([s]) => s === id)![1]}</a>;
@@ -39,7 +32,6 @@ function Item({ label, note, children }: { label: string; note?: ReactNode; chil
 
 export function Settings({ cars, current, view, onView }: { cars: readonly Vehicle[]; current: string; view: CardStyle; onView: (v: CardStyle) => void }) {
   const prefs = usePrefs();
-  const theme = useSyncExternalStore(watchTheme, getTheme);
   const units = (patch: Partial<Units>) => setPrefs({ units: { ...prefs.units, ...patch } });
 
   return (
@@ -62,9 +54,6 @@ export function Settings({ cars, current, view, onView }: { cars: readonly Vehic
 
       <div id="set-appearance">
       <Panel title={heading("appearance")}>
-        <Item label="Theme">
-          <Segmented label="Theme" value={themeChoice(prefs, theme)} onChange={chooseTheme} options={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} />
-        </Item>
         <Item label="Reduce motion" note="Turns off animations. Your device's own setting is followed too.">
           <Toggle label="Reduce motion" on={prefs.reduceMotion} onChange={(reduceMotion) => { setPrefs({ reduceMotion }); applyMotion(reduceMotion); }} />
         </Item>

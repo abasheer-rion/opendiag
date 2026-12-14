@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Icon, PageHeader, Panel, SearchInput, Segmented, Shell, Toaster, toast, type NavGroup } from "@opendiag/ui";
-import { ThemeToggle } from "../../components/ThemeToggle.tsx";
+import { AppAccount } from "../../components/AppAccount.tsx";
 import { Battery } from "../scan/Battery.tsx";
 import { AddCar } from "../garage/AddCar.tsx";
 import { Connect } from "../connect/Connect.tsx";
@@ -23,7 +23,7 @@ import { useCarState } from "../scan/useCarState.ts";
 import { NeedCar } from "../garage/NeedCar.tsx";
 import { Service } from "../service/Service.tsx";
 import { Settings } from "../settings/Settings.tsx";
-import { readPrefs, setPrefs, usePrefs, useThemePicks } from "../settings/prefs.ts";
+import { readPrefs, usePrefs } from "../settings/prefs.ts";
 import { GARAGE_KEY, readGarage, writeGarage, type Garage, type Vehicle } from "../garage/garage.ts";
 import { Status } from "../coding/Status.tsx";
 import { Term } from "../coding/Term.tsx";
@@ -81,7 +81,6 @@ export function Coder() {
   const group: GroupId = GROUPS.find((g) => g.id === route.page)?.id ?? "overview";
   const [query, setQuery] = useState("");
   const prefs = usePrefs();
-  const themePicks = useThemePicks();
   const [view, setView] = useState<View>(storedView);
   const pickView = (v: View) => {
     setView(v);
@@ -193,7 +192,7 @@ export function Coder() {
             </span>
           ) : <span className="coder-car"><b>No car added</b></span>
         }
-        topRight={<><Status car={car.link.status} /><ThemeToggle key={themePicks} onPick={() => setPrefs({ systemTheme: undefined })} /></>}
+        topRight={<><Status car={car.link.status} /><AppAccount /></>}
         sidebarFooter={<a className="ui-label coder-link off" href={CONNECT_HASH}>Connect a car</a>}
       >
         {adding && <AddCar onDone={addCar} onCancel={() => { window.location.hash = "overview"; }} />}

@@ -5,7 +5,6 @@ import "@opendiag/ui/styles.css";
 import "./site.css";
 import { Crash } from "./components/Crash.tsx";
 import { REPO } from "./data/content.ts";
-import { ThemeToggle } from "./components/ThemeToggle.tsx";
 
 const GALLERY = ["Tokens", "Text", "Buttons", "Inputs", "Filters and table", "Panels", "Status", "Overlays", "Motion", "Charts", "Icons", "Frame"];
 const slug = (s: string) => `gal-${s.toLowerCase().replace(/[^a-z]+/g, "-")}`;
@@ -46,7 +45,6 @@ function Page() {
         activeId="gallery"
         onNavigate={go}
         search={{ label: "Search the library", onOpen: open }}
-        topRight={<ThemeToggle />}
         sidebarFooter={<span className="ui-label"><Icon name="info" size={12} /> Readings here are simulated.</span>}
         wide
       >

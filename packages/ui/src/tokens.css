@@ -30,20 +30,22 @@
   --text-body: #d9dde4;
   --text-2: #a3acb9;
   --muted: #8791a0;
-  --on-accent: #07102a;
+  --on-accent: #1a1300;
   --on-inverse: #0f131a;
   --inverse: #f2f4f7;
 
   /* Accent and links */
-  --accent: #5b8cff;
-  --accent-hover: #7aa3ff;
-  --accent-soft: #16264a;
-  --link: #8fb0ff;
-  --focus: #8fb0ff;
+  --accent: #edb000;
+  --accent-hover: #f7bf1f;
+  --accent-soft: #33280a;
+  /* The brand yellow where it is text, an icon or a thin mark: darker on light backgrounds. */
+  --accent-text: #edb000;
+  --link: #f2c14e;
+  --focus: #f2c14e;
 
   /* Severity (always with a word or icon) */
-  --warn: #e0a030;
-  --alert: #f0706a;
+  --warn: #ff8a47;
+  --alert: #f26672;
   --ok: #34c172;
   --info: #5b8cff;
 
@@ -90,7 +92,7 @@
   /* Set from script by the components (never inline style attributes). Defaults only. */
   --ui-w: 0; --ui-m: 0; --ui-width: 100%; --ui-x: 0px; --ui-y: 0px; --ui-left: 0px; --ui-top: 0px; --ui-origin: center;
   --ui-min-w: 0px; --ui-max-h: 320px;
-  --ui-delay: 0ms; --ui-dialog-w: 560px; --ui-size: 32px; --ui-pad: 0px; --ui-col-w: auto; --ui-rows: 1;
+  --ui-delay: 0ms; --rv-delay: 0ms; --ui-dialog-w: 560px; --ui-size: 32px; --ui-pad: 0px; --ui-col-w: auto; --ui-rows: 1;
 
   font-family: var(--font-text);
 }
@@ -112,15 +114,16 @@
   --text-body: #1f2430;
   --text-2: #4b5563;
   --muted: #667085;
-  --on-accent: #ffffff;
+  --on-accent: #1a1300;
   --on-inverse: #ffffff;
   --inverse: #11141a;
-  --accent: #2459d8;
-  --accent-hover: #1b47b3;
-  --accent-soft: #e6eefc;
-  --link: #1b47b3;
-  --focus: #2459d8;
-  --warn: #8a5a00;
+  --accent: #edb000;
+  --accent-hover: #dba200;
+  --accent-soft: #fbefc8;
+  --accent-text: #855e00;
+  --link: #755200;
+  --focus: #855e00;
+  --warn: #a8430a;
   --alert: #b3261e;
   --ok: #137a43;
   --info: #2459d8;

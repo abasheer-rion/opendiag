@@ -14,7 +14,7 @@
 .acc-head .acc-label { animation: acc-fade var(--dur-enter) var(--ease-out) 50ms both; }
 
 .acc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.acc-tabs { display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; padding: var(--space-1); }
+.acc-tabs { display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; overscroll-behavior-x: none; padding: var(--space-1); }
 .acc-tabs button { position: relative; isolation: isolate; display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-md); text-align: left; white-space: nowrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .acc-tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hover); opacity: 0; transform: scale(var(--pop-scale)); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
 .acc-tabs button:hover { color: var(--text); }
@@ -83,3 +83,6 @@
 @media (prefers-reduced-motion: reduce) {
   .acc *, .acc { animation: none !important; transition: none !important; }
 }
+
+/* Theme choice under the sign-in form, so it needs no account. */
+.au-theme { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); margin-top: var(--space-6); color: var(--text-2); font-size: var(--fs-sm); }

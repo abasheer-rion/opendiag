@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { downsample, extent, linePath, nearestIndex, niceTicks, rangeSeconds, scale, sliceWindow, type Pt } from "../src/chart-math.ts";
 import { filterPalette, flattenNav, isActive, navPath, paletteScore, type NavGroup, type PaletteItem } from "../src/nav.ts";
 import { originFor, place } from "../src/placement.ts";
-import { parseTheme } from "../src/theme.ts";
+import { parseChoice } from "../src/theme.ts";
 
 test("niceTicks covers the range with round steps", () => {
   assert.deepEqual(niceTicks(0, 100, 5), [0, 20, 40, 60, 80, 100]);
@@ -90,7 +90,7 @@ test("place: flips when there is no room and stays inside the viewport; origin s
 });
 
 test("theme: dark unless light is asked for", () => {
-  assert.equal(parseTheme(undefined), "dark");
-  assert.equal(parseTheme("sepia"), "dark");
-  assert.equal(parseTheme("light"), "light");
+  assert.equal(parseChoice(undefined), "system");
+  assert.equal(parseChoice("sepia"), "system");
+  assert.equal(parseChoice("light"), "light");
 });

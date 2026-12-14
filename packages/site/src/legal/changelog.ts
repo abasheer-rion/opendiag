@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "13 December 2026", notes: [
+    "Traffic-light yellow, gentle text fade-ins, an account button when signed in, and a new blog with labelled posts.",
     "Every page and section has its own link. Adding a car you already registered opens it instead of making a second copy.",
     "A Scan page reads the whole car: VIN, odometer, each computer and its codes, with saved scans you can open, copy, download and delete. Not yet tried on a real car.",
     "A Sensors page shows live values with low and high, a reset, and CSV recording.",

@@ -6,7 +6,7 @@ import { Logo } from "./logo";
 import type { NavNode } from "./nav";
 import type { Brand } from "./shell";
 
-export function SiteHeader({ brand, links, actions, onNavigate }: { brand: Brand; links: readonly NavNode[]; actions?: ReactNode; onNavigate?: (n: NavNode) => void }) {
+export function SiteHeader({ brand, links, actions, end, onNavigate }: { brand: Brand; links: readonly NavNode[]; actions?: ReactNode; /** Stays in the bar on narrow screens too. */ end?: ReactNode; onNavigate?: (n: NavNode) => void }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -30,6 +30,7 @@ export function SiteHeader({ brand, links, actions, onNavigate }: { brand: Brand
           {links.map((n) => <a key={n.id} href={n.href} onClick={click(n)}>{n.label}</a>)}
         </nav>
         <div className="ui-site-actions">{actions}</div>
+        {end && <div className="ui-site-end">{end}</div>}
         <button type="button" className="ui-icon-btn ui-site-menu" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Icon name={open ? "close" : "menu"} /></button>
       </div>
       {open && (
