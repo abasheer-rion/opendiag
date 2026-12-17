@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Dialog, IconButton, Panel, SearchInput, Select, toast } from "@opendiag/ui";
+import { Badge, Button, Dialog, IconButton, Panel, SearchInput, Select, toast, Bubble } from "@opendiag/ui";
 import { download } from "../../lib/download.ts";
 import { readEntry } from "../service/log.ts";
 import { useRecords } from "./useRecords.ts";
@@ -98,6 +98,7 @@ export function Documents() {
         <ul className="coder-list">
           {shown.map((d) => (
             <li className="coder-doc" key={d.id}>
+              <Bubble icon="file" size="sm" />
               <div className="coder-doc-text">
                 <h2>{d.title}</h2>
                 <span className="ui-label">{d.date} · {formatSize(d.blob.size)}{d.title === d.name ? "" : ` · ${d.name}`}</span>

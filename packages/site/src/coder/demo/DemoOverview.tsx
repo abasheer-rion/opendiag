@@ -1,4 +1,5 @@
-import { Button, Select } from "@opendiag/ui";
+import { Tile } from "@opendiag/ui";
+import { QuickActions } from "../garage/QuickActions.tsx";
 import { chassis } from "virtual:opendiag-data";
 import { DEFAULT_CODE } from "../../lib/carphoto.ts";
 import type { Backup } from "../coding/backups.ts";
@@ -15,6 +16,8 @@ import { carName } from "../garage/vin.ts";
 
 interface Detail {
   name: string;
+  icon: string;
+  wide?: boolean;
   value: string;
   href?: string;
   warn?: boolean;
@@ -33,53 +36,36 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
   const volts = new SimCar().volts();
   const plugIn = v.fuel === "hybrid" || v.fuel === "electric";
 
-  // Beside the car: what needs attention. Under it: the rest.
-  const key: Detail[] = [
-    { name: "Last fault", value: `${fault.code} ${fault.text}`, href: "#engine", warn: true },
-    { name: "Service", value: `${due.item.name}: ${due.state.text}`, href: "#service", warn: due.state.level !== "ok" },
-    ...(plugIn ? [{ name: "High-voltage charge", value: "Connect to read" }] : []),
-    { name: "12 V battery", value: `${volts.toFixed(1)} V · about ${chargeEstimate(volts)}%`, href: "#battery" },
+  // What needs attention first, then the rest.
+  const tiles: Detail[] = [
+    { name: "Last fault", icon: "engine", wide: true, value: `${fault.code} ${fault.text}`, href: "#engine", warn: true },
+    { name: "Service", icon: "calendar", wide: true, value: `${due.item.name}: ${due.state.text}`, href: "#service", warn: due.state.level !== "ok" },
+    ...(plugIn ? [{ name: "High-voltage charge", icon: "bolt", value: "Connect to read" }] : []),
+    { name: "12 V battery", icon: "battery", value: `${volts.toFixed(1)} V · about ${chargeEstimate(volts)}%`, href: "#battery" },
+    { name: "Mileage", icon: "road", value: formatDistance(SIM_KM, units) },
+    { name: "Fuel", icon: "fuel", value: label(FUELS, v.fuel) },
+    { name: "Engine software", icon: "chip", value: v.tune === "unsure" ? "Not known" : label(TUNES, v.tune) },
+    { name: "Car settings", icon: "sliders", value: changed ? `${changed} changed from stock` : "Stock", href: "#backups" },
+    { name: "Last backup", icon: "backup", value: lastBackup ? new Date(lastBackup.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "None yet", href: "#backups" },
   ];
-  const rest: Detail[] = [
-    { name: "Engine software", value: v.tune === "unsure" ? "Not known" : label(TUNES, v.tune) },
-    { name: "Car settings", value: changed ? `${changed} changed from stock` : "Stock", href: "#backups" },
-    { name: "Mileage", value: formatDistance(SIM_KM, units) },
-    { name: "Fuel", value: label(FUELS, v.fuel) },
-    { name: "Last backup", value: lastBackup ? new Date(lastBackup.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "None yet", href: "#backups" },
-  ];
-  const rows = (list: Detail[]) => (
-    <dl className="coder-details">
-      {list.map((d) => (
-        <div key={d.name} className={d.warn ? "warn" : ""}>
-          <dt>{d.name}</dt>
-          <dd>{d.href ? <a href={d.href}>{d.value}</a> : d.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
 
   return (
     <div className="coder-over">
-      <div className="coder-split">
-        <div className="coder-car-side" onDoubleClick={() => { window.location.hash = "logs"; }}>
-          <CarPhoto key={v.code} code={v.code} models={models} />
-        </div>
-        <div className="coder-info">
+      <div className="coder-bento">
+        <section className="coder-over-hero" aria-label="Car" onDoubleClick={() => { window.location.hash = "logs"; }}>
           <header className="coder-hero">
             <h1>{carName(v)}</h1>
             <p>{v.code} · Demo car</p>
           </header>
-          <div className="coder-links">
-            <Button size="sm" icon="chart" href="#logs">Log reader</Button>
-            <Button size="sm" icon="report" href="#report">Export report</Button>
-          </div>
-          {recalls && <Recalls model={v.model} series={models} year={v.year} />}
-          {rows(key)}
-        </div>
+          <CarPhoto key={v.code} code={v.code} models={models} />
+        </section>
+        {tiles.map((t) => <Tile key={t.name} icon={t.icon} label={t.name} href={t.href} warn={t.warn} wide={t.wide}>{t.value}</Tile>)}
+        <QuickActions />
       </div>
-      {rows(rest)}
       {v.code !== DEFAULT_CODE && <p className="ui-label">The coder features are modelled on the F30.</p>}
       <p className="ui-label">Made-up readings.{recalls && " Recalls are real."}</p>
+      {/* Last on the page: the list arrives late and grows, and nothing is below it to be pushed. */}
+      {recalls && <Recalls model={v.model} series={models} year={v.year} />}
     </div>
   );
 }

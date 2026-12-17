@@ -23,7 +23,14 @@ export function startTextReveal(): () => void {
       io.unobserve(el);
     });
   });
+  // In the app, changing page remounts the header. It fades in on arrival only, never again on a page change.
+  let moved = false;
+  const onMove = () => {
+    moved = true;
+  };
+  window.addEventListener("hashchange", onMove);
   const hide = (el: HTMLElement) => {
+    if (moved && el.closest(".ui-pagehead")) return;
     // Inside a card that fades as a whole: leave it to the card.
     if (el.dataset.rv || el.parentElement?.closest(".rv")) return;
     el.dataset.rv = "wait";
@@ -40,6 +47,7 @@ export function startTextReveal(): () => void {
   added.observe(document.body, { childList: true, subtree: true });
   scan(document.body);
   return () => {
+    window.removeEventListener("hashchange", onMove);
     added.disconnect();
     io.disconnect();
     waiting.forEach((el) => delete el.dataset.rv);

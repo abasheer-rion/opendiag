@@ -1,6 +1,7 @@
 // Form controls: text and search fields, segmented choices, switches, checkboxes and tabs.
-import { type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Icon } from "./icons";
+import { useSharedPill } from "./pill";
 
 export { Select } from "./select";
 
@@ -34,8 +35,10 @@ function rove(e: KeyboardEvent<HTMLElement>, select: (i: number) => void) {
 
 export function Segmented<T extends string>({ value, onChange, options, label, size = "md" }:
   { value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode])[]; label?: string; size?: "sm" | "md" }) {
+  const row = useRef<HTMLDivElement>(null);
+  useSharedPill(row, value, "button.on");
   return (
-    <div className={`ui-seg ui-seg-${size}`} role="radiogroup" aria-label={label} onKeyDown={(e) => rove(e, (i) => options[i] && onChange(options[i][0]))}>
+    <div ref={row} className={`ui-seg ui-seg-${size}`} role="radiogroup" aria-label={label} onKeyDown={(e) => rove(e, (i) => options[i] && onChange(options[i][0]))}>
       {options.map(([v, l]) => (
         <button key={v} type="button" role="radio" aria-checked={v === value} tabIndex={v === value || !options.some(([x]) => x === value) ? 0 : -1} className={v === value ? "on" : ""} onClick={() => onChange(v)}>{l}</button>
       ))}
@@ -44,7 +47,9 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
 }
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} className={`ui-toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)}><i /></button>;
+  // The knob stretches as it travels, but only once it has been used: a switch drawn already on stays still.
+  const [used, setUsed] = useState(false);
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} className={`ui-toggle ${on ? "on" : ""}`} data-used={used || undefined} onClick={() => { setUsed(true); onChange(!on); }}><i /></button>;
 }
 
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode }) {

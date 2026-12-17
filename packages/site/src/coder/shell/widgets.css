@@ -1,0 +1,14 @@
+/* How the app's rows and pages hold their icons. Imported last, after the styles each page brings. */
+.coder-over-hero { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); }
+.coder-recalls { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.coder-list .coder-row { min-height: 48px; }
+.coder-grid .coder-row { min-height: 48px; padding: 4px var(--space-3) 4px 8px; }
+.coder-grid.coder-compact .coder-row { padding-left: var(--space-3); }
+.coder-compact .coder-name .ui-bubble { display: none; }
+.coder-doc { flex-wrap: wrap; }
+.coder-doc > .ui-bubble { align-self: center; }
+.coder-doc .coder-doc-text { flex-basis: 160px; }
+.coder-doc.service .coder-doc-text { flex-basis: 0; }
+.coder-fault summary { gap: var(--space-3); min-height: 48px; padding: var(--space-1) var(--space-3) var(--space-1) 10px; }
+.coder-fault summary .coder-code { margin-right: 0; }
+.coder-module > summary { min-height: 52px; padding-left: 10px; }

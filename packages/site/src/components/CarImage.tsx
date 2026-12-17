@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@opendiag/ui";
 import manifest from "../data/car-photos.json";
 import { pictureFor, shapeFor, type CarPicture, type Shape } from "../lib/carphoto.ts";
@@ -42,6 +42,14 @@ function Light({ src }: { src: string }) {
   useLayoutEffect(() => {
     ref.current?.style.setProperty("--car", `url("${src}")`);
   }, [src]);
+  // Stands still while it is scrolled out of view.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => el.toggleAttribute("data-off", !entries[entries.length - 1]!.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return <span ref={ref} className="car-light" aria-hidden />;
 }
 
@@ -61,7 +69,7 @@ export function CarImage({ code, models, own, onOwnError, thumb = false, faceRig
       width={own ? undefined : picture?.width}
       height={own ? undefined : picture?.height}
       loading={thumb ? "lazy" : undefined}
-      decoding="async"
+      decoding={thumb ? "async" : "sync"}
       onError={() => (own ? onOwnError?.() : setFailed(code))}
     />
   );

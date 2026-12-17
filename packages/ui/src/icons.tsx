@@ -1,6 +1,6 @@
 // A small stroke icon set, 16px, drawn on a 16 grid, currentColor throughout.
 // The generic icons follow Parity; the car and diagnostic ones are OpenDiag's own drawings.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 const paths: Record<string, ReactNode> = {
   // generic
@@ -67,6 +67,13 @@ const paths: Record<string, ReactNode> = {
   ethernetOff: <path d="M2.5 3.5h11v6.5h-3v2h-5v-2h-3zM5.5 6v2M8 6v2M10.5 6v2M2 2l12 12" />,
   carOff: <path d="M2 10.5V8l1.2-3a1 1 0 0 1 .9-.5h7.8a1 1 0 0 1 .9.5L14 8v2.5M2 10.5h12M2 10.5v1.8M14 10.5v1.8M2 2l12 12" />,
   // car and diagnostics
+  fuel: <path d="M3 13.5V3.5a1 1 0 0 1 1-1h4.5a1 1 0 0 1 1 1v10M2 13.5h8.5M5 5.5h2.5M9.5 7.5h1.5a1 1 0 0 1 1 1v2.7a1 1 0 0 0 2 0V5.5L12.2 3.7" />,
+  road: <path d="M5.2 2.5 2.5 13.5M10.8 2.5l2.7 11M8 3v1.8M8 7.1v1.8M8 11.2V13" />,
+  clock: <><circle cx="8" cy="8" r="5.8" /><path d="M8 4.8V8l2.3 1.5" /></>,
+  megaphone: <path d="M2.5 6.5h2.2L12 3v10L4.7 9.5H2.5zM4.7 9.5l1 4h1.8l-.7-3.2M14 6.5v3" />,
+  chip: <path d="M4 4h8v8H4zM6.5 6.5h3v3h-3zM6 4V2M10 4V2M6 14v-2M10 14v-2M4 6H2M4 10H2M14 6h-2M14 10h-2" />,
+  sliders: <path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6M10 3v3M6 10v3" />,
+  file: <path d="M4 2h5.5L12.5 5v9H4zM9.5 2v3h3" />,
   obd: <path d="M2.5 4.5h11l-1.4 6.5H3.9zM6 7h.01M8 7h.01M10 7h.01M7 9h.01M9 9h.01M8 11v3" />,
   gauge: <path d="M2.5 11.5a5.5 5.5 0 1 1 11 0M8 11.5l2.6-4.2M8 11.5h.01" />,
   engine: <path d="M3 6.5h2L6 5h3.5l1 1.5H12V8h1.5v2.5H12V12H9.5l-1 1.5h-3L4.5 12H3zM1.5 8.5H3" />,
@@ -89,8 +96,11 @@ const paths: Record<string, ReactNode> = {
 };
 
 export function Icon({ name, size = 16, className }: { name: string; size?: number; className?: string }) {
+  // An icon that changes where it stands scales and fades in. One that is merely mounted does not move.
+  const [s, setS] = useState({ name, n: 0, swapping: false });
+  if (s.name !== name) setS({ name, n: s.n + 1, swapping: true });
   return (
-    <svg className={`icon ${className ?? ""}`.trim()} width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor"
+    <svg key={s.n} onAnimationEnd={s.swapping ? () => setS({ ...s, swapping: false }) : undefined} className={`icon ${s.swapping ? "ui-icon-swap" : ""} ${className ?? ""}`.replace(/\s+/g, " ").trim()} width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor"
       strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {paths[name] ?? null}
     </svg>

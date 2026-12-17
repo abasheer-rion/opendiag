@@ -13,7 +13,6 @@ import { Animate, CountUp, RollingNumber, staggerDelay } from "./motion";
 import { Dialog, Menu, toast, Toaster, Tooltip } from "./overlays";
 import { DataTable, type Column } from "./table";
 import { Delta, Heading, Kbd, Label, Text, Value } from "./text";
-import { getTheme, setTheme, type Theme } from "./theme";
 
 interface Fault { code: string; module: string; severity: "alert" | "warn" | "info"; count: number; delta: number }
 const FAULTS: Fault[] = [
@@ -43,7 +42,6 @@ function Item({ title, children, col }: { title: (typeof SECTIONS)[number]; chil
 const COLOURS = ["bg", "canvas", "surface", "hover", "border", "text", "text-2", "muted", "accent", "warn", "alert", "info"] as const;
 
 export function UIGallery() {
-  const [theme, setT] = useState<Theme>(getTheme());
   const [seg, setSeg] = useState("one");
   const [tog, setTog] = useState(true);
   const [chk, setChk] = useState(true);
@@ -76,9 +74,7 @@ export function UIGallery() {
         {SECTIONS.map((s) => <a key={s} href={`#${slug(s)}`} onClick={(e) => { e.preventDefault(); document.getElementById(slug(s))?.scrollIntoView(); }}>{s}</a>)}
       </nav>
       <div>
-        <PageHeader title="UI library" description="Simulated readings" actions={
-          <Segmented label="Theme" value={theme} onChange={(t) => { setTheme(t); setT(t); }} options={[["dark", "Dark"], ["light", "Light"]]} size="sm" />
-        } />
+        <PageHeader title="UI library" description="Simulated readings" />
 
         <Item title="Tokens">
           <div className="ui-swatches">
@@ -129,7 +125,6 @@ export function UIGallery() {
           </Grid>
           <Section title="Vehicle"><KeyValues cols={4} items={[["Make", "Example"], ["Year", "2017"], ["Engine", "2.0 L"], ["Protocol", "CAN 500k"]]} /></Section>
           <ShareBar share={0.42} offset={0} />
-          <SettingsRow label="Theme"><Segmented label="Theme" value={theme} onChange={(t) => { setTheme(t); setT(t); }} options={[["dark", "Dark"], ["light", "Light"]]} size="sm" /></SettingsRow>
           <Divider />
           <EmptyState title="No faults stored" icon="shield" />
         </Item>

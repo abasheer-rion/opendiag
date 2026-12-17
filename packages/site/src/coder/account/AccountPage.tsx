@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Icon, toast } from "@opendiag/ui";
+import { Icon, toast, useSharedPill } from "@opendiag/ui";
 import { AuthFlow, type Step } from "./AuthFlow.tsx";
 import { CarImage } from "../../components/CarImage.tsx";
 import { download } from "../../lib/download.ts";
 import { emailProblem, passwordProblem, passwordRules } from "./rules.ts";
-import { ThemePick } from "./ThemePick.tsx";
 import { AuthShell, Notice, PasswordField, Rules, Screen, Submit, TextButton } from "./ui.tsx";
 import type { Vehicle } from "../garage/garage.ts";
 import { carName } from "../garage/vin.ts";
@@ -301,6 +300,7 @@ function SignedIn({ email, account, cars, section, onManage }: { email: string; 
   const setSection = (id: Section) => { window.location.hash = `account/${id}`; };
   const top = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  useSharedPill(tabs, section, '[aria-selected="true"]');
   const password = useAction();
   const here = useAction();
   const everywhere = useAction();
@@ -341,7 +341,6 @@ function SignedIn({ email, account, cars, section, onManage }: { email: string; 
         <div className="acc-rows">
           <Reveal label="Email" value={email} open="Change" name="Change email">{(close) => <ChangeEmail email={email} close={close} />}</Reveal>
           {account.since && <Row label="Account created" value={new Date(account.since).toLocaleDateString(undefined, { dateStyle: "long" })} />}
-          <Row label="Theme" value="For this browser. System follows your device." action={<ThemePick />} />
         </div>
       </>
     ),
@@ -413,7 +412,6 @@ export function AccountPage({ account, cars, link, onLinkDone, section, onManage
   return (
     <AuthShell>
       <AuthFlow step={step} setStep={setStep} />
-      <div className="au-theme"><span aria-hidden>Theme</span><ThemePick /></div>
     </AuthShell>
   );
 }

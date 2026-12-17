@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Panel, toast } from "@opendiag/ui";
+import { Bubble, Button, Panel, Vx, toast } from "@opendiag/ui";
 import { modules } from "virtual:opendiag-data";
 import { ConnectCar } from "../connect/ConnectCar.tsx";
 import type { CarSource } from "./car-ui.ts";
@@ -64,9 +64,9 @@ export function ScanPage({ source, code, open }: { source: CarSource; code: stri
         </div>
       )}
       {scanning && (
-        <Panel title="Scanning" actions={source.simulated ? <SimulatedBadge /> : undefined}>
+        <Panel icon="module" title="Scanning" actions={source.simulated ? <SimulatedBadge /> : undefined}>
           <p>{STAGES[scanning.stage]}</p>
-          <progress className="coder-progress" aria-label="Addresses tried" max={scanning.total || 1} value={scanning.done} />
+          <Vx className="coder-progress" role="progressbar" aria-label="Addresses tried" aria-valuemin={0} aria-valuemax={scanning.total || 1} aria-valuenow={scanning.done} vars={{ "--ui-w": Math.min(1, scanning.done / (scanning.total || 1)) }}><i /></Vx>
           <p className="coder-progress-count">{scanning.done} of {scanning.total} addresses tried · {scanning.found} computers found</p>
           <p className="coder-progress-module">{scanning.module ? `Reading ${scanning.module}` : " "}</p>
           <ul className="coder-found">{scanning.labels.map((l, i) => <li key={i}>{l}</li>)}</ul>
@@ -87,9 +87,12 @@ export function ScanPage({ source, code, open }: { source: CarSource; code: stri
           <div className="coder-list">
             {scans.map((r) => (
               <div className="coder-row" key={r.id}>
-                <div className="coder-name coder-saved">
-                  <h3>{scanDate(r)}{r.simulated ? " · simulated" : ""}</h3>
-                  <span className="ui-label">{r.vin ?? "No VIN"} · {codeTotal(r)} · {OUTCOME[r.outcome]}</span>
+                <div className="coder-name">
+                  <Bubble icon="clock" size="sm" />
+                  <div className="coder-saved">
+                    <h3>{scanDate(r)}{r.simulated ? " · simulated" : ""}</h3>
+                    <span className="ui-label">{r.vin ?? "No VIN"} · {codeTotal(r)} · {OUTCOME[r.outcome]}</span>
+                  </div>
                 </div>
                 <Button size="sm" aria-pressed={r.id === shown?.id} onClick={() => { window.location.hash = `scan/${r.id}`; }}>Open</Button>
                 <Button size="sm" variant="tertiary" icon="trash" disabled={!!scanning} onClick={() => remove(r.id)}>Delete</Button>

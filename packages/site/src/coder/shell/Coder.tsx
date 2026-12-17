@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, Icon, PageHeader, Panel, SearchInput, Segmented, Shell, Toaster, toast, type NavGroup } from "@opendiag/ui";
+import { Badge, Bubble, Button, Icon, PageHeader, Panel, SearchInput, Segmented, Shell, Toaster, toast, type NavGroup } from "@opendiag/ui";
 import { AppAccount } from "../../components/AppAccount.tsx";
 import { Battery } from "../scan/Battery.tsx";
 import { AddCar } from "../garage/AddCar.tsx";
@@ -169,6 +169,7 @@ export function Coder() {
   const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings" || group === "account");
   const carPage = !searching && (group === "scan" || group === "sensors");
   const cards = !reading && !vault && !overview && !carPage && list.length > 0;
+  const pageIcon = searching ? "search" : GROUPS.find((g) => g.id === group)?.icon;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : reading ? list[0]?.id : group === "backups" ? "backup" : group === "documents" ? "vault" : group === "headlights" ? "retrofit" : undefined;
 
@@ -199,7 +200,7 @@ export function Coder() {
         {connecting && <Connect cars={garage.cars} email={account.email} registered={account.ids} onSave={saveCar} onRegister={account.register} onDiscard={(id) => { const now = storedGarage(); keepGarage({ ...now, cars: now.cars.filter((c) => c.id !== id) }); }} onOpen={(id) => keepGarage({ ...storedGarage(), current: id })} />}
         {!adding && !connecting && (<>
         <div>
-          {!overview && !missing && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} />}
+          {!overview && !missing && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} />}
         </div>
         {!overview && !vault && !reading && !carPage && !missing && (
           <div className="coder-tools">
@@ -240,6 +241,7 @@ function Row({ f, open, picked }: { f: Feature; open: boolean; picked: boolean }
   return (
     <div id={`feature-${f.id}`} className={`coder-row ${f.status === "hardware" ? "hardware" : ""} ${picked ? "changed" : ""}`.replace(/\s+/g, " ").trim()}>
       <div className="coder-name">
+        <Bubble icon={GROUPS.find((g) => g.id === f.group)?.icon ?? "car"} size="sm" />
         <h2><Term id={f.id}>{f.name}</Term></h2>
         {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
       </div>

@@ -37,7 +37,7 @@ export function About() {
     if (!DEV) void check();
   }, []);
   return (
-    <Panel title={<a className="set-link" href="#settings/about">About</a>}>
+    <Panel icon="info" title={<a className="set-link" href="#settings/about">About</a>}>
       <div className="about">
         <KeyValues cols={3} items={[
           ["Version", BUILD.version],

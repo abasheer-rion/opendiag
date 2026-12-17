@@ -1,0 +1,31 @@
+/* Dashboard pieces. A row icon is plain. A widget puts a small sharp icon in its top-left corner,
+   in the secondary text colour. No box, no tint. */
+.ui-bubble { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--text-2); }
+.ui-bubble-lg { width: 28px; height: 28px; }
+
+.ui-has-art { position: relative; isolation: isolate; }
+.ui-art { position: absolute; z-index: -1; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.ui-art svg { position: absolute; left: 16px; top: 16px; width: 22px; height: 22px; color: var(--text-2); stroke-width: 1.6; }
+.ui-art-red { --tint: var(--tint-red); }
+.ui-art-clay { --tint: var(--tint-clay); }
+.ui-art-green { --tint: var(--tint-green); }
+.ui-art-teal { --tint: var(--tint-teal); }
+.ui-art-blue { --tint: var(--tint-blue); }
+.ui-art-violet { --tint: var(--tint-violet); }
+.ui-art-rose { --tint: var(--tint-rose); }
+.ui-art-slate { --tint: var(--tint-slate); }
+
+.ui-tile { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 3px; min-width: 0; min-height: 116px; padding: 52px var(--space-4) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); text-align: left; }
+.ui-tile:hover { text-decoration: none; }
+a.ui-tile:hover { border-color: var(--border-2); background: var(--hover); }
+.ui-tile-label { font-size: var(--fs-xs); line-height: 18px; color: var(--text-2); }
+.ui-tile-value { font-size: var(--fs-md); line-height: 21px; font-weight: var(--fw-medium); color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ui-tile.warn .ui-tile-value { color: var(--warn); }
+.ui-tile.action { min-height: 64px; flex-direction: row; justify-content: flex-start; align-items: center; padding: var(--space-3) var(--space-3) var(--space-3) 48px; }
+.ui-tile.action .ui-art svg { left: 16px; top: calc(50% - 10px); width: 20px; height: 20px; }
+.ui-tile.action .ui-tile-label { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); color: var(--text); }
+
+.ui-panel.ui-has-art .ui-art svg { left: 16px; top: 16px; width: 20px; height: 20px; }
+.ui-panel.ui-has-art > .ui-panel-head { justify-content: space-between; min-height: 44px; padding-left: 32px; }
+.ui-pagehead-row:has(.ui-bubble) { min-height: 40px; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-3); }
+.ui-pagehead-row:has(.ui-bubble) .ui-pagehead-actions { margin-left: auto; }

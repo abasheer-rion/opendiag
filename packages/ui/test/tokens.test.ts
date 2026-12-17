@@ -29,22 +29,11 @@ test("tokens: every var(--x) used in tokens.css itself is defined", () => {
   for (const v of used(tokens)) assert.ok(have.has(v), `undefined: ${v}`);
 });
 
-test("tokens: both themes define the same colour names", () => {
-  const dark = tokens.match(/:root\s*\{([\s\S]*?)\n\}/)![1]!;
-  const light = tokens.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/)![1]!;
-  const colourNames = (b: string) => [...b.matchAll(/(--[\w-]+)\s*:\s*(?:#|rgb)/g)].map((m) => m[1]!);
-  const l = new Set(colourNames(light));
-  for (const n of colourNames(dark)) {
-    if (n.startsWith("--series") || n === "--scrim") continue;
-    assert.ok(l.has(n), `light theme lacks ${n}`);
-  }
-});
-
-test("tokens: dark is the default theme and the series palette has eight colours in both themes", () => {
+test("tokens: there is one theme, dark, and the series palette has eight colours", () => {
   assert.match(tokens, /:root\s*\{\s*color-scheme:\s*dark/);
-  for (const block of [tokens.match(/:root\s*\{([\s\S]*?)\n\}/)![1]!, tokens.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/)![1]!]) {
-    for (let i = 1; i <= 8; i++) assert.match(block, new RegExp(`--series-${i}:\\s*#[0-9a-f]{6}`, "i"));
-  }
+  assert.doesNotMatch(tokens, /data-theme|color-scheme:\s*light|prefers-color-scheme/);
+  const block = tokens.match(/:root\s*\{([\s\S]*?)\n\}/)![1]!;
+  for (let i = 1; i <= 8; i++) assert.match(block, new RegExp(`--series-${i}:\\s*#[0-9a-f]{6}`, "i"));
 });
 
 test("motion: ui.css has a reduced-motion block that shortens animations and transitions", () => {

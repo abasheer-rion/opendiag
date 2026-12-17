@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { THEME_COLOR, THEME_KEY, getTheme, getThemeChoice, parseChoice, setTheme } from "../../ui/src/theme.ts";
 import { sessionEmail } from "../src/lib/signedin.ts";
 import { TARGETS, startTextReveal } from "../src/lib/reveal.ts";
 
@@ -12,14 +11,14 @@ const read = (p: string) => readFileSync(rel(p), "utf8");
 const tokens = read("../../ui/src/tokens.css");
 const block = (sel: RegExp) => Object.fromEntries([...tokens.match(sel)![1]!.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1]!, m[2]!]));
 const dark = block(/:root\s*\{([\s\S]*?)\n\}/);
-const light = block(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/);
 
 const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i]!, 0);
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
 
-test("brand: yellow, with text, links, focus and warnings at AA contrast in both themes", () => {
-  for (const t of [dark, light]) {
-    assert.equal(t["--accent"], "#edb000");
+test("brand: yellow only as the mark, neutral primary, with text, links, focus and warnings at AA contrast", () => {
+  for (const t of [dark]) {
+    assert.equal(t["--brand"], "#edb000");
+    for (const name of ["--accent", "--accent-hover", "--accent-soft", "--bg", "--canvas", "--surface", "--border"]) assert.match(t[name]!, /^#([0-9a-f]{2})\1\1$/i, `${name} is a neutral grey`);
     for (const fill of ["--accent", "--accent-hover"]) assert.ok(ratio(t["--on-accent"]!, t[fill]!) >= 4.5, fill);
     for (const name of ["--link", "--accent-text", "--warn", "--alert"]) {
       for (const bg of ["--bg", "--canvas", "--surface"]) assert.ok(ratio(t[name]!, t[bg]!) >= 4.5, `${name} on ${bg}: ${ratio(t[name]!, t[bg]!).toFixed(2)}`);
@@ -36,53 +35,33 @@ test("brand: no old blue in the icons, page heads or email", () => {
 });
 
 /** Runs public/theme.js against a pretend page. */
-function boot(stored: Record<string, string>, deviceLight: boolean) {
+function boot(stored: Record<string, string>) {
   const attrs: Record<string, string> = {};
   runInNewContext(read("../public/theme.js"), {
-    document: { documentElement: { setAttribute: (k: string, v: string) => void (attrs[k] = v) }, querySelector: () => ({ setAttribute: (_: string, v: string) => void (attrs.bar = v) }) },
+    document: { documentElement: { setAttribute: (k: string, v: string) => void (attrs[k] = v) } },
     localStorage: { getItem: (k: string) => stored[k] ?? null },
-    matchMedia: () => ({ matches: deviceLight }),
   });
   return attrs;
 }
 
-test("theme: follows the device until one is picked, before first paint", () => {
-  assert.equal(parseChoice(null), "system");
-  assert.equal(boot({}, true)["data-theme"], "light");
-  assert.equal(boot({}, false)["data-theme"], "dark");
-  assert.equal(boot({ [THEME_KEY]: "dark" }, true)["data-theme"], "dark");
-  assert.equal(boot({ [THEME_KEY]: "dark", "opendiag.coder.prefs": '{"systemTheme":"dark"}' }, true)["data-theme"], "light");
-  assert.equal(boot({ "opendiag.coder.prefs": '{"reduceMotion":true}' }, false)["data-motion"], "reduce");
-  assert.equal(boot({}, true).bar, THEME_COLOR.light);
-  assert.equal(THEME_COLOR.light, light["--bg"]);
-  assert.equal(THEME_COLOR.dark, dark["--bg"]);
+test("theme: always dark, whatever the device or an old saved choice says", () => {
+  assert.deepEqual(boot({ "opendiag.theme": "light" }), {});
+  assert.deepEqual(boot({ "opendiag.coder.prefs": '{"reduceMotion":true}' }), { "data-motion": "reduce" });
+  assert.doesNotMatch(tokens, /data-theme|prefers-color-scheme/);
+  const manifest = JSON.parse(read("../public/manifest.webmanifest")) as { theme_color: string; background_color: string };
+  assert.equal(manifest.theme_color, dark["--bg"]);
+  assert.equal(manifest.background_color, dark["--bg"]);
 });
 
-test("theme: a picked theme is kept, and System forgets it", () => {
-  const data = new Map<string, string>();
-  const g = globalThis as Record<string, unknown>;
-  g.localStorage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
-  g.document = { documentElement: { setAttribute() {} } };
-  try {
-    setTheme("light");
-    assert.equal(getTheme(), "light");
-    setTheme("system");
-    assert.equal(getThemeChoice(), "system");
-    assert.equal(data.size, 0);
-  } finally {
-    delete g.localStorage;
-    delete g.document;
-  }
-});
-
-test("theme: every page runs theme.js, and only the account page offers the choice", () => {
-  for (const p of ["", "ui/", "coder/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "blog/"]) {
-    const html = read(`../${p}index.html`);
+test("theme: every page is dark before any script or style loads, and nothing offers a choice", () => {
+  for (const p of ["index.html", "404.html", ...["ui", "coder", "credits", "privacy", "terms", "accessibility", "changelog", "support", "blog"].map((d) => `${d}/index.html`)]) {
+    const html = read(`../${p}`);
+    assert.match(html, /<meta name="color-scheme" content="dark">/, p);
+    assert.match(html, new RegExp(`<meta name="theme-color" content="${dark["--bg"]}">`), p);
     assert.match(html, /<script src="\/theme\.js"><\/script>/, p);
-    assert.doesNotMatch(html, /data-theme=/, p);
   }
-  assert.ok(!existsSync(rel("../src/components/ThemeToggle.tsx")));
-  assert.match(read("../src/coder/account/AccountPage.tsx"), /<ThemePick \/>[\s\S]*<ThemePick \/>/, "signed in and signed out");
+  assert.ok(!existsSync(rel("../src/coder/account/ThemePick.tsx")));
+  assert.doesNotMatch(read("../src/coder/account/AccountPage.tsx"), /theme/i);
   assert.doesNotMatch(read("../src/coder/settings/Settings.tsx"), /theme/i);
 });
 

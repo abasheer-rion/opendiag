@@ -166,7 +166,7 @@ function Article({ post }: { post: BuiltPost }) {
             <Button size="sm" href={`https://x.com/intent/post?url=${u}&text=${title}`}>X</Button>
             <Button size="sm" href={`https://www.linkedin.com/sharing/share-offsite/?url=${u}`}>LinkedIn</Button>
             <Button size="sm" href={`mailto:?subject=${title}&body=${u}`}>Email</Button>
-            <Button size="sm" className="nr-copy" onClick={copy}>{copied}</Button>
+            <Button size="sm" className={copied === "Link copied" ? "nr-copy done" : "nr-copy"} onClick={copy}>{copied}</Button>
           </div>
         </footer>
       </article>

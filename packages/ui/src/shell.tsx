@@ -10,6 +10,7 @@ import { filterPalette, isActive, type NavGroup, type NavNode, type PaletteItem 
 import { createPortal } from "react-dom";
 import { Vx } from "./vars";
 import { useModal } from "./overlays";
+import { useLeave } from "./leave";
 
 export type { NavGroup, NavNode, PaletteItem } from "./nav";
 
@@ -194,6 +195,7 @@ export function CommandPalette({ open, onClose, items, placeholder = "Search scr
   const listId = useId();
   const results = useMemo(() => filterPalette(items, q), [items, q]);
   const modal = useModal(open);
+  useLeave(open, modal);
   useEffect(() => { if (open) { setQ(""); setSel(0); } }, [open]);
   useEffect(() => { setSel(0); }, [q]);
   if (!open) return null;

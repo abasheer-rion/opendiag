@@ -3,13 +3,15 @@
 import type { ReactNode } from "react";
 import { Icon } from "./icons";
 import { Vx } from "./vars";
+import { Art, Bubble } from "./tiles";
 
 /** Page header: title, optional description and actions on the right. */
-export function PageHeader({ title, description, actions, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow, icon }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode; icon?: string }) {
   return (
     <header className="ui-pagehead">
       {eyebrow && <div className="ui-eyebrow">{eyebrow}</div>}
       <div className="ui-pagehead-row">
+        {icon && <Bubble icon={icon} size="lg" />}
         <h1>{title}</h1>
         {actions && <div className="ui-pagehead-actions">{actions}</div>}
       </div>
@@ -19,10 +21,11 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
 }
 
 /** A card: a title row with optional actions, the body, an optional footer. */
-export function Panel({ title, actions, footer, children, span = 1, flush = false }:
-  { title?: ReactNode; actions?: ReactNode; footer?: ReactNode; children: ReactNode; span?: 1 | 2 | 3; flush?: boolean }) {
+export function Panel({ title, icon, actions, footer, children, span = 1, flush = false }:
+  { title?: ReactNode; icon?: string; actions?: ReactNode; footer?: ReactNode; children: ReactNode; span?: 1 | 2 | 3; flush?: boolean }) {
   return (
-    <section className={`ui-panel ${span > 1 ? `span${span}` : ""} ${flush ? "flush" : ""}`.replace(/\s+/g, " ").trim()}>
+    <section className={`ui-panel ${span > 1 ? `span${span}` : ""} ${flush ? "flush" : ""} ${icon ? "ui-has-art" : ""}`.replace(/\s+/g, " ").trim()}>
+      {icon && <Art icon={icon} />}
       {(title || actions) && <div className="ui-panel-head">{title && <h2>{title}</h2>}{actions}</div>}
       {children}
       {footer && <div className="ui-panel-foot">{footer}</div>}

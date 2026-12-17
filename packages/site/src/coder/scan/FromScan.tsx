@@ -43,7 +43,7 @@ export function ScanFaults({ group, record }: { group: GroupId; record: ScanReco
 export function LastScan({ record }: { record: ScanRecord }) {
   const { units } = usePrefs();
   return (
-    <Panel title={`Last scan, ${scanDate(record)}`} actions={record.simulated ? <SimulatedBadge /> : undefined}>
+    <Panel icon="clock" title={`Last scan, ${scanDate(record)}`} actions={record.simulated ? <SimulatedBadge /> : undefined}>
       <dl className="coder-kv">
         <div><dt>VIN</dt><dd>{record.vin ?? NOT_REPORTED}</dd></div>
         <div><dt>Odometer</dt><dd>{odometerText(record, units)}</dd></div>

@@ -115,7 +115,7 @@ export function applyMotion(reduce: boolean = readPrefs().reduceMotion): void {
   else document.documentElement.removeAttribute("data-motion");
 }
 
-/** Run once at start: the motion choice, kept up to date. The theme looks after itself (ui/src/theme.ts). */
+/** Run once at start: the motion choice, kept up to date. */
 export function startPrefs(): () => void {
   applyMotion();
   return subscribe(() => applyMotion());
