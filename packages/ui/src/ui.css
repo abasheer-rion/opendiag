@@ -90,7 +90,7 @@ button { font: inherit; color: inherit; }
 .ui-select-btn[aria-expanded="true"] { border-color: var(--accent-text); }
 .ui-select-btn .icon { color: var(--muted); }
 .ui-listbox { position: fixed; left: var(--ui-left); top: var(--ui-top); z-index: 90; min-width: var(--ui-min-w); max-width: calc(100vw - 16px); max-height: var(--ui-max-h); overflow-y: auto; overscroll-behavior: none; margin: 0; padding: var(--space-1); list-style: none; border-radius: var(--radius-md); background: var(--surface-solid); border: 1px solid var(--border-2); box-shadow: var(--shadow-3); transform-origin: var(--ui-origin); visibility: hidden; }
-.ui-listbox[data-ready] { visibility: visible; animation: ui-pop var(--dur-enter) var(--ease-out) both; }
+.ui-listbox[data-ready] { visibility: visible; animation: ui-pop var(--dur-enter) var(--ease-out) backwards; }
 .ui-listbox[data-ready].closing { pointer-events: none; animation: ui-pop-out var(--dur-exit) var(--ease-out) both; }
 .ui-option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 34px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-sm); color: var(--text-2); font-size: var(--fs-md); white-space: nowrap; cursor: pointer; }
 .ui-option.at { background: var(--hover); color: var(--text); }
@@ -104,7 +104,7 @@ button { font: inherit; color: inherit; }
 .ui-explain:hover, .ui-explain[aria-expanded="true"] { text-decoration-color: var(--accent-text); }
 .ui-explain.bare { text-decoration: none; }
 .ui-card { position: fixed; left: var(--ui-left); top: var(--ui-top); z-index: 95; width: max-content; max-width: min(300px, calc(100vw - 16px)); max-height: var(--ui-max-h, calc(100vh - 16px)); overflow-y: auto; overscroll-behavior: none; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-solid); border: 1px solid var(--border-2); box-shadow: var(--shadow-3); color: var(--text-body); font-size: var(--fs-sm); font-weight: var(--fw-regular); line-height: 1.45; letter-spacing: normal; text-align: left; white-space: normal; cursor: auto; transform-origin: var(--ui-origin); visibility: hidden; }
-.ui-card[data-ready] { visibility: visible; animation: ui-pop var(--dur-2) var(--ease-out) both; }
+.ui-card[data-ready] { visibility: visible; animation: ui-pop var(--dur-2) var(--ease-out) backwards; }
 .ui-card > * { margin: 0; }
 .ui-card > * + * { margin-top: var(--space-2); }
 .ui-seg { display: inline-flex; border: 1px solid var(--border-2); border-radius: var(--radius-md); padding: 2px; gap: 2px; background: var(--surface); }
@@ -234,7 +234,7 @@ button { font: inherit; color: inherit; }
 
 /* Overlays */
 .ui-tip-anchor { display: inline-flex; }
-.ui-tip { position: fixed; left: var(--ui-left); top: var(--ui-top); z-index: 70; max-width: 320px; background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-sm); line-height: 1.4; padding: 6px 10px; border-radius: var(--radius-md); box-shadow: var(--shadow-3); pointer-events: none; transform-origin: var(--ui-origin); animation: ui-pop var(--dur-2) var(--ease-spring) both; }
+.ui-tip { position: fixed; left: var(--ui-left); top: var(--ui-top); z-index: 70; max-width: 320px; background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-sm); line-height: 1.4; padding: 6px 10px; border-radius: var(--radius-md); box-shadow: var(--shadow-3); pointer-events: none; transform-origin: var(--ui-origin); animation: ui-pop var(--dur-2) var(--ease-spring) backwards; }
 .ui-menu-anchor { position: relative; display: inline-flex; }
 .ui-menu { position: fixed; left: var(--ui-left); top: var(--ui-top); z-index: 60; min-width: 190px; padding: var(--space-1); border-radius: var(--radius-md); background: var(--surface-solid); border: 1px solid var(--border-2); box-shadow: var(--shadow-3); transform-origin: var(--ui-origin); }
 .ui-menu button { display: flex; width: 100%; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-2); font-size: var(--fs-md); text-align: left; cursor: pointer; }
@@ -274,7 +274,7 @@ button { font: inherit; color: inherit; }
 .ui-nav-lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-nav-badge { font-size: var(--fs-xs); padding: 0 8px; line-height: 20px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-text); }
 .ui-nav-children { margin: 2px 0 4px 15px; padding-left: var(--space-2); border-left: 1px solid var(--border-2); display: none; }
-.ui-nav-children.open { display: flex; flex-direction: column; gap: 1px; animation: ui-rise var(--dur-enter) var(--ease-out) both; }
+.ui-nav-children.open { display: flex; flex-direction: column; gap: 1px; animation: ui-rise var(--dur-enter) var(--ease-out) backwards; }
 .ui-nav-child { position: relative; display: block; width: 100%; padding: 5px var(--space-2); border: 0; border-radius: 6px; background: none; color: var(--text-2); font-size: var(--fs-nav); text-align: left; text-decoration: none; cursor: pointer; }
 .ui-nav-child:hover { background: var(--hover); color: var(--text); text-decoration: none; }
 .ui-nav-child.on { color: var(--text); font-weight: var(--fw-medium); }
@@ -300,7 +300,7 @@ button { font: inherit; color: inherit; }
 .ui-palette-in { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); height: 52px; border-bottom: 1px solid var(--border); color: var(--muted); }
 .ui-palette-in input { flex: 1; border: 0; background: none; outline: none; color: var(--text); font: inherit; font-size: var(--fs-lg); }
 .ui-palette-list { list-style: none; margin: 0; padding: var(--space-2); max-height: 50vh; overflow-y: auto; overscroll-behavior: none; }
-.ui-palette-row { display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-3); border-radius: var(--radius-md); cursor: pointer; color: var(--text-2); animation: ui-rise var(--dur-enter) var(--ease-out) var(--ui-delay) both; }
+.ui-palette-row { display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-3); border-radius: var(--radius-md); cursor: pointer; color: var(--text-2); animation: ui-rise var(--dur-enter) var(--ease-out) var(--ui-delay) backwards; }
 .ui-palette-row.on { background: var(--hover); color: var(--text); }
 .ui-palette-kind { font-size: var(--fs-xs); color: var(--muted); min-width: 56px; }
 .ui-palette-title { color: var(--text); }
@@ -348,10 +348,10 @@ button { font: inherit; color: inherit; }
 .ser-5 { --c: var(--series-5); } .ser-6 { --c: var(--series-6); } .ser-7 { --c: var(--series-7); } .ser-8 { --c: var(--series-8); }
 
 /* Motion */
-.anim-fade { animation: ui-fade var(--dur-2) var(--ease-out) var(--ui-delay) both; }
-.anim-rise { animation: ui-rise var(--dur-enter) var(--ease-out) var(--ui-delay) both; }
-.anim-pop { animation: ui-pop var(--dur-2) var(--ease-spring) var(--ui-delay) both; transform-origin: var(--ui-origin); }
-.anim-slide { animation: ui-slide var(--dur-enter) var(--ease-out) var(--ui-delay) both; }
+.anim-fade { animation: ui-fade var(--dur-2) var(--ease-out) var(--ui-delay) backwards; }
+.anim-rise { animation: ui-rise var(--dur-enter) var(--ease-out) var(--ui-delay) backwards; }
+.anim-pop { animation: ui-pop var(--dur-2) var(--ease-spring) var(--ui-delay) backwards; transform-origin: var(--ui-origin); }
+.anim-slide { animation: ui-slide var(--dur-enter) var(--ease-out) var(--ui-delay) backwards; }
 @keyframes ui-fade { from { opacity: 0; } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ui-pop { from { opacity: 0; transform: scale(var(--pop-scale)); } }
@@ -440,3 +440,6 @@ button { font: inherit; color: inherit; }
 @keyframes ui-logo-draw { from { clip-path: inset(0 100% 0 0); } }
 @media (prefers-reduced-motion: reduce) { .ui-logo-signal { animation: none; } }
 .ui-org-mark .ui-logo { width: 18px; height: 18px; }
+
+/* Headings take focus after a page change, for screen readers. They are not controls, so no ring. */
+:where(h1, h2)[tabindex="-1"]:focus, :where(h1, h2)[tabindex="-1"]:focus-visible { outline: none; }

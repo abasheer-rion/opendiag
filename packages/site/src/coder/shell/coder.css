@@ -140,7 +140,7 @@ details.car-credit > span { display: block; }
 .coder-hero h1 { margin: 0; font-size: var(--fs-2xl, 30px); font-weight: var(--fw-medium); color: var(--text); }
 .coder-hero p { margin: 2px 0 0; color: var(--text-2); }
 .coder-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.coder-photo { min-width: 0; display: grid; justify-items: center; gap: var(--space-2); animation: coder-in 250ms var(--ease-out) both; }
+.coder-photo { min-width: 0; display: grid; justify-items: center; gap: var(--space-2); animation: coder-in 250ms var(--ease-out) backwards; }
 /* The car sits on the page itself: no box, no backdrop. */
 .coder-over .car-stage, .coder-add .car-stage { background: none; border-radius: 0; }
 .coder-over .car-stage { height: auto; min-height: 260px; padding: var(--space-4) 0 56px; }
@@ -152,7 +152,7 @@ details.car-credit > span { display: block; }
 .coder-add .car-reflect { display: none; }
 .coder-photo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
 .coder-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); column-gap: var(--space-6); margin: 0; }
-.coder-details > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--space-3) 0; border-top: 1px solid var(--border); animation: coder-in 250ms var(--ease-out) both; }
+.coder-details > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--space-3) 0; border-top: 1px solid var(--border); animation: coder-in 250ms var(--ease-out) backwards; }
 .coder-details > div:nth-child(2) { animation-delay: 30ms; }
 .coder-details > div:nth-child(3) { animation-delay: 60ms; }
 .coder-details > div:nth-child(n+4) { animation-delay: 90ms; }
@@ -171,7 +171,7 @@ details.car-credit > span { display: block; }
 .coder-add-steps { display: flex; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .coder-add-steps li { flex: 1; padding-top: var(--space-2); border-top: 2px solid var(--border-2); color: var(--text-2); font-size: var(--fs-nav); }
 .coder-add-steps li.on { border-color: var(--accent-text); color: var(--text); }
-.coder-add-body { display: grid; gap: var(--space-4); min-width: 0; animation: coder-in 200ms var(--ease-out) both; }
+.coder-add-body { display: grid; gap: var(--space-4); min-width: 0; animation: coder-in 200ms var(--ease-out) backwards; }
 .coder-add label, .coder-add-body > div:not(.car-stage) { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
 .coder-add label > span, .coder-add-body > div:not(.car-stage) > span { font-size: var(--fs-nav); color: var(--text-2); }
 .coder-add input { width: 100%; }

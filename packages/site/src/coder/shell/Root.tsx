@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { chassis } from "virtual:opendiag-data";
-import { AddCar } from "../garage/AddCar.tsx";
 import { supabase } from "../account/client.ts";
 import { carLink, releaseOnSignOut } from "../car/index.ts";
 import { Coder } from "./Coder.tsx";
 import { DemoCoder } from "../demo/DemoCoder.tsx";
 import { readGarage, writeGarage, type Vehicle } from "../garage/garage.ts";
 import { startPrefs } from "../settings/prefs.ts";
-import { pageTitle } from "./route.ts";
-import { useTitle } from "./useRoute.ts";
 import "../settings/settings.css";
 
 /** Kept for this tab only, so the demo never turns up among the owner's cars. */
@@ -24,13 +21,12 @@ const stored = (): Vehicle | undefined => {
 /** Addresses that are only ever the owner's own pages. */
 const REAL = /^#(account|connect|add-car|settings|documents)(\/|$)/;
 
-function DemoPick({ onDone }: { onDone: (v: Vehicle) => void }) {
-  useTitle(pageTitle({ page: "demo" }));
-  return (
-    <main className="coder-demo-pick">
-      <AddCar demo onDone={onDone} onCancel={() => { window.location.hash = "overview"; }} />
-    </main>
-  );
+/** Everyone tries the demo in the same car, so there is nothing to pick. */
+const DEMO_CAR: Vehicle = { id: "demo-m3", code: "F80", model: "M3", year: 2018, fuel: "petrol", tune: "stock" };
+
+function DemoStart({ onStart }: { onStart: (v: Vehicle) => void }) {
+  useEffect(() => onStart(DEMO_CAR), [onStart]);
+  return null;
 }
 
 export function Root() {
@@ -44,7 +40,7 @@ export function Root() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
-  const keep = (v: Vehicle | undefined) => {
+  const keep = useCallback((v: Vehicle | undefined) => {
     try {
       if (v) sessionStorage.setItem(KEY, writeGarage({ cars: [v], current: v.id }));
       else sessionStorage.removeItem(KEY);
@@ -52,11 +48,13 @@ export function Root() {
       // Storage is off: the demo lasts until the page is reloaded.
     }
     setDemo(v);
-    window.location.hash = "overview";
-  };
+    // Replaced, so Back leaves the demo address instead of starting the demo again.
+    window.location.replace("#overview");
+    setHash("#overview");
+  }, []);
 
   // An email link, or adding or connecting a car, always opens the real app, even in a tab that was showing the demo.
   if (window.location.search.includes("token_hash=") || REAL.test(hash)) return <Coder />;
-  if (hash === "#demo") return <DemoPick onDone={keep} />;
+  if (hash === "#demo") return <DemoStart onStart={keep} />;
   return demo ? <DemoCoder vehicle={demo} onExit={() => keep(undefined)} /> : <Coder />;
 }
