@@ -2,7 +2,6 @@ import { Button, Select, Tile } from "@opendiag/ui";
 import { exactCode, NOT_REPORTED, odometerText } from "../scan/results.ts";
 import { QuickActions } from "./QuickActions.tsx";
 import { chassis } from "virtual:opendiag-data";
-import { DEFAULT_CODE } from "../../lib/carphoto.ts";
 import { CarPhoto } from "./CarPhoto.tsx";
 import type { ScanRecord } from "../car/index.ts";
 import { LastScan } from "../scan/FromScan.tsx";
@@ -77,7 +76,6 @@ export function Overview({ garage, last, link, onPick, onRemove }: { garage: Gar
         {last && <div className="coder-bento-wide"><LastScan record={last} /></div>}
         {!prefs.recalls && <div className="coder-bento-wide"><Tile icon="megaphone" label="Recalls" href="#settings">Recall check is off</Tile></div>}
       </div>
-      {v.code !== DEFAULT_CODE && <p className="ui-label">The coder features are modelled on the F30.</p>}
       <div className="coder-over-foot">
         <span className="ui-label">{linked ? "Connected. Readings are on the Scan and Sensors pages." : "No car is connected, so nothing is being read."}</span>
         <Button size="sm" variant="tertiary" icon="trash" onClick={onRemove}>Remove this car</Button>

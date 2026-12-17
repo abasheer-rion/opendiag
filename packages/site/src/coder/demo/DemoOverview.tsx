@@ -1,7 +1,6 @@
 import { Tile } from "@opendiag/ui";
 import { QuickActions } from "../garage/QuickActions.tsx";
 import { chassis } from "virtual:opendiag-data";
-import { DEFAULT_CODE } from "../../lib/carphoto.ts";
 import type { Backup } from "../coding/backups.ts";
 import { CarPhoto } from "../garage/CarPhoto.tsx";
 import { stockValues, type Values } from "../coding/catalogue.ts";
@@ -62,8 +61,6 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
         {tiles.map((t) => <Tile key={t.name} icon={t.icon} label={t.name} href={t.href} warn={t.warn} wide={t.wide}>{t.value}</Tile>)}
         <QuickActions />
       </div>
-      {v.code !== DEFAULT_CODE && <p className="ui-label">The coder features are modelled on the F30.</p>}
-      <p className="ui-label">Made-up readings.{recalls && " Recalls are real."}</p>
       {/* Last on the page: the list arrives late and grows, and nothing is below it to be pushed. */}
       {recalls && <Recalls model={v.model} series={models} year={v.year} />}
     </div>

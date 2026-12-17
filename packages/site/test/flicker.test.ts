@@ -32,7 +32,7 @@ test("flicker: the car light is a plain overlay and stops off screen", () => {
 });
 
 test("flicker: recalls are the last thing on Overview, so their late arrival moves nothing", () => {
-  for (const [f, before] of [["../src/coder/garage/Overview.tsx", "Remove this car"], ["../src/coder/demo/DemoOverview.tsx", "Made-up readings"]] as const) {
+  for (const [f, before] of [["../src/coder/garage/Overview.tsx", "Remove this car"], ["../src/coder/demo/DemoOverview.tsx", "<QuickActions"]] as const) {
     const s = read(f);
     assert.ok(s.indexOf("<Recalls ") > s.indexOf(before), f);
   }
