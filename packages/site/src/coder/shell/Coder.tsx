@@ -215,7 +215,7 @@ export function Coder() {
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current, undefined, prefs.cars[current.id])} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
         {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && (last && SCAN_PAGES.includes(group) ? <ScanFaults group={group} record={last} /> : needCar)}
         {!searching && group === "documents" && <Documents />}
-        {!searching && group === "service" && <Service />}
+        {!searching && group === "service" && <Service car={current} cars={garage.cars.length} scans={car.scans} />}
         {!searching && group === "account" && <AccountPage section={route.part as AccountTab | undefined} account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} onManage={(id) => keepGarage({ ...garage, current: id })} />}
         {!searching && group === "settings" && <Settings cars={garage.cars} current={garage.current} view={view} onView={pickView} />}
         {!searching && group === "backups" && <Panel>No backups. Nothing on a car has been changed.</Panel>}

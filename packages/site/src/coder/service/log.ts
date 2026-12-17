@@ -6,11 +6,15 @@ export interface LogEntry {
   id: string;
   date: string;
   km?: number;
+  /** The mileage is a suggestion that was saved unchanged, so it is no basis for another. */
+  kmGuess?: boolean;
   what: string;
   cost?: number;
   note: string;
   /** A file in the vault. */
   docId?: string;
+  /** The garage car it was logged for. Older entries have none. */
+  car?: string;
 }
 
 export interface LogForm {
@@ -53,7 +57,7 @@ export function readEntry(x: unknown): LogEntry | undefined {
   const e = x as Partial<LogEntry> | null;
   if (!e || typeof e.id !== "string" || !isDate(e.date) || typeof e.what !== "string" || typeof e.note !== "string") return undefined;
   const num = (n: unknown) => n === undefined || (typeof n === "number" && Number.isFinite(n) && n >= 0);
-  if (!num(e.km) || !num(e.cost) || (e.docId !== undefined && typeof e.docId !== "string")) return undefined;
+  if (!num(e.km) || !num(e.cost) || (e.docId !== undefined && typeof e.docId !== "string") || (e.car !== undefined && typeof e.car !== "string") || (e.kmGuess !== undefined && typeof e.kmGuess !== "boolean")) return undefined;
   return e as LogEntry;
 }
 

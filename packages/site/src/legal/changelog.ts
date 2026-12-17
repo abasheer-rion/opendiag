@@ -2,6 +2,9 @@
 export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
+  { date: "17 December 2026", notes: [
+    "Logging a service is a three-step pop-up, and the car photo is lit like a showroom.",
+  ] },
   { date: "13 December 2026", notes: [
     "Traffic-light yellow, gentle text fade-ins, an account button when signed in, and a new blog with labelled posts.",
     "Every page and section has its own link. Adding a car you already registered opens it instead of making a second copy.",
