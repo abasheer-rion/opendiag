@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { chassis } from "virtual:opendiag-data";
 import { supabase } from "../account/client.ts";
 import { carLink, releaseOnSignOut } from "../car/index.ts";
@@ -25,7 +25,8 @@ const REAL = /^#(account|connect|add-car|settings|documents)(\/|$)/;
 const DEMO_CAR: Vehicle = { id: "demo-m3", code: "F80", model: "M3", year: 2018, fuel: "petrol", tune: "stock" };
 
 function DemoStart({ onStart }: { onStart: (v: Vehicle) => void }) {
-  useEffect(() => onStart(DEMO_CAR), [onStart]);
+  // Before paint, so there is no blank frame on the way in.
+  useLayoutEffect(() => onStart(DEMO_CAR), [onStart]);
   return null;
 }
 

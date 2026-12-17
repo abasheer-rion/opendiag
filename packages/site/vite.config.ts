@@ -82,8 +82,17 @@ const versionFile = {
   },
 };
 
+// The first frame waits for the page's script, so a load or reload never paints an empty page in between.
+const firstFrame = {
+  name: "first-frame",
+  transformIndexHtml: {
+    order: "post" as const,
+    handler: (html: string) => (html.includes('<div id="root"></div>') ? html.replaceAll('<script type="module" crossorigin', '<script type="module" blocking="render" crossorigin') : html),
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), vehicleData, codeText, notices, versionFile, blog()],
+  plugins: [react(), vehicleData, codeText, notices, versionFile, firstFrame, blog()],
   define: { __APP_VERSION__: JSON.stringify(version), __BUILD_ID__: JSON.stringify(build) },
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
   // The pages: the site, /blog/, the UI library gallery at /ui/, the Web coder at /coder/, /credits/, /privacy/, /terms/, /accessibility/, /changelog/, /support/ and the 404 page.

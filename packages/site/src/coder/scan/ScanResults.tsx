@@ -1,5 +1,5 @@
 // One scan, shown in full. Every value is what the car sent; what it did not send says so.
-import { Badge, Button, Panel, toast } from "@opendiag/ui";
+import { Badge, Button, Panel, toast, Bubble } from "@opendiag/ui";
 import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
 import type { FaultRecords, ModuleFault, ModuleRead, ScanRecord } from "../car/scan.ts";
 import { download } from "../../lib/download.ts";
@@ -40,7 +40,7 @@ export function Fault({ d, table }: { d: DtcDetail | ModuleFault; table: CodeTex
   const text = meaning(d, table);
   return (
     <details className="coder-fault">
-      <summary><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? "No description"}</span></summary>
+      <summary><Bubble icon="alert" size="sm" /><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? "No description"}</span></summary>
       <div className="coder-scan-block">
         <p>{text ?? NO_HELP}</p>
         <dl className="coder-kv">
@@ -98,6 +98,7 @@ function Engine({ record, table }: { record: ScanRecord; table: CodeText }) {
   return (
     <details className="coder-module">
       <summary>
+        <Bubble icon="engine" size="sm" />
         <span className="coder-module-name">Engine computer (OBD)</span>
         <span className="coder-module-count">{e.stored ? `${e.stored.length} stored` : NOT_REPORTED}</span>
       </summary>
@@ -130,6 +131,7 @@ function Module({ m, table }: { m: ModuleRead; table: CodeText }) {
   return (
     <details className="coder-module">
       <summary>
+        <Bubble icon="chip" size="sm" />
         <span className="coder-module-name">{m.label.replace(" [safety-critical]", "").replace(/ \(0x[0-9A-F]+(, low confidence)?\)/, "")}<small>Address {hexByte(m.address)} · {m.identification.find((i) => i.text)?.text ?? "No identification"}</small></span>
         <span className="coder-module-count">{m.faults ? `${m.faults.length} ${m.faults.length === 1 ? "code" : "codes"}` : NOT_REPORTED}</span>
       </summary>

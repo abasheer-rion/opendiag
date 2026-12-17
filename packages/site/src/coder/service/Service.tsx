@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Button, IconButton, Panel } from "@opendiag/ui";
+import { Bubble, Button, IconButton, Panel } from "@opendiag/ui";
 import type { ScanRecord } from "../car/index.ts";
 import type { Vehicle } from "../garage/garage.ts";
 import { LogDialog } from "./LogDialog.tsx";
@@ -58,6 +58,7 @@ function Log({ car, cars, scans }: Props) {
             const doc = e.docId ? docs.items.find((d) => d.id === e.docId) : undefined;
             return (
               <li className="coder-doc" key={e.id}>
+                <Bubble icon="wrench" size="sm" />
                 <div className="coder-doc-text">
                   <h2>{e.what}</h2>
                   <span className="ui-label">{[e.date, e.km !== undefined && formatDistance(e.km, units), e.cost !== undefined && `cost ${e.cost}`].filter(Boolean).join(" · ")}</span>

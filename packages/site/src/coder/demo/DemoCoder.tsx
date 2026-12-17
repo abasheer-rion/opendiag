@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
+import { Badge, Bubble, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { AppAccount } from "../../components/AppAccount.tsx";
 import { } from "../settings/prefs.ts";
 import { applyChanges, restoreChanges, STEP_LABEL, UNSAVED, type Result, type StepId } from "../coding/apply.ts";
@@ -205,6 +205,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const overview = !searching && !missing && group === "overview";
   const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups");
   const cards = !faults && !vault && !overview && !carPage && list.length > 0;
+  const pageIcon = searching ? "search" : GROUPS.find((g) => g.id === group)?.icon;
   // The word in the page title that has a card, if any.
   const titleTerm = searching ? undefined : faults ? list[0]?.id : group === "backups" ? "backup" : group === "headlights" ? "retrofit" : undefined;
 
@@ -231,7 +232,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>
-          {!overview && !missing && <PageHeader title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
+          {!overview && !missing && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
         </div>
         {!overview && !vault && !carPage && !missing && (
           <div className="coder-tools">
@@ -343,6 +344,7 @@ function Row({ f, value, was, onChange, open, picked }: { f: Feature; value: num
   return (
     <div id={`feature-${f.id}`} className={`coder-row ${was !== undefined || picked ? "changed" : ""} ${f.status === "hardware" ? "hardware" : ""}`.trim()}>
       <div className="coder-name">
+        <Bubble icon={GROUPS.find((g) => g.id === f.group)?.icon ?? "car"} size="sm" />
         <h2><Term id={f.id}>{f.name}</Term></h2>
         {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
       </div>
@@ -377,7 +379,7 @@ function Faults({ id, name, list: stored }: { id: string; name: string; list: re
       <div className="coder-list">
         {list.map((f) => (
           <details key={f.code} className="coder-fault">
-            <summary><span className="coder-code">{f.code}</span>{f.text}</summary>
+            <summary><Bubble icon="engine" size="sm" /><span className="coder-code">{f.code}</span>{f.text}</summary>
             {f.freeze ? <KeyValues cols={4} items={f.freeze} /> : <span className="ui-label">No saved values.</span>}
           </details>
         ))}
@@ -390,7 +392,7 @@ function Battery() {
   const volts = new SimCar().volts();
   const pct = chargeEstimate(volts);
   return (
-    <Panel title="Now">
+    <Panel icon="battery" title="Now">
       <Stat label="Voltage" value={`${volts.toFixed(1)} V`} />
       <Stat label="Charge (estimate)" value={`${pct}%`} />
       <p className={`coder-health ${batteryHealth(volts, false)}`}>{BATTERY_WORD[batteryHealth(volts, false)]}</p>
@@ -414,7 +416,7 @@ function Backups({ items, damaged, persisted, onRestore }: { items: Backup[]; da
         <div className="coder-list">
           {items.map((b) => (
             <div className="coder-row" key={b.id}>
-              <div className="coder-name"><h2>{b.label}</h2></div>
+              <div className="coder-name"><Bubble icon="backup" size="sm" /><h2>{b.label}</h2></div>
               <span className="ui-label">{when(b.created)}</span>
               <Button size="sm" icon="download" onClick={() => saveBackup(b)}>JSON</Button>
               <Button size="sm" variant="primary" icon="refresh" onClick={() => onRestore(b)}>Restore</Button>

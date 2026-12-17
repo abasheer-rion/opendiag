@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "@opendiag/ui";
+import { Art, Button } from "@opendiag/ui";
 import { fetchRecalls, recallModels, type Recall } from "./recalls.ts";
 
 // Asked once per car while the page is open.
@@ -31,8 +31,10 @@ export function Recalls({ model, series, year }: { model: string; series: readon
 
   const { list, failed } = state.key === key ? state : { list: undefined, failed: false };
   return (
-    <section className="coder-recalls" aria-label="Recalls">
+    <section className="coder-recalls ui-has-art" aria-label="Recalls">
+      <Art icon="megaphone" />
       <h2>Recalls{list && list.length > 0 ? ` · ${list.length}` : ""}</h2>
+      <p className="ui-label">US recalls by model and year. <a href="https://www.nhtsa.gov/recalls" rel="noreferrer" target="_blank">Check your VIN</a> for your own car.</p>
       {failed && <p>Could not reach NHTSA. <Button size="sm" variant="tertiary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button></p>}
       {!failed && !list && <p>Checking…</p>}
       {list?.length === 0 && <p>NHTSA lists none under {models.join(" or ")} {year}.</p>}
@@ -43,7 +45,6 @@ export function Recalls({ model, series, year }: { model: string; series: readon
           <p className="ui-label">Campaign {r.id}</p>
         </details>
       ))}
-      <p className="ui-label">US recalls by model and year. <a href="https://www.nhtsa.gov/recalls" rel="noreferrer" target="_blank">Check your VIN</a> for your own car.</p>
     </section>
   );
 }

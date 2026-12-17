@@ -15,7 +15,7 @@ export function Privacy() {
         <li>Which sensors you ticked. Recorded sensor values are only in the open tab until you download them.</li>
         <li>Files, photos and service records you add.</li>
         <li>Data logs, backups, simulated car settings and battery notes.</li>
-        <li>Your theme and view choices.</li>
+        <li>Your view choices.</li>
         <li>If you sign in, your session and which cars came from your account.</li>
         <li>In the demo, the car you picked and its simulated scans, until the tab closes.</li>
       </ul>

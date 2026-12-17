@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from "react-dom";
 import { cardMaxHeight, place } from "./placement";
 import { applyVars } from "./vars";
+import { useLeave } from "./leave";
 
 const IN_MS = 150;
 const OUT_MS = 150;
@@ -18,6 +19,7 @@ export function Explain({ card, description, children, className = "", label }: 
   const timer = useRef(0);
   const pinned = useRef(false);
   const id = useId();
+  useLeave(open, float);
 
   const later = (v: boolean) => {
     window.clearTimeout(timer.current);

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Dialog, Badge, Button, Checkbox, DataTable, Grid, KeyValues, Kbd, Panel, Segmented, SettingsRow, Stat, Status, Text, toast } from "@opendiag/ui";
-import type { Column, Theme } from "@opendiag/ui";
+import type { Column } from "@opendiag/ui";
 import { MODULE_NAME_NOTE } from "./data/core.ts";
 import type { Backup } from "./data/core.ts";
 import type { AdapterInfo, DoctorResult, FoundAdapter, OpenDiagApi } from "./data/bridge.ts";
@@ -695,13 +695,10 @@ export function Doctor({ bridge, host, back }: { bridge: OpenDiagApi; host: stri
   );
 }
 
-export function Prefs({ theme, onTheme, canDisconnect, onDisconnect, connected }: { theme: Theme; onTheme: (t: Theme) => void; canDisconnect: boolean; onDisconnect: () => void; connected: boolean }) {
+export function Prefs({ canDisconnect, onDisconnect, connected }: { canDisconnect: boolean; onDisconnect: () => void; connected: boolean }) {
   return (
     <Page title="Settings">
       <Panel>
-        <SettingsRow label="Theme">
-          <Segmented<Theme> label="Theme" value={theme} onChange={onTheme} options={[["dark", "Dark"], ["light", "Light"]]} />
-        </SettingsRow>
         {canDisconnect && (
           <SettingsRow label="Connection">
             <Button size="sm" variant="secondary" disabled={!connected} onClick={onDisconnect}>Disconnect</Button>

@@ -37,7 +37,7 @@ export function Settings({ cars, current, view, onView }: { cars: readonly Vehic
   return (
     <div className="coder-stack set">
       <div id="set-units">
-      <Panel title={heading("units")}>
+      <Panel icon="gauge" title={heading("units")}>
         <Item label="Distance and speed">
           <Segmented label="Distance and speed" value={prefs.units.distance} onChange={(distance) => units({ distance })} options={[["km", "km"], ["mi", "miles"]]} />
         </Item>
@@ -53,7 +53,7 @@ export function Settings({ cars, current, view, onView }: { cars: readonly Vehic
       <div id="set-your-car"><YourCar cars={cars} current={current} /></div>
 
       <div id="set-appearance">
-      <Panel title={heading("appearance")}>
+      <Panel icon="palette" title={heading("appearance")}>
         <Item label="Reduce motion" note="Turns off animations. Your device's own setting is followed too.">
           <Toggle label="Reduce motion" on={prefs.reduceMotion} onChange={(reduceMotion) => { setPrefs({ reduceMotion }); applyMotion(reduceMotion); }} />
         </Item>
@@ -61,7 +61,7 @@ export function Settings({ cars, current, view, onView }: { cars: readonly Vehic
       </div>
 
       <div id="set-pages">
-      <Panel title={heading("pages")}>
+      <Panel icon="cards" title={heading("pages")}>
         <Item label="Open on" note="The first page when the address names none.">
           <Select label="Open on" value={prefs.start} onChange={(start) => setPrefs({ start })} options={STARTS} />
         </Item>
@@ -86,7 +86,7 @@ function YourCar({ cars, current }: { cars: readonly Vehicle[]; current: string 
   const car = cars.find((c) => c.id === picked) ?? cars[0];
   if (!car) {
     return (
-      <Panel title={heading("your-car")}>
+      <Panel icon="car" title={heading("your-car")}>
         <p>Add a car to note its head unit and engine computer.</p>
         <div className="coder-links set-links"><Button href="#add-car">Add a car</Button></div>
       </Panel>
@@ -96,7 +96,7 @@ function YourCar({ cars, current }: { cars: readonly Vehicle[]; current: string 
   const keep = (patch: Partial<CarNote>) => setPrefs({ cars: { ...prefs.cars, [car.id]: { ...note, ...patch } } });
   const options = (list: readonly string[]) => list.map((v) => [v, v] as const);
   return (
-    <Panel title={heading("your-car")}>
+    <Panel icon="car" title={heading("your-car")}>
       {cars.length > 1 && (
         <Item label="Car">
           <Select label="Car to describe" value={car.id} onChange={setPicked} options={cars.map((c) => [c.id, `${carName(c)} (${c.code})`] as const)} />
@@ -157,7 +157,7 @@ function Data() {
   };
 
   return (
-    <Panel title={heading("data")}>
+    <Panel icon="database" title={heading("data")}>
       <Item label="Export" note="Cars, notes, logs, documents and settings, as JSON. No sign-in tokens.">
         <Button icon="download" onClick={() => void save()}>Export</Button>
       </Item>

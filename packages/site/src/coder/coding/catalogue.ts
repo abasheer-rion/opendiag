@@ -42,8 +42,8 @@ export const GROUPS = [
   { id: "documents", label: "Documents", section: "Vault", icon: "report" },
   { id: "service", label: "Service", section: "Vault", icon: "calendar" },
   { id: "backups", label: "Backups", section: "Vault", icon: "backup" },
-  { id: "account", label: "Account", section: "Account", icon: "lock" },
-  { id: "settings", label: "Settings", section: "Account", icon: "wrench" },
+  { id: "account", label: "Account", section: "Account", icon: "user" },
+  { id: "settings", label: "Settings", section: "Account", icon: "gear" },
 ] as const;
 
 export type GroupId = "logs" | "report" | (typeof GROUPS)[number]["id"];

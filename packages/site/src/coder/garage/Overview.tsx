@@ -1,4 +1,6 @@
-import { Button, Select } from "@opendiag/ui";
+import { Button, Select, Tile } from "@opendiag/ui";
+import { exactCode, NOT_REPORTED, odometerText } from "../scan/results.ts";
+import { QuickActions } from "./QuickActions.tsx";
 import { chassis } from "virtual:opendiag-data";
 import { DEFAULT_CODE } from "../../lib/carphoto.ts";
 import { CarPhoto } from "./CarPhoto.tsx";
@@ -40,44 +42,48 @@ export function Overview({ garage, last, link, onPick, onRemove }: { garage: Gar
   }
   const models = chassis.find((c) => c.code === v.code)?.models ?? [];
   const label = (list: readonly (readonly [string, string])[], id: string) => list.find(([k]) => k === id)![1];
-  const details: [string, string][] = [
-    ["Engine software", v.tune === "unsure" ? "Not known" : label(TUNES, v.tune)],
-    ["Fuel", label(FUELS, v.fuel)],
-    ...noteRows(prefs.cars[v.id]),
-  ];
+  const stored = last?.engine.stored;
+  const fault = !last ? "No scan yet" : !stored ? NOT_REPORTED : stored.length ? exactCode(stored[0]!) : "None stored";
+  const sim = last?.simulated ? " · simulated" : "";
+  const notes = noteRows(prefs.cars[v.id]);
+  const noteIcons = ["sliders", "chip"];
 
   return (
     <div className="coder-over">
-      <div className="coder-split">
-        <div className="coder-car-side">
-          <CarPhoto key={v.code} code={v.code} models={models} />
-        </div>
-        <div className="coder-info">
+      <div className="coder-bento">
+        <section className="coder-over-hero" aria-label="Car">
           <header className="coder-hero">
             <h1>{carName(v)}</h1>
             <p>{v.code} · {linkWord}</p>
           </header>
+          <CarPhoto key={v.code} code={v.code} models={models} />
           <div className="coder-links">
-            <Button size="sm" variant="primary" href="#connect">Connect a car</Button>
+            <Button size="sm" variant="primary" icon="obd" href="#connect">Connect a car</Button>
             <Button size="sm" icon="report" href="#report">Export report</Button>
-            <Button size="sm" variant="tertiary" href="#add-car">Add a car</Button>
-            <Button size="sm" variant="tertiary" href="#demo">Try the demo</Button>
+            <Button size="sm" variant="tertiary" icon="plus" href="#add-car">Add a car</Button>
+            <Button size="sm" variant="tertiary" icon="play" href="#demo">Try the demo</Button>
             {garage.cars.length > 1 && <Select label="Car" value={v.id} onChange={onPick} options={garage.cars.map((c) => [c.id, `${carName(c)} (${c.code})`] as const)} />}
           </div>
-          {prefs.recalls ? <Recalls model={v.model} series={models} year={v.year} /> : <p className="ui-label">Recall check is off. <a href="#settings">Settings</a></p>}
-          {last && <LastScan record={last} />}
-          <dl className="coder-details">
-            {details.map(([name, value]) => (
-              <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
-            ))}
-          </dl>
-        </div>
+        </section>
+        <Tile wide icon="engine" label="Last fault" href={last ? "#engine" : "#scan"} warn={!!stored?.length}>{fault}{stored?.length ? sim : ""}</Tile>
+        <Tile wide icon="calendar" label="Service" href="#service">Service log</Tile>
+        <Tile icon="battery" label="12 V battery" href="#battery">Not read</Tile>
+        <Tile icon="road" label="Mileage" href="#scan">{last ? `${odometerText(last, prefs.units)}${sim}` : "Not read"}</Tile>
+        <Tile icon="fuel" label="Fuel">{label(FUELS, v.fuel)}</Tile>
+        <Tile icon="chip" label="Engine software">{v.tune === "unsure" ? "Not known" : label(TUNES, v.tune)}</Tile>
+        {notes.map(([name, value], i) => <Tile key={name} icon={noteIcons[i % 2]!} label={name} href="#settings/your-car">{value}</Tile>)}
+        <Tile wide={notes.length === 0} icon="backup" label="Last backup" href="#backups">None</Tile>
+        <QuickActions />
+        {last && <div className="coder-bento-wide"><LastScan record={last} /></div>}
+        {!prefs.recalls && <div className="coder-bento-wide"><Tile icon="megaphone" label="Recalls" href="#settings">Recall check is off</Tile></div>}
       </div>
       {v.code !== DEFAULT_CODE && <p className="ui-label">The coder features are modelled on the F30.</p>}
       <div className="coder-over-foot">
         <span className="ui-label">{linked ? "Connected. Readings are on the Scan and Sensors pages." : "No car is connected, so nothing is being read."}</span>
         <Button size="sm" variant="tertiary" icon="trash" onClick={onRemove}>Remove this car</Button>
       </div>
+      {/* Last on the page: the list arrives late and grows, and nothing is below it to be pushed. */}
+      {prefs.recalls && <Recalls model={v.model} series={models} year={v.year} />}
     </div>
   );
 }

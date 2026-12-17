@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, CommandPalette, Icon, IconButton, Menu, Shell, Status, Toaster, flattenNav, getTheme, setTheme, usePaletteHotkey } from "@opendiag/ui";
-import type { NavNode, PaletteItem, Theme } from "@opendiag/ui";
+import { Badge, CommandPalette, Icon, IconButton, Menu, Shell, Status, Toaster, flattenNav, usePaletteHotkey } from "@opendiag/ui";
+import type { NavNode, PaletteItem } from "@opendiag/ui";
 import { SimSession } from "./data/session.ts";
 import type { ModuleRow, ScanProgress } from "./data/session.ts";
 import { getBridge } from "./data/bridge.ts";
@@ -23,7 +23,6 @@ export function App() {
   const [bridge] = useState<OpenDiagApi | undefined>(() => getBridge());
   const [source, setSource] = useState<DiagSource | undefined>(() => (bridge ? undefined : new SimSession()));
   const [stack, setStack] = useState<Screen[]>([bridge ? { name: "connect" } : { name: "home" }]);
-  const [theme, setThemeState] = useState<Theme>(getTheme);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const screen = stack[stack.length - 1] as Screen;
   const [again, setAgain] = useState(0);
@@ -47,10 +46,6 @@ export function App() {
     if (source) void source.disconnect();
     setSource(undefined);
     setStack([{ name: "connect" }]);
-  };
-  const changeTheme = (t: Theme) => {
-    setTheme(t);
-    setThemeState(t);
   };
 
   const nav = useMemo(() => buildNav({ desktop: bridge !== undefined, caps: source?.caps, mods: scan.mods.data, enet: source?.kind === "enet" }), [bridge, source, scan.mods.data]);
@@ -80,9 +75,8 @@ export function App() {
     for (const m of scan.mods.data ?? []) {
       out.push({ id: `mod:${m.address}`, title: shortName(m.name), kind: "Module", sub: `0x${hex(m.address)}`, icon: "module", run: () => jump({ name: "module", mod: m }) });
     }
-    out.push({ id: "theme", title: theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme", kind: "Action", icon: theme === "dark" ? "sun" : "moon", run: () => changeTheme(theme === "dark" ? "light" : "dark") });
     return out;
-  }, [nav, scan.mods.data, theme]);
+  }, [nav, scan.mods.data]);
   usePaletteHotkey(() => setPaletteOpen(true));
 
   const st = adapterStatus(source?.kind, link);
@@ -100,7 +94,6 @@ export function App() {
           <>
             <Status value={st.word} tone={st.tone} />
             <Badge tone="neutral" icon="eye">Read only</Badge>
-            <IconButton icon={theme === "dark" ? "sun" : "moon"} label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} variant="plain" onClick={() => changeTheme(theme === "dark" ? "light" : "dark")} />
           </>
         }
         sidebarFooter={<p className="app-foot">Read only. Not tried on a real car.</p>}
@@ -111,8 +104,6 @@ export function App() {
           screen={screen}
           scan={scan}
           recorder={recorder}
-          theme={theme}
-          onTheme={changeTheme}
           go={go}
           back={back}
           onSource={(x) => {
@@ -135,15 +126,13 @@ interface BodyProps extends Nav {
   screen: Screen;
   scan: Scan;
   recorder: Recorder;
-  theme: Theme;
-  onTheme: (t: Theme) => void;
   onSource: (s: DiagSource) => void;
   onDisconnect: () => void;
   onRescan: () => void;
 }
 
-function Body({ bridge, source: s, screen, scan, recorder, theme, onTheme, go, back, onSource, onDisconnect, onRescan }: BodyProps) {
-  if (screen.name === "prefs") return <Prefs theme={theme} onTheme={onTheme} canDisconnect={bridge !== undefined} connected={s !== undefined} onDisconnect={onDisconnect} />;
+function Body({ bridge, source: s, screen, scan, recorder, go, back, onSource, onDisconnect, onRescan }: BodyProps) {
+  if (screen.name === "prefs") return <Prefs canDisconnect={bridge !== undefined} connected={s !== undefined} onDisconnect={onDisconnect} />;
   if (screen.name === "doctor" && bridge) return <Doctor bridge={bridge} host={screen.host} back={back} />;
   // Only the Mac app gets here without a car. The browser starts on Car with the simulator already running.
   if (!s) return bridge ? <DesktopConnect bridge={bridge} go={go} onSource={onSource} /> : null;

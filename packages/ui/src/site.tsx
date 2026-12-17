@@ -1,6 +1,7 @@
 // Marketing pieces built from the same parts: a top navigation with a mobile drawer, a hero, a footer.
 // The page content is the caller's. Styles are in ui.css; nothing here writes a style attribute.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLeave } from "./leave";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
 import type { NavNode } from "./nav";
@@ -8,6 +9,8 @@ import type { Brand } from "./shell";
 
 export function SiteHeader({ brand, links, actions, end, onNavigate }: { brand: Brand; links: readonly NavNode[]; actions?: ReactNode; /** Stays in the bar on narrow screens too. */ end?: ReactNode; onNavigate?: (n: NavNode) => void }) {
   const [open, setOpen] = useState(false);
+  const drawer = useRef<HTMLElement>(null);
+  useLeave(open, drawer);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -34,7 +37,7 @@ export function SiteHeader({ brand, links, actions, end, onNavigate }: { brand: 
         <button type="button" className="ui-icon-btn ui-site-menu" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Icon name={open ? "close" : "menu"} /></button>
       </div>
       {open && (
-        <nav className="ui-site-drawer anim-fade" aria-label="Site menu">
+        <nav ref={drawer} className="ui-site-drawer anim-pop" aria-label="Site menu">
           {links.map((n) => <a key={n.id} href={n.href} onClick={click(n)}>{n.label}</a>)}
           {actions && <div className="ui-site-drawer-actions">{actions}</div>}
         </nav>

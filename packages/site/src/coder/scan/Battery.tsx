@@ -39,7 +39,7 @@ export function Battery({ car }: { car: string }) {
         </div>
         <p className="ui-label">Typed by you. The type the car is registered with is not read yet.</p>
       </Panel>
-      <Panel title="Voltage now"><p className="coder-link off">Not read. No car is connected.</p></Panel>
+      <Panel icon="bolt" title="Voltage now"><p className="coder-link off">Not read. No car is connected.</p></Panel>
       <Panel title="Healthy limits">
         <table className="coder-volts">
           <thead>

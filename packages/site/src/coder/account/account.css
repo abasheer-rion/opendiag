@@ -9,14 +9,14 @@
 
 .acc-head:focus { outline: none; }
 .acc-head { display: flex; align-items: center; gap: var(--space-4); animation: acc-rise var(--dur-enter) var(--ease-out) both; }
-.acc-avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--text); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+.acc-avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: var(--radius-round); background: var(--accent-soft); color: var(--text); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
 .acc-head .acc-email { color: var(--text); font-size: var(--fs-xl); line-height: var(--lh-xl); }
 .acc-head .acc-label { animation: acc-fade var(--dur-enter) var(--ease-out) 50ms both; }
 
 .acc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.acc-tabs { display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; overscroll-behavior-x: none; padding: var(--space-1); }
-.acc-tabs button { position: relative; isolation: isolate; display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-md); text-align: left; white-space: nowrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
-.acc-tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hover); opacity: 0; transform: scale(var(--pop-scale)); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.acc-tabs { position: relative; isolation: isolate; display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; overscroll-behavior-x: none; padding: var(--space-1); }
+.acc-tabs button { position: relative; display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-md); text-align: left; white-space: nowrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.acc-tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--hover); opacity: 0; transform-origin: 0 0; }
 .acc-tabs button:hover { color: var(--text); }
 .acc-tabs button[aria-selected="true"] { color: var(--text); font-weight: var(--fw-medium); }
 .acc-tabs button[aria-selected="true"]::before { opacity: 1; transform: none; }
@@ -65,11 +65,12 @@
 
 .acc-links { list-style: none; margin: 0; padding: 0; }
 .acc-links li + li { border-top: 1px solid var(--border); }
-.acc-links a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); color: var(--text); }
+.acc-links a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); color: var(--text); transition: transform var(--dur-press) var(--ease-out); }
+.acc-links a:active { transform: scale(var(--press-scale)); }
 
 .acc-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); border: 2px dashed var(--border-2); border-radius: var(--radius-lg); text-align: center; animation: acc-rise var(--dur-enter) var(--ease-out) both; }
 .acc-empty p { max-width: 28rem; color: var(--text-2); }
-.acc-empty-icon { display: grid; place-items: center; width: 96px; height: 96px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--text); }
+.acc-empty-icon { display: grid; place-items: center; width: 96px; height: 96px; border-radius: var(--radius-xl); background: var(--accent-soft); color: var(--text); }
 .acc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
 .acc-link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); }
 
@@ -85,4 +86,3 @@
 }
 
 /* Theme choice under the sign-in form, so it needs no account. */
-.au-theme { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); margin-top: var(--space-6); color: var(--text-2); font-size: var(--fs-sm); }

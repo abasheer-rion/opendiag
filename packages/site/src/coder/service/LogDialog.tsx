@@ -22,6 +22,7 @@ export function LogDialog({ units, docs, readings, onSave, onClose }: {
   onClose: () => void;
 }) {
   const [step, setStep] = useState(0);
+  const [back, setBack] = useState(false);
   const [choice, setChoice] = useState("");
   const [other, setOther] = useState("");
   const [date, setDate] = useState(() => localDate());
@@ -50,6 +51,7 @@ export function LogDialog({ units, docs, readings, onSave, onClose }: {
   const go = (to: number) => {
     setError("");
     arrived.current = performance.now();
+    setBack(to < step);
     setStep(to);
   };
   const settling = () => performance.now() - arrived.current < SETTLE_MS;
@@ -89,7 +91,7 @@ export function LogDialog({ units, docs, readings, onSave, onClose }: {
         </div>
         {/* noValidate: the message below says what is wrong. */}
         <form noValidate onSubmit={(e) => void submit(e)} onKeyDown={(e) => { if (e.key === "Enter" && e.repeat) e.preventDefault(); }}>
-          <div className="coder-svc-stage" key={step}>
+          <div className={back ? "coder-svc-stage back" : "coder-svc-stage"} key={step}>
             {step === 0 && (
               <>
                 <div className="coder-svc-choices" role="group" aria-label={TITLES[0]}>

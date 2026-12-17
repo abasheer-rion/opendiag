@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { applyVars, Vx } from "./vars";
 import { place, type Placement } from "./placement";
+import { motionOff, useLeave } from "./leave";
 
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -53,6 +54,7 @@ function usePlacement(open: boolean, anchor: RefObject<HTMLElement | null>, plac
     applyVars(f, { "--ui-left": `${Math.round(p.x)}px`, "--ui-top": `${Math.round(p.y)}px`, "--ui-origin": p.origin });
     f.dataset.ready = "1";
   }, [open, anchor, placement]);
+  useLeave(open, float);
   return float;
 }
 
@@ -132,6 +134,14 @@ export function Dialog({ open, onClose, title, children, footer, width = 560 }:
   { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; width?: number }) {
   const root = useModal(open);
   const titleId = useId();
+  useLeave(open, root);
+  // The dialog grows out of the control that opened it, and leaves back towards it. Runs before focus moves in.
+  useLayoutEffect(() => {
+    const d = root.current?.querySelector<HTMLElement>(".ui-dialog"), from = document.activeElement;
+    if (!open || !d || !from || from === document.body || d.contains(from)) return;
+    const r = from.getBoundingClientRect();
+    applyVars(d, { "--ui-origin": `${Math.round(r.left + r.width / 2 - d.offsetLeft)}px ${Math.round(r.top + r.height / 2 - d.offsetTop)}px` });
+  }, [open, root]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -155,17 +165,25 @@ export function Dialog({ open, onClose, title, children, footer, width = 560 }:
 }
 
 // Toasts: call toast("Saved") from anywhere; <Toaster /> (mounted once) shows them.
-export interface ToastItem { id: number; text: string; tone: "default" | "info"; action?: { label: string; run: () => void } }
+export interface ToastItem { id: number; text: string; tone: "default" | "info"; action?: { label: string; run: () => void }; closing?: boolean }
 let toasts: ToastItem[] = [];
 let seq = 0;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((s) => s());
+const drop = (id: number) => { toasts = toasts.filter((x) => x.id !== id); emit(); };
+/** Marks the toast as leaving, and takes it out once its exit has played. */
+function dismiss(id: number) {
+  if (motionOff()) return drop(id);
+  toasts = toasts.map((x) => (x.id === id ? { ...x, closing: true } : x));
+  emit();
+  window.setTimeout(() => drop(id), 200);
+}
 
 export function toast(text: string, opts: { tone?: ToastItem["tone"]; action?: ToastItem["action"]; ms?: number } = {}) {
   const t: ToastItem = { id: ++seq, text, tone: opts.tone ?? "default", action: opts.action };
   toasts = [...toasts, t];
   emit();
-  window.setTimeout(() => { toasts = toasts.filter((x) => x.id !== t.id); emit(); }, opts.ms ?? 4000);
+  window.setTimeout(() => dismiss(t.id), opts.ms ?? 4000);
 }
 
 export function Toaster() {
@@ -173,10 +191,10 @@ export function Toaster() {
   return (
     <div className="ui-toaster" aria-live="polite">
       {list.map((t) => (
-        <div key={t.id} className={`ui-toast anim-rise ${t.tone}`}>
+        <div key={t.id} className={`ui-toast anim-rise ${t.tone}${t.closing ? " closing" : ""}`}>
           {t.tone === "info" && <Icon name="info" size={15} />}
           <span>{t.text}</span>
-          {t.action && <button type="button" onClick={() => { t.action!.run(); toasts = toasts.filter((x) => x.id !== t.id); emit(); }}>{t.action.label}</button>}
+          {t.action && <button type="button" disabled={t.closing} onClick={() => { t.action!.run(); dismiss(t.id); }}>{t.action.label}</button>}
         </div>
       ))}
     </div>

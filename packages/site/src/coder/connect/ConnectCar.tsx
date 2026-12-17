@@ -25,7 +25,7 @@ export function ConnectCar({ source, state }: { source: CarSource; state: CarSta
   return (
     <>
     {said}
-    <Panel title={source.simulated ? "Connect the simulated car" : "Connect your car"}>
+    <Panel icon="obd" title={source.simulated ? "Connect the simulated car" : "Connect your car"}>
       {source.simulated ? (
         <>
           <p>Everything read here is made up. Nothing comes from a real car.</p>

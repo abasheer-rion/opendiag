@@ -1,4 +1,4 @@
-import { Button, Icon } from "@opendiag/ui";
+import { Bubble, Button, Icon } from "@opendiag/ui";
 import { SERVICE_ITEMS, SIM_KM, serviceState, type ServiceItem } from "../service/service.ts";
 import { Term } from "../coding/Term.tsx";
 import { usePrefs } from "../settings/prefs.ts";
@@ -15,6 +15,7 @@ export function DemoService({ car, onReset }: { car: Record<string, number>; onR
           const s = serviceState(item, car, undefined, units);
           return (
             <li className="coder-doc service" key={item.id}>
+              <Bubble icon="wrench" size="sm" />
               <div className="coder-doc-text">
                 <h2><Term id={item.id}>{item.name}</Term></h2>
                 <span className={`coder-state ${s.level}`}>{s.level !== "ok" && <Icon name="alert" size={14} />}{s.text}</span>

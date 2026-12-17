@@ -5,10 +5,14 @@
 .coder-svc-open { display: flex; }
 .coder-svc form { display: grid; }
 .coder-svc-dots { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
-.coder-svc-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--border-2); }
-.coder-svc-dots span.on { background: var(--accent-text); }
+.coder-svc-dots span { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--border-2); }
+.coder-svc-dots span::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-3) var(--ease-out); }
+.coder-svc-dots span.on::after { clip-path: inset(0); }
 .coder-svc-stage { display: grid; gap: var(--space-3); align-content: start; min-height: 96px; animation: coder-svc-in var(--dur-3) var(--ease-out) backwards; }
-@keyframes coder-svc-in { from { opacity: 0; transform: translateX(8px); } }
+/* The next question starts part-visible, so there is no empty frame between two. Back comes from the other side. */
+.coder-svc-stage.back { animation-name: coder-svc-back; }
+@keyframes coder-svc-in { from { opacity: .4; transform: translateX(8px); } }
+@keyframes coder-svc-back { from { opacity: .4; transform: translateX(-8px); } }
 .coder-svc-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .coder-svc-choice { min-height: 56px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border-2); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-md); cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .coder-svc-choice:hover { border-color: var(--axis); }
@@ -22,8 +26,12 @@
 .coder-svc-foot { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-4); }
 .coder-svc-error { margin: 0; padding-top: var(--space-2); min-height: calc(1.3em + var(--space-2)); font-size: var(--fs-sm); line-height: 1.3; color: var(--warn); }
 .coder-svc-more { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.coder-svc-more { transition: transform var(--dur-press) var(--ease-out); }
+.coder-svc-more:active { transform: scale(var(--press-scale)); }
 .coder-svc-more:hover { color: var(--text); }
-.coder-svc-extra { display: grid; gap: var(--space-3); padding-bottom: var(--space-1); }
+.coder-svc-extra { display: grid; gap: var(--space-3); padding-bottom: var(--space-1); animation: coder-svc-open var(--dur-enter) var(--ease-out) backwards; }
+@keyframes coder-svc-open { from { clip-path: inset(0 0 100% 0); } }
+@media (prefers-reduced-motion: reduce) { .coder-svc-choice:active, .coder-svc-more:active { transform: none; } }
 .coder-svc-extra > label, .coder-svc-extra > div { display: grid; gap: 2px; min-width: 0; }
 .coder-svc-extra label > span, .coder-svc-extra div > span:first-child { font-size: var(--fs-nav); color: var(--text-2); }
 .coder-svc-extra .ui-select-btn { min-height: 44px; }
