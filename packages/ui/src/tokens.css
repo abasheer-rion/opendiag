@@ -56,8 +56,6 @@
   --info: #6b8fe0;
 
   /* Widget washes: muted, by category. Decoration only. */
-  --tint-red: #d9777c; --tint-clay: #d08a5c; --tint-green: #52ad7f; --tint-teal: #47a3aa;
-  --tint-blue: #5f8ae0; --tint-violet: #9a80da; --tint-rose: #c972a6; --tint-slate: #8c99ab;
 
   /* Direction of a change. Not good or bad: neutral hues, paired with a sign and an arrow. */
   --up: var(--series-1);
