@@ -2,6 +2,10 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 17 December 2026
+
+- Logging a service is a three-step pop-up, and the car photo is lit like a showroom.
+
 ## 13 December 2026
 
 - Traffic-light yellow, gentle text fade-ins, an account button when signed in, and a new blog with labelled posts.

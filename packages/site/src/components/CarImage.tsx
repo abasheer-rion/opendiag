@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@opendiag/ui";
 import manifest from "../data/car-photos.json";
 import { pictureFor, shapeFor, type CarPicture, type Shape } from "../lib/carphoto.ts";
@@ -36,6 +36,15 @@ function Shadow({ shape }: { shape: Shape }) {
   );
 }
 
+/** Studio light that plays over the car on its own. Clipped to the cut-out photo, so it lands on the bodywork only. */
+function Light({ src }: { src: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.style.setProperty("--car", `url("${src}")`);
+  }, [src]);
+  return <span ref={ref} className="car-light" aria-hidden />;
+}
+
 /** A photo of a car pointing left is turned round where the page wants it pointing right. */
 const mirrored = (code: string): boolean => pictureFor(PICTURES, code)?.faces === "left";
 
@@ -61,7 +70,7 @@ export function CarImage({ code, models, own, onOwnError, thumb = false, faceRig
     <div className={`car-stage ${own ? "own" : ""} ${faceRight && mirrored(code) && !own ? "mirror" : ""}`.trim()}>
       <div className="car-float">
         {img || <Shadow shape={shapeFor(models)} />}
-        {src && !own && <img className="car-reflect" src={src} alt="" aria-hidden />}
+        {src && !own && <Light src={src} />}
       </div>
     </div>
   );

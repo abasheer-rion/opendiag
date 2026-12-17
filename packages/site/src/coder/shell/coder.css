@@ -149,7 +149,6 @@ details.car-credit > span { display: block; }
 .coder-over .car-stage.own .car-float > img { width: auto; }
 .coder-add .car-stage { height: 220px; padding-bottom: var(--space-5); }
 .coder-add .car-float > img { max-height: 170px; }
-.coder-add .car-reflect { display: none; }
 .coder-photo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
 .coder-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); column-gap: var(--space-6); margin: 0; }
 .coder-details > div { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--space-3) 0; border-top: 1px solid var(--border); animation: coder-in 250ms var(--ease-out) backwards; }

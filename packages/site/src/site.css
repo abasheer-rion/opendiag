@@ -159,9 +159,20 @@ main:focus { outline: none; }
 .car-float::before { content: ""; position: absolute; left: 4%; right: 4%; bottom: -14px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .85), transparent); }
 .car-float > img, .car-float > svg { position: relative; display: block; max-width: 100%; }
 .car-float > img { width: auto; height: auto; max-height: 300px; }
-.car-float > .car-reflect { position: absolute; top: 100%; transform: scaleY(-1); opacity: .22; filter: blur(1px); -webkit-mask-image: radial-gradient(90% 35% at 50% 100%, #000, transparent); mask-image: radial-gradient(90% 35% at 50% 100%, #000, transparent); pointer-events: none; }
-.car-stage.mirror .car-float > img:not(.car-reflect) { transform: scaleX(-1); }
-.car-stage.mirror .car-float > .car-reflect { transform: scale(-1, -1); }
+.car-stage.mirror .car-float > img { transform: scaleX(-1); }
+.car-stage { position: relative; isolation: isolate; }
+.car-stage:not(.own)::before { content: ""; position: absolute; z-index: -1; left: -5%; top: -10%; width: 110%; aspect-ratio: 1.6; border-radius: 50%; background: radial-gradient(closest-side, rgb(150 175 215 / .2), rgb(150 175 215 / .06) 55%, transparent); pointer-events: none; animation: car-glow 9s ease-in-out infinite alternate; }
+.car-light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: hard-light; -webkit-mask: var(--car) center / contain no-repeat; mask: var(--car) center / contain no-repeat; }
+.car-stage.mirror .car-light { transform: scaleX(-1); }
+.car-light::before, .car-light::after { content: ""; position: absolute; inset: -50%; }
+.car-light::before { background: radial-gradient(24% 36% at 50% 42%, rgb(255 250 240 / .85), rgb(255 250 240 / .25) 50%, transparent 75%); animation: car-spot 13s ease-in-out infinite alternate; }
+.car-light::after { background: rgb(5 8 14); animation: car-dim 7s ease-in-out infinite alternate; }
+@keyframes car-spot { 0% { opacity: .2; transform: translate(-24%, -6%) scale(.9); } 35% { opacity: .8; } 65% { opacity: .35; transform: translate(6%, 3%) scale(1.1); } 100% { opacity: .75; transform: translate(25%, -3%) scale(.95); } }
+@keyframes car-dim { from { opacity: .03; } to { opacity: .42; } }
+@keyframes car-glow { from { opacity: .45; transform: translateX(-8%); } to { opacity: 1; transform: translateX(8%); } }
+:root[data-motion="reduce"] :is(.car-stage::before, .car-light::before, .car-light::after) { animation: none; }
+:root[data-motion="reduce"] .car-light { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .car-stage::before, .car-light::before, .car-light::after { animation: none !important; } .car-light { opacity: 0; } }
 .car-stage.own .car-float > img { border-radius: var(--radius-md); }
 .car-float > .car-shadow { width: 100%; height: auto; }
 .car-shadow .body { fill: #4a515d; }
