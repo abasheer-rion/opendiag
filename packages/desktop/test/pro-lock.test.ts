@@ -177,3 +177,75 @@ test("disk lease: exclusive create, atomic replace, and the system's word on liv
   assert.equal(pidAlive(2 ** 22 + 12345), false);
   assert.equal(pidAlive(-1), false);
 });
+
+test("Cancel stops a coding job: before the write nothing is sent, after it the saved copy goes back", async () => {
+  const w = windows();
+  const writes = w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!;
+  const states = new Set<string>();
+  // Press Cancel when each step starts, one run per step.
+  for (const stepId of ["preflight", "inflight", "write", "verify-value"]) {
+    (w.a as unknown as { jobLog: unknown }).jobLog = { append() {} };
+    const pr = await w.a.codingPlan("drl-night-dim", 2);
+    assert.ok(pr.proposal, `plan before ${stepId}: ${JSON.stringify(pr.job.steps.filter((x) => x.state === "failed").map((x) => x.detail))}`);
+    const p = pr.proposal;
+    (w.a as unknown as { jobLog: unknown }).jobLog = {
+      append(_job: string, ev: string, data?: Record<string, unknown>) {
+        if (ev === "step_ok" && data?.step === stepId) w.a.cancel();
+      },
+    };
+    const before = writes.writeCount;
+    const r = await w.a.codingApply(p.id, "A");
+    states.add(r.job.state);
+    assert.notEqual(r.job.state, "done", `cancel after ${stepId}`);
+    assert.deepEqual(level(w.a), drlBlock(0), `back as it was after ${stepId}`);
+    if (stepId === "preflight" || stepId === "inflight") assert.equal(writes.writeCount, before, "nothing sent");
+  }
+  assert.deepEqual([...states].sort(), ["aborted", "rolled-back"]);
+});
+
+test("a clear stops before the next module when the lock goes", async () => {
+  const w = windows();
+  const c = await w.a.clearPlan({ kind: "car" });
+  const link = (w.a as unknown as { simLink: { request(t: number, d: Uint8Array, ms?: number): Promise<Uint8Array> } }).simLink;
+  const req = link.request.bind(link);
+  let clears = 0;
+  link.request = (t, d, ms) => {
+    if (d[0] === 0x14) clears++;
+    return req(t, d, ms);
+  };
+  let inClear = false;
+  let looks = 0;
+  (w.a as unknown as { jobLog: unknown }).jobLog = {
+    append(_job: string, ev: string, data?: Record<string, unknown>) {
+      if (ev === "step_start" && data?.step === "clear") inClear = true;
+    },
+  };
+  const g = (w.a as unknown as { guard: () => void }).guard;
+  (w.a as unknown as { guard: () => void }).guard = () => {
+    // Inside the clear step the guard runs before each module. The lease goes away before the second one.
+    if (inClear && ++looks === 2) rmSync(lease(w.dir), { force: true });
+    g();
+  };
+  const r = await w.a.clearRun(c.id, "other");
+  assert.ok(looks >= 2, "the guard ran for each module");
+  assert.equal(clears, 1, "only the first module was cleared");
+  assert.notEqual(r.job.state, "done");
+});
+
+test("leaving a stopped put-back as found closes it, sends nothing, and leaves other open writes alone", async () => {
+  const w = windows();
+  const j = join(w.dir, "write-journal.ndjson");
+  const { Journal } = await import("../../lab/src/index.ts");
+  const jr = new Journal(j);
+  jr.append("t-stopped", "txn_open", { module: 0x63 });
+  jr.append("t-stopped", "rollback_stopped", { reason: "x" });
+  jr.append("t-other", "txn_open", { module: 0x63 });
+  assert.equal(w.a.status().unfinishedWrites, 2);
+  const writes = w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!.writeCount;
+  assert.deepEqual(await w.a.leaveStopped(), { left: 1 });
+  assert.equal(w.a.status().unfinishedWrites, 1, "the other one is still open");
+  assert.equal(w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!.writeCount, writes);
+  assert.equal(existsSync(lease(w.dir)), false, "lock released");
+  (w.b as unknown as { carLock(): { acquire(): void } }).carLock().acquire();
+  await assert.rejects(w.a.leaveStopped(), /Another Pro window is changing this car/);
+});

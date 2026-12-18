@@ -437,6 +437,22 @@ export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state
   return engine.recover(backups);
 }
 
+/**
+ * A put-back that was stopped on purpose (the lock was lost, or something else had changed the module)
+ * stays open and blocks every later write. This is the owner's way out: after checking the car by hand,
+ * those stopped writes are closed as "left as found". Nothing is sent. Other open writes are not touched.
+ */
+export function leaveStoppedWrites(journalPath: string, by: string): number {
+  const j = new Journal(journalPath);
+  let n = 0;
+  for (const txn of j.openTxns()) {
+    if (!j.forTxn(txn).some((r) => r.ev === "rollback_stopped")) continue;
+    j.append(txn, "terminal", { state: "ABANDONED", by, reason: "left as found by the owner after a stopped put-back" });
+    n++;
+  }
+  return n;
+}
+
 export function openWrites(journalPath: string): number {
   return new Journal(journalPath).openTxns().length;
 }

@@ -26,6 +26,7 @@ export const PRO_CHANNELS = {
   recover: "pro:recover",
   sim: "pro:sim",
   cancel: "pro:cancel",
+  leaveStopped: "pro:leave-stopped",
   checkResults: "pro:check-results",
 } as const;
 

@@ -60,6 +60,9 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           noArgs(args, "cancel");
           s.cancel();
           return { ok: true };
+        case PRO_CHANNELS.leaveStopped:
+          noArgs(args, "leave-stopped");
+          return s.leaveStopped();
         case PRO_CHANNELS.checkResults:
           noArgs(args, "check-results");
           return s.checklistList();

@@ -204,3 +204,21 @@ test("heartbeat timer keeps a long job's lease alive and stops on release", asyn
   a.release();
   assert.equal(w.storage.files.size, 0);
 });
+
+test("after a restart a reused process number does not hold the car for good", () => {
+  const t = { ms: 1_800_000_000_000 };
+  const alive = new Set<number>([100, 200]);
+  const storage = new MemoryLeaseStorage(() => t.ms);
+  const mk = (pid: number, boot: number) => new CarLock({ storage, car: VIN, adapter: "ENET cable", pid, pidAlive: (p) => alive.has(p), now: () => t.ms, ttlMs: TTL, boot });
+  const day = 86_400_000;
+  const boot0 = t.ms - 3 * day;
+  mk(100, boot0).acquire();
+  t.ms += 2 * day;
+  // Same start, process still alive, lease long expired: a live holder is never pushed out.
+  assert.throws(() => mk(200, boot0 + 1000).acquire(), LockBusy);
+  // The computer restarted since. Process 100 is some other program now, so the lease is dead.
+  const b = mk(200, t.ms - 60_000);
+  const got = b.acquire();
+  assert.ok(got.tookOverFrom, "taken over");
+  assert.equal(b.view().state, "mine");
+});

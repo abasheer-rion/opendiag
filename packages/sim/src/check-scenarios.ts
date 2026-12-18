@@ -548,6 +548,9 @@ export async function codingCancelSweep(maxRequest = 140): Promise<ScenarioResul
       x.cleanup();
     }
   }
+  // A sweep where Cancel never did anything would pass every check above. It must have stopped jobs before and after the write.
+  // The write comes late in the job, so the put-back case only shows once the sweep reaches that far.
+  for (const want of maxRequest >= 140 ? ["aborted", "rolled-back"] : ["aborted"]) if (!states.has(want)) r.problems.push(`Cancel never produced "${want}", so the sweep proved nothing about it`);
   r.notes.push(describeMap(states));
   return r;
 }

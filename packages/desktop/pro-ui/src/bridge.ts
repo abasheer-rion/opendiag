@@ -75,7 +75,7 @@ export interface ProApi {
   codingUndo(a: { backupId: string; feature: string; ack?: boolean }): Promise<{ job: JobReport; restored?: string }>;
   vault(): Promise<VaultMeta[]>;
   sim(a: SimArgs): Promise<Status>;
-  /** Stops the running job between steps. Before the first write nothing changes. After it the saved copy is put back. */
+  /** Stops the running job between steps. Before the first write nothing changes. After a coding write the saved copy is put back. A clear cannot be put back. */
   cancel(): Promise<{ ok: true }>;
   checkResults(): Promise<VaultMeta[]>;
 }

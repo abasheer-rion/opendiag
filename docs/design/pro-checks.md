@@ -18,7 +18,7 @@ Sources: [Module programming best practices](https://www.vehicleservicepros.com/
 
 **Ignition and engine.** The public sources agree on accessories off and a steady supply. They do not agree on one ignition state for every job; it depends on the procedure. We keep our own rule from the owner's decisions: ignition on, engine off, car standing still.
 
-**Session and "still here".** A module that gets no request for a few seconds falls back to its default session and forgets any unlock. Any request restarts that timer, not only the "still here" request. The usual figure is about 5 seconds, and the usual advice is to ask at about half of that. A module may also refuse the "still here" request; the same sources suggest re-reading a known value to tell whether a module is really gone. We ask every 2 s at most, and treat a module that goes quiet as unknown, not as fine.
+**Session and "still here".** A module that gets no request for a few seconds falls back to its default session and forgets any unlock. Any request restarts that timer, not only the "still here" request. The usual figure is about 5 seconds, and the usual advice is to ask at about half of that. A module may also refuse the "still here" request; the same sources suggest re-reading a known value to tell whether a module is really gone. The Ethernet link asks every 2 s on its own while a session is open. The session check only compares that figure with the 5 s and looks at how long ago the module last answered. It does not ask. A module that goes quiet counts as unknown, not as fine.
 Sources: [UDS time parameters](https://uds.readthedocs.io/en/latest/pages/knowledge_base/time_parameters.html), [Session management services](https://pyudskit.readthedocs.io/en/latest/services/session-management/), [Diagnostic services](https://uds.readthedocs.io/en/latest/pages/knowledge_base/service.html).
 
 **Negative responses.** A module refuses with a code. The ones that matter here: "still working" (0x78) means wait for the final answer; "busy, repeat" (0x21) means asking again is allowed; "conditions not correct" (0x22) means something about the car's state is wrong and asking again does not help; "out of range" (0x31) means the module does not know that value; "security denied" (0x33) and the key codes (0x35, 0x36, 0x37) mean the unlock is not accepted and guessing risks a lockout; the voltage codes (0x92, 0x93) mean stop and fix the supply; session codes (0x7E, 0x7F) mean the module is in the wrong session. The standard's own text is paywalled; we used community descriptions of it.
@@ -61,7 +61,7 @@ Each list is saved to a vault of its own (`vault/checklists`, same hashing, neve
 
 ## Cancel
 
-Cancel works between steps. Before the first write nothing changes. After it, the saved copy is put back. In the simulator sweep, cancelling at every request of a job always left the block whole.
+Cancel works between steps, for clears and for coding jobs. Before the first write nothing changes. After a coding write, the saved copy is put back. A clear cannot be put back, so a Cancel after it only stops the steps that follow. The simulator sweep presses Cancel at every request of a coding job and fails if it never produced both a stop before the write and a put-back after it.
 
 ## Power loss and link drop
 

@@ -51,11 +51,15 @@ export function nrcPolicy(nrc: number): NrcPolicy {
 
 export const nrcName = (nrc: number): string => NRC_NAMES[nrc] ?? "unknown";
 
-/** Services that change something. Never retried by a rule. */
-const CHANGING = new Set([0x14, 0x2e, 0x27, 0x31, 0x11, 0x34, 0x35, 0x36, 0x37, 0x38, 0x2f, 0x28, 0x85, 0x87]);
+/**
+ * Services that only look. Everything else counts as a change and is never retried by a rule, so a
+ * service nobody listed (memory write, clear emissions codes, timing change) fails safe.
+ */
+const LOOKING = new Set([0x01, 0x02, 0x03, 0x07, 0x09, 0x0a, 0x19, 0x22, 0x23, 0x3e]);
 export function changesCar(data: Bytes): boolean {
   const sid = data[0] ?? 0;
-  if (CHANGING.has(sid)) return true;
+  if (LOOKING.has(sid)) return false;
+  if (sid !== 0x10) return true;
   // Session control: back to the default session is harmless, anything else counts as a change of state.
   return sid === 0x10 && data[1] !== 0x01;
 }

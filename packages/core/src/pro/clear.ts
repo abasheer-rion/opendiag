@@ -302,6 +302,8 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
       async run() {
         let sent = 0;
         for (const a of addrs) {
+          // Before each module, not only before the step: a lost lock or a switched-off Real car mode stops the rest.
+          d.guard?.();
           try {
             await d.clearer.clearUdsDtcs(a);
             sent++;

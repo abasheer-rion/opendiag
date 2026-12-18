@@ -151,7 +151,7 @@ export class JobRunner {
       const rec = recs[i] as StepRecord;
       if (o.signal?.aborted) {
         // Before the first write nothing changed. After it, cancelling means putting the saved copy back.
-        failure = { i, reason: wrote ? "Cancelled. The saved copy was put back." : "Cancelled. Nothing was changed.", rolledBack: false };
+        failure = { i, reason: wrote ? "Cancelled after the first write. What happened to the car is in the job state." : "Cancelled. Nothing was changed.", rolledBack: false };
         break;
       }
       rec.state = "running";

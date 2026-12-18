@@ -8,7 +8,8 @@
  * - Created whole and exclusive, so two windows cannot both win.
  * - The holder refreshes it while it works. It carries an end time.
  * - It is only taken over when the holder's process is gone AND the end time has passed. A live
- *   holder is never pushed out, even on a slow or jumped clock.
+ *   holder is never pushed out, even on a slow or jumped clock. A lease written before the computer
+ *   last restarted counts as gone: its process number may now belong to another program.
  * - A damaged file is never trusted as free. It is waited out, then moved aside.
  * - Released on every way out: done, failed, rolled back, crash recovery, app quit.
  * Read-only jobs do not take it. They ask `view()` and show the plain state.
@@ -67,6 +68,8 @@ export interface Lease {
   expires: number;
   /** Counts refreshes. */
   n: number;
+  /** When this computer started, ms since 1970. A lease from an earlier start belongs to a window that is gone, whatever its process number is now. */
+  boot?: number;
 }
 
 export type LockState = "free" | "mine" | "other" | "waiting";
@@ -114,6 +117,8 @@ export interface CarLockOptions {
   pid: number;
   /** True while a process with this id exists. Treat "cannot tell" as alive. */
   pidAlive: (pid: number) => boolean;
+  /** When this computer started (ms since 1970). Without it a reused process number can hold a car for good after a restart. */
+  boot?: number;
   now?: () => number;
   session?: string;
   /** How long a lease lasts after each refresh. */
@@ -124,6 +129,8 @@ export interface CarLockOptions {
   log?: (event: string, data: Record<string, unknown>) => void;
 }
 
+/** Boot times are worked out from the clock, so they wobble a little. A restart moves them by far more. */
+const BOOT_SLACK_MS = 10 * 60_000;
 const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 5);
 const safe = (car: string): string => car.replace(/[^\w-]/g, "_");
 const say = (n: number): string => (n < 90_000 ? `${Math.max(1, Math.ceil(n / 1000))} seconds` : `${Math.ceil(n / 60_000)} minutes`);
@@ -149,7 +156,7 @@ type Judged =
 export class CarLock {
   readonly session: string;
   readonly file: string;
-  private readonly o: Required<Pick<CarLockOptions, "storage" | "car" | "adapter" | "pid" | "pidAlive" | "now" | "ttlMs" | "skewMs">> & Pick<CarLockOptions, "log">;
+  private readonly o: Required<Pick<CarLockOptions, "storage" | "car" | "adapter" | "pid" | "pidAlive" | "now" | "ttlMs" | "skewMs">> & Pick<CarLockOptions, "log" | "boot">;
   private depth = 0;
   private started = 0;
   private n = 0;
@@ -169,7 +176,7 @@ export class CarLock {
   private mint(): Lease {
     const now = this.o.now();
     if (this.started === 0) this.started = now;
-    return { schema: 1, car: this.o.car, session: this.session, pid: this.o.pid, started: this.started, adapter: this.o.adapter, beat: now, expires: now + this.o.ttlMs, n: this.n++ };
+    return { schema: 1, car: this.o.car, session: this.session, pid: this.o.pid, started: this.started, adapter: this.o.adapter, beat: now, expires: now + this.o.ttlMs, n: this.n++, ...(this.o.boot === undefined ? {} : { boot: this.o.boot }) };
   }
 
   private judge(text: string | undefined): Judged {
@@ -183,7 +190,9 @@ export class CarLock {
     if (lease.session === this.session) return { kind: "mine", lease };
     const now = this.o.now();
     // Alive wins over everything: a slow or paused window keeps its car whatever the clock says.
-    if (this.o.pidAlive(lease.pid)) return { kind: "live", lease };
+    // Except a lease from before this computer last started: its process number now belongs to something else.
+    const earlierBoot = lease.boot !== undefined && this.o.boot !== undefined && Math.abs(lease.boot - this.o.boot) > BOOT_SLACK_MS;
+    if (!earlierBoot && this.o.pidAlive(lease.pid)) return { kind: "live", lease };
     const fromFuture = lease.beat > now + this.o.skewMs || lease.expires > now + this.o.ttlMs + this.o.skewMs;
     if (fromFuture) return { kind: "wait", why: "The lock for this car carries a time ahead of this computer's clock, so it is not safe to take over yet. Try again later. Nothing was changed." };
     if (now <= lease.expires) return { kind: "wait", why: `A Pro window on this computer stopped suddenly while changing this car. Its lock clears in ${say(lease.expires - now)}. Nothing was changed.` };

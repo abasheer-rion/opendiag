@@ -122,6 +122,7 @@ export class LabEngine {
       for (const did of dids) {
         const volts = await readVolts(this.wt, this.cfg.voltsTarget ?? target);
         if (volts < this.cfg.minVolts) throw new Error(`battery voltage fell to ${volts.toFixed(1)} V`);
+        this.holdCheck?.(); // nothing goes out once the car's lock is gone
         written.push(did); // counted before the send: a lost reply must still be undone
         await this.writeBlock(txn, target, did, plan.intended.get(did) as Bytes, "write");
         const back = await this.client.readDataByIdentifier(target, did);
@@ -316,13 +317,14 @@ export class LabEngine {
             this.journal.append(txn, "observed", { did, sha256: seen });
           }
           if (attempt >= this.cfg.rollbackAttempts) throw new Error(`block 0x${did.toString(16)} would not go back after ${attempt} tries`);
+          // Every put-back needs the lock, not only the first one.
+          try {
+            this.holdCheck?.();
+          } catch (e) {
+            throw new RestoreStopped(msg(e));
+          }
           if (attempt === 0) {
-            // Compare and restore: still allowed to write, and the module still holds what this write left.
-            try {
-              this.holdCheck?.();
-            } catch (e) {
-              throw new RestoreStopped(msg(e));
-            }
+            // Compare and restore: the module still holds what this write left.
             if (allowed) {
               const a = allowed.get(did);
               if (!a || !(a.hashes.has(await didHash(did, cur)) || torn(cur, a.before, a.after))) throw new RestoreStopped(CHANGED_BY_OTHER);

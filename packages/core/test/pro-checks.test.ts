@@ -199,3 +199,13 @@ test("the simulator transport still works under the guard", async () => {
   assert.equal(r[0], 0x41);
   assert.equal(l.stats.sent, 1);
 });
+
+test("an unlisted service counts as a change, so it is never asked again by a rule", async () => {
+  // Memory write, clear emissions codes, access timing, dynamic identifiers, response on event.
+  for (const d of [[0x3d, 0, 0, 0], [0x04], [0x83, 1], [0x2c, 1], [0x86, 0], [0x08, 1], [0x99]]) assert.equal(changesCar(Uint8Array.from(d)), true, String(d));
+  for (const d of [[0x23, 0x12, 0, 0], [0x03], [0x0a], [0x07]]) assert.equal(changesCar(Uint8Array.from(d)), false, String(d));
+  const s = new Script([Uint8Array.of(0x7f, 0x3d, 0x21), Uint8Array.of(0x7d, 0)]);
+  const r = await new GuardedLink(s, { sleep: noSleep }).request(1, Uint8Array.of(0x3d, 0, 0, 0));
+  assert.equal(r[0], 0x7f);
+  assert.equal(s.sent.length, 1, "sent once");
+});

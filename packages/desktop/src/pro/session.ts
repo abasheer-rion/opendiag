@@ -9,8 +9,9 @@ import {
 } from "../../../core/src/pro/index.ts";
 import type { ClearPlan, ClearScope, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
-import { applyCoding, openWrites, planCoding, plainRefusal, recoverCoding, undoCoding } from "./coding.ts";
+import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, undoCoding } from "./coding.ts";
 import type { CodingDeps, CodingProposal } from "./coding.ts";
+import { uptime } from "node:os";
 import { DiskLeaseStorage, DiskStorage, pidAlive } from "./disk.ts";
 import { IpcRejected } from "./contract.ts";
 import type { Reason, SimArgs } from "./contract.ts";
@@ -61,14 +62,14 @@ export class ProSession {
   /** Random per session. Names this window in the car's lock. */
   readonly sessionId = crypto.randomUUID();
   private readonly leases: LeaseStorage;
-  private readonly lockSetup: { pid: number; pidAlive: (pid: number) => boolean; now: () => number; ttlMs?: number };
+  private readonly lockSetup: { pid: number; pidAlive: (pid: number) => boolean; boot: number; now: () => number; ttlMs?: number };
   private locks = new Map<string, CarLock>();
   /** Cancels the running job. Read live by the runner between steps. */
   private abort: AbortController | undefined;
   /** The lock the running job holds. Read live by the step guard. */
   private active: CarLock | undefined;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; lockNow?: () => number; lockTtlMs?: number } = {}) {
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -80,7 +81,7 @@ export class ProSession {
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
     this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
-    this.lockSetup = { pid: opts.pid ?? process.pid, pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
+    this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
     const jobs = new Journal(join(dir, "jobs.ndjson"), this.now);
     this.jobLog = { append: (job, event, data) => void jobs.append(job, event, data) };
@@ -229,7 +230,7 @@ export class ProSession {
     };
   }
   private codingDeps(ack = false): CodingDeps {
-    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, link: this.wire, vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
+    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, link: this.wire, vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
   }
 
   status() {
@@ -421,6 +422,11 @@ export class ProSession {
 
   async checklistLoad(id: string) {
     return (await this.checklists.load(id)).payload;
+  }
+
+  /** After the owner checked the car by hand: close the writes whose put-back was stopped. Sends nothing. */
+  async leaveStopped(): Promise<{ left: number }> {
+    return this.withLease(async () => ({ left: leaveStoppedWrites(this.journalPath, this.sessionId) }));
   }
 
   async recover() {
