@@ -8,6 +8,7 @@ import "./coder/shell/coder.css";
 import { Root } from "./coder/shell/Root.tsx";
 import { startTextReveal } from "./lib/reveal.ts";
 import { startSettle } from "./lib/settle.ts";
+import "./coder/logs/logs.css";
 // Last, so it also covers the styles each page brings with it.
 import "./coder/shell/widgets.css";
 

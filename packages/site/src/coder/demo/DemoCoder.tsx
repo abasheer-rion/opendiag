@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Sections } from "../shell/Sections.tsx";
 import { Badge, Bubble, Button, Dialog, Icon, KeyValues, Meter, PageHeader, Panel, SearchInput, Segmented, Select, Shell, Stat, Toaster, Toggle, toast, type NavGroup } from "@opendiag/ui";
 import { AppAccount } from "../../components/AppAccount.tsx";
 import { } from "../settings/prefs.ts";
@@ -255,11 +256,9 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {missing && <NotFound />}
 
         {cards && (
-          <div className={view === "rows" ? "coder-list" : `coder-grid coder-${view}`}>
-            {list.map((f) => (
-              <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} open={searching && f.status === "read"} picked={!searching && f.id === route.part} />
-            ))}
-          </div>
+          <Sections list={list} view={view} withPage={searching} row={(f) => (
+            <Row key={f.id} f={f} value={shown[f.id]} was={f.id in edits ? car[f.id] : undefined} onChange={(v) => set(f.id, v)} open={searching && f.status === "read"} picked={!searching && f.id === route.part} />
+          )} />
         )}
         {searching && list.length === 0 && <Panel>Nothing matches.</Panel>}
       </Shell>
@@ -345,7 +344,7 @@ function Row({ f, value, was, onChange, open, picked }: { f: Feature; value: num
     <div id={`feature-${f.id}`} className={`coder-row ${was !== undefined || picked ? "changed" : ""} ${f.status === "hardware" ? "hardware" : ""}`.trim()}>
       <div className="coder-name">
         <Bubble icon={GROUPS.find((g) => g.id === f.group)?.icon ?? "car"} size="sm" />
-        <h2><Term id={f.id}>{f.name}</Term></h2>
+        <h3><Term id={f.id}>{f.name}</Term></h3>
         {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
       </div>
       {was !== undefined && <span className="coder-was">was {valueLabel(f.id, was)}</span>}

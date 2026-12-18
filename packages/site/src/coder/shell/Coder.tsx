@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Sections } from "./Sections.tsx";
 import { Badge, Bubble, Button, Icon, PageHeader, Panel, SearchInput, Segmented, Shell, Toaster, toast, type NavGroup } from "@opendiag/ui";
 import { AppAccount } from "../../components/AppAccount.tsx";
 import { Battery } from "../scan/Battery.tsx";
@@ -223,11 +224,7 @@ export function Coder() {
 
         {missing && <NotFound />}
 
-        {cards && (
-          <div className={view === "rows" ? "coder-list" : `coder-grid coder-${view}`}>
-            {list.map((f) => <Row key={f.id} f={f} open={searching} picked={!searching && f.id === route.part} />)}
-          </div>
-        )}
+        {cards && <Sections list={list} view={view} withPage={searching} row={(f) => <Row key={f.id} f={f} open={searching} picked={!searching && f.id === route.part} />} />}
         {searching && list.length === 0 && <Panel>Nothing matches.</Panel>}
         </>)}
       </Shell>
@@ -242,7 +239,7 @@ function Row({ f, open, picked }: { f: Feature; open: boolean; picked: boolean }
     <div id={`feature-${f.id}`} className={`coder-row ${f.status === "hardware" ? "hardware" : ""} ${picked ? "changed" : ""}`.replace(/\s+/g, " ").trim()}>
       <div className="coder-name">
         <Bubble icon={GROUPS.find((g) => g.id === f.group)?.icon ?? "car"} size="sm" />
-        <h2><Term id={f.id}>{f.name}</Term></h2>
+        <h3><Term id={f.id}>{f.name}</Term></h3>
         {f.legal && <span className="coder-warn" title={f.legal}><Icon name="alert" size={14} /><span className="coder-sr">{f.legal}</span></span>}
       </div>
       {f.status === "hardware" ? <Term id="retrofit" className="bare"><Badge>{STATUS_LABEL[f.status]}</Badge></Term> : <Badge>{STATUS_LABEL[f.status]}</Badge>}

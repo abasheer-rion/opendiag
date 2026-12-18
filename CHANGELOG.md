@@ -6,6 +6,7 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 - New plain dark look with widget tiles, and fewer flashes while moving around.
 - Logging a service is a three-step pop-up, and the car photo is lit like a showroom.
+- Log reader shows the graph first, with a sensor picker and gauges below.
 
 ## 13 December 2026
 

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { applyChanges, restoreChanges, UNSAVED, type StepId } from "../src/coder/coding/apply.ts";
 import { BACKUPS_KEY, CAR_KEY, isBackup, loadCar, makeBackup, openStore, type KV } from "../src/coder/coding/backups.ts";
 import { SimCar, type SimCarOptions } from "../src/coder/coding/car.ts";
-import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, stockValues, validValue } from "../src/coder/coding/catalogue.ts";
+import { FEATURES, GROUPS, SECTIONS, STATUS_LABEL, searchFeatures, sectionsOf, stockValues, validValue } from "../src/coder/coding/catalogue.ts";
 import { chargeEstimate, storedFaults } from "../src/coder/demo/faults.ts";
 import { FEATURE_TEXT, TERMS, describe, explain } from "../src/coder/coding/glossary.ts";
 
@@ -239,4 +239,26 @@ test("coder page: no transport to a car", () => {
   for (const f of ["coding/apply", "coding/car", "coding/backups", "coding/catalogue", "demo/faults", "coding/glossary"]) {
     assert.doesNotMatch(readFileSync(new URL(`../src/coder/${f}.ts`, import.meta.url), "utf8"), /navigator\.|WebSocket|fetch\s*\(|core\/src|lab\/src/, f);
   }
+});
+
+test("coder catalogue: every feature on a coding page sits under a heading, in order, none empty", () => {
+  for (const [page, names] of Object.entries(SECTIONS)) {
+    const mine = FEATURES.filter((f) => f.group === page);
+    assert.ok(mine.length > 0, page);
+    assert.equal(new Set(names).size, names.length, page);
+    for (const f of mine) assert.ok(f.section && names.includes(f.section), `${page}/${f.id}`);
+    for (const n of names) assert.ok(mine.some((f) => f.section === n), `${page}/${n} is empty`);
+    const shown = sectionsOf(mine);
+    assert.deepEqual(shown.map((s) => s.title), names, page);
+    assert.equal(shown.reduce((n, s) => n + s.items.length, 0), mine.length, page);
+  }
+  for (const f of FEATURES) if (!(f.group in SECTIONS)) assert.equal(f.section, undefined, f.id);
+  assert.equal(GROUPS.filter((g) => g.section === "Change").every((g) => g.id in SECTIONS), true);
+});
+
+test("coder catalogue: search hides empty headings and names the page", () => {
+  const r = sectionsOf(searchFeatures("all", "welcome"), true);
+  assert.ok(r.length > 0 && r.every((s) => s.items.length > 0));
+  assert.ok(r.some((s) => s.title === "Lighting: Welcome and leaving lights"));
+  assert.deepEqual(sectionsOf([]), []);
 });

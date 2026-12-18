@@ -5,6 +5,7 @@ export const CHANGES: readonly Release[] = [
   { date: "17 December 2026", notes: [
     "New plain dark look with widget tiles, and fewer flashes while moving around.",
     "Logging a service is a three-step pop-up, and the car photo is lit like a showroom.",
+    "Log reader shows the graph first, with a sensor picker and gauges below.",
   ] },
   { date: "13 December 2026", notes: [
     "Traffic-light yellow, gentle text fade-ins, an account button when signed in, and a new blog with labelled posts.",
