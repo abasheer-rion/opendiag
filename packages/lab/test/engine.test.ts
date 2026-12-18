@@ -314,3 +314,20 @@ test("write is a no-op refusal when the module already holds the value", async (
   await assert.rejects(() => r.engine.plan({ target: T, backup, changes: [{ id: "ambient-colour-count", raw: 1 }] }), /changes something/);
   assert.equal(r.nonReads().length, 0);
 });
+
+test("recovery refuses an unfinished write for a module this session may not write", async () => {
+  const r = makeRig();
+  const backup = await r.backup();
+  const req = { target: T, backup, changes: [AMBIENT, LAMP] };
+  const plan = await r.engine.plan(req);
+  r.hooks.after = (d) => {
+    if (d[0] === 0x2e) r.ecu.faults.voltage = 9.0;
+  };
+  await assert.rejects(() => r.engine.apply(req, consentFor(plan.preview, "t")), RollbackFailed);
+  r.hooks.after = undefined;
+  r.ecu.faults.voltage = 13.8;
+  const other = makeRig({ cfg: { allowedModules: [0x40] } });
+  const before = other.writes();
+  await assert.rejects(() => other.restart(r.journalPath).recover([backup]), /may not write/);
+  assert.equal(other.writes(), before);
+});

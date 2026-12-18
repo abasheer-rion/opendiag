@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Animate, Badge, Button, Dialog, EmptyState, Icon, Input, KeyValues, PageHeader, Panel, Segmented, Stat, Tile, Toggle, staggerDelay, toast } from "@opendiag/ui";
+import { Animate, Badge, Button, Checkbox, Dialog, EmptyState, Icon, Input, KeyValues, PageHeader, Panel, Segmented, Stat, Tile, Toggle, staggerDelay, toast } from "@opendiag/ui";
 import type { ClearPlan, ClearRun, CheckTile, FaultRow, JobReport } from "../../../core/src/pro/index.ts";
 import type { Feature, ModuleFaultsReply, ModuleRow, ProApi, Proposal, Status, Vehicle, VaultMeta } from "./bridge.ts";
 import { CheckTiles, Info, JOB_WORDS, RiskBadge, Timeline } from "./bits.tsx";
@@ -12,18 +12,30 @@ const pad = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
 export function Car({ api, status, vehicle, onChanged, onError }: { api: ProApi; status?: Status; vehicle?: Vehicle; onChanged: () => void; onError: Fail }) {
   const set = (a: Parameters<ProApi["sim"]>[0]) => api.sim(a).then(onChanged, onError);
   const sim = status?.sim;
+  const real = status?.stage === "car";
   return (
     <div className="pro-stack">
-      <PageHeader title="Car" description={vehicle ? `${vehicle.model}. ${vehicle.modules.length} control units.` : "Reading the car"} actions={<Info title="The simulated car">
-        <p>This is a pretend BMW F30. Nothing here touches a real car.</p>
-        <p>Writing and clearing only work on this pretend car in this stage. A real car is refused with a plain message.</p>
+      <PageHeader title="Car" description={vehicle ? `${vehicle.model}. ${vehicle.modules.length} control units.` : "Reading the car"} actions={<Info title={real ? "Your car" : "The simulated car"}>
+        {real ? (
+          <>
+            <p>This is the real car, read over the ENET cable. Reading is always on.</p>
+            <p>Writing and clearing stay off until you switch on Real car mode. The switch turns itself off again every time you connect.</p>
+            <p>Airbag, brakes, steering, driver assist, car access and the immobiliser are never written or cleared. The body module may be coded for lights only.</p>
+          </>
+        ) : (
+          <>
+            <p>This is a pretend BMW F30. Nothing here touches a real car.</p>
+            <p>Connect your car below to read it. Writing to it needs Real car mode.</p>
+          </>
+        )}
       </Info>} />
       <div className="pro-tiles">
         <Tile icon="car" label="Car">{vehicle?.model ?? "..."}</Tile>
         <Tile icon="obd" label="Link">{status?.adapter.label ?? "..."}</Tile>
-        <Tile icon="battery" label="Battery" warn={sim !== undefined && sim.volts < 12.5}>{vehicle?.battery ?? "..."}</Tile>
-        <Tile icon="shield" label="Writes">{status?.writesEnabled ? "Simulator only" : "Off"}</Tile>
+        <Tile icon="battery" label="Battery" warn={sim !== undefined && !real && sim.volts < 12.5}>{vehicle?.battery ?? "..."}</Tile>
+        <Tile icon="shield" label="Writes" warn={status?.realCarMode}>{!status ? "..." : real ? (status.realCarMode ? "Real car mode on" : "Off, read only") : "Simulator only"}</Tile>
       </div>
+      <Connection api={api} status={status} onChanged={onChanged} onError={onError} />
       <Panel title="Control units" icon="module" actions={<Info title="Control units">
         <p>Each tile is one computer in the car. The number is how many fault codes it holds.</p>
         <p>A lock means the unit is read only: airbag, brakes, steering, driver assist and car access are never cleared or changed here.</p>
@@ -38,18 +50,90 @@ export function Car({ api, status, vehicle, onChanged, onError }: { api: ProApi;
           ))}
         </div>
       </Panel>
-      <Panel title="Simulator" icon="flask" actions={<Info title="Simulator controls">
-        <p>Change the pretend car to see how the checks react. Turn the battery down and try a clear: it stops before anything is sent.</p>
-        <p>"Next write goes wrong" makes the module store a bad value once, so you can watch the saved copy go back.</p>
-      </Info>}>
-        <div className="pro-sim">
-          <label className="pro-row"><Toggle on={sim?.ignition ?? true} onChange={(v) => set({ ignition: v })} label="Ignition" /> Ignition on</label>
-          <label className="pro-row"><Toggle on={(sim?.rpm ?? 0) > 0} onChange={(v) => set({ engine: v })} label="Engine" /> Engine running</label>
-          <label className="pro-row"><Toggle on={(sim?.volts ?? 12.8) < 12.5} onChange={(v) => set({ battery: v ? 11.8 : 12.8 })} label="Weak battery" /> Weak battery</label>
-          <label className="pro-row"><Toggle on={faultArmed} onChange={(v) => { faultArmed = v; void set({ fault: v ? "corrupt-next-write" : "none" }); }} label="Next write goes wrong" /> Next write goes wrong</label>
-        </div>
-      </Panel>
+      {!real && (
+        <Panel title="Simulator" icon="flask" actions={<Info title="Simulator controls">
+          <p>Change the pretend car to see how the checks react. Turn the battery down and try a clear: it stops before anything is sent.</p>
+          <p>"Next write goes wrong" makes the module store a bad value once, so you can watch the saved copy go back.</p>
+        </Info>}>
+          <div className="pro-sim">
+            <label className="pro-row"><Toggle on={sim?.ignition ?? true} onChange={(v) => set({ ignition: v })} label="Ignition" /> Ignition on</label>
+            <label className="pro-row"><Toggle on={(sim?.rpm ?? 0) > 0} onChange={(v) => set({ engine: v })} label="Engine" /> Engine running</label>
+            <label className="pro-row"><Toggle on={(sim?.volts ?? 12.8) < 12.5} onChange={(v) => set({ battery: v ? 11.8 : 12.8 })} label="Weak battery" /> Weak battery</label>
+            <label className="pro-row"><Toggle on={faultArmed} onChange={(v) => { faultArmed = v; void set({ fault: v ? "corrupt-next-write" : "none" }); }} label="Next write goes wrong" /> Next write goes wrong</label>
+          </div>
+        </Panel>
+      )}
     </div>
+  );
+}
+
+/** Pick the simulator or a real car, and the per-connection Real car mode switch. */
+function Connection({ api, status, onChanged, onError }: { api: ProApi; status?: Status; onChanged: () => void; onError: Fail }) {
+  const [kind, setKind] = useState<"sim" | "enet">("sim");
+  const [host, setHost] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [fSeries, setFSeries] = useState(false);
+  const real = status?.stage === "car";
+  useEffect(() => setKind(real ? "enet" : "sim"), [real]);
+  const connect = async () => {
+    setBusy(true);
+    try {
+      await api.connect(kind === "sim" ? { adapter: "sim" } : { adapter: "enet", host: host.trim() });
+      onChanged();
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const mode = async (on: boolean) => {
+    setBusy(true);
+    try {
+      await api.realCar(on ? { on: true, confirm: true, fSeries } : { on: false });
+      setAsking(false);
+      onChanged();
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Panel title="Connection" icon="obd" actions={<Info title="Connecting a real car">
+      <p>Plug the ENET cable into the car and the computer, turn the ignition on and leave the engine off. Use the address your cable shows, for example 169.254.1.1.</p>
+      <p>Only addresses on your own network are accepted. Connecting reads the car's number and finds the control units. Nothing is changed.</p>
+      <p>No real car has been tried with this app yet.</p>
+    </Info>}>
+      <div className="pro-stack">
+        <div className="pro-row">
+          <Segmented label="Car" value={kind} onChange={setKind} options={[["sim", "Simulator"], ["enet", "Real car (ENET)"]]} />
+          {kind === "enet" && <Input label="ENET address" placeholder="169.254.1.1" value={host} onChange={setHost} />}
+          <Button variant="secondary" icon="obd" loading={busy && !asking} disabled={kind === "enet" && !host.trim()} onClick={() => void connect()}>{kind === "sim" ? "Use the simulator" : "Connect"}</Button>
+        </div>
+        {real && status && (
+          <div className="pro-row">
+            <label className="pro-row"><Toggle on={status.realCarMode} onChange={(v) => (v ? setAsking(true) : void mode(false))} label="Real car mode" /> Real car mode</label>
+            <span className="pro-muted pro-grow">{status.realCarMode ? "On. Clears and coding go to the car, each with a saved copy first." : "Off. The car is read only."}</span>
+            {status.vin && <span className="pro-muted pro-mono">{status.vin}</span>}
+          </div>
+        )}
+      </div>
+      <Dialog open={asking} onClose={() => setAsking(false)} width={520} title="Switch on Real car mode?"
+        footer={<><Button variant="tertiary" onClick={() => setAsking(false)}>Cancel</Button><Button variant="danger" loading={busy} disabled={!fSeries || !status?.bodyModuleFound} onClick={() => void mode(true)}>Switch on for this connection</Button></>}>
+        <div className="pro-stack">
+          <p className="pro-note warn"><Icon name="alert" size={16} />No real car has been tried with this app. The coding data for a real car is unverified.</p>
+          <div className="pro-text">
+            <p>While it is on, you can clear fault codes and code the entries marked Unverified.</p>
+            <p>Every change still saves a copy to disk first, checks the battery, ignition and the car's number, reads the result back and puts the copy back if anything differs.</p>
+            <p>Airbag, brakes, steering, driver assist, car access and the immobiliser stay read only. Emissions codes are never hidden. Mileage is never changed.</p>
+            <p>It turns itself off when you connect again.</p>
+            {status && !status.bodyModuleFound && <p className="pro-note warn"><Icon name="alert" size={16} />The body module (FEM) did not answer the scan, so this may not be an F-series car. Real car mode cannot go on.</p>}
+            <Checkbox checked={fSeries} onChange={setFSeries} label={status?.fSeriesAck ?? "This car is an F-series BMW (F30, F10, ...)"} />
+          </div>
+        </div>
+      </Dialog>
+    </Panel>
   );
 }
 let faultArmed = false;
@@ -242,17 +326,21 @@ function ClearResult({ run }: { run: ClearRun }) {
 
 /* ------------------------------------------------------------- Coding */
 
-export function Coding({ api, onChanged, onError }: { api: ProApi; onChanged: () => void; onError: Fail }) {
+export function Coding({ api, status, onChanged, onError }: { api: ProApi; status?: Status; onChanged: () => void; onError: Fail }) {
   const [features, setFeatures] = useState<Feature[]>();
-  const load = useCallback(() => api.codingList().then(setFeatures, onError), [api, onError]);
+  const stage = status?.stage;
+  const load = useCallback(() => api.codingList().then(setFeatures, onError), [api, onError, stage]);
   useEffect(() => void load(), [load]);
+  const real = status?.stage === "car";
   return (
     <div className="pro-stack">
-      <PageHeader title="Coding" description="Change how the car behaves. Practice on the simulated car." actions={<Info title="How coding is kept safe">
+      <PageHeader title="Coding" description={real ? "Change how your car behaves. Unverified entries only." : "Change how the car behaves. Practice on the simulated car."} actions={<Info title="How coding is kept safe">
         <p>Every change follows the same steps: read, save a copy, show you the exact change, ask you, write, read back, compare. If anything differs, the saved copy goes back.</p>
-        <p>The data here is made up for the simulator. A feature only appears for a real car once we have tested data for it.</p>
+        <p>Each entry shows how sure we are. Simulated means invented data for the pretend car, and it is never written to a real car. Unverified means a candidate for a real car that nobody has checked yet.</p>
+        <p>An unverified entry needs Real car mode and your agreement. If the car does not have the block we expect, the job stops at the saved copy and nothing is changed.</p>
       </Info>} />
-      {features?.map((f) => <FeatureCard key={f.id} api={api} f={f} onDone={() => { void load(); onChanged(); }} onError={onError} />)}
+      {real && !status?.realCarMode && <p className="pro-note warn"><Icon name="lock" size={16} />Real car mode is off, so this page is read only. Switch it on from the Car page.</p>}
+      {features?.map((f) => <FeatureCard key={f.id} api={api} f={f} status={status} onDone={() => { void load(); onChanged(); }} onError={onError} />)}
       {features && features.length === 0 && <EmptyState title="Nothing yet">No coding features are known yet.</EmptyState>}
     </div>
   );
@@ -260,18 +348,23 @@ export function Coding({ api, onChanged, onError }: { api: ProApi; onChanged: ()
 
 type Stage = { s: "idle" } | { s: "review"; p: Proposal; step: 1 | 2 } | { s: "stopped"; job: JobReport } | { s: "result"; job: JobReport; done?: { from: string; to: string; backupId: string } };
 
-function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onDone: () => void; onError: Fail }) {
+function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feature; status?: Status; onDone: () => void; onError: Fail }) {
   const cur = "raw" in f.current ? f.current : undefined;
   const [value, setValue] = useState<string>(() => String(cur ? (cur.raw === 0 ? 2 : 0) : 0));
   const [stage, setStage] = useState<Stage>({ s: "idle" });
   const [name, setName] = useState("Owner");
   const [busy, setBusy] = useState(false);
   const [undone, setUndone] = useState<string>();
+  const [agreed, setAgreed] = useState(false);
+  const real = f.scope === "car";
+  const locked = real && !status?.realCarMode;
+  const ack = f.needsAck ? agreed : undefined;
+  const ackArg = ack === undefined ? {} : { ack };
 
   const review = async () => {
     setBusy(true);
     try {
-      const r = await api.codingPlan({ feature: f.id, value: Number(value) });
+      const r = await api.codingPlan({ feature: f.id, value: Number(value), ...ackArg });
       setStage(r.proposal ? { s: "review", p: r.proposal, step: 1 } : { s: "stopped", job: r.job });
     } catch (e) {
       onError(e);
@@ -282,7 +375,7 @@ function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onD
   const write = async (p: Proposal) => {
     setBusy(true);
     try {
-      const r = await api.codingApply({ proposalId: p.id, name, confirm: true });
+      const r = await api.codingApply({ proposalId: p.id, name, confirm: true, ...ackArg });
       setUndone(undefined);
       setStage({ s: "result", job: r.job, ...(r.done ? { done: r.done } : {}) });
       onDone();
@@ -295,7 +388,7 @@ function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onD
   const undo = async (backupId: string) => {
     setBusy(true);
     try {
-      const r = await api.codingUndo({ backupId, feature: f.id });
+      const r = await api.codingUndo({ backupId, feature: f.id, ...ackArg });
       setUndone(r.job.state === "done" ? `Put back to ${r.restored}` : (r.job.reason ?? "Could not undo"));
       toast(r.job.state === "done" ? "Put back from the saved copy" : "Undo stopped");
       onDone();
@@ -314,9 +407,10 @@ function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onD
       actions={
         <span className="pro-row">
           <RiskBadge risk={f.risk} />
-          <Badge tone="neutral" icon="flask">Simulated data</Badge>
+          <Badge tone={f.confidence === "unverified" ? "warn" : "neutral"} icon={f.confidence === "unverified" ? "alert" : "flask"}>{f.confidenceWord}</Badge>
           <Info title={f.name}>
             <p>{f.what}</p>
+            <p>{f.confidenceLine}</p>
             <p>Amber means other road users can see the change, so it needs a charger on a real car, a saved copy and two confirmations.</p>
             <p>{f.law}</p>
             <p>Undo: {f.undo}</p>
@@ -324,11 +418,17 @@ function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onD
         </span>
       }
     >
-      <KeyValues cols={3} items={[["Control unit", f.module.role], ["Now", <Stat key="n" label="" size="sm" value={cur ? cur.label : "error" in f.current ? f.current.error : ""} />], ["Software tested", f.testedSoftware.join(", ")]]} />
-      <div className="pro-row" style={undefined}>
+      <KeyValues cols={3} items={[["Control unit", f.module.role], ["Now", <Stat key="n" label="" size="sm" value={cur ? cur.label : "error" in f.current ? f.current.error : ""} />], ["Software tested", f.testedSoftware.length > 0 ? f.testedSoftware.join(", ") : "None. Nobody has tested it."]]} />
+      {f.needsAck && (
+        <div className="pro-stack">
+          <p className="pro-note warn"><Icon name="alert" size={16} />{f.confidenceLine}</p>
+          <Checkbox checked={agreed} onChange={setAgreed} label={status?.realCarAck ?? "I will test this on my car"} />
+        </div>
+      )}
+      <div className="pro-row">
         <span className="pro-muted">Change to</span>
         <Segmented label="New value" value={value} onChange={setValue} options={f.values.map((v) => [String(v.raw), v.label] as const)} />
-        <Button variant="primary" loading={busy && stage.s === "idle"} disabled={cur?.raw === Number(value)} onClick={() => void review()}>Review change</Button>
+        <Button variant="primary" loading={busy && stage.s === "idle"} disabled={locked || (f.needsAck && !agreed) || cur?.raw === Number(value)} onClick={() => void review()}>Review change</Button>
       </div>
       {undone && <p className="pro-note"><Icon name="check" size={16} />{undone}</p>}
 
@@ -339,7 +439,7 @@ function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onD
               <Button variant="tertiary" onClick={close}>Cancel</Button>
               {review2.step === 1
                 ? <Button variant="primary" onClick={() => setStage({ ...review2, step: 2 })} disabled={review2.p.checks.some((c) => !c.ok)}>Continue</Button>
-                : <Button variant="primary" loading={busy} disabled={!name.trim()} onClick={() => void write(review2.p)}>Write to the simulated module</Button>}
+                : <Button variant="primary" loading={busy} disabled={!name.trim()} onClick={() => void write(review2.p)}>{real ? "Write to my car" : "Write to the simulated module"}</Button>}
             </>
           ) : stage.s === "result" && stage.done ? (
             <>
@@ -365,7 +465,7 @@ function FeatureCard({ api, f, onDone, onError }: { api: ProApi; f: Feature; onD
             </details>
             {review2.step === 2 && (
               <div className="pro-stack">
-                <p className="pro-note"><Icon name="info" size={16} />Second confirmation. This writes to the simulated module, reads it back, and puts the copy back if anything differs.</p>
+                <p className="pro-note"><Icon name="info" size={16} />Second confirmation. This writes to {real ? "your car" : "the simulated module"}, reads it back, and puts the copy back if anything differs.</p>
                 <Input label="Your name, saved with the change" value={name} onChange={setName} />
               </div>
             )}

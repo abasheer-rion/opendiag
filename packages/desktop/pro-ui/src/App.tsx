@@ -60,17 +60,17 @@ export function App() {
         onNavigate={go}
         topRight={
           <>
-            <Status value={error ? "No answer" : status ? "Simulator" : "Connecting"} tone={error ? "alert" : status ? "info" : "neutral"} />
-            <Badge tone="warn" icon="flask">Practice only</Badge>
+            <Status value={error ? "No answer" : status ? (status.stage === "car" ? "Real car" : "Simulator") : "Connecting"} tone={error ? "alert" : status ? (status.stage === "car" ? "ok" : "info") : "neutral"} />
+            {status?.realCarMode ? <Badge tone="alert" icon="alert">Real car mode on</Badge> : <Badge tone="warn" icon="flask">{status?.stage === "car" ? "Read only" : "Practice only"}</Badge>}
           </>
         }
-        sidebarFooter={<p className="pro-muted">Writes work on the simulated car only. Real cars are not enabled in this stage.</p>}
+        sidebarFooter={<p className="pro-muted">{status?.realCarMode ? "Real car mode is on. Changes go to the car, each one with a saved copy first." : "Writes work on the simulated car. A real car is read only until you switch Real car mode on."}</p>}
       >
         {error && <p className="pro-note warn">{error}</p>}
         {route === "faults" ? (
           <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
         ) : route === "coding" ? (
-          <Coding api={api} onChanged={refresh} onError={fail} />
+          <Coding api={api} status={status} onChanged={refresh} onError={fail} />
         ) : route === "backups" ? (
           <Backups api={api} onError={fail} />
         ) : (

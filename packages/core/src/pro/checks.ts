@@ -75,3 +75,30 @@ export function checkSteps(c: DiagClient, engine: number, minVolts = MIN_VOLTS):
   });
   return [one("ignition", "Ignition is on"), one("engine", "Engine is off"), one("parked", "Car is parked"), one("battery", "Battery is strong enough")];
 }
+
+/**
+ * Right car, confirmed by two modules. The car's number is read fresh from the engine computer and
+ * from at least one other module in `others`. Every number that is read must equal the one the
+ * session recorded, and at least one other module must answer. Unreadable is red.
+ */
+export function rightCarStep(c: DiagClient, vin: string, engine: number, others: readonly number[]): Step {
+  return {
+    id: "right-car",
+    label: "Right car, confirmed by two modules",
+    kind: "check",
+    async run() {
+      const bad = new CheckFailed("The car's number does not match from two modules. Stopping.");
+      const e = await c.readVinUds(engine).catch(() => "");
+      if (!vin || e !== vin) throw bad;
+      let matched = 0;
+      for (const a of others.filter((x) => x !== engine)) {
+        const v = await c.readVinUds(a).catch(() => "");
+        if (v === "") continue;
+        if (v !== vin) throw bad;
+        matched++;
+      }
+      if (matched === 0) throw bad;
+      return "Matches";
+    },
+  };
+}

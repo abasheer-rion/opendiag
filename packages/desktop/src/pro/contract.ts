@@ -4,15 +4,15 @@
  * ask for a job from the catalogue, and main turns it into bytes. Every argument is checked here.
  * No electron import, so the tests run on plain Node.
  */
-import { FEATURES } from "../../../core/src/pro/features.ts";
-import { PRO_SIM_PACK } from "../../../core/src/pro/features.ts";
-import { IpcRejected } from "../contract.ts";
+import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
+import { IpcRejected, isLocalIpv4 } from "../contract.ts";
 
 export { IpcRejected };
 
 export const PRO_CHANNELS = {
   status: "pro:status",
   connect: "pro:connect",
+  realCar: "pro:real-car",
   vehicle: "pro:vehicle",
   faults: "pro:faults",
   checks: "pro:checks",
@@ -57,11 +57,35 @@ export const noArgs = (v: unknown, what: string): void => {
   if (v !== undefined && v !== null) throw new IpcRejected(`${what} takes no arguments`);
 };
 
-export function parseConnect(v: unknown): { adapter: "sim" | "enet" } {
+export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number } {
   const o = plain(v, "connect");
-  only(o, ["adapter"], "connect");
-  if (o.adapter !== "sim" && o.adapter !== "enet") throw new IpcRejected("connect: unknown adapter");
-  return { adapter: o.adapter };
+  only(o, ["adapter", "host", "port"], "connect");
+  if (o.adapter === "sim") {
+    if (o.host !== undefined || o.port !== undefined) throw new IpcRejected("connect: the simulator takes no address");
+    return { adapter: "sim" };
+  }
+  if (o.adapter !== "enet") throw new IpcRejected("connect: unknown adapter");
+  if (typeof o.host !== "string" || !isLocalIpv4(o.host)) throw new IpcRejected("connect: ENET needs a local network address such as 169.254.1.1 or 192.168.0.10");
+  if (o.port === undefined) return { adapter: "enet", host: o.host };
+  return { adapter: "enet", host: o.host, port: int(o.port, "port", 1, 65535) };
+}
+
+/** Real car mode. Turning it on needs an explicit yes. Turning it off needs nothing. */
+export function parseRealCar(v: unknown): { on: boolean; fSeries: boolean } {
+  const o = plain(v, "real-car");
+  only(o, ["on", "confirm", "fSeries"], "real-car");
+  if (typeof o.on !== "boolean") throw new IpcRejected("real-car: on must be true or false");
+  if (o.on && o.confirm !== true) throw new IpcRejected("real-car: switching it on needs an explicit yes");
+  if (!o.on && o.confirm !== undefined) throw new IpcRejected("real-car: switching it off takes no confirm");
+  if (!o.on && o.fSeries !== undefined) throw new IpcRejected("real-car: switching it off takes no F-series answer");
+  if (o.fSeries !== undefined && typeof o.fSeries !== "boolean") throw new IpcRejected("real-car: fSeries must be true or false");
+  return { on: o.on, fSeries: o.fSeries === true };
+}
+
+function ackOf(o: Record<string, unknown>, what: string): boolean {
+  if (o.ack === undefined) return false;
+  if (typeof o.ack !== "boolean") throw new IpcRejected(`${what}: ack must be true or false`);
+  return o.ack;
 }
 
 export function parseFaultsArgs(v: unknown): { target: number } {
@@ -101,32 +125,32 @@ export function parseClearRun(v: unknown): { planId: string; reason: Reason; con
   return { planId: o.planId, reason: o.reason as Reason, confirm: true };
 }
 
-export function parseCodingPlan(v: unknown): { feature: string; value: number } {
+export function parseCodingPlan(v: unknown): { feature: string; value: number; ack: boolean } {
   const o = plain(v, "coding-plan");
-  only(o, ["feature", "value"], "coding-plan");
+  only(o, ["feature", "value", "ack"], "coding-plan");
   const f = FEATURES.find((x) => x.id === o.feature);
   if (!f) throw new IpcRejected("coding-plan: unknown feature");
-  const opt = PRO_SIM_PACK.coding.find((c) => c.id === f.optionId);
+  const opt = packFor(f).coding.find((c) => c.id === f.optionId);
   const value = int(o.value, "value", 0, 255);
   if (!opt?.values?.some((x) => x.raw === value)) throw new IpcRejected("coding-plan: that value is not on the list for this feature");
-  return { feature: f.id, value };
+  return { feature: f.id, value, ack: ackOf(o, "coding-plan") };
 }
 
-export function parseCodingApply(v: unknown): { proposalId: string; name: string; confirm: true } {
+export function parseCodingApply(v: unknown): { proposalId: string; name: string; confirm: true; ack: boolean } {
   const o = plain(v, "coding-apply");
-  only(o, ["proposalId", "name", "confirm"], "coding-apply");
+  only(o, ["proposalId", "name", "confirm", "ack"], "coding-apply");
   const proposalId = uuid(o.proposalId, "proposalId");
   if (typeof o.name !== "string" || !/^[\p{L}\p{N} .'-]{1,40}$/u.test(o.name.trim()) || !o.name.trim()) throw new IpcRejected("coding-apply: give your name, up to 40 letters");
   if (o.confirm !== true) throw new IpcRejected("coding-apply: needs an explicit yes");
-  return { proposalId, name: o.name.trim(), confirm: true };
+  return { proposalId, name: o.name.trim(), confirm: true, ack: ackOf(o, "coding-apply") };
 }
 
-export function parseCodingUndo(v: unknown): { backupId: string; feature: string } {
+export function parseCodingUndo(v: unknown): { backupId: string; feature: string; ack: boolean } {
   const o = plain(v, "coding-undo");
-  only(o, ["backupId", "feature"], "coding-undo");
+  only(o, ["backupId", "feature", "ack"], "coding-undo");
   const f = FEATURES.find((x) => x.id === o.feature);
   if (!f) throw new IpcRejected("coding-undo: unknown feature");
-  return { backupId: uuid(o.backupId, "backupId"), feature: f.id };
+  return { backupId: uuid(o.backupId, "backupId"), feature: f.id, ack: ackOf(o, "coding-undo") };
 }
 
 export interface SimArgs {
@@ -136,7 +160,7 @@ export interface SimArgs {
   fault?: "corrupt-next-write" | "none";
 }
 
-/** Controls for the pretend car only. They do nothing to a real one: there is no real one here. */
+/** Controls for the pretend car only. On a real car they are refused. */
 export function parseSim(v: unknown): SimArgs {
   const o = plain(v, "sim");
   only(o, ["battery", "ignition", "engine", "fault"], "sim");

@@ -42,6 +42,7 @@ export const GROUPS = [
   { id: "documents", label: "Documents", section: "Vault", icon: "report" },
   { id: "service", label: "Service", section: "Vault", icon: "calendar" },
   { id: "backups", label: "Backups", section: "Vault", icon: "backup" },
+  { id: "library", label: "Library", section: "Learn", icon: "book" },
   { id: "account", label: "Account", section: "Account", icon: "user" },
   { id: "settings", label: "Settings", section: "Account", icon: "gear" },
 ] as const;
@@ -50,7 +51,7 @@ export type GroupId = "logs" | "report" | (typeof GROUPS)[number]["id"];
 
 export interface Feature {
   id: string;
-  group: Exclude<GroupId, "overview" | "scan" | "sensors" | "logs" | "report" | "documents" | "service" | "backups" | "settings" | "account">;
+  group: Exclude<GroupId, "overview" | "scan" | "sensors" | "logs" | "report" | "documents" | "service" | "backups" | "settings" | "account" | "library">;
   /** Heading on the page. Set on every feature of the pages listed in SECTIONS. */
   section?: string;
   name: string;

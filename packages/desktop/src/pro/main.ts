@@ -15,7 +15,7 @@ const PRELOAD = join(here, "preload.cjs");
 
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-// Stage 1: the simulator only. Real-car transport is not implemented.
+// Starts on the simulator. A real car is connected from the window, and writes to it need Real car mode.
 let dispatcher: ReturnType<typeof createProDispatcher>;
 
 function lockDownSession(): void {

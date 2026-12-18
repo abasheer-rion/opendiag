@@ -26,7 +26,7 @@ const drlNow = async (call: ReturnType<typeof rig>["call"]) => (await call("pro:
 test("the channel list is fixed, named jobs only, with no raw action in any name", () => {
   assert.deepEqual([...PRO_ALLOWED].sort(), [
     "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
-    "pro:connect", "pro:faults", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
+    "pro:connect", "pro:faults", "pro:real-car", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
   ]);
   for (const c of PRO_ALLOWED) assert.doesNotMatch(c, PRO_FORBIDDEN_WORDS, c);
   assert.ok(Object.isFrozen(PRO_ALLOWED));
@@ -43,19 +43,19 @@ test("unknown channels and stray fields are refused", async () => {
   await assert.rejects(d.invoke(PRO_CHANNELS.status, { x: 1 }), /no arguments/);
 });
 
-test("a real-car adapter is refused with the stage message", async () => {
+test("a real-car adapter needs a local address, and an unconnected one refuses every write with the switch-off message", async () => {
   const { d, dir } = rig();
   const r = await handleProIpc(d, PRO_CHANNELS.connect, { adapter: "enet" });
-  assert.deepEqual(r, { ok: false, error: STAGE_MESSAGE });
-  // Even a session built on that adapter cannot write or clear anything.
+  assert.equal(r.ok, false);
+  assert.match((r as { error: string }).error, /local network address/);
+  // A session built on that adapter that never connected cannot write or clear anything.
   const enet = new ProSession(dir + "-enet", { adapter: PRO_ADAPTERS.find((a) => a.id === "enet")! });
   dirs.push(dir + "-enet");
   const r1 = await enet.codingPlan("drl-night-dim", 2);
   assert.equal(r1.job.state, "aborted");
   assert.equal(r1.job.reason, STAGE_MESSAGE);
-  const p = await enet.clearPlan({ kind: "module", address: 0x63 });
-  const r2 = await enet.clearRun(p.id, "other");
-  assert.equal(r2.job.reason, STAGE_MESSAGE);
+  const p = await enet.clearPlan({ kind: "module", address: 0x63 }).catch(() => undefined);
+  assert.equal(p, undefined, "no module is known on a car that was never connected");
 });
 
 test("DRL dimming: read, backup, dry run, write, read back, verify, undo", async () => {

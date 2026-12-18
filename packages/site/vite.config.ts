@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import { loadIssues } from "./src/coder/library/issues-data.ts";
 import { blog } from "./blog.plugin.ts";
 import { fileURLToPath } from "node:url";
 
@@ -23,7 +24,7 @@ const vehicleData = {
   load(this: { addWatchFile(f: string): void }, id: string) {
     if (id !== RESOLVED) return null;
     const chassis = (JSON.parse(readFileSync(FILES.chassis, "utf8")) as Record<string, unknown>[]).map((c) => ({
-      code: c.code, models: c.models, years: c.years, engineFamilies: c.engineFamilies, transport: c.transport, confidence: c.confidence,
+      code: c.code, brand: c.brand, models: c.models, years: c.years, engineFamilies: c.engineFamilies, transport: c.transport, confidence: c.confidence,
     }));
     const modules = (JSON.parse(readFileSync(FILES.modules, "utf8")) as Record<string, unknown>[]).map((m) => ({
       address: m.address, short: m.short, safety: m.safety, confidence: m.confidence, families: m.families,
@@ -50,6 +51,20 @@ const codeText = {
       for (const e of JSON.parse(readFileSync(file, "utf8")) as { code: string; text: string; confidence: string }[]) if (isGeneric(e.code)) table[e.code] = [e.text, e.confidence];
     }
     return `export default JSON.parse(${JSON.stringify(JSON.stringify(table))});\n`;
+  },
+};
+
+// Common issues for the Library, in a file of their own that loads when that page opens.
+const LIB = "virtual:opendiag-library";
+const library = {
+  name: "opendiag-library-issues",
+  resolveId(id: string) {
+    return id === LIB ? `\0${LIB}` : null;
+  },
+  load(this: { addWatchFile(f: string): void }, id: string) {
+    if (id !== `\0${LIB}`) return null;
+    for (const dir of ["dtc-maker", "dtc"]) for (const n of readdirSync(new URL(`../core/data/${dir}/`, import.meta.url))) this.addWatchFile(new URL(`../core/data/${dir}/${n}`, import.meta.url).pathname);
+    return `export const issues = JSON.parse(${JSON.stringify(JSON.stringify(loadIssues()))});\n`;
   },
 };
 
@@ -92,7 +107,7 @@ const firstFrame = {
 };
 
 export default defineConfig({
-  plugins: [react(), vehicleData, codeText, notices, versionFile, firstFrame, blog()],
+  plugins: [react(), vehicleData, codeText, library, notices, versionFile, firstFrame, blog()],
   define: { __APP_VERSION__: JSON.stringify(version), __BUILD_ID__: JSON.stringify(build) },
   // Fonts stay real files so the policy can say font-src 'self' with no data: URLs.
   // The pages: the site, /blog/, the UI library gallery at /ui/, the Web coder at /coder/, /credits/, /privacy/, /terms/, /accessibility/, /changelog/, /support/ and the 404 page.
