@@ -1,0 +1,73 @@
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseSim } from "./contract.ts";
+import type { ProSession } from "./session.ts";
+import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
+
+export interface ProDispatcher {
+  invoke(channel: unknown, args: unknown): Promise<unknown>;
+}
+
+/** Every call is checked against the fixed channel list and argument rules before the session sees it. */
+export function createProDispatcher(s: ProSession): ProDispatcher {
+  return {
+    async invoke(channel, args) {
+      if (!isProChannel(channel)) throw new IpcRejected("unknown channel");
+      switch (channel) {
+        case PRO_CHANNELS.status:
+          noArgs(args, "status");
+          return s.status();
+        case PRO_CHANNELS.connect:
+          return s.connect(parseConnect(args).adapter);
+        case PRO_CHANNELS.vehicle:
+          noArgs(args, "vehicle");
+          return s.vehicle();
+        case PRO_CHANNELS.faults:
+          return s.faults(parseFaultsArgs(args).target);
+        case PRO_CHANNELS.checks:
+          noArgs(args, "checks");
+          return s.checks();
+        case PRO_CHANNELS.clearPlan:
+          return s.clearPlan(parseClearPlan(args));
+        case PRO_CHANNELS.clearRun: {
+          const a = parseClearRun(args);
+          return s.clearRun(a.planId, a.reason);
+        }
+        case PRO_CHANNELS.codingList:
+          noArgs(args, "coding-list");
+          return s.codingList();
+        case PRO_CHANNELS.codingPlan: {
+          const a = parseCodingPlan(args);
+          return s.codingPlan(a.feature, a.value);
+        }
+        case PRO_CHANNELS.codingApply: {
+          const a = parseCodingApply(args);
+          return s.codingApply(a.proposalId, a.name);
+        }
+        case PRO_CHANNELS.codingUndo: {
+          const a = parseCodingUndo(args);
+          return s.codingUndo(a.backupId, a.feature);
+        }
+        case PRO_CHANNELS.vault:
+          noArgs(args, "vault");
+          return s.vaultList();
+        case PRO_CHANNELS.recover:
+          noArgs(args, "recover");
+          return s.recover();
+        case PRO_CHANNELS.sim:
+          return s.sim(parseSim(args));
+      }
+    },
+  };
+}
+
+export type ProReply = { ok: true; data: unknown } | { ok: false; error: string };
+
+/** A short message back to the window, never a stack. */
+export async function handleProIpc(d: ProDispatcher, channel: unknown, args: unknown): Promise<ProReply> {
+  try {
+    return { ok: true, data: await d.invoke(channel, args) };
+  } catch (e) {
+    if (e instanceof IpcRejected) return { ok: false, error: e.message };
+    if (e instanceof WritesNotEnabled) return { ok: false, error: STAGE_MESSAGE };
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+  }
+}

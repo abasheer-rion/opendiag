@@ -32,6 +32,8 @@ export interface SimEcuConfig {
   snapshots?: Record<string, number[]>;
   /** 0x19 0x06 extended data record bytes (from the record number on) by 6-digit DTC hex. */
   extended?: Record<string, number[]>;
+  /** Faults whose cause is still there: they are set again right after a clear. */
+  returnsAfterClear?: SimDtc[];
   /** DIDs that accept 0x2E (simulated coding blocks). Absent means the ECU accepts no writes. */
   writableDids?: number[];
   /** When set, 0x2E also needs 0x27 security access (test double: see simTestKey). */
@@ -91,7 +93,7 @@ export class SimEcu {
   }
 
   private dtcs(): SimDtc[] {
-    return this.cleared ? [] : (this.cfg.dtcs ?? []);
+    return this.cleared ? (this.cfg.returnsAfterClear ?? []) : (this.cfg.dtcs ?? []);
   }
 
   /** Next frame of a reply that started with 0x78 (response pending). */

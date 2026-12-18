@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist-pro",
+    "rootDir": "..",
+    "rewriteRelativeImportExtensions": true,
+    "sourceMap": false
+  },
+  "include": [
+    "src/pro/**/*.ts",
+    "src/pro/**/*.cts"
+  ],
+  "exclude": []
+}
