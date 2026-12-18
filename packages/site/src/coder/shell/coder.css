@@ -68,10 +68,10 @@ html, body { background: var(--canvas); }
 .coder-id b { font-weight: var(--fw-medium); flex: none; }
 .coder-id > span:last-child { color: var(--text-2); font-size: var(--fs-nav); }
 .coder-status { display: flex; gap: 6px; }
-.coder-stat { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border-2); border-radius: var(--radius-sm); color: var(--text-2); }
-.coder-stat.off { color: var(--alert); border-color: currentColor; }
-.coder-stat.wait { color: var(--warn); border-color: currentColor; }
-.coder-stat.on { color: var(--ok); border-color: currentColor; }
+.coder-stat { display: inline-grid; place-items: center; width: 36px; height: 36px; color: var(--text-2); }
+.coder-stat.off { color: var(--alert); }
+.coder-stat.wait { color: var(--warn); }
+.coder-stat.on { color: var(--ok); }
 .coder-link::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--alert); }
 .coder-link.wait::before { background: var(--warn); }
 .coder-link.on::before { background: var(--ok); }
@@ -88,7 +88,7 @@ details.car-credit > span { display: block; }
   .coder-dot { display: none; }
   .coder-status { gap: 0; }
   .ui-frame:has(.coder-car) .ui-topbar { gap: 4px; padding: 0 var(--space-2); }
-  .ui-frame:has(.coder-car) .ui-topbar .coder-stat { min-width: 36px; width: 36px; border-color: transparent; }
+  .ui-frame:has(.coder-car) .ui-topbar .coder-stat { min-width: 36px; width: 36px; }
   .ui-frame:has(.coder-car) .ui-topbar-right { gap: 0; }
 }
 
