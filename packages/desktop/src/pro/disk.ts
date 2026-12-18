@@ -1,4 +1,4 @@
-import { chmodSync, closeSync, linkSync, mkdirSync, openSync, readFileSync, readdirSync, statSync, unlinkSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, linkSync, mkdirSync, openSync, readFileSync, readdirSync, statSync, statfsSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { atomicWrite } from "../../../core/src/store.ts";
 import type { LeaseStorage, VaultStorage } from "../../../core/src/pro/index.ts";
@@ -24,6 +24,21 @@ export class DiskStorage implements VaultStorage {
   write(name: string, text: string): void {
     if (!/^[\w.-]+$/.test(name) || name.includes("..")) throw new Error("bad vault file name");
     atomicWrite(join(this.dir, name), text);
+  }
+  /** Can a file be written here, and how much room is left? One small file is rewritten in place, so nothing is ever deleted. */
+  probe(): { writable: boolean; freeBytes?: number } {
+    let writable = true;
+    try {
+      writeFileSync(join(this.dir, "probe.tmp"), "ok", { mode: 0o600 });
+    } catch {
+      writable = false;
+    }
+    try {
+      const f = statfsSync(this.dir);
+      return { writable, freeBytes: Number(f.bavail) * Number(f.bsize) };
+    } catch {
+      return { writable };
+    }
   }
 }
 

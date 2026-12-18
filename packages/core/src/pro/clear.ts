@@ -6,7 +6,9 @@ import { NegativeResponse } from "../uds.ts";
 import { TimeoutError } from "../util.ts";
 import type { ModuleRow } from "../vehicles.ts";
 import { moduleLabel } from "../dtc-detail.ts";
-import { checkSteps, rightCarStep } from "./checks.ts";
+import { checklistStep } from "./checklist.ts";
+import { clearPostList, inList, jobChecks, preList } from "./lists.ts";
+import type { JobEnv } from "./lists.ts";
 import { readModuleFaults } from "./faults.ts";
 import type { FaultRow, ModuleFaults } from "./faults.ts";
 import { assertWritesEnabled, protectionOf } from "./gate.ts";
@@ -41,6 +43,12 @@ export interface ClearDeps {
   engine: number;
   log?: JobLog;
   now?: () => Date;
+  /** Where check results are saved: a vault of their own, so the backup list stays only backups. */
+  checklistVault?: Vault;
+  /** The guarded link, clocks and adapter identity the checklists use. */
+  env?: JobEnv;
+  /** The owner pressed Cancel. Honoured between steps. */
+  signal?: AbortSignal;
 }
 
 export interface PlanModule {
@@ -217,6 +225,20 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
     }
   };
   const sims = d.simModules ?? SIM_MODULES;
+  const jobId = crypto.randomUUID();
+  const base = {
+    reader: d.reader,
+    engine: d.engine,
+    vin: d.vin,
+    addresses: [d.engine, ...d.addresses.filter((a) => a !== d.engine)],
+    risk: plan.mode === "hard-clear" ? ("medium" as const) : ("low" as const),
+    realCar: d.adapter.grade === "car",
+    vault: d.vault,
+    env: { ...d.env, ...(d.checklistVault ? { vault: d.checklistVault } : {}) },
+    log: d.log,
+    name: (a: number) => nameOf(a, d.rows, sims),
+  };
+  const jc = jobChecks(base, jobId, plan.title);
   const myAdapt = (d.adaptations ?? ADAPTATIONS).filter((a) => (plan.scope.kind === "car" ? d.addresses : addrs).includes(a.address));
 
   const steps: Step[] = [
@@ -243,8 +265,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         return plural(addrs.length, "module");
       },
     },
-    ...checkSteps(d.reader, d.engine),
-    rightCarStep(d.reader, d.vin, d.engine, d.addresses.filter((a) => a !== d.engine).slice(0, 8)),
+    checklistStep({ id: "preflight", label: "Pre-flight checklist", phase: "pre", checks: preList(base, { snapshot: addrs }), ctx: jc.ctx, sink: jc.sink }),
     {
       id: "read-before",
       label: "Read every code and its saved records",
@@ -273,6 +294,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         return "Saved and read back";
       },
     },
+    checklistStep({ id: "inflight", label: "In-flight checklist, just before clearing", phase: "in", checks: inList(base), ctx: jc.ctx, sink: jc.sink }),
     {
       id: "clear",
       label: "Clear, one module at a time",
@@ -307,6 +329,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         return !adaptSame ? "A learned value changed" : adaptUnknown ? "Could not read learned values again" : "Learned values unchanged";
       },
     },
+    checklistStep({ id: "postflight", label: "Post-flight checklist", phase: "post", checks: clearPostList(base, addrs), ctx: jc.ctx, sink: jc.sink }),
     {
       id: "report",
       label: "Write the report",
@@ -356,7 +379,8 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
     },
   ];
 
-  const job = await runner.run({ id: crypto.randomUUID(), title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: jobId, title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  job.checklist = jc.sink.reports;
   return report ? { job, report } : { job };
 }
 

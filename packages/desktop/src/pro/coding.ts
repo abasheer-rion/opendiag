@@ -11,10 +11,10 @@ import type { Backup, DiagTransport, Pack } from "../../../core/src/index.ts";
 import type { ModuleRow } from "../../../core/src/vehicles.ts";
 import {
   AlreadyRolledBack, ChangedByOther, CheckFailed, FEATURES, JobRunner, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES,
-  VerifyMismatch, assertWritesEnabled, checkSteps, featureNeedsAck, featureRefusal, featuresFor, packFor, protectionOf,
-  readChecks, readModuleFaults, rightCarStep,
+  VerifyMismatch, assertWritesEnabled, checklistStep, codingPostList, nrcPolicy, featureNeedsAck, featureRefusal, featuresFor, inList, jobChecks, nameOf, packFor, preList, protectionOf,
+  readChecks,
 } from "../../../core/src/pro/index.ts";
-import type { CheckTile, JobLog, JobReport, ProAdapter, ProFeature, RunOptions, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
+import type { CheckTile, CodingInfo, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal, LabEngine, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, consentFor } from "../../../lab/src/index.ts";
 import type { DiffPreview } from "../../../lab/src/index.ts";
 
@@ -38,6 +38,14 @@ export interface CodingDeps {
   vin: string;
   rows: readonly ModuleRow[];
   journalPath: string;
+  /** Where check results are saved, apart from the backups. Missing means they are only shown. */
+  checklistVault?: Vault;
+  /** The guarded link, clocks and adapter identity the checklists use. */
+  env?: JobEnv;
+  /** The owner pressed Cancel. Honoured between steps. */
+  signal?: AbortSignal;
+  /** Every module on the car, for the car-number check. */
+  addresses?: readonly number[];
   /** The car's lock. Put-backs only run while it is held. Missing means no lock (tests of the engine alone). */
   lock?: { assertHeld(): void };
   log?: JobLog;
@@ -74,6 +82,12 @@ function tornBetween(cur: string, a: string, b: string): boolean {
     if (c !== a.slice(i, i + 2) && c !== b.slice(i, i + 2)) return false;
   }
   return true;
+}
+
+/** Swaps a module's raw refusal for plain words. The code stays in the journal. */
+export function plainNrc(reason: string): string {
+  const m = /\(negative response to 0x[0-9a-f]+: 0x([0-9a-f]{2})[^)]*\)/i.exec(reason);
+  return m ? reason.replace(m[0], `(${nrcPolicy(parseInt(m[1] ?? "0", 16)).plain})`) : reason;
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -125,7 +139,6 @@ const labelOf = (f: ProFeature, raw: number) => optionOf(f).values?.find((v) => 
 /** Checks every write needs, in order. Each throws plain words if it fails. */
 function commonChecks(d: CodingDeps, f: ProFeature): Step[] {
   const address = f.module.address;
-  const engine = d.engine ?? PRO_ENGINE;
   return [
     { id: "gate", label: "Writes allowed for this adapter", kind: "check", async run() { assertWritesEnabled(d.adapter, d.mode); return d.adapter.label; } },
     {
@@ -157,25 +170,45 @@ function commonChecks(d: CodingDeps, f: ProFeature): Step[] {
         return "Allowed";
       },
     },
-    ...checkSteps(d.reader, engine),
-    rightCarStep(d.reader, d.vin, engine, [address]),
-    {
-      id: "known-version",
-      label: featureNeedsAck(f) ? "Software version is read and shown" : "Software version is one we tested",
-      kind: "check",
-      async run() {
-        const raw = await d.reader.readDataByIdentifier(address, 0xf195).catch(() => undefined);
-        const sw = raw ? new TextDecoder().decode(raw).replace(/\0+$/, "").trim() : "";
-        if (featureNeedsAck(f)) {
-          // Unverified has no tested list. We still need the version, to record exactly what was written to.
-          if (!sw) throw new CheckFailed("Could not read the module's software version, so we stop.");
-          return `${sw} (not on any tested list)`;
-        }
-        if (!f.testedSoftware.includes(sw)) throw new CheckFailed(`Software ${sw || "unknown"} is not on the tested list. No tested entry, no write.`);
-        return sw;
-      },
-    },
   ];
+}
+
+/** The three checklists for one coding job. The first stops the job before anything is sent. */
+function codingChecks(d: CodingDeps, f: ProFeature, raw: number, job: string, label: string, repair = false): { jc: JobChecks; pre: Step; inflight: Step; post: Step } {
+  const address = f.module.address;
+  const engine = d.engine ?? PRO_ENGINE;
+  const sims = d.simModules ?? SIM_MODULES;
+  const base: ListBase = {
+    reader: d.reader,
+    engine,
+    vin: d.vin,
+    addresses: [engine, address, ...(d.addresses ?? []).filter((a) => a !== engine && a !== address)],
+    target: address,
+    risk: f.risk === "amber" ? "medium" : "low",
+    realCar: d.adapter.grade === "car",
+    vault: d.vault,
+    env: { ...d.env, ...(d.checklistVault ? { vault: d.checklistVault } : {}) },
+    log: d.log,
+    name: (a) => (a === address ? f.module.role : nameOf(a, d.rows, sims)),
+  };
+  const info: CodingInfo = {
+    option: optionOf(f),
+    address,
+    raw,
+    dependencies: f.dependencies ?? [],
+    tested: f.testedSoftware,
+    needsTested: !featureNeedsAck(f),
+    role: f.module.role,
+    ...(repair ? { repair: true } : {}),
+  };
+  const jc = jobChecks(base, job, label);
+  const mk = (id: string, title: string, phase: "pre" | "in" | "post", checks: ReturnType<typeof preList>) => checklistStep({ id, label: title, phase, checks, ctx: jc.ctx, sink: jc.sink });
+  return {
+    jc,
+    pre: mk("preflight", "Pre-flight checklist", "pre", preList(base, { coding: info, snapshot: [...new Set([address, engine])] })),
+    inflight: mk("inflight", "In-flight checklist, just before writing", "in", inList(base)),
+    post: mk("postflight", "Post-flight checklist", "post", codingPostList(base, info)),
+  };
 }
 
 async function readValue(d: CodingDeps, f: ProFeature): Promise<{ block: Uint8Array; raw: number }> {
@@ -190,8 +223,11 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
   let proposal: CodingProposal | undefined;
   let backup: Backup | undefined;
   let backupId = "";
+  const jobId = crypto.randomUUID();
+  const cc = codingChecks(d, f, raw, jobId, `Review: ${f.name}`);
   const steps: Step[] = [
     ...commonChecks(d, f),
+    cc.pre,
     {
       id: "read",
       label: "Read the current value",
@@ -248,7 +284,8 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Review: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: jobId, title: `Review: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  job.checklist = cc.jc.sink.reports;
   return { job, ...(job.state === "done" && proposal ? { proposal } : {}), ...(backup ? { backup } : {}) };
 }
 
@@ -257,8 +294,9 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   const f = proposal.feature;
   const address = proposal.address;
   const { engine } = engineFor(d, address, packFor(f));
-  let faultsBefore: string[] = [];
   let done: CodingDone | undefined;
+  const jobId = crypto.randomUUID();
+  const cc = codingChecks(d, f, proposal.to.raw, jobId, `Write: ${f.name}`);
   const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
   const did = optionOf(f).block.did;
   const backupHex = (backup.dids.find((x) => x.did === did)?.hex ?? "").toLowerCase();
@@ -268,17 +306,8 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
 
   const steps: Step[] = [
     ...commonChecks(d, f),
-    {
-      id: "faults-before",
-      label: "Note the module's fault codes",
-      kind: "read",
-      async run() {
-        const m = await readModuleFaults(d.reader, address);
-        if (!m.answered) throw new CheckFailed("The module did not answer.");
-        faultsBefore = m.faults.map((x) => x.code).sort();
-        return `${faultsBefore.length} codes`;
-      },
-    },
+    cc.pre,
+    cc.inflight,
     {
       id: "write",
       label: "Write, then read the block back",
@@ -302,7 +331,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
           if (e instanceof LabRefusal) throw new AlreadyRolledBack(plainRefusal(e));
           throw e;
         }
-        if (out.state !== "COMMITTED") throw new AlreadyRolledBack(out.reason ? `The module did not take it (${out.reason}). Your saved copy was put back and checked.` : "Nothing was written.");
+        if (out.state !== "COMMITTED") throw new AlreadyRolledBack(out.reason ? plainNrc(`The module did not take it (${out.reason}). Your saved copy was put back and checked.`) : "Nothing was written.");
         // What this window last wrote, as read back. A later put-back is only allowed while the module still holds it.
         mine.add(hex(await d.reader.readDataByIdentifier(address, did)));
         return "Written";
@@ -315,6 +344,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         await engine.restore(backup, address);
       },
     },
+    cc.post,
     {
       id: "verify-value",
       label: "Read the value back and compare",
@@ -323,19 +353,6 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         const cur = await readValue(d, f);
         if (cur.raw !== proposal.to.raw) throw new VerifyMismatch(`The module reports ${labelOf(f, cur.raw)}, not ${proposal.to.label}.`);
         return labelOf(f, cur.raw);
-      },
-    },
-    {
-      id: "verify-faults",
-      label: "Check no new fault codes appeared",
-      kind: "verify",
-      async run() {
-        const m = await readModuleFaults(d.reader, address);
-        if (!m.answered) throw new VerifyMismatch("The module did not answer after the write.");
-        const now = m.faults.map((x) => x.code).sort();
-        const added = now.filter((c) => !faultsBefore.includes(c));
-        if (added.length > 0) throw new VerifyMismatch(`New fault code after the write: ${added.join(", ")}.`);
-        return "No new codes";
       },
     },
     {
@@ -349,7 +366,8 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: jobId, title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  job.checklist = cc.jc.sink.reports;
   return { job, ...(done ? { done } : {}) };
 }
 
@@ -360,8 +378,12 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
   const { engine } = engineFor(d, address, packFor(f));
   let restored: string | undefined;
   const want = backup.dids.find((x) => x.did === optionOf(f).block.did)?.hex ?? "";
+  const jobId = crypto.randomUUID();
+  const cc = codingChecks(d, f, optionOf(f).default_raw ?? 0, jobId, `Undo: ${f.name}`, true);
   const steps: Step[] = [
     ...commonChecks(d, f),
+    cc.pre,
+    cc.inflight,
     {
       id: "restore",
       label: "Put the saved copy back",
@@ -398,7 +420,8 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: jobId, title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  job.checklist = cc.jc.sink.reports;
   return { job, ...(restored ? { restored } : {}) };
 }
 

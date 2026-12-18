@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carScenarios } from "./car-faults.ts";
+import { allScenarios } from "./check-scenarios.ts";
 import { PROFILES, runLoad } from "./load.ts";
 import { migrationRehearsal } from "./migrate.ts";
 import { generatePopulation } from "./population.ts";
@@ -26,10 +26,10 @@ export async function runProfile(name: string): Promise<SimRun> {
   const load = await runLoad(profile, pop);
   const quick = name === "smoke";
   const car = [];
-  for (const [k, f] of Object.entries(carScenarios)) {
-    if (k.endsWith("Sweep")) car.push(await (f as (n: number) => ReturnType<typeof carScenarios.codingLinkDeathSweep>)(quick ? 45 : k.startsWith("clear") ? 220 : 140));
-    else if (k === "frameChaos") car.push(await carScenarios.frameChaos(quick ? 45 : 160));
-    else car.push(await (f as () => ReturnType<typeof carScenarios.midWritePowerLoss>)());
+  for (const [k, f] of Object.entries(allScenarios)) {
+    if (k.endsWith("Sweep")) car.push(await (f as (n: number) => Promise<import("./car-faults.ts").ScenarioResult>)(quick ? 45 : k.startsWith("clear") ? 220 : 140));
+    else if (k === "frameChaos") car.push(await allScenarios.frameChaos(quick ? 45 : 160));
+    else car.push(await (f as () => Promise<import("./car-faults.ts").ScenarioResult>)());
   }
   const migration = await migrationRehearsal(quick ? 120 : 400);
   return { profile: name, population: pop.stats, load, car, migration, seconds: (Date.now() - t0) / 1000 };

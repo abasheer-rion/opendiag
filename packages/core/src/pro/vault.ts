@@ -6,10 +6,18 @@ export interface VaultStorage {
   read(name: string): string | undefined;
   /** Must not leave a half-written file. */
   write(name: string, text: string): void;
+  /** Can a file be written now, and how much room is left (bytes, when known)? Throws if it cannot tell. */
+  probe?(): { writable: boolean; freeBytes?: number };
 }
 
 export class MemoryStorage implements VaultStorage {
   readonly files = new Map<string, string>();
+  /** Tests set these to pretend the disk is full or read-only. */
+  free: number | undefined = undefined;
+  writable = true;
+  probe(): { writable: boolean; freeBytes?: number } {
+    return { writable: this.writable, ...(this.free === undefined ? {} : { freeBytes: this.free }) };
+  }
   names(): string[] {
     return [...this.files.keys()].sort();
   }
@@ -21,7 +29,7 @@ export class MemoryStorage implements VaultStorage {
   }
 }
 
-export type VaultKind = "fault-snapshot" | "adaptations" | "coding-backup" | "clear-report" | "coding-change";
+export type VaultKind = "fault-snapshot" | "adaptations" | "coding-backup" | "clear-report" | "coding-change" | "checklist";
 
 export interface VaultEntry {
   schema: 1;
@@ -125,6 +133,15 @@ export class Vault {
     const again = await this.load(entry.id);
     if (again.sha !== entry.sha) throw new VaultError("The saved backup failed its own check. Nothing was changed on the car.");
     return { id: entry.id, seq, kind, label, created: entry.created, ok: true };
+  }
+
+  /** Is the folder fit to save into? Damaged files, a read-only disk and a nearly full disk all show up here. */
+  async health(): Promise<{ damaged: number; writable: boolean; freeBytes?: number; newest?: string }> {
+    const all = await this.entries();
+    const damaged = all.filter((x) => x.problem).length;
+    const p = this.store.probe?.() ?? { writable: true };
+    const newest = all.reduce<string | undefined>((m, x) => (x.entry && (!m || x.entry.created > m) ? x.entry.created : m), undefined);
+    return { damaged, writable: p.writable, ...(p.freeBytes === undefined ? {} : { freeBytes: p.freeBytes }), ...(newest ? { newest } : {}) };
   }
 
   /** Load one entry, checking its hashes. A bad file throws, it is never returned as good. */

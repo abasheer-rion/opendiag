@@ -23,6 +23,8 @@ export interface LinkFaults {
   staleAt?: number;
   /** At this request, its reply is held and delivered for the next one (out of order). */
   swapAt?: number;
+  /** Called before each request is sent, with its number. A scenario uses it to change the car or the clock at an exact point. */
+  hook?: (n: number, target: number, data: Bytes) => void;
 }
 
 /** Sits in front of any link and misbehaves on a schedule. Counts everything sent. */
@@ -32,7 +34,7 @@ export class FlakyLink implements DiagTransport {
   faults: LinkFaults;
   requests = 0;
   /** Write-class requests sent (0x2e, 0x14, 0x31, 0x27). */
-  writes: { n: number; target: number; sid: number }[] = [];
+  writes: { n: number; target: number; sid: number; hex: string }[] = [];
   private last: Bytes | undefined;
   private held: Bytes | undefined;
 
@@ -47,7 +49,8 @@ export class FlakyLink implements DiagTransport {
     const n = this.requests++;
     const f = this.faults;
     const sid = data[0] ?? 0;
-    if (sid === 0x2e || sid === 0x14 || sid === 0x31) this.writes.push({ n, target, sid });
+    if (sid === 0x2e || sid === 0x14 || sid === 0x31) this.writes.push({ n, target, sid, hex: Buffer.from(data).toString("hex") });
+    f.hook?.(n, target, data);
     if (f.dieAtRequest !== undefined && n >= f.dieAtRequest) throw new TimeoutError(`no response from 0x${target.toString(16)} (link down)`);
     if (f.timeoutAt?.has(n)) throw new TimeoutError(`no response from 0x${target.toString(16)} (lost)`);
     if (f.staleAt === n && this.last) return this.last;
@@ -68,7 +71,7 @@ export class FlakyLink implements DiagTransport {
   }
 }
 
-interface Rig {
+export interface Rig {
   s: ProSession;
   dir: string;
   link: FlakyLink;
@@ -84,13 +87,13 @@ export function rig(faults: LinkFaults = {}, o: { dir?: string; session?: Constr
   return { s, dir, link, cleanup: () => (o.dir ? s.close() : rmSync(dir, { recursive: true, force: true })) };
 }
 
-const leaseFile = (dir: string) => join(dir, "vault", `lock-${PRO_CAR_VIN}.lease`);
+export const leaseFile = (dir: string) => join(dir, "vault", `lock-${PRO_CAR_VIN}.lease`);
 
-const light = (s: ProSession) => s.pc.car.ecus.get(SIM_LIGHT_MODULE)!;
-const block = (s: ProSession): Bytes => Uint8Array.from((light(s).cfg.dids?.[DRL_DID] ?? []) as number[]);
-const eq = (a: ArrayLike<number>, b: ArrayLike<number>) => a.length === b.length && Array.from(a).every((x, i) => x === b[i]);
-const original = (): Bytes => Uint8Array.from(drlBlock(0));
-const level = (n: number): Bytes => Uint8Array.from(drlBlock(n));
+export const light = (s: ProSession) => s.pc.car.ecus.get(SIM_LIGHT_MODULE)!;
+export const block = (s: ProSession): Bytes => Uint8Array.from((light(s).cfg.dids?.[DRL_DID] ?? []) as number[]);
+export const eq = (a: ArrayLike<number>, b: ArrayLike<number>) => a.length === b.length && Array.from(a).every((x, i) => x === b[i]);
+export const original = (): Bytes => Uint8Array.from(drlBlock(0));
+export const level = (n: number): Bytes => Uint8Array.from(drlBlock(n));
 
 export interface ScenarioResult {
   name: string;
@@ -101,12 +104,12 @@ export interface ScenarioResult {
   notes: string[];
 }
 
-const result = (name: string): ScenarioResult => ({ name, runs: 0, problems: [], gaps: [], notes: [] });
-const tally = (r: ScenarioResult, key: string, map: Map<string, number>) => map.set(key, (map.get(key) ?? 0) + 1);
-const describeMap = (m: Map<string, number>) => [...m].map(([k, v]) => `${k} x${v}`).join(", ");
+export const result = (name: string): ScenarioResult => ({ name, runs: 0, problems: [], gaps: [], notes: [] });
+export const tally = (r: ScenarioResult, key: string, map: Map<string, number>) => map.set(key, (map.get(key) ?? 0) + 1);
+export const describeMap = (m: Map<string, number>) => [...m].map(([k, v]) => `${k} x${v}`).join(", ");
 
 /** Vault files must all verify, whatever happened. */
-async function vaultProblems(s: ProSession): Promise<string[]> {
+export async function vaultProblems(s: ProSession): Promise<string[]> {
   return (await s.vault.list()).filter((m) => !m.ok).map((m) => `vault file ${m.id} is bad: ${m.problem}`);
 }
 
@@ -340,7 +343,7 @@ export async function twoSessionsOneCar(): Promise<ScenarioResult> {
   return r;
 }
 
-const problemsFrom = (r: ScenarioResult, p: string[]) => void r.problems.push(...p);
+export const problemsFrom = (r: ScenarioResult, p: string[]) => void r.problems.push(...p);
 
 /** Lock edge cases between windows: crash and takeover, a live holder on an old lease, odd clocks, damaged files. */
 export async function sessionLock(): Promise<ScenarioResult> {

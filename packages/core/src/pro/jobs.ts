@@ -4,6 +4,8 @@
  * and puts changes back when a later step fails. One job at a time per car.
  */
 
+import type { ChecklistReport } from "./checklist.ts";
+
 export type StepKind = "check" | "read" | "backup" | "write" | "verify" | "report";
 
 export interface Step {
@@ -80,6 +82,8 @@ export interface JobReport {
   state: JobState;
   reason?: string;
   steps: StepRecord[];
+  /** The checklists this job ran, in order. Set by the code that built the job. */
+  checklist?: ChecklistReport[];
 }
 
 /** Where journal lines go. It must flush before it returns; if it throws, the step is not run. */
@@ -145,8 +149,9 @@ export class JobRunner {
     for (let i = 0; i < job.steps.length; i++) {
       const step = job.steps[i] as Step;
       const rec = recs[i] as StepRecord;
-      if (o.signal?.aborted && !wrote) {
-        failure = { i, reason: "Cancelled. Nothing was changed.", rolledBack: false };
+      if (o.signal?.aborted) {
+        // Before the first write nothing changed. After it, cancelling means putting the saved copy back.
+        failure = { i, reason: wrote ? "Cancelled. The saved copy was put back." : "Cancelled. Nothing was changed.", rolledBack: false };
         break;
       }
       rec.state = "running";

@@ -25,7 +25,7 @@ const drlNow = async (call: ReturnType<typeof rig>["call"]) => (await call("pro:
 
 test("the channel list is fixed, named jobs only, with no raw action in any name", () => {
   assert.deepEqual([...PRO_ALLOWED].sort(), [
-    "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
+    "pro:cancel", "pro:check-results", "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
     "pro:connect", "pro:faults", "pro:real-car", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
   ]);
   for (const c of PRO_ALLOWED) assert.doesNotMatch(c, PRO_FORBIDDEN_WORDS, c);

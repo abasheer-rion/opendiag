@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Animate, Badge, Dialog, Icon, staggerDelay } from "@opendiag/ui";
 import type { StatusTone } from "@opendiag/ui";
-import type { CheckTile, JobReport, StepRecord } from "../../../core/src/pro/index.ts";
+import type { CheckResult, CheckTile, ChecklistReport, JobReport, StepRecord } from "../../../core/src/pro/index.ts";
 
 /** The info button: a small round button that opens a plain explanation. Every explanation lives behind one. */
 export function Info({ title, children }: { title: string; children: ReactNode }) {
@@ -74,4 +74,52 @@ export function Timeline({ job }: { job: JobReport }) {
 
 export function RiskBadge({ risk }: { risk: "green" | "amber" }) {
   return risk === "amber" ? <Badge tone="warn" icon="alert">Amber</Badge> : <Badge tone="neutral">Green</Badge>;
+}
+
+const PHASE_WORDS: Record<ChecklistReport["phase"], string> = { pre: "Before anything is sent", in: "Just before the write", post: "After the write" };
+
+/** Green, yellow or red. The word and the icon say it too, never colour alone. */
+function tone(r: CheckResult): "ok" | "warn" | "bad" {
+  if (r.verdict === "pass") return "ok";
+  if (r.verdict === "warn") return "warn";
+  return r.blocks || r.verdict === "fail" ? "bad" : "warn";
+}
+const VERDICT_WORD: Record<CheckResult["verdict"], string> = { pass: "Passed", warn: "Note", fail: "Failed", unknown: "Could not check" };
+
+/** Every checklist a job ran, with what each check protects and whether it stopped the job. */
+export function Checklist({ job }: { job: Pick<JobReport, "checklist"> }) {
+  const lists = job.checklist ?? [];
+  if (lists.length === 0) return null;
+  return (
+    <div className="pro-stack" aria-label="Checklists">
+      {lists.map((l) => (
+        <details key={l.phase} open={l.blocked || l.results.some((r) => r.verdict !== "pass")}>
+          <summary className="pro-cl-head">
+            <strong>{PHASE_WORDS[l.phase]}</strong>
+            <span className="pro-muted">{l.headline}</span>
+          </summary>
+          <ul className="pro-cl">
+            {l.results.map((r) => {
+              const t = tone(r);
+              return (
+                <li key={r.id} className={`pro-cl-row ${t}`}>
+                  <Icon name={t === "ok" ? "checkCircle" : "alert"} size={15} />
+                  <div>
+                    <div className="pro-check-label">{r.title}</div>
+                    <div className="pro-check-detail">{r.reason}</div>
+                    <div className="pro-check-detail pro-muted">Protects: {r.protects}</div>
+                    {r.offerRollback && <div className="pro-check-detail">You can put the saved copy back with Undo.</div>}
+                  </div>
+                  <span className="pro-badges">
+                    <Badge tone={t === "ok" ? "neutral" : t === "warn" ? "warn" : "alert"}>{VERDICT_WORD[r.verdict]}</Badge>
+                    {r.blocks && <Badge tone="alert">Stopped the job</Badge>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      ))}
+    </div>
+  );
 }

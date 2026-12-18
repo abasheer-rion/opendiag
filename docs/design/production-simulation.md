@@ -65,4 +65,8 @@ Real bugs found by the first runs, both fixed:
 
 3. Two Pro sessions on one car had no shared lock, so one session's rollback could undo the other's finished write. Fixed by the per-car lock (`docs/design/pro-coder-architecture.md`, "Car lock"). Scenarios `twoSessionsOneCar` (two windows racing, one is turned away) and `sessionLock` (holder crash then takeover, expired lease with a live process, clock skew, damaged lease files, lock lost mid-job, another tool changing the module before a rollback) now guard it, and check the lock is gone after every exit.
 
-No open gaps are listed at the moment.
+4. Checklist scenarios (`packages/sim/src/check-scenarios.ts`, run by `pnpm sim` and `pnpm test`) break each check in turn, in the first list and again just before the write, and prove nothing is sent. They also cover every negative-response class (a refused write is never sent twice, busy reads are asked again only a few times), problems after the write (new code in the changed module puts the copy back, a new code elsewhere warns and offers it, a module that resets is waited for, a dead module is reported as needing attention), a module that forgets its session, Cancel pressed at every request, and lost, repeated or swapped frames at every request of a coding job. Details in `pro-checks.md`.
+
+Found while writing them: a module that resets right after a write makes the engine's own read-back fail, and the engine then restores the saved copy. That is the safe outcome, but it means a coding write on a module that resets will fail until the engine learns to wait for it. Not fixed here.
+
+No other open gaps are listed at the moment.

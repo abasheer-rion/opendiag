@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Animate, Badge, Button, Checkbox, Dialog, EmptyState, Icon, Input, KeyValues, PageHeader, Panel, Segmented, Stat, Tile, Toggle, staggerDelay, toast } from "@opendiag/ui";
 import type { ClearPlan, ClearRun, CheckTile, FaultRow, JobReport } from "../../../core/src/pro/index.ts";
 import type { Feature, ModuleFaultsReply, ModuleRow, ProApi, Proposal, Status, Vehicle, VaultMeta } from "./bridge.ts";
-import { CheckTiles, Info, JOB_WORDS, RiskBadge, Timeline } from "./bits.tsx";
+import { CheckTiles, Checklist, Info, JOB_WORDS, RiskBadge, Timeline } from "./bits.tsx";
 
 type Fail = (e: unknown) => void;
 const pad = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
@@ -320,6 +320,7 @@ function ClearResult({ run }: { run: ClearRun }) {
         </>
       )}
       <Timeline job={run.job} />
+      <Checklist job={run.job} />
     </div>
   );
 }
@@ -346,7 +347,7 @@ export function Coding({ api, status, onChanged, onError }: { api: ProApi; statu
   );
 }
 
-type Stage = { s: "idle" } | { s: "review"; p: Proposal; step: 1 | 2 } | { s: "stopped"; job: JobReport } | { s: "result"; job: JobReport; done?: { from: string; to: string; backupId: string } };
+type Stage = { s: "idle" } | { s: "review"; p: Proposal; step: 1 | 2; job: JobReport } | { s: "stopped"; job: JobReport } | { s: "result"; job: JobReport; done?: { from: string; to: string; backupId: string } };
 
 function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feature; status?: Status; onDone: () => void; onError: Fail }) {
   const cur = "raw" in f.current ? f.current : undefined;
@@ -365,7 +366,7 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
     setBusy(true);
     try {
       const r = await api.codingPlan({ feature: f.id, value: Number(value), ...ackArg });
-      setStage(r.proposal ? { s: "review", p: r.proposal, step: 1 } : { s: "stopped", job: r.job });
+      setStage(r.proposal ? { s: "review", p: r.proposal, step: 1, job: r.job } : { s: "stopped", job: r.job });
     } catch (e) {
       onError(e);
     } finally {
@@ -457,6 +458,7 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
               <div><div className="pro-muted">After</div><div className="pro-change-v">{review2.p.to.label}</div></div>
             </div>
             <CheckTiles tiles={[...review2.p.checks, { id: "backup" as never, label: "Backup", ok: true, detail: "Saved and read back" }]} />
+            <Checklist job={review2.job} />
             {review2.p.warnings.map((w) => <p className="pro-note warn" key={w}><Icon name="alert" size={16} />{w}</p>)}
             <details>
               <summary className="pro-muted">Advanced: the exact bytes</summary>
@@ -475,6 +477,7 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
           <div className="pro-stack">
             <p className="pro-note warn"><Icon name="alert" size={16} />{stage.job.reason}</p>
             <Timeline job={stage.job} />
+            <Checklist job={stage.job} />
           </div>
         )}
         {stage.s === "result" && (
@@ -482,6 +485,7 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
             <p className="pro-note">{stage.job.reason ?? JOB_WORDS[stage.job.state].line}</p>
             {stage.done && <p className="pro-note"><Icon name="checkCircle" size={16} />{stage.done.from} to {stage.done.to}</p>}
             <Timeline job={stage.job} />
+            <Checklist job={stage.job} />
           </div>
         )}
       </Dialog>
@@ -497,11 +501,14 @@ const KIND: Record<string, string> = {
   "coding-backup": "Coding before a change",
   "clear-report": "Clear report",
   "coding-change": "Coding change record",
+  checklist: "Check results",
 };
 
 export function Backups({ api, onError }: { api: ProApi; onError: Fail }) {
   const [items, setItems] = useState<VaultMeta[]>();
+  const [results, setResults] = useState<VaultMeta[]>();
   useEffect(() => void api.vault().then(setItems, onError), [api, onError]);
+  useEffect(() => void api.checkResults().then(setResults, onError), [api, onError]);
   return (
     <div className="pro-stack">
       <PageHeader title="Backups" description="Everything saved before a change. Never deleted by the app." actions={<Info title="The vault">
@@ -521,6 +528,20 @@ export function Backups({ api, onError }: { api: ProApi; onError: Fail }) {
             </Animate>
           ))}
         </Panel>
+      )}
+      {results && results.length > 0 && (
+        <>
+          <PageHeader title="Check results" description="What the checklists found before, during and after each job. Saved the same way, never deleted." />
+          <Panel flush>
+            {results.map((m) => (
+              <div className="pro-fault" key={m.id}>
+                <span className="pro-mono">#{m.seq}</span>
+                <span><strong>{KIND.checklist}</strong><br /><span className="pro-muted">{m.label}, {m.created.slice(0, 16).replace("T", " ")}</span></span>
+                <span className="pro-badges">{m.ok ? <Badge tone="neutral" icon="check">Checked</Badge> : <Badge tone="alert" icon="alert">{m.problem ?? "Bad"}</Badge>}</span>
+              </div>
+            ))}
+          </Panel>
+        </>
       )}
     </div>
   );

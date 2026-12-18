@@ -1,0 +1,218 @@
+import { NRC_NAMES } from "../uds.ts";
+import { TimeoutError } from "../util.ts";
+import type { Bytes } from "../util.ts";
+import type { DiagTransport } from "../transport.ts";
+
+/**
+ * How Pro treats every kind of "no" a module can give. The rule behind all of it:
+ * a read may be asked again a few times, a write is never sent twice by a retry rule.
+ * When in doubt the job stops and says why. It never guesses.
+ */
+export type NrcClass = "pending" | "busy" | "conditions" | "security" | "range" | "session" | "voltage" | "format" | "unsupported" | "sequence" | "other";
+
+export interface NrcPolicy {
+  class: NrcClass;
+  /** Asking a read again is allowed this many times. Zero means stop. */
+  readRetries: number;
+  /** Writes are never retried by a rule. Always false. Kept as data so a test can prove it. */
+  writeRetry: false;
+  /** First wait before a retry, in ms. It doubles each time. */
+  delayMs: number;
+  /** Plain words for the owner. */
+  plain: string;
+}
+
+const P = (c: NrcClass, readRetries: number, delayMs: number, plain: string): NrcPolicy => ({ class: c, readRetries, writeRetry: false, delayMs, plain });
+
+const TABLE: Record<number, NrcPolicy> = {
+  0x78: P("pending", 0, 0, "The module is still working on it. We wait, up to a limit, and then stop."),
+  0x21: P("busy", 3, 50, "The module is busy. A read is asked again up to 3 times. A write is never sent again."),
+  0x22: P("conditions", 0, 0, "The module says the conditions are not right (ignition, engine, battery or session). Fix that, then start again."),
+  0x33: P("security", 0, 0, "The module wants an unlock we do not have. We never guess keys."),
+  0x35: P("security", 0, 0, "The module did not accept the unlock key. We stop so it does not lock us out."),
+  0x36: P("security", 0, 0, "Too many unlock attempts. The module may lock for a while. We stop."),
+  0x37: P("security", 0, 0, "The module wants us to wait before another unlock attempt. We stop."),
+  0x31: P("range", 0, 0, "The module does not know that value or block. The layout may be wrong for this car. We stop."),
+  0x7e: P("session", 0, 0, "The module is not in the right session for this. We stop."),
+  0x7f: P("session", 0, 0, "The module is not in the right session for this. We stop."),
+  0x92: P("voltage", 0, 0, "The module says the voltage is too high. We stop."),
+  0x93: P("voltage", 0, 0, "The module says the voltage is too low. Connect a charger, then start again."),
+  0x13: P("format", 0, 0, "The module did not understand the length or format of the request. We stop."),
+  0x24: P("sequence", 0, 0, "The module got the steps in the wrong order. We stop."),
+  0x10: P("other", 0, 0, "The module said no without a reason."),
+  0x11: P("unsupported", 0, 0, "The module does not offer that."),
+  0x12: P("unsupported", 0, 0, "The module does not offer that."),
+};
+
+/** The policy for a negative response code. Anything unknown stops and is never retried. */
+export function nrcPolicy(nrc: number): NrcPolicy {
+  return TABLE[nrc] ?? P("other", 0, 0, `The module refused (code 0x${nrc.toString(16)}). We stop.`);
+}
+
+export const nrcName = (nrc: number): string => NRC_NAMES[nrc] ?? "unknown";
+
+/** Services that change something. Never retried by a rule. */
+const CHANGING = new Set([0x14, 0x2e, 0x27, 0x31, 0x11, 0x34, 0x35, 0x36, 0x37, 0x38, 0x2f, 0x28, 0x85, 0x87]);
+export function changesCar(data: Bytes): boolean {
+  const sid = data[0] ?? 0;
+  if (CHANGING.has(sid)) return true;
+  // Session control: back to the default session is harmless, anything else counts as a change of state.
+  return sid === 0x10 && data[1] !== 0x01;
+}
+
+/** The reply does not answer this request: a duplicate, a late frame, or another module's frame. */
+export class ReplyMismatch extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ReplyMismatch";
+  }
+}
+
+/** Does `resp` answer `req`? Checks the service and the id echoed back (PID, DID, sub-function). */
+export function answers(req: Bytes, resp: Bytes): boolean {
+  const sid = req[0] ?? 0;
+  if (resp[0] === 0x7f) return resp.length >= 3 && resp[1] === sid;
+  if (resp[0] !== sid + 0x40) return false;
+  switch (sid) {
+    case 0x01:
+    case 0x09:
+      return resp[1] === req[1];
+    case 0x02:
+      return resp[1] === req[1];
+    case 0x22:
+    case 0x2e:
+      return resp[1] === req[1] && resp[2] === req[2];
+    case 0x19:
+    case 0x10:
+    case 0x3e:
+    case 0x11:
+    case 0x27:
+      return resp[1] === ((req[1] ?? 0) & 0x7f) || resp[1] === req[1];
+    default:
+      return true;
+  }
+}
+
+export interface LinkStats {
+  sent: number;
+  replies: number;
+  timeouts: number;
+  retries: number;
+  mismatches: number;
+  busy: number;
+  negatives: number;
+  /** Longest wait for a reply, ms. */
+  worstMs: number;
+  /** Sum of reply waits, ms, for the average. */
+  totalMs: number;
+}
+
+export interface LinkOptions {
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  /** Most retries the whole link may spend before it stops retrying anything. */
+  retryBudget?: number;
+}
+
+const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Sits between Pro and the real link. It
+ *  - checks every reply answers its own request (a duplicate or out-of-order frame is rejected),
+ *  - asks a read again after a busy answer, a lost frame or a stray frame, within strict limits,
+ *  - never retries a request that changes the car, whatever happened,
+ *  - keeps counts and the time each module last answered, for the link and session checks.
+ */
+export class GuardedLink implements DiagTransport {
+  readonly inner: DiagTransport;
+  get name(): string {
+    return this.inner.name;
+  }
+  readonly stats: LinkStats = { sent: 0, replies: 0, timeouts: 0, retries: 0, mismatches: 0, busy: 0, negatives: 0, worstMs: 0, totalMs: 0 };
+  /** When each module last answered, by the link's clock. */
+  readonly lastSeen = new Map<number, number>();
+  readonly nrcCounts = new Map<number, number>();
+  private readonly now: () => number;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private spent = 0;
+  private readonly budget: number;
+
+  constructor(inner: DiagTransport, o: LinkOptions = {}) {
+    this.inner = inner;
+    this.now = o.now ?? (() => performance.now());
+    this.sleep = o.sleep ?? realSleep;
+    this.budget = o.retryBudget ?? 12;
+  }
+
+  open = () => this.inner.open();
+  close = () => this.inner.close();
+
+  clock(): number {
+    return this.now();
+  }
+  snapshot(): LinkStats {
+    return { ...this.stats };
+  }
+
+  private canRetry(): boolean {
+    return this.spent < this.budget;
+  }
+
+  async request(target: number, data: Bytes, timeoutMs?: number): Promise<Bytes> {
+    const changing = changesCar(data);
+    const seenBefore = this.lastSeen.has(target);
+    const s = this.stats;
+    let busyTries = 0;
+    let strayTries = 0;
+    let lostTries = 0;
+    for (;;) {
+      s.sent++;
+      const t0 = this.now();
+      let resp: Bytes;
+      try {
+        resp = await this.inner.request(target, data, timeoutMs);
+      } catch (e) {
+        if (!(e instanceof TimeoutError)) throw e;
+        s.timeouts++;
+        // A lost frame on a read is asked again once, but only to a module that has answered before.
+        if (!changing && seenBefore && lostTries < 1 && this.canRetry()) {
+          lostTries++;
+          this.spent++;
+          s.retries++;
+          continue;
+        }
+        throw e;
+      }
+      const ms = Math.max(0, this.now() - t0);
+      s.replies++;
+      s.totalMs += ms;
+      s.worstMs = Math.max(s.worstMs, ms);
+      if (!answers(data, resp)) {
+        s.mismatches++;
+        if (!changing && strayTries < 2 && this.canRetry()) {
+          strayTries++;
+          this.spent++;
+          s.retries++;
+          continue;
+        }
+        throw new ReplyMismatch(`The reply from 0x${target.toString(16)} did not match the request, so it was not trusted.`);
+      }
+      this.lastSeen.set(target, this.now());
+      if (resp[0] === 0x7f) {
+        const nrc = resp[2] ?? 0;
+        s.negatives++;
+        this.nrcCounts.set(nrc, (this.nrcCounts.get(nrc) ?? 0) + 1);
+        const pol = nrcPolicy(nrc);
+        if (pol.class === "busy") s.busy++;
+        if (!changing && pol.readRetries > busyTries && this.canRetry()) {
+          await this.sleep(pol.delayMs * 2 ** busyTries);
+          busyTries++;
+          this.spent++;
+          s.retries++;
+          continue;
+        }
+      }
+      return resp;
+    }
+  }
+}

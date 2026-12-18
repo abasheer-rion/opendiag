@@ -30,6 +30,8 @@ const api = Object.freeze({
   vault: () => call("pro:vault"),
   recover: () => call("pro:recover"),
   sim: (a: unknown) => call("pro:sim", a),
+  cancel: () => call("pro:cancel"),
+  checkResults: () => call("pro:check-results"),
 });
 
 contextBridge.exposeInMainWorld("opendiagPro", api);
