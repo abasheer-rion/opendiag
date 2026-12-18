@@ -4,7 +4,7 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 ## 18 December 2026
 
-- New Library page in the sidebar: every car family we know, common fault issues with where each came from, an A to Z word list, and short how-to guides.
+- New Library page in the sidebar, laid out as one index of cards: words by topic, cars by family, common issues by system and how-to guides. Every entry has its own page with a simple explanation, an everyday comparison and a precise version.
 
 ## 17 December 2026
 

@@ -1,6 +1,7 @@
 // Reads the issue rows from core's data files. Runs at build time and in tests, never in the browser.
 import { readFileSync, readdirSync } from "node:fs";
 import type { Issue } from "./library.ts";
+import { systemOf } from "./systems.ts";
 
 const MAKER = new URL("../../../../core/data/dtc-maker/", import.meta.url);
 // The long imported list is left out: it is big, and most rows are one line with no note.
@@ -22,12 +23,13 @@ export function loadIssues(): Issue[] {
       code: r.code,
       ...(r.address ? { address: r.address } : {}),
       text: r.text,
+      system: systemOf(r),
       ...(r.note ? { note: r.note } : {}),
       source: r.source,
       confidence: r.confidence,
       refs: r.ref ?? [],
     })),
-    ...standard.map((r): Issue => ({ id: `standard-${r.code}`, make: "standard", code: r.code, text: r.text, source: r.source, confidence: r.confidence, refs: [] })),
+    ...standard.map((r): Issue => ({ id: `standard-${r.code}`, make: "standard", code: r.code, text: r.text, system: systemOf({ make: "standard", code: r.code, text: r.text }), source: r.source, confidence: r.confidence, refs: [] })),
   ];
   // The same id twice would make two rows share a key on the page.
   const seen = new Set<string>();

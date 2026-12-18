@@ -10,6 +10,7 @@ import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, v
 import { download } from "../../lib/download.ts";
 import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
 import { Library } from "../library/Library.tsx";
+import { entryDetail } from "../library/library.ts";
 import { Logs } from "../logs/Logs.tsx";
 import { DemoOverview } from "./DemoOverview.tsx";
 import { demoReport } from "./report.ts";
@@ -200,7 +201,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const close = useCallback(() => setJob((j) => (j?.running ? j : undefined)), []);
   const title = searching ? "Results" : GROUPS.find((g) => g.id === group)?.label ?? "";
   const scan = group === "scan" && route.part ? scanned.scans.find((r) => r.id === route.part) : undefined;
-  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : undefined, "OpenDiag demo"));
+  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : route.page === "library" ? entryDetail(route.part) : undefined, "OpenDiag demo"));
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
   const missing = !searching && route.page === "missing";
   const faults = searching ? undefined : FAULT_LISTS[group];
@@ -234,7 +235,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>
-          {!overview && !missing && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
+          {!overview && !missing && group !== "library" && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
         </div>
         {!overview && !vault && !carPage && !missing && (
           <div className="coder-tools">
@@ -252,7 +253,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {faults && (last ? <ScanFaults group={group} record={last} /> : <Faults id={group} name={title} list={faults} />)}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
-        {!searching && group === "library" && <Library part={route.part} demo />}
+        {!searching && group === "library" && <Library part={route.part} demo actions={<Badge tone="accent">Demo</Badge>} />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {missing && <NotFound />}

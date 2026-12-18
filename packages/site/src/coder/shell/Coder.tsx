@@ -7,6 +7,7 @@ import { AddCar } from "../garage/AddCar.tsx";
 import { Connect } from "../connect/Connect.tsx";
 import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, type Feature, type GroupId } from "../coding/catalogue.ts";
 import { Library } from "../library/Library.tsx";
+import { entryDetail } from "../library/library.ts";
 import { Documents } from "../records/Documents.tsx";
 import { Overview } from "../garage/Overview.tsx";
 import { buildReport } from "../report/report.ts";
@@ -163,7 +164,7 @@ export function Coder() {
 
   const title = searching ? "Results" : GROUPS.find((g) => g.id === group)!.label;
   const scan = group === "scan" && route.part ? car.scans.find((r) => r.id === route.part) : undefined;
-  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : undefined));
+  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : route.page === "library" ? entryDetail(route.part) : undefined));
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
   const missing = !searching && route.page === "missing";
   const reading = !searching && READINGS.includes(group);
@@ -202,7 +203,7 @@ export function Coder() {
         {connecting && <Connect cars={garage.cars} email={account.email} registered={account.ids} onSave={saveCar} onRegister={account.register} onDiscard={(id) => { const now = storedGarage(); keepGarage({ ...now, cars: now.cars.filter((c) => c.id !== id) }); }} onOpen={(id) => keepGarage({ ...storedGarage(), current: id })} />}
         {!adding && !connecting && (<>
         <div>
-          {!overview && !missing && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} />}
+          {!overview && !missing && group !== "library" && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} />}
         </div>
         {!overview && !vault && !reading && !carPage && !missing && (
           <div className="coder-tools">

@@ -6,9 +6,10 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0];
 export const ACCOUNT_TABS = [["profile", "Profile"], ["security", "Security"], ["cars", "Your cars"], ["privacy", "Privacy and data"]] as const;
 export type AccountTab = (typeof ACCOUNT_TABS)[number][0];
 
-/** The Library's pages, in the order shown. */
+/** Older Library addresses named a tab. They still open the Library. */
 export const LIBRARY_TABS = [["cars", "Cars"], ["issues", "Common issues"], ["words", "Words"], ["guides", "How to"]] as const;
-export type LibraryTab = (typeof LIBRARY_TABS)[number][0];
+/** What follows `#library/` for one entry: its kind, then its name. */
+export const LIBRARY_ENTRY = /^(word|car|issue|guide)\/[a-z0-9][a-z0-9-]*$/;
 
 const EXTRA = { "add-car": "Add a car", connect: "Connect a car", demo: "Try the demo" } as const;
 export type Page = GroupId | keyof typeof EXTRA | "missing";
@@ -21,7 +22,7 @@ export interface Route {
 const known = (page: string, part: string): boolean => {
   if (page === "settings") return SETTINGS_SECTIONS.some(([id]) => id === part);
   if (page === "account") return ACCOUNT_TABS.some(([id]) => id === part);
-  if (page === "library") return LIBRARY_TABS.some(([id]) => id === part);
+  if (page === "library") return LIBRARY_TABS.some(([id]) => id === part) || LIBRARY_ENTRY.test(part);
   // Scans live in the browser, so the Scan page says whether it has this one.
   if (page === "scan") return /^[\w-]{1,64}$/.test(part);
   return FEATURES.some((f) => f.group === page && f.id === part);
@@ -32,7 +33,11 @@ export function parseRoute(hash: string, start = "overview", pages: readonly { i
   let text = hash.replace(/^#/, "");
   // The sign-in service can answer a bad email link with its own words after the #.
   if (/^(error|access_token)\w*=/.test(text)) text = "";
-  const [name = "", part, ...rest] = (text || start).split("/");
+  const [name = "", ...tail] = (text || start).split("/");
+  // The Library's entries are two parts deep: #library/word/dtc. A slash with nothing after it is the index.
+  const part = name === "library" && tail.length === 2 ? tail.join("/") : tail[0];
+  const rest = name === "library" && tail.length === 2 ? [] : tail.slice(1);
+  if (name === "library" && tail.length === 1 && tail[0] === "") return pages.some((p) => p.id === "library") ? { page: "library" } : { page: "missing" };
   if (rest.length) return { page: "missing" };
   if (Object.hasOwn(EXTRA, name)) return part ? { page: "missing" } : { page: name as keyof typeof EXTRA };
   const page = pages.find((p) => p.id === name)?.id;

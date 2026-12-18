@@ -1,173 +1,161 @@
-import { useEffect, useMemo, useState } from "react";
-import { Badge, Bubble, Button, Icon, KeyValues, Panel, SearchInput, Select } from "@opendiag/ui";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Button, Panel, SearchInput, Select } from "@opendiag/ui";
 import { chassis } from "virtual:opendiag-data";
-import { glossaryWords } from "../coding/glossary.ts";
-import { LIBRARY_TABS, type LibraryTab } from "../shell/route.ts";
-import { GUIDES } from "./guides.ts";
-import {
-  MAKE_LABEL, MAKE_OPTIONS, CONFIDENCE_WORD, bulletinLink, brandsOf, byLetter, carRows, searchCars, searchIssues, searchWords, sourceLabel,
-  type Issue, type MakeFilter,
-} from "./library.ts";
+import { MAKE_OPTIONS, allWords, baseEntries, byMake, carRows, entryHref, featuredEntries, issueEntries, parseEntryPart, searchEntries, sections, type Entry, type Issue, type MakeFilter } from "./library.ts";
 import "./library.css";
 
-/** Rows drawn at once on the long lists. */
-const PAGE = 50;
+/** Cards drawn at first in a long list of cars or issues. The words and guides are always drawn whole. */
+const FIRST = 9;
 
-/** The demo has no Connect or demo page, so links to them are left out there. */
-export function Library({ part = "cars", demo = false }: { part?: string; demo?: boolean }) {
-  const tab = (LIBRARY_TABS.find(([id]) => id === part)?.[0] ?? "cars") as LibraryTab;
+/** The issue rows are a file of their own, fetched once and kept. */
+let loading: Promise<Issue[]> | undefined;
+const loadIssues = (): Promise<Issue[]> => (loading ??= import("virtual:opendiag-library").then((m) => m.issues, (e) => { loading = undefined; throw e; }));
+
+function useIssues(wanted: boolean): { issues?: Issue[]; failed: boolean } {
+  const [issues, setIssues] = useState<Issue[] | undefined>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!wanted || issues) return;
+    let live = true;
+    loadIssues().then((rows) => live && setIssues(rows), () => live && setFailed(true));
+    return () => { live = false; };
+  }, [wanted, issues]);
+  return { issues, failed };
+}
+
+/** The demo has no Connect or demo page, and none of the real app's extras, so entries leave them out there. */
+export function Library({ part, demo = false, actions }: { part?: string; demo?: boolean; actions?: ReactNode }) {
+  const at = parseEntryPart(part);
+  const { issues, failed } = useIssues(!at || at.kind === "issue");
+  const base = useMemo(() => baseEntries(allWords(), carRows(chassis), demo), [demo]);
+  const all = useMemo(() => (issues ? [...base, ...issueEntries(issues)] : base), [base, issues]);
+  const waiting = (!at || at.kind === "issue") && !issues && !failed;
+
+  if (failed && (!at || at.kind === "issue")) {
+    return <div className="lib"><Crumbs trail={at ? "Entry" : undefined} actions={actions} /><Panel icon="alert" title="Could not load the list">Reload the page and try again.</Panel></div>;
+  }
+  if (at) {
+    const entry = all.find((e) => e.kind === at.kind && e.slug === at.slug);
+    if (waiting) return <div className="lib"><Crumbs trail="Entry" actions={actions} /><div className="lib-wait" aria-busy="true" /></div>;
+    return entry ? <EntryPage entry={entry} all={all} actions={actions} /> : <NotFound actions={actions} />;
+  }
+  return <Index all={all} waiting={waiting} actions={actions} />;
+}
+
+/** Home / Library / Entry. The last item is the page you are on. */
+function Crumbs({ trail, actions }: { trail?: string; actions?: ReactNode }) {
   return (
-    <div className="lib">
-      <nav className="lib-tabs" aria-label="Library pages">
-        {LIBRARY_TABS.map(([id, name]) => (
-          <a key={id} href={`#library/${id}`} aria-current={id === tab ? "page" : undefined}>{name}</a>
-        ))}
+    <div className="lib-top">
+      <nav className="lib-crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="#overview">Home</a></li>
+          <li>{trail ? <a href="#library">Library</a> : <span aria-current="page">Library</span>}</li>
+          {trail && <li><span aria-current="page">{trail}</span></li>}
+        </ol>
       </nav>
-      <div className="lib-body" key={tab}>
-        {tab === "cars" && <Cars demo={demo} />}
-        {tab === "issues" && <Issues />}
-        {tab === "words" && <Words />}
-        {tab === "guides" && <Guides demo={demo} />}
-      </div>
+      {actions && <div className="lib-actions">{actions}</div>}
     </div>
   );
 }
 
-function Cars({ demo }: { demo: boolean }) {
-  const rows = useMemo(() => carRows(chassis), []);
-  const brands = useMemo(() => brandsOf(rows), []);
-  const [query, setQuery] = useState("");
-  const [brand, setBrand] = useState("all");
-  const [shown, setShown] = useState(PAGE);
-  const list = searchCars(rows, query, brand);
+function Card({ e, big = false }: { e: Entry; big?: boolean }) {
   return (
-    <>
-      <div className="coder-tools">
-        <SearchInput value={query} onChange={(v) => { setQuery(v); setShown(PAGE); }} placeholder="Search a code, model or engine, such as F30 or 320i" />
-        <Select label="Brand" value={brand} onChange={(v) => { setBrand(v); setShown(PAGE); }} options={[["all", "All brands"], ...brands.map((b) => [b, b] as const)]} />
-      </div>
-      <p className="lib-count" aria-live="polite">{list.length} {list.length === 1 ? "car family" : "car families"}</p>
-      <p className="lib-note">BMW and MINI only for now. For Mercedes-Benz and Toyota we only have fault code meanings, under Common issues. Years and models come from public lists that sometimes disagree, so most rows are low confidence.</p>
-      {list.length === 0 && <Panel>Nothing matches.</Panel>}
-      <ul className="lib-list">
-        {list.slice(0, shown).map((c) => (
-          <li key={c.code} className="lib-item">
-            <Bubble icon="car" />
-            <div className="lib-main">
-              <h2><span className="lib-code">{c.code}</span> {c.models.join(", ")}</h2>
-              <p className="lib-meta">{c.brand} · {c.years}{c.engineFamilies.length > 0 && ` · ${c.engineFamilies.join(", ")}`}</p>
-              <p>{c.support}</p>
-            </div>
-            <div className="lib-side">
-              <Badge tone={c.confidence === "low" ? "warn" : "neutral"}>{CONFIDENCE_WORD[c.confidence as keyof typeof CONFIDENCE_WORD] ?? "Unknown"}</Badge>
-              <span className="lib-meta">Link: {c.link}</span>
-              {c.page && !(demo && c.page === "#demo") && <Button size="sm" href={c.page}>{c.page === "#demo" ? "Try the demo" : "Open coding"}</Button>}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {list.length > shown && <Button onClick={() => setShown(shown + PAGE)}>Show more</Button>}
-    </>
+    <li>
+      <a className={big ? "lib-card big" : "lib-card"} href={entryHref(e)}>
+        <h3>{e.title}</h3>
+        <p>{e.excerpt}</p>
+      </a>
+    </li>
   );
 }
 
-function Issues() {
-  const [issues, setIssues] = useState<Issue[] | undefined>();
-  const [failed, setFailed] = useState(false);
+function Index({ all, waiting, actions }: { all: Entry[]; waiting: boolean; actions?: ReactNode }) {
   const [query, setQuery] = useState("");
   const [make, setMake] = useState<MakeFilter>("all");
-  const [shown, setShown] = useState(PAGE);
-  // The rows are a file of their own, fetched only when this page opens.
-  useEffect(() => {
-    let live = true;
-    import("virtual:opendiag-library").then((m) => live && setIssues(m.issues), () => live && setFailed(true));
-    return () => { live = false; };
-  }, []);
-  const list = useMemo(() => (issues ? searchIssues(issues, query, make) : []), [issues, query, make]);
-  if (failed) return <Panel icon="alert" title="Could not load the list">Reload the page and try again.</Panel>;
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const searching = query.trim() !== "";
+  const list = useMemo(() => searchEntries(byMake(all, make), query), [all, make, query]);
+  const parts = useMemo(() => sections(list), [list]);
+  const featured = useMemo(() => featuredEntries(all), [all]);
   return (
-    <>
-      <div className="coder-tools">
-        <SearchInput value={query} onChange={(v) => { setQuery(v); setShown(PAGE); }} placeholder="Search a code or a few words, such as P0301 or camera" />
-        <Select label="Make" value={make} onChange={(v) => { setMake(v); setShown(PAGE); }} options={MAKE_OPTIONS} />
-      </div>
-      <p className="lib-note">Every line comes from a data file we keep, and shows where it came from. Most are low confidence: they are hints from public lists and none has been checked on a real car.</p>
-      <p className="lib-count" aria-live="polite">{issues ? `${list.length} ${list.length === 1 ? "code" : "codes"}` : "Loading"}</p>
-      {issues && list.length === 0 && <Panel>Nothing matches.</Panel>}
-      <ul className="lib-list">
-        {list.slice(0, shown).map((i) => (
-          <li key={i.id} className="lib-item">
-            <Bubble icon="engine" />
-            <div className="lib-main">
-              <h2><span className="lib-code">{i.code}</span> {i.text}</h2>
-              <p className="lib-meta">{MAKE_LABEL[i.make]}{i.address && ` · control unit ${i.address}`}</p>
-              {i.note && <p>{i.note}</p>}
-              <KeyValues cols={2} items={[
-                ["Source", sourceLabel(i.source)],
-                ...(i.refs.length > 0 ? [["Based on", <span key="r" className="lib-refs">{i.refs.map((r) => { const b = bulletinLink(r); return b.href ? <a key={r} href={b.href} target="_blank" rel="noreferrer noopener">{b.label}</a> : <span key={r}>{b.label}</span>; })}</span>] as const] : []),
-              ]} />
-            </div>
-            <div className="lib-side"><Badge tone={i.confidence === "low" ? "warn" : "neutral"}>{CONFIDENCE_WORD[i.confidence]}</Badge></div>
-          </li>
-        ))}
-      </ul>
-      {list.length > shown && <Button onClick={() => setShown(shown + PAGE)}>Show more</Button>}
-    </>
-  );
-}
-
-function Words() {
-  const all = useMemo(() => glossaryWords(), []);
-  const [query, setQuery] = useState("");
-  const groups = byLetter(searchWords(all, query));
-  const count = groups.reduce((n, g) => n + g.items.length, 0);
-  return (
-    <>
-      <div className="coder-tools"><SearchInput value={query} onChange={setQuery} placeholder="Search a word" /></div>
-      <p className="lib-count" aria-live="polite">{count} {count === 1 ? "word" : "words"}</p>
-      {groups.length > 0 && (
-        <nav className="lib-letters" aria-label="Jump to a letter">
-          {groups.map((g) => <a key={g.letter} href={`#library/words`} onClick={(e) => { e.preventDefault(); document.getElementById(`lib-${g.letter}`)?.scrollIntoView({ block: "start" }); }}>{g.letter}</a>)}
-        </nav>
+    <div className="lib">
+      <Crumbs actions={actions} />
+      <h1 className="lib-title">Learn the words and cars of OpenDiag</h1>
+      {waiting ? <div className="lib-wait" aria-busy="true" /> : (
+        <div className="lib-body">
+          <p className="lib-sub">{all.length} entries. Each has a simple explanation, an everyday comparison and a precise definition.</p>
+          <div className="lib-tools">
+            <SearchInput value={query} onChange={setQuery} placeholder="Search words, codes and cars" />
+            <Select label="Make" value={make} onChange={(v) => setMake(v)} options={MAKE_OPTIONS} />
+          </div>
+          {searching && <p className="lib-count" aria-live="polite">{list.length} {list.length === 1 ? "match" : "matches"}</p>}
+          {!searching && featured.length > 0 && <ul className="lib-grid lib-featured">{featured.map((e) => <Card key={e.key} e={e} big />)}</ul>}
+          {list.length === 0 && <Panel>Nothing matches.</Panel>}
+          {parts.map((s) => {
+            const id = `${s.kind}-${s.group}`;
+            const more = (s.kind === "car" || s.kind === "issue") && s.items.length > FIRST && !open.has(id);
+            return (
+              <section key={id} className="lib-section" aria-labelledby={`lib-${id.replace(/[^a-z0-9]+/gi, "-")}`}>
+                <h2 id={`lib-${id.replace(/[^a-z0-9]+/gi, "-")}`}>{s.group}</h2>
+                <ul className="lib-grid">{(more ? s.items.slice(0, FIRST) : s.items).map((e) => <Card key={e.key} e={e} />)}</ul>
+                {more && <Button size="sm" onClick={() => setOpen(new Set([...open, id]))}>Show all {s.items.length}</Button>}
+              </section>
+            );
+          })}
+        </div>
       )}
-      {groups.length === 0 && <Panel>Nothing matches.</Panel>}
-      {groups.map((g) => (
-        <section key={g.letter} className="lib-group" aria-labelledby={`lib-${g.letter}`}>
-          <h2 id={`lib-${g.letter}`}>{g.letter}</h2>
-          <ul className="lib-list">
-            {g.items.map((w) => (
-              <li key={w.id} className="lib-item">
-                <Bubble icon="book" size="sm" />
-                <div className="lib-main">
-                  <h3>{w.title}</h3>
-                  <p>{w.text}</p>
-                </div>
-                <div className="lib-side">
-                  <span className="lib-meta">{w.kind}</span>
-                  {w.href && <Button size="sm" href={w.href}>Open</Button>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </>
+    </div>
   );
 }
 
-function Guides({ demo }: { demo: boolean }) {
+function EntryPage({ entry: e, all, actions }: { entry: Entry; all: Entry[]; actions?: ReactNode }) {
+  const related = e.related.flatMap((k) => all.filter((x) => x.key === k));
   return (
-    <ul className="lib-guides">
-      {GUIDES.map((g) => (
-        <li key={g.id} id={`guide-${g.id}`}>
-          <Panel icon={g.icon} title={g.title}>
-            <p className="lib-about">{g.about}</p>
-            <ol className="lib-steps">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-            {g.note && <p className="lib-warn"><Icon name="info" size={16} /><span>{g.note}</span></p>}
-            {g.link && !(demo && g.link[1] === "#connect") && <Button size="sm" href={g.link[1]}>{g.link[0]}</Button>}
-          </Panel>
-        </li>
-      ))}
-    </ul>
+    <article className="lib">
+      <Crumbs trail="Entry" actions={actions} />
+      <h1 className="lib-title">{e.heading}</h1>
+      <p className="lib-tags"><span className="lib-pill">{e.topic}</span></p>
+      <div className="lib-body entry">
+        <section className="lib-sec"><h2>In simple words</h2><p>{e.simple}</p></section>
+        {e.like && <section className="lib-sec"><h2>Think of it like this</h2><p>{e.like}</p></section>}
+        <section className="lib-sec">
+          <h2>The precise version</h2>
+          {e.precise.map((p) => <p key={p}>{p}</p>)}
+          {e.steps && <ol className="lib-steps">{e.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
+          {e.note && <p>{e.note}</p>}
+          {e.sources.length > 0 && (
+            <ul className="lib-sources" aria-label="Sources">
+              {e.sources.map((s) => <li key={`${s.label}${s.href ?? ""}`}>{s.href ? <a href={s.href} target="_blank" rel="noreferrer noopener">{s.label}</a> : s.label}</li>)}
+            </ul>
+          )}
+        </section>
+        {related.length > 0 && (
+          <section className="lib-related" aria-labelledby="lib-related">
+            <h2 id="lib-related">Related terms</h2>
+            <ul>{related.map((r) => <li key={r.key}><a className="lib-pill link" href={entryHref(r)}>{r.title}</a></li>)}</ul>
+          </section>
+        )}
+        <aside className="lib-cta">
+          <div>
+            <p className="lib-cta-title">{e.cta.title}</p>
+            <p className="lib-cta-text">{e.cta.text}</p>
+          </div>
+          <Button href={e.cta.href}>{e.cta.label}</Button>
+        </aside>
+      </div>
+    </article>
+  );
+}
+
+function NotFound({ actions }: { actions?: ReactNode }) {
+  return (
+    <div className="lib">
+      <Crumbs trail="Entry" actions={actions} />
+      <h1 className="lib-title">Entry not found</h1>
+      <div className="lib-body">
+        <p className="lib-sub">There is no entry at this address. It may have been renamed.</p>
+        <div><Button href="#library">Back to the Library</Button></div>
+      </div>
+    </div>
   );
 }

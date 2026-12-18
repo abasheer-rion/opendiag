@@ -25,8 +25,8 @@ export function useRoute(read: () => Route, onChange?: () => void) {
     const before = last.current;
     last.current = route;
     const samePage = before.page === route.page;
-    // Switching account or library tabs keeps the page still and the focus on the tab.
-    if (samePage && (route.page === "account" || route.page === "library")) return;
+    // Switching account tabs keeps the page still and the focus on the tab.
+    if (samePage && route.page === "account") return;
     // Later, so a menu that is closing has finished handing focus back.
     const later = window.setTimeout(() => {
       const part = target(route);
