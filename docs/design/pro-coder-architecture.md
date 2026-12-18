@@ -110,7 +110,7 @@ Everything that talks to the car for more than one request is a **job**. Jobs ma
 |---|---|
 | Named | A job comes from a fixed catalogue: `scan`, `read-faults`, `clear-faults`, `deep-clear`, `read-coding`, `backup`, `code-option`, `restore`, `live-log`. No free text |
 | Planned first | `plan` is always read-only. It returns what will happen, the risk, and what is needed |
-| One at a time per car | A lock on the adapter. A second job waits or is refused |
+| One at a time per car | A lease file per car in the vault folder (`core/src/pro/lock.ts`). See "Car lock" below. A second window is refused in plain words |
 | Journalled | Every step is written and flushed to disk before it is sent (rule W15). Hash-chained records |
 | Resumable | After a crash, the next start shows "unfinished job" and blocks every new write until recovery has run (rule W16), across all journal files, not one |
 | Cancellable | Cancel works until the first write. After that, cancel means "roll back" |
@@ -415,3 +415,15 @@ Order of work stays as the owner set it: website scanning first, then coding (th
 ## 15. Sources
 
 `docs/design/read-and-write-rules.md`, `features.md`, `failsafe-coding-spec.md`, `fault-handling.md`, `pack-authoring.md`, `data-schema.md`, `product-matrix.md`, `roadmap.md`; code in `desktop/src/contract.ts`, `desktop/src/security.ts`, `lab/src/policy.ts`, `lab/src/engine.ts`, `core/src/link.ts`, `core/src/transport.ts`, `core/src/pack.ts`.
+
+## Car lock
+
+Two Pro windows on one car must not both change it, or one window's rollback can undo the other's finished write.
+
+- **Where.** `lock-<VIN>.lease` in the vault folder, so it works across processes and across Pro windows on one computer. It is named by the car's number, so the same car through a second adapter finds the same file. The vault ignores it.
+- **What it holds.** A random session id, the process id, the start time, the adapter and an end time. Created whole and exclusive (written private, then linked into place), mode 600.
+- **Held for.** Every job that writes: coding apply, undo, clear, and recovery (only when there is something unfinished). Taken before the job, refreshed by a timer while it runs (30 s lease, refreshed every 10 s), checked again before every step, released on every way out: done, failed, rolled back, recovery, window close and app quit.
+- **Read-only jobs** do not take it. The status line carries a plain state (`free`, `mine`, `other`, `waiting`), and the window shows "Another Pro window is changing this car" and disables the write buttons.
+- **Taking over.** Only when the holder's process is gone AND the end time has passed. A live process is never pushed out, however old the lease or odd the clock. A lease dated in the future (clock moved back) is not believed and not taken. A damaged or half-written file is waited out for one lease length, then moved aside (kept as `.damaged-<time>`), never read as free. A short guard file lets only one of two racing windows take over. A takeover is written to the job log.
+- **Compare and restore.** A put-back (the engine's own rollback, the undo step, and crash recovery) first checks the lock is still held, then that the module still holds a value this write left: the value before, the value meant, what was read back, or a half-written mix of the two. Anything else means another tool or window changed it. Nothing is written, the job ends "needs attention" with a plain sentence, and the unfinished write stays open.
+- **Not covered.** Another tool (not OpenDiag) writing at the same time cannot be locked out, only noticed at a put-back. The lab command line takes no lock. An unfinished write whose module value now belongs to someone else stays open and blocks further writes until the owner decides, from the saved copy. Nothing here has run on a real car.

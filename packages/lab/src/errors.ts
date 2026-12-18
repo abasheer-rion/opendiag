@@ -44,3 +44,16 @@ export class RollbackFailed extends Error {
     this.name = "RollbackFailed";
   }
 }
+
+/**
+ * A put-back was stopped on purpose: this session no longer holds the car's lock, or the module holds
+ * a value this session never wrote. Nothing was written. The journal stays open.
+ */
+export class RestoreStopped extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RestoreStopped";
+  }
+}
+
+export const CHANGED_BY_OTHER = "The module no longer holds a value this window wrote, so something else changed it. Nothing was put back. Check the car before going on.";

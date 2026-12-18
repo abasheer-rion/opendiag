@@ -45,6 +45,12 @@ export function App() {
     }
   }, [api]);
   useEffect(() => void refresh(), [refresh]);
+  // Another Pro window can take or give back the car at any time, so the lock line is checked on its own.
+  useEffect(() => {
+    const t = setInterval(() => void api.status().then(setStatus, () => undefined), 4000);
+    return () => clearInterval(t);
+  }, [api]);
+  const lockedOut = status?.carLock && (status.carLock.state === "other" || status.carLock.state === "waiting") ? status.carLock.message : "";
 
   const go = (n: NavNode) => {
     location.hash = n.href ?? "#/car";
@@ -67,6 +73,7 @@ export function App() {
         sidebarFooter={<p className="pro-muted">{status?.realCarMode ? "Real car mode is on. Changes go to the car, each one with a saved copy first." : "Writes work on the simulated car. A real car is read only until you switch Real car mode on."}</p>}
       >
         {error && <p className="pro-note warn">{error}</p>}
+        {lockedOut && <p className="pro-note warn" role="status">{lockedOut}</p>}
         {route === "faults" ? (
           <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
         ) : route === "coding" ? (

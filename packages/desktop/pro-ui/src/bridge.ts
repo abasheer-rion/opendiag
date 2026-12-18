@@ -31,6 +31,8 @@ export interface Status {
   stageMessage: string;
   unfinishedWrites: number;
   busy: boolean;
+  /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
+  carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
   sim: { volts: number; rpm: number; speed: number; ignition: boolean };
 }
 export interface Feature extends ProFeature {

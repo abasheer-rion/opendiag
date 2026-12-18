@@ -357,7 +357,7 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
   const [undone, setUndone] = useState<string>();
   const [agreed, setAgreed] = useState(false);
   const real = f.scope === "car";
-  const locked = real && !status?.realCarMode;
+  const locked = (real && !status?.realCarMode) || status?.carLock?.state === "other" || status?.carLock?.state === "waiting";
   const ack = f.needsAck ? agreed : undefined;
   const ackArg = ack === undefined ? {} : { ack };
 

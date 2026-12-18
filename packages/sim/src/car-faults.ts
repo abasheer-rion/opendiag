@@ -4,12 +4,12 @@
  * the car ends as it was or as intended and never half way, safety modules are never touched, the
  * saved copies are intact, and a job never says "done" when it was not.
  */
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SimTransport, TimeoutError } from "../../core/src/index.ts";
 import type { DiagTransport } from "../../core/src/index.ts";
-import { DRL_DID, SIM_LIGHT_MODULE, drlBlock } from "../../core/src/pro/index.ts";
+import { DRL_DID, PRO_CAR_VIN, SIM_LIGHT_MODULE, drlBlock } from "../../core/src/pro/index.ts";
 import { ProSession } from "../../desktop/src/pro/session.ts";
 
 type Bytes = Uint8Array;
@@ -75,14 +75,16 @@ interface Rig {
   cleanup(): void;
 }
 
-/** A Pro session whose link goes through a FlakyLink. */
-export function rig(faults: LinkFaults = {}): Rig {
-  const dir = mkdtempSync(join(tmpdir(), "opendiag-sim-"));
-  const s = new ProSession(dir);
+/** A Pro session whose link goes through a FlakyLink. Give `dir` to put a second window on the same folder. */
+export function rig(faults: LinkFaults = {}, o: { dir?: string; session?: ConstructorParameters<typeof ProSession>[1] } = {}): Rig {
+  const dir = o.dir ?? mkdtempSync(join(tmpdir(), "opendiag-sim-"));
+  const s = new ProSession(dir, o.session ?? {});
   const link = new FlakyLink(new SimTransport(s.pc.car), faults);
   (s as unknown as { link: DiagTransport }).link = link;
-  return { s, dir, link, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  return { s, dir, link, cleanup: () => (o.dir ? s.close() : rmSync(dir, { recursive: true, force: true })) };
 }
+
+const leaseFile = (dir: string) => join(dir, "vault", `lock-${PRO_CAR_VIN}.lease`);
 
 const light = (s: ProSession) => s.pc.car.ecus.get(SIM_LIGHT_MODULE)!;
 const block = (s: ProSession): Bytes => Uint8Array.from((light(s).cfg.dids?.[DRL_DID] ?? []) as number[]);
@@ -299,36 +301,149 @@ export async function batterySag(): Promise<ScenarioResult> {
   return r;
 }
 
-/** Two sessions drive one car at once, each with its own review. The car must stay whole. */
+/** Two windows drive one car at once from one folder. The lock lets one in and turns the other away. */
 export async function twoSessionsOneCar(): Promise<ScenarioResult> {
   const r = result("two sessions on one car");
   const a = rig();
-  const b = rig();
+  const b = rig({}, { dir: a.dir });
   try {
-    // Session B drives A's car.
+    // Window B drives A's car.
     (b.s as unknown as { pc: unknown }).pc = a.s.pc;
     (b.s as unknown as { link: DiagTransport }).link = new FlakyLink(new SimTransport(a.s.pc.car));
     const pa = await a.s.codingPlan("drl-night-dim", 2);
     const pb = await b.s.codingPlan("drl-night-dim", 3);
     if (!pa.proposal || !pb.proposal) throw new Error("plans failed");
-    const [da, db] = await Promise.all([a.s.codingApply(pa.proposal.id, "Sim A"), b.s.codingApply(pb.proposal.id, "Sim B")]);
+    const [da, db] = await Promise.allSettled([a.s.codingApply(pa.proposal.id, "Sim A"), b.s.codingApply(pb.proposal.id, "Sim B")]);
     r.runs++;
-    r.notes.push(`A ${da.job.state}, B ${db.job.state}`);
-    const fin = block(a.s);
-    if (!(eq(fin, original()) || eq(fin, level(2)) || eq(fin, level(3)))) r.problems.push("car holds a mixed block");
-    for (const [name, d, want] of [["A", da, level(2)], ["B", db, level(3)]] as const) {
-      if (d.job.state === "done" && !eq(fin, want) && eq(fin, original())) r.gaps.push(`${name} said done but the other session's rollback put the old value back (no lock across sessions on one car)`);
-    }
-    if (da.job.state === "done" && db.job.state === "done") r.problems.push("both sessions reported success on one car with different values");
-    // Same on clears.
+    const refused = [da, db].filter((x) => x.status === "rejected");
+    const ran = [da, db].filter((x) => x.status === "fulfilled") as PromiseFulfilledResult<Awaited<ReturnType<typeof a.s.codingApply>>>[];
+    r.notes.push(`${ran.length} ran, ${refused.length} turned away`);
+    if (refused.length !== 1 || ran.length !== 1) r.problems.push("exactly one window should have been let in");
+    for (const x of refused) if (!/Another Pro window is changing this car/.test(String((x as PromiseRejectedResult).reason?.message))) r.problems.push("the turned-away window did not get the plain message");
+    const winner = da.status === "fulfilled" ? level(2) : level(3);
+    if (ran[0]?.value.job.state !== "done") r.problems.push(`the window that ran ended ${ran[0]?.value.job.state}`);
+    if (!eq(block(a.s), winner)) r.problems.push("the car does not hold the value the finished window wrote");
+    // Clears too.
     const ca = await a.s.clearPlan({ kind: "module", address: 0x63 });
     const cb = await b.s.clearPlan({ kind: "module", address: 0x63 });
-    const [xa, xb] = await Promise.all([a.s.clearRun(ca.id, "other"), b.s.clearRun(cb.id, "other")]);
-    r.notes.push(`clear A ${xa.job.state}, B ${xb.job.state}`);
-    if (xa.job.state === "done" && xb.job.state === "done" && xb.report?.headline === "All clear" && xa.report?.headline === "All clear") r.notes.push("both clears reported all clear (the second found nothing left)");
+    const [xa, xb] = await Promise.allSettled([a.s.clearRun(ca.id, "other"), b.s.clearRun(cb.id, "other")]);
+    const turned = [xa, xb].filter((x) => x.status === "rejected").length;
+    r.notes.push(`clears: ${turned} turned away`);
+    if (turned !== 1) r.problems.push("exactly one clear should have been let in");
+    if (existsSync(leaseFile(a.dir))) r.problems.push("the lock was left behind");
+    problemsFrom(r, await vaultProblems(a.s));
   } finally {
-    a.cleanup();
     b.cleanup();
+    a.cleanup();
+    rmSync(a.dir, { recursive: true, force: true });
+  }
+  return r;
+}
+
+const problemsFrom = (r: ScenarioResult, p: string[]) => void r.problems.push(...p);
+
+/** Lock edge cases between windows: crash and takeover, a live holder on an old lease, odd clocks, damaged files. */
+export async function sessionLock(): Promise<ScenarioResult> {
+  const r = result("session lock");
+  const clock = { ms: Date.now() };
+  const alive = new Set<number>([1001, 1002]);
+  const opts = (pid: number) => ({ session: { pid, pidAlive: (p: number) => alive.has(p), lockNow: () => clock.ms, lockTtlMs: 30_000 } });
+  const grab = (s: ProSession) => (s as unknown as { carLock(): { acquire(): void } }).carLock().acquire();
+  const first = rig({}, opts(1001));
+  const second = rig({}, { ...opts(1002), dir: first.dir });
+  const apply = async (x: Rig, v: number) => {
+    const p = await x.s.codingPlan("drl-night-dim", v);
+    if (!p.proposal) throw new Error(`plan failed: ${p.job.reason}`);
+    return () => x.s.codingApply(p.proposal!.id, "Sim");
+  };
+  try {
+    // Window two drives window one's car.
+    (second.s as unknown as { pc: unknown }).pc = first.s.pc;
+    (second.s as unknown as { link: DiagTransport }).link = new FlakyLink(new SimTransport(first.s.pc.car));
+    const check = (name: string, ok: boolean) => {
+      r.runs++;
+      if (!ok) r.problems.push(name);
+    };
+
+    // 1. Holder crashes (no release). Second is turned away until the lease runs out, then takes over.
+    grab(first.s);
+    alive.delete(1001);
+    const go = await apply(second, 3);
+    const early = await go().then(() => "ran", (e: Error) => e.message);
+    check("a lease that has not run out was taken over", /stopped suddenly/.test(early) && eq(block(first.s), original()));
+    clock.ms += 31_000;
+    check("could not take over a crashed holder's expired lease", (await go()).job.state === "done" && eq(block(first.s), level(3)));
+    check("lock left behind after takeover", !existsSync(leaseFile(first.dir)));
+    first.s.close(); // the crashed window's process is gone for good
+
+    // 2. Expired lease, live process: never taken.
+    alive.add(1001);
+    grab(first.s);
+    clock.ms += 3_600_000;
+    const go2 = await apply(second, 2);
+    check("an expired lease with a live holder was taken", (await go2().then(() => "ran", (e: Error) => e.message)) !== "ran" && eq(block(first.s), level(3)));
+    first.s.close();
+
+    // 3. Clock skew: lease from the future, holder gone. Not believed, not taken.
+    grab(first.s);
+    alive.delete(1001);
+    clock.ms -= 5 * 3_600_000;
+    const go3 = await apply(second, 2);
+    const skew = await go3().then(() => "ran", (e: Error) => e.message);
+    check("a lease from the future was taken", /clock/.test(skew) && eq(block(first.s), level(3)));
+    clock.ms += 5 * 3_600_000;
+    clock.ms += 31_000;
+    check("could not take over once the lease really expired", (await go3()).job.state === "done");
+    first.s.close(); // gone for good
+
+    const pick = (...not: number[]) => [1, 2, 3].find((n) => !not.includes(n) && !eq(block(first.s), level(n))) as number;
+    // 4. Damaged lease files: fresh ones are waited out, old ones are moved aside.
+    for (const text of ['{"schema":1,"car":"WBA00', "", "garbage"]) {
+      writeFileSync(leaseFile(first.dir), text);
+      // File times come from the real disk, so set them against the pretend clock.
+      (await import("node:fs")).utimesSync(leaseFile(first.dir), new Date(clock.ms), new Date(clock.ms));
+      const go4 = await apply(second, pick());
+      const msg4 = await go4().then(() => "ran", (e: Error) => e.message);
+      check(`a damaged lease (${JSON.stringify(text.slice(0, 8))}) was read as free`, /cannot be read/.test(msg4));
+      clock.ms += 31_000;
+      const done4 = await go4();
+      check("could not move a damaged old lease aside", done4.job.state === "done");
+      check("a damaged lease was thrown away instead of kept", readdirSync(join(first.dir, "vault")).some((n) => n.includes(".damaged-")));
+      for (const n of readdirSync(join(first.dir, "vault"))) if (n.includes(".damaged-")) rmSync(join(first.dir, "vault", n));
+    }
+
+    // 5. A window that loses the lock mid-job writes nothing more and puts nothing back.
+    const go5 = await apply(first, pick());
+    (first.s as unknown as { jobLog: unknown }).jobLog = {
+      append(_j: string, ev: string, d?: Record<string, unknown>) {
+        if (ev === "step_start" && d?.step === "verify-value") rmSync(leaseFile(first.dir), { force: true });
+      },
+    };
+    const before = first.link.writes.length;
+    const j5 = await go5();
+    check("a window that lost the lock said done", j5.job.state !== "done");
+    check("a window that lost the lock sent a put-back", first.link.writes.length === before + 1);
+
+    // 6. Another tool changes the module before a rollback. The rollback stops and leaves their value.
+    (first.s as unknown as { jobLog: unknown }).jobLog = {
+      append(_j: string, ev: string, d?: Record<string, unknown>) {
+        if (ev === "step_start" && d?.step === "verify-value") light(first.s).cfg.dids![DRL_DID] = drlBlock(theirs);
+      },
+    };
+    const target6 = pick();
+    const theirs = pick(target6);
+    const go6 = await apply(first, target6);
+    const j6 = await go6();
+    check("rollback overwrote another tool's value", eq(block(first.s), level(theirs)));
+    check("rollback after another change did not say so", j6.job.state === "rollback-failed" && j6.job.steps.some((s) => /something else changed it/.test(s.detail ?? "")));
+
+    // 7. However it ended, the lock is gone and the vault is whole.
+    check("the lock was left behind", !existsSync(leaseFile(first.dir)));
+    problemsFrom(r, await vaultProblems(first.s));
+  } finally {
+    second.cleanup();
+    first.cleanup();
+    rmSync(first.dir, { recursive: true, force: true });
   }
   return r;
 }
@@ -372,5 +487,6 @@ export const carScenarios = {
   corruptBackup,
   batterySag,
   twoSessionsOneCar,
+  sessionLock,
   adapterSwapped,
 };

@@ -10,12 +10,12 @@ import {
 import type { Backup, DiagTransport, Pack } from "../../../core/src/index.ts";
 import type { ModuleRow } from "../../../core/src/vehicles.ts";
 import {
-  AlreadyRolledBack, CheckFailed, FEATURES, JobRunner, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES,
+  AlreadyRolledBack, ChangedByOther, CheckFailed, FEATURES, JobRunner, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES,
   VerifyMismatch, assertWritesEnabled, checkSteps, featureNeedsAck, featureRefusal, featuresFor, packFor, protectionOf,
   readChecks, readModuleFaults, rightCarStep,
 } from "../../../core/src/pro/index.ts";
 import type { CheckTile, JobLog, JobReport, ProAdapter, ProFeature, RunOptions, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
-import { Journal, LabEngine, LabRefusal, RecoveryRequired, RollbackFailed, consentFor } from "../../../lab/src/index.ts";
+import { Journal, LabEngine, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, consentFor } from "../../../lab/src/index.ts";
 import type { DiffPreview } from "../../../lab/src/index.ts";
 
 export interface CodingDeps {
@@ -38,6 +38,8 @@ export interface CodingDeps {
   vin: string;
   rows: readonly ModuleRow[];
   journalPath: string;
+  /** The car's lock. Put-backs only run while it is held. Missing means no lock (tests of the engine alone). */
+  lock?: { assertHeld(): void };
   log?: JobLog;
   now?: () => Date;
 }
@@ -64,6 +66,16 @@ export interface CodingDone {
   changeId: string;
 }
 
+/** Every byte is as it was before or as it was meant to be: a write that stopped half way. */
+function tornBetween(cur: string, a: string, b: string): boolean {
+  if (!a || !b || cur.length !== a.length || a.length !== b.length) return false;
+  for (let i = 0; i < cur.length; i += 2) {
+    const c = cur.slice(i, i + 2);
+    if (c !== a.slice(i, i + 2) && c !== b.slice(i, i + 2)) return false;
+  }
+  return true;
+}
+
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Plain words for the engine's refusals. */
@@ -78,7 +90,7 @@ export function plainRefusal(e: unknown): string {
     return bad.map((g) => g.detail).join(" ");
   }
   if (e instanceof RecoveryRequired) return "An earlier write did not finish. Run recovery first.";
-  if (e instanceof RollbackFailed) return `${e.message}`;
+  if (e instanceof RollbackFailed || e instanceof RestoreStopped) return `${e.message}`;
   return msg(e);
 }
 
@@ -88,6 +100,7 @@ function engineFor(d: CodingDeps, address: number, pack: Pack): { engine: LabEng
     transport: d.link,
     pack,
     journal,
+    ...(d.lock ? { holdCheck: () => d.lock?.assertHeld() } : {}),
     // The test unlock key exists only for the simulator. A real module that wants an unlock stops the write: no key is known.
     config: { allowedModules: [address], maxTier: "T2", voltsTarget: d.engine ?? PRO_ENGINE, ...(d.adapter.grade === "simulator" ? { keyProvider: simTestKey } : {}) },
     ...(d.now ? { now: d.now } : {}),
@@ -246,6 +259,12 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   const { engine } = engineFor(d, address, packFor(f));
   let faultsBefore: string[] = [];
   let done: CodingDone | undefined;
+  const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const did = optionOf(f).block.did;
+  const backupHex = (backup.dids.find((x) => x.did === did)?.hex ?? "").toLowerCase();
+  /** Block values this write may have left on the module. The put-back only goes ahead on one of these. */
+  const mine = new Set<string>([backupHex]);
+  let intendedHex = "";
 
   const steps: Step[] = [
     ...commonChecks(d, f),
@@ -273,6 +292,8 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
           throw new AlreadyRolledBack(plainRefusal(e));
         }
         const consent = consentFor(plan.preview, name);
+        const intended = plan.intended.get(did);
+        if (intended) mine.add((intendedHex = hex(intended)));
         let out;
         try {
           out = await engine.apply({ target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] }, consent);
@@ -282,9 +303,15 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
           throw e;
         }
         if (out.state !== "COMMITTED") throw new AlreadyRolledBack(out.reason ? `The module did not take it (${out.reason}). Your saved copy was put back and checked.` : "Nothing was written.");
+        // What this window last wrote, as read back. A later put-back is only allowed while the module still holds it.
+        mine.add(hex(await d.reader.readDataByIdentifier(address, did)));
         return "Written";
       },
       async undo() {
+        // Compare and restore: we still hold the car, and the module still holds a value we wrote.
+        d.lock?.assertHeld();
+        const cur = hex(await d.reader.readDataByIdentifier(address, did));
+        if (!mine.has(cur) && !tornBetween(cur, backupHex, intendedHex)) throw new ChangedByOther();
         await engine.restore(backup, address);
       },
     },

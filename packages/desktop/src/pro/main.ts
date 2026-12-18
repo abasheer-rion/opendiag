@@ -17,6 +17,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standa
 
 // Starts on the simulator. A real car is connected from the window, and writes to it need Real car mode.
 let dispatcher: ReturnType<typeof createProDispatcher>;
+let proSession: ProSession | undefined;
 
 function lockDownSession(): void {
   const ses = session.defaultSession;
@@ -64,10 +65,14 @@ function openWindow(): void {
 }
 
 void app.whenReady().then(() => {
-  dispatcher = createProDispatcher(new ProSession(join(app.getPath("userData"), "pro")));
+  proSession = new ProSession(join(app.getPath("userData"), "pro"));
+  dispatcher = createProDispatcher(proSession);
   lockDownSession();
   registerIpc();
   openWindow();
 });
 
+// Give the car's lock back on every way out. A crash leaves it to expire, and the next window takes it over.
+app.on("before-quit", () => proSession?.close());
+process.on("exit", () => proSession?.close());
 app.on("window-all-closed", () => app.quit());

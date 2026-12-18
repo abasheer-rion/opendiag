@@ -63,4 +63,6 @@ Real bugs found by the first runs, both fixed:
 1. Pro coding: when the write was refused before any byte was sent (for example the cable had been moved to a different car), the job still ran its undo and put the old saved copy onto whatever car was connected. Now a refusal ends the step as "nothing written" (`packages/desktop/src/pro/coding.ts`).
 2. Pro clear: if the link died while the learned values were read back, the report said "A learned value differs from the saved copy". It now says it could not check (`packages/core/src/pro/clear.ts`).
 
-Open gap, listed in the report under "Known gaps": there is no lock across two Pro sessions on one car, so one session's rollback can undo the other's finished write.
+3. Two Pro sessions on one car had no shared lock, so one session's rollback could undo the other's finished write. Fixed by the per-car lock (`docs/design/pro-coder-architecture.md`, "Car lock"). Scenarios `twoSessionsOneCar` (two windows racing, one is turned away) and `sessionLock` (holder crash then takeover, expired lease with a live process, clock skew, damaged lease files, lock lost mid-job, another tool changing the module before a rollback) now guard it, and check the lock is gone after every exit.
+
+No open gaps are listed at the moment.

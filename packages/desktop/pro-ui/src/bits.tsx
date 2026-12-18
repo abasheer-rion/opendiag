@@ -51,7 +51,7 @@ export const JOB_WORDS: Record<JobReport["state"], { word: string; tone: StatusT
   done: { word: "Done", tone: "ok", line: "Finished and checked." },
   aborted: { word: "Stopped, nothing changed", tone: "warn", line: "Nothing was sent to the car." },
   "rolled-back": { word: "Put back", tone: "warn", line: "It did not work, so the saved copy was put back and checked." },
-  "rollback-failed": { word: "Needs attention", tone: "alert", line: "Putting the copy back failed. Do not drive or code. Use the vault." },
+  "rollback-failed": { word: "Needs attention", tone: "alert", line: "The copy was not put back: it failed, or another window or tool changed the module, or this window lost its hold on the car. Do not drive or code. Check the car and use the vault." },
   changed: { word: "Changed", tone: "warn", line: "The clear was sent. The saved copy is in the vault." },
 };
 
