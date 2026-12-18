@@ -174,6 +174,8 @@ export class LabEngine {
       const backup = backups.find((b) => b.sha256 === open?.backup_sha256);
       if (!open || !backup) throw new LabRefusal([{ name: "recovery", ok: false, detail: `the backup for ${txn} was not supplied` }]);
       const target = open.module as number;
+      // Recovery writes too. It may only touch a module this engine is allowed to write.
+      if (!this.cfg.allowedModules.includes(target)) throw new LabRefusal([{ name: "recovery module", ok: false, detail: `the unfinished write is for module 0x${target.toString(16)}, which this session may not write` }]);
       const bad = await identityProblem(this.client, target, backup);
       if (bad) throw new LabRefusal([{ name: "recovery identity", ok: false, detail: bad }]);
       const original = open.original as { did: number; sha256: string }[];
