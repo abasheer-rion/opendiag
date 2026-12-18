@@ -274,3 +274,8 @@ test("library: the page is built the way the layout asks, and holds still while 
   assert.match(t, /className="lib-wait"/);
   assert.match(t, /whole card|<a className=\{big \? "lib-card big" : "lib-card"\} href=\{entryHref\(e\)\}>/);
 });
+
+test("library: the featured cards sit under a heading, so the outline never jumps from h1 to h3", () => {
+  const t = read("../src/coder/library/Library.tsx");
+  assert.match(t, /<h2 id="lib-featured" className="sr-only">/);
+});

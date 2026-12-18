@@ -89,7 +89,12 @@ function Index({ all, waiting, actions }: { all: Entry[]; waiting: boolean; acti
             <Select label="Make" value={make} onChange={(v) => setMake(v)} options={MAKE_OPTIONS} />
           </div>
           {searching && <p className="lib-count" aria-live="polite">{list.length} {list.length === 1 ? "match" : "matches"}</p>}
-          {!searching && featured.length > 0 && <ul className="lib-grid lib-featured">{featured.map((e) => <Card key={e.key} e={e} big />)}</ul>}
+          {!searching && featured.length > 0 && (
+            <section aria-labelledby="lib-featured">
+              <h2 id="lib-featured" className="sr-only">Start with these guides</h2>
+              <ul className="lib-grid lib-featured">{featured.map((e) => <Card key={e.key} e={e} big />)}</ul>
+            </section>
+          )}
           {list.length === 0 && <Panel>Nothing matches.</Panel>}
           {parts.map((s) => {
             const id = `${s.kind}-${s.group}`;
