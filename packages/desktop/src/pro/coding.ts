@@ -1,23 +1,35 @@
 /**
  * Coding through the write pipeline. Read, back up to the vault, dry-run diff, confirm, write, read
- * back, verify, undo from the backup. The write engine is the lab's, loaded only from here and only
- * for the simulator: the stage gate refuses everything else.
+ * back, verify, undo from the backup. The write engine is the lab's, loaded only from here. The
+ * gate lets the simulator through always, and a real car only while Real car mode is on. A real car
+ * also needs an unverified entry and the owner's "I will test this on my car".
  */
 import {
   DiagClient, createBackup, readField, simTestKey, verifyBackupHash,
 } from "../../../core/src/index.ts";
-import type { Backup, DiagTransport } from "../../../core/src/index.ts";
+import type { Backup, DiagTransport, Pack } from "../../../core/src/index.ts";
 import type { ModuleRow } from "../../../core/src/vehicles.ts";
 import {
-  AlreadyRolledBack, CheckFailed, DRL_DID, FEATURES, JobRunner, PRO_ENGINE, PRO_SIM_PACK, SIM_MODULES,
-  VerifyMismatch, assertWritesEnabled, checkSteps, protectionOf, readChecks, readModuleFaults,
+  AlreadyRolledBack, CheckFailed, FEATURES, JobRunner, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES,
+  VerifyMismatch, assertWritesEnabled, checkSteps, featureNeedsAck, featureRefusal, featuresFor, packFor, protectionOf,
+  readChecks, readModuleFaults, rightCarStep,
 } from "../../../core/src/pro/index.ts";
-import type { CheckTile, JobLog, JobReport, ProAdapter, ProFeature, RunOptions, Step, Vault } from "../../../core/src/pro/index.ts";
+import type { CheckTile, JobLog, JobReport, ProAdapter, ProFeature, RunOptions, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal, LabEngine, LabRefusal, RecoveryRequired, RollbackFailed, consentFor } from "../../../lab/src/index.ts";
 import type { DiffPreview } from "../../../lab/src/index.ts";
 
 export interface CodingDeps {
   adapter: ProAdapter;
+  /** The owner's Real car mode switch. Missing means off. */
+  mode?: WriteMode;
+  /** Runs before every step. Throws to stop the job (Real car mode switched off, car not confirmed). */
+  guard?: () => void;
+  /** The owner said "I will test this on my car" for this call. Only unverified entries need it. */
+  ack?: boolean;
+  /** The engine computer: asked for ignition, speed, battery and the car's number. */
+  engine?: number;
+  /** Made-up modules treated as unprotected. Empty for a real car. */
+  simModules?: ReadonlySet<number>;
   /** Link that can only read. */
   reader: DiagClient;
   /** The raw link the write engine wraps in its own narrow write door. */
@@ -70,13 +82,14 @@ export function plainRefusal(e: unknown): string {
   return msg(e);
 }
 
-function engineFor(d: CodingDeps, address: number): { engine: LabEngine; journal: Journal } {
+function engineFor(d: CodingDeps, address: number, pack: Pack): { engine: LabEngine; journal: Journal } {
   const journal = new Journal(d.journalPath, d.now);
   const engine = new LabEngine({
     transport: d.link,
-    pack: PRO_SIM_PACK,
+    pack,
     journal,
-    config: { allowedModules: [address], maxTier: "T2", keyProvider: simTestKey },
+    // The test unlock key exists only for the simulator. A real module that wants an unlock stops the write: no key is known.
+    config: { allowedModules: [address], maxTier: "T2", voltsTarget: d.engine ?? PRO_ENGINE, ...(d.adapter.grade === "simulator" ? { keyProvider: simTestKey } : {}) },
     ...(d.now ? { now: d.now } : {}),
   });
   return { engine, journal };
@@ -89,7 +102,7 @@ export function featureFor(id: string): ProFeature {
 }
 
 const optionOf = (f: ProFeature) => {
-  const o = PRO_SIM_PACK.coding.find((x) => x.id === f.optionId);
+  const o = packFor(f).coding.find((x) => x.id === f.optionId);
   if (!o) throw new CheckFailed("This feature has no data entry.");
   return o;
 };
@@ -99,37 +112,52 @@ const labelOf = (f: ProFeature, raw: number) => optionOf(f).values?.find((v) => 
 /** Checks every write needs, in order. Each throws plain words if it fails. */
 function commonChecks(d: CodingDeps, f: ProFeature): Step[] {
   const address = f.module.address;
+  const engine = d.engine ?? PRO_ENGINE;
   return [
-    { id: "gate", label: "Writes allowed for this adapter", kind: "check", async run() { assertWritesEnabled(d.adapter); return d.adapter.label; } },
+    { id: "gate", label: "Writes allowed for this adapter", kind: "check", async run() { assertWritesEnabled(d.adapter, d.mode); return d.adapter.label; } },
+    {
+      id: "fit",
+      label: "Entry fits this adapter",
+      kind: "check",
+      async run() {
+        const why = featureRefusal(f, d.adapter);
+        if (why) throw new CheckFailed(why);
+        return d.adapter.grade === "car" ? "Real-car entry" : "Simulator entry";
+      },
+    },
+    {
+      id: "ack",
+      label: featureNeedsAck(f) ? `You agreed: "${REAL_CAR_ACK}"` : "No extra agreement needed",
+      kind: "check",
+      async run() {
+        if (featureNeedsAck(f) && d.ack !== true) throw new CheckFailed(`This entry is unverified. Nobody has checked it on a real car. Tick "${REAL_CAR_ACK}" to go on.`);
+        return featureNeedsAck(f) ? "Agreed" : "Not needed";
+      },
+    },
     {
       id: "safety",
       label: "Module is not a safety module",
       kind: "check",
       async run() {
-        const p = protectionOf(address, d.rows, SIM_MODULES);
+        const p = protectionOf(address, d.rows, d.simModules ?? SIM_MODULES, { kind: "code", category: f.category });
         if (p.protected) throw new CheckFailed(p.reason ?? "This module is read only.");
         return "Allowed";
       },
     },
-    ...checkSteps(d.reader, PRO_ENGINE),
-    {
-      id: "right-car",
-      label: "Right car, confirmed by two modules",
-      kind: "check",
-      async run() {
-        const a = await d.reader.readVinUds(address).catch(() => "");
-        const b = await d.reader.readVinUds(PRO_ENGINE).catch(() => "");
-        if (a !== d.vin || b !== d.vin) throw new CheckFailed("The car's number does not match from two modules. Stopping.");
-        return "Matches";
-      },
-    },
+    ...checkSteps(d.reader, engine),
+    rightCarStep(d.reader, d.vin, engine, [address]),
     {
       id: "known-version",
-      label: "Software version is one we tested",
+      label: featureNeedsAck(f) ? "Software version is read and shown" : "Software version is one we tested",
       kind: "check",
       async run() {
         const raw = await d.reader.readDataByIdentifier(address, 0xf195).catch(() => undefined);
-        const sw = raw ? new TextDecoder().decode(raw) : "";
+        const sw = raw ? new TextDecoder().decode(raw).replace(/\0+$/, "").trim() : "";
+        if (featureNeedsAck(f)) {
+          // Unverified has no tested list. We still need the version, to record exactly what was written to.
+          if (!sw) throw new CheckFailed("Could not read the module's software version, so we stop.");
+          return `${sw} (not on any tested list)`;
+        }
         if (!f.testedSoftware.includes(sw)) throw new CheckFailed(`Software ${sw || "unknown"} is not on the tested list. No tested entry, no write.`);
         return sw;
       },
@@ -138,7 +166,7 @@ function commonChecks(d: CodingDeps, f: ProFeature): Step[] {
 }
 
 async function readValue(d: CodingDeps, f: ProFeature): Promise<{ block: Uint8Array; raw: number }> {
-  const block = await d.reader.readDataByIdentifier(f.module.address, DRL_DID);
+  const block = await d.reader.readDataByIdentifier(f.module.address, optionOf(f).block.did);
   return { block, raw: readField(block, optionOf(f).field) };
 }
 
@@ -165,7 +193,7 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
       label: "Save a copy, twice read, and read it back from disk",
       kind: "backup",
       async run() {
-        const b = await createBackup(d.reader, { target: address, blocks: [{ did: DRL_DID, length: optionOf(f).block.length }], pack: PRO_SIM_PACK.pack_id, ...(d.now ? { now: d.now() } : {}) });
+        const b = await createBackup(d.reader, { target: address, blocks: [{ did: optionOf(f).block.did, length: optionOf(f).block.length }], pack: packFor(f).pack_id, ...(d.now ? { now: d.now() } : {}) });
         if (!b.verified || !(await verifyBackupHash(b))) throw new CheckFailed("The two reads did not match. No safe copy, so we stop.");
         const meta = await d.vault.save("coding-backup", `${f.name}, before`, d.vin, b);
         const back = (await d.vault.load(meta.id)).payload as Backup;
@@ -181,7 +209,7 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
       kind: "read",
       async run() {
         if (!backup) throw new CheckFailed("No backup.");
-        const { engine } = engineFor(d, address);
+        const { engine } = engineFor(d, address, packFor(f));
         let plan;
         try {
           plan = await engine.plan({ target: address, backup, changes: [{ id: f.optionId, raw }] });
@@ -189,7 +217,7 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
           throw new CheckFailed(plainRefusal(e));
         }
         const change = plan.preview.changes[0];
-        const checks = await readChecks(d.reader, PRO_ENGINE);
+        const checks = await readChecks(d.reader, d.engine ?? PRO_ENGINE);
         proposal = {
           id: crypto.randomUUID(),
           feature: f,
@@ -207,7 +235,7 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Review: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: `Review: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return { job, ...(job.state === "done" && proposal ? { proposal } : {}), ...(backup ? { backup } : {}) };
 }
 
@@ -215,7 +243,7 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
 export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: CodingProposal, backup: Backup, name: string, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; done?: CodingDone }> {
   const f = proposal.feature;
   const address = proposal.address;
-  const { engine } = engineFor(d, address);
+  const { engine } = engineFor(d, address, packFor(f));
   let faultsBefore: string[] = [];
   let done: CodingDone | undefined;
 
@@ -292,7 +320,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return { job, ...(done ? { done } : {}) };
 }
 
@@ -300,9 +328,9 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
 export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: string, backup: Backup, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; restored?: string }> {
   const f = featureFor(featureId);
   const address = f.module.address;
-  const { engine } = engineFor(d, address);
+  const { engine } = engineFor(d, address, packFor(f));
   let restored: string | undefined;
-  const want = backup.dids.find((x) => x.did === DRL_DID)?.hex ?? "";
+  const want = backup.dids.find((x) => x.did === optionOf(f).block.did)?.hex ?? "";
   const steps: Step[] = [
     ...commonChecks(d, f),
     {
@@ -341,14 +369,17 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return { job, ...(restored ? { restored } : {}) };
 }
 
-/** Finishes any write that did not finish before a crash, from the saved copies. */
+/** Finishes any write that did not finish before a crash, from the saved copies. It writes, so the same gate applies. */
 export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state: string }[]> {
-  const { engine, journal } = engineFor(d, FEATURES[0]!.module.address);
+  const first = featuresFor(d.adapter)[0];
+  if (!first) return [];
+  const { engine, journal } = engineFor(d, first.module.address, packFor(first));
   if (journal.openTxns().length === 0) return [];
+  assertWritesEnabled(d.adapter, d.mode);
   const metas = (await d.vault.list()).filter((m) => m.kind === "coding-backup" && m.ok);
   const backups = await Promise.all(metas.map(async (m) => (await d.vault.load(m.id)).payload as Backup));
   return engine.recover(backups);
@@ -357,4 +388,3 @@ export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state
 export function openWrites(journalPath: string): number {
   return new Journal(journalPath).openTxns().length;
 }
-

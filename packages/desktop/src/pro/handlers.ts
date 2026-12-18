@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseSim } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseRealCar, parseSim } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
 
@@ -15,8 +15,12 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.status:
           noArgs(args, "status");
           return s.status();
-        case PRO_CHANNELS.connect:
-          return s.connect(parseConnect(args).adapter);
+        case PRO_CHANNELS.connect: {
+          const a = parseConnect(args);
+          return s.connect(a.adapter, a.host, a.port);
+        }
+        case PRO_CHANNELS.realCar:
+          return (() => { const r = parseRealCar(args); return s.setRealCar(r.on, r.fSeries); })();
         case PRO_CHANNELS.vehicle:
           noArgs(args, "vehicle");
           return s.vehicle();
@@ -36,15 +40,15 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.codingList();
         case PRO_CHANNELS.codingPlan: {
           const a = parseCodingPlan(args);
-          return s.codingPlan(a.feature, a.value);
+          return s.codingPlan(a.feature, a.value, a.ack);
         }
         case PRO_CHANNELS.codingApply: {
           const a = parseCodingApply(args);
-          return s.codingApply(a.proposalId, a.name);
+          return s.codingApply(a.proposalId, a.name, a.ack);
         }
         case PRO_CHANNELS.codingUndo: {
           const a = parseCodingUndo(args);
-          return s.codingUndo(a.backupId, a.feature);
+          return s.codingUndo(a.backupId, a.feature, a.ack);
         }
         case PRO_CHANNELS.vault:
           noArgs(args, "vault");

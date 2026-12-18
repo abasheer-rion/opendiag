@@ -17,6 +17,7 @@ async function call(channel: string, args?: unknown): Promise<unknown> {
 const api = Object.freeze({
   status: () => call("pro:status"),
   connect: (a: unknown) => call("pro:connect", a),
+  realCar: (a: unknown) => call("pro:real-car", a),
   vehicle: () => call("pro:vehicle"),
   faults: (a: unknown) => call("pro:faults", a),
   checks: () => call("pro:checks"),
