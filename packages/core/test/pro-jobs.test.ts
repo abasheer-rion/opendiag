@@ -112,6 +112,11 @@ test("refusal list: real cars, safety modules and unknown modules are refused", 
   const rows = loadModules();
   for (const a of [0x01, 0x0d, 0x29, 0x2a, 0x30, 0x40]) assert.equal(protectionOf(a, rows, SIM_MODULES).protected, true, `0x${a.toString(16)}`);
   assert.equal(protectionOf(0x7a, rows, SIM_MODULES).protected, true, "unknown module");
+  // Owner exception: the body module may be coded for lighting only. Clearing and other features stay refused.
+  assert.equal(protectionOf(0x40, rows, SIM_MODULES, { kind: "code", category: "lighting" }).protected, false, "FEM lighting");
+  assert.equal(protectionOf(0x40, rows, SIM_MODULES, { kind: "code", category: "comfort" }).protected, true, "FEM non-lighting");
+  assert.equal(protectionOf(0x40, rows, SIM_MODULES, { kind: "clear" }).protected, true, "FEM clear");
+  assert.equal(protectionOf(0x01, rows, SIM_MODULES, { kind: "code", category: "lighting" }).protected, true, "airbag lighting");
   for (const a of [0x12, 0x18, 0x63, 0x6b]) assert.equal(protectionOf(a, rows, SIM_MODULES).protected, false, `0x${a.toString(16)}`);
 });
 

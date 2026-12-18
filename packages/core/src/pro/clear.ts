@@ -6,20 +6,29 @@ import { NegativeResponse } from "../uds.ts";
 import { TimeoutError } from "../util.ts";
 import type { ModuleRow } from "../vehicles.ts";
 import { moduleLabel } from "../dtc-detail.ts";
-import { checkSteps } from "./checks.ts";
+import { checkSteps, rightCarStep } from "./checks.ts";
 import { readModuleFaults } from "./faults.ts";
 import type { FaultRow, ModuleFaults } from "./faults.ts";
 import { assertWritesEnabled, protectionOf } from "./gate.ts";
-import type { ProAdapter } from "./gate.ts";
+import type { ProAdapter, WriteMode } from "./gate.ts";
 import { CheckFailed, JobRunner } from "./jobs.ts";
 import type { JobLog, JobReport, RunOptions, Step } from "./jobs.ts";
 import { ADAPTATIONS, SIM_MODULES } from "./sim-car.ts";
+import type { Adaptation } from "./sim-car.ts";
 import type { Vault } from "./vault.ts";
 
 export type ClearScope = { kind: "module"; address: number } | { kind: "car" };
 
 export interface ClearDeps {
   adapter: ProAdapter;
+  /** The owner's Real car mode switch. Missing means off. */
+  mode?: WriteMode;
+  /** Runs before every step. Throws to stop the job (Real car mode switched off, car not confirmed). */
+  guard?: () => void;
+  /** Learned values to save first. Defaults to the simulator's. A real car has none known: the fault snapshot is its copy. */
+  adaptations?: readonly Adaptation[];
+  /** Made-up modules that count as unprotected. Defaults to the simulator's. Must be empty for a real car. */
+  simModules?: ReadonlySet<number>;
   /** Read-only link: used for every look at the car. */
   reader: DiagClient;
   /** Link that may send only the clear request. */
@@ -92,9 +101,9 @@ export interface ClearRun {
 }
 
 const hex2 = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
-export const nameOf = (a: number, rows: readonly ModuleRow[]): string => {
-  if (SIM_MODULES.has(a)) return "Light module (simulated)";
-  const p = protectionOf(a, rows, SIM_MODULES);
+export const nameOf = (a: number, rows: readonly ModuleRow[], sims: ReadonlySet<number> = SIM_MODULES): string => {
+  if (sims.has(a)) return "Light module (simulated)";
+  const p = protectionOf(a, rows, sims);
   return p.name === moduleLabel(a) ? `Module ${hex2(a)}` : p.name;
 };
 
@@ -114,10 +123,11 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 /** Read-only. Works out what a clear would touch and what it would leave alone. */
 export async function planClear(d: ClearDeps, scope: ClearScope): Promise<ClearPlan> {
   const addrs = scope.kind === "car" ? d.addresses : [scope.address];
+  const sims = d.simModules ?? SIM_MODULES;
   const mods = await readAll(d.reader, addrs, false);
   const modules: PlanModule[] = mods.map((m) => {
-    const p = protectionOf(m.address, d.rows, SIM_MODULES);
-    const base = { address: m.address, name: nameOf(m.address, d.rows), answered: m.answered, faults: m.faults };
+    const p = protectionOf(m.address, d.rows, sims);
+    const base = { address: m.address, name: nameOf(m.address, d.rows, sims), answered: m.answered, faults: m.faults };
     if (!m.answered) return { ...base, willClear: false, skip: "Did not answer" };
     if (p.protected) return { ...base, willClear: false, skip: p.reason ?? "Read only" };
     if (m.faults.length === 0) return { ...base, willClear: false, skip: "Nothing stored" };
@@ -205,7 +215,8 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
       return undefined;
     }
   };
-  const myAdapt = ADAPTATIONS.filter((a) => (plan.scope.kind === "car" ? d.addresses : addrs).includes(a.address));
+  const sims = d.simModules ?? SIM_MODULES;
+  const myAdapt = (d.adaptations ?? ADAPTATIONS).filter((a) => (plan.scope.kind === "car" ? d.addresses : addrs).includes(a.address));
 
   const steps: Step[] = [
     {
@@ -213,7 +224,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
       label: "Writes allowed for this adapter",
       kind: "check",
       async run() {
-        assertWritesEnabled(d.adapter);
+        assertWritesEnabled(d.adapter, d.mode);
         return d.adapter.label;
       },
     },
@@ -226,12 +237,13 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         if (addrs.length === 0) throw new CheckFailed("Nothing to clear.");
         // A plan is only trusted if it still obeys the safety list. Never clear a read-only module.
         for (const t of targets) {
-          if (protectionOf(t.address, d.rows, SIM_MODULES).protected) throw new CheckFailed(`${t.name} is read only. Nothing was cleared.`);
+          if (protectionOf(t.address, d.rows, sims).protected) throw new CheckFailed(`${t.name} is read only. Nothing was cleared.`);
         }
         return plural(addrs.length, "module");
       },
     },
     ...checkSteps(d.reader, d.engine),
+    rightCarStep(d.reader, d.vin, d.engine, d.addresses.filter((a) => a !== d.engine).slice(0, 8)),
     {
       id: "read-before",
       label: "Read every code and its saved records",
@@ -299,7 +311,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
       async run() {
         const modules: ModuleResult[] = before.map((b) => {
           const r = judge(b, after.find((x) => x.address === b.address), !clearErrors.has(b.address));
-          r.name = nameOf(b.address, d.rows);
+          r.name = nameOf(b.address, d.rows, sims);
           const err = clearErrors.get(b.address);
           if (err) r.note = err;
           return r;
@@ -323,7 +335,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         if (counts["did-not-answer"]) lines.push(`${plural(counts["did-not-answer"], "code")} unknown: the module did not answer.`);
         if (counts.refused) lines.push(`${plural(counts.refused, "code")} not cleared: the module refused or did not take the clear.`);
         if (counts.new) lines.push(`${plural(counts.new, "new code")} appeared.`);
-        for (const [a, e] of clearErrors) lines.push(`${nameOf(a, d.rows)}: ${e}`);
+        for (const [a, e] of clearErrors) lines.push(`${nameOf(a, d.rows, sims)}: ${e}`);
         lines.push(adaptSame ? "Learned values are unchanged." : "A learned value differs from the saved copy. Check the vault.");
         report = {
           mode: plan.mode,
@@ -341,7 +353,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
     },
   ];
 
-  const job = await runner.run({ id: crypto.randomUUID(), title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return report ? { job, report } : { job };
 }
 
