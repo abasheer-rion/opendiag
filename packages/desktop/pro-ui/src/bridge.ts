@@ -17,8 +17,14 @@ export interface ModuleRow {
 export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string }
 export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string }
 export interface Status {
-  stage: string;
+  stage: "simulator" | "car";
   adapter: ProAdapter;
+  connected: boolean;
+  vin: string;
+  /** The owner's per-connection switch. Off on every new connection. */
+  realCarMode: boolean;
+  /** The exact sentence the owner agrees to before an unverified entry is used. */
+  realCarAck: string;
   writesEnabled: boolean;
   stageMessage: string;
   unfinishedWrites: number;
@@ -29,6 +35,9 @@ export interface Feature extends ProFeature {
   values: { raw: number; label: string }[];
   warnings: string[];
   current: { raw: number; label: string } | { error: string };
+  needsAck: boolean;
+  confidenceWord: string;
+  confidenceLine: string;
 }
 export interface Proposal {
   id: string;
@@ -45,17 +54,21 @@ export interface Proposal {
 export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
 export type SimArgs = { battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
 
+export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number };
+
 export interface ProApi {
   status(): Promise<Status>;
+  connect(a: ConnectArgs): Promise<Status>;
+  realCar(a: { on: true; confirm: true } | { on: false }): Promise<Status>;
   vehicle(): Promise<Vehicle>;
   faults(a: { target: number }): Promise<ModuleFaultsReply>;
   checks(): Promise<CheckTile[]>;
   clearPlan(a: { scope: "car" } | { scope: "module"; target: number }): Promise<ClearPlan>;
   clearRun(a: { planId: string; reason: "repair done" | "testing" | "other"; confirm: true }): Promise<ClearRun>;
   codingList(): Promise<Feature[]>;
-  codingPlan(a: { feature: string; value: number }): Promise<{ job: JobReport; proposal?: Proposal }>;
-  codingApply(a: { proposalId: string; name: string; confirm: true }): Promise<{ job: JobReport; done?: { from: string; to: string; backupId: string; changeId: string } }>;
-  codingUndo(a: { backupId: string; feature: string }): Promise<{ job: JobReport; restored?: string }>;
+  codingPlan(a: { feature: string; value: number; ack?: boolean }): Promise<{ job: JobReport; proposal?: Proposal }>;
+  codingApply(a: { proposalId: string; name: string; confirm: true; ack?: boolean }): Promise<{ job: JobReport; done?: { from: string; to: string; backupId: string; changeId: string } }>;
+  codingUndo(a: { backupId: string; feature: string; ack?: boolean }): Promise<{ job: JobReport; restored?: string }>;
   vault(): Promise<VaultMeta[]>;
   sim(a: SimArgs): Promise<Status>;
 }
@@ -65,7 +78,7 @@ declare global {
 }
 
 const CHANNEL: Record<keyof ProApi, string> = {
-  status: "pro:status", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
+  status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim",
 };
 

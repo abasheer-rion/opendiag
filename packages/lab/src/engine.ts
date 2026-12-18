@@ -101,7 +101,7 @@ export class LabEngine {
     try {
       await this.unlock(target);
       for (const did of dids) {
-        const volts = await readVolts(this.wt, target);
+        const volts = await readVolts(this.wt, this.cfg.voltsTarget ?? target);
         if (volts < this.cfg.minVolts) throw new Error(`battery voltage fell to ${volts.toFixed(1)} V`);
         written.push(did); // counted before the send: a lost reply must still be undone
         await this.writeBlock(txn, target, did, plan.intended.get(did) as Bytes, "write");
@@ -144,7 +144,7 @@ export class LabEngine {
     try {
       const p = await identityProblem(this.client, target, backup);
       gate("identity matches backup", p === undefined, p ?? "");
-      const volts = await readVolts(this.wt, target);
+      const volts = await readVolts(this.wt, this.cfg.voltsTarget ?? target);
       gate("battery voltage", volts >= this.cfg.minVolts, `${volts.toFixed(1)} V is below the ${this.cfg.minVolts} V minimum`);
     } catch (e) {
       if (e instanceof HardStop) throw e;

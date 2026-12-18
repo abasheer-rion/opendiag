@@ -2,8 +2,10 @@ import { describeModule } from "../module-names.ts";
 import type { ModuleRow } from "../vehicles.ts";
 
 /**
- * The stage gate. In this stage only the simulator may be written to or cleared. Every job that
- * changes anything calls assertWritesEnabled first. Real transport is not implemented behind it.
+ * The write gate. The simulator may always be written to. A real car (grade "car") may be written
+ * to or cleared only while the owner has switched Real car mode on for this session. Every job that
+ * changes anything calls assertWritesEnabled first. The switch starts off, and goes off again on
+ * every new connection.
  */
 export type ProAdapterId = "sim" | "enet";
 export type WriteGrade = "simulator" | "car" | "none";
@@ -15,11 +17,20 @@ export interface ProAdapter {
   note: string;
 }
 
-export const STAGE_MESSAGE = "Real-car writes are not enabled in this stage.";
+export const STAGE_MESSAGE = "Real car mode is off, so nothing is written to a real car.";
+
+/** The exact sentence the owner agrees to before an unverified entry may touch a real car. */
+export const REAL_CAR_ACK = "I will test this on my car";
+
+/** The per-session owner switch. Off by default. */
+export interface WriteMode {
+  realCar: boolean;
+}
+export const SIM_ONLY: WriteMode = Object.freeze({ realCar: false });
 
 export const PRO_ADAPTERS: readonly ProAdapter[] = Object.freeze([
   { id: "sim", label: "Simulated BMW F30", grade: "simulator", note: "A pretend car. Nothing leaves this computer." },
-  { id: "enet", label: "ENET cable", grade: "car", note: STAGE_MESSAGE },
+  { id: "enet", label: "ENET cable", grade: "car", note: "A real car. Reading is always on. Writing needs Real car mode." },
 ]);
 
 export function adapterById(id: string): ProAdapter | undefined {
@@ -33,9 +44,11 @@ export class WritesNotEnabled extends Error {
   }
 }
 
-/** Throws unless the adapter is the simulator. A "car" grade is still refused: the stage says so. */
-export function assertWritesEnabled(a: Pick<ProAdapter, "grade">): void {
-  if (a.grade !== "simulator") throw new WritesNotEnabled();
+/** The simulator always passes. A real car passes only with Real car mode on. Anything else is refused. */
+export function assertWritesEnabled(a: Pick<ProAdapter, "grade">, mode: WriteMode = SIM_ONLY): void {
+  if (a.grade === "simulator") return;
+  if (a.grade === "car" && mode.realCar === true) return;
+  throw new WritesNotEnabled();
 }
 
 export interface Protection {

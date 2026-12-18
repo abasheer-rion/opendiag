@@ -6,14 +6,14 @@ Binding rules come first and win over this page: `read-and-write-rules.md` (what
 
 ## Status (read this first)
 
-A first slice exists and runs on the **simulator only**. No real car has been tried, and no real-car transport exists: the ENET choice is refused with "Real-car writes are not enabled in this stage."
+Updated 2026-12-18. The simulator slice is joined by a **Real car mode** for ENET cars. **No real car has been tried.** Everything below about a real car is built and tested against the simulator only.
 
-- Built (simulated car only): job engine, backup vault, safety checks, fault clear and "hard clear", one made-up coding feature (daytime-light dimming at night) with write, read-back and undo. Code: `core/src/pro/`, `desktop/src/pro/`, `desktop/pro-ui/`.
-- The coding data is invented for the simulator. It is not data for any real BMW module and has confidence "simulated".
-- Not built: any real adapter, bench-module testing, battery stability over time, charger check, cable check, module reset check, crash recovery from the window, the Electron window is untested, and `.app` packaging.
-- The rest of this page is still the plan. Where it says a rule or feature exists, read "designed, simulator slice at most".
-
-Paths are under `packages/`.
+- Enabled now: connect a real car over ENET (local network addresses only), read its number and find its modules, read and clear fault codes, and write the unverified coding entries. Writes to a real car are off until the owner switches **Real car mode** on for that connection. It starts off, and goes off again on every new connection.
+- Still enforced on a real car: verified backup on disk before any write, battery, ignition, engine and parked checks, right car by number from two modules, one change per job, read-back after the write, automatic restore on a mismatch with the restore file left in the vault, recovery for an unfinished write. Airbag, brakes and stability, steering, driver assist, car access and the immobiliser stay read only. The body module (FEM) may be coded for lighting only. Emissions codes are never hidden. No mileage changes.
+- Confidence: the simulated entry stays "simulated" and is never written to a real car. The only real-car entry (daytime lights at night, on the body module) is "unverified": its identifier, offsets and checksum are a guess. It needs the owner to tick "I will test this on my car" at the review and again at the write. On a car where the guess is wrong, the module does not give the block and the job stops at the read step with nothing changed.
+- Not known: real F-series coding byte layouts, whether the body module answers the way the guess assumes, security access for real modules (no key is known, so a module that wants an unlock is not written), whether the engine computer answers the battery and ignition reads the way the checks assume, and how long the full module scan takes on a real adapter.
+- Not built: bench-module testing, charger and cable checks, battery stability over time, learned-value backups for a real car (only the fault snapshot is saved before a clear), loading our own captured entries, the Electron window is untested, and `.app` packaging.
+- The rest of this page is still the plan. Where it says a rule or feature exists, read "designed, simulator slice plus unverified real-car mode at most".
 
 ## 1. What it is
 
@@ -25,7 +25,7 @@ Paths are under `packages/`.
 | Who is it for? | Owners who want more than BimmerLink-style apps give: full fault control, deep clearing, coding with proof it worked. Heavy, but explained in plain words. |
 | How it feels | Dark, plain, Tailscale-like. Rounded rectangles, widget tiles, few words, an info button for every explanation. Motion follows the `/animations` rules. |
 | Licence | Apache-2.0, like the rest. Clean-room: no ISTA, E-Sys, BimmerCode or BimmerLink data or text, ever. |
-| Stage today | A first simulator-only slice is built (see Status). Nothing real-car. |
+| Stage today | A simulator slice plus an opt-in Real car mode for ENET cars is built (see Status). No real car has been tried. |
 
 ### How it differs from what we already have
 

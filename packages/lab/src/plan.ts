@@ -35,6 +35,8 @@ export interface LabConfig {
   maxWrites: number;
   /** Extra rewrite attempts while restoring a backup (spec 6.10 says 2). */
   rollbackAttempts: number;
+  /** Which module to ask for the battery voltage. Default is the module being written. A real body module may not answer that question, the engine computer does. */
+  voltsTarget?: number;
   /** Answers a security-access seed. Test double only in this build. */
   keyProvider?: (seed: Bytes) => Bytes | undefined;
 }
@@ -245,7 +247,7 @@ export async function buildPlan(ctx: PlanContext, req: ChangeRequest): Promise<P
   // Read-only gates against the live module.
   let volts = 0;
   try {
-    volts = await readVolts(ctx.transport, target);
+    volts = await readVolts(ctx.transport, cfg.voltsTarget ?? target);
     gate("battery voltage", volts >= cfg.minVolts, `${volts.toFixed(1)} V is below the ${cfg.minVolts} V minimum`);
   } catch (e) {
     gate("battery voltage", false, `could not read battery voltage (${liveFailure(e)})`);

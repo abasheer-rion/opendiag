@@ -4,12 +4,14 @@ Design note, 2026-12-17. Mostly a plan. Nothing has been tried on a real car. It
 
 ## Status (read this first)
 
-A first slice exists and runs on the **simulator only**. No real car has been tried, and no real-car transport exists: the ENET choice is refused with "Real-car writes are not enabled in this stage."
+Updated 2026-12-18. The simulator slice is joined by a **Real car mode** for ENET cars. **No real car has been tried.** Everything below about a real car is built and tested against the simulator only.
 
-- Built (simulated car only): job engine, backup vault, safety checks, fault clear and "hard clear", one made-up coding feature (daytime-light dimming at night) with write, read-back and undo. Code: `core/src/pro/`, `desktop/src/pro/`, `desktop/pro-ui/`.
-- The coding data is invented for the simulator. It is not data for any real BMW module and has confidence "simulated".
-- Not built: any real adapter, bench-module testing, battery stability over time, charger check, cable check, module reset check, crash recovery from the window, the Electron window is untested, and `.app` packaging.
-- The rest of this page is still the plan. Where it says a rule or feature exists, read "designed, simulator slice at most".
+- Enabled now: connect a real car over ENET (local network addresses only), read its number and find its modules, read and clear fault codes, and write the unverified coding entries. Writes to a real car are off until the owner switches **Real car mode** on for that connection. It starts off, and goes off again on every new connection.
+- Still enforced on a real car: verified backup on disk before any write, battery, ignition, engine and parked checks, right car by number from two modules, one change per job, read-back after the write, automatic restore on a mismatch with the restore file left in the vault, recovery for an unfinished write. Airbag, brakes and stability, steering, driver assist, car access and the immobiliser stay read only. The body module (FEM) may be coded for lighting only. Emissions codes are never hidden. No mileage changes.
+- Confidence: the simulated entry stays "simulated" and is never written to a real car. The only real-car entry (daytime lights at night, on the body module) is "unverified": its identifier, offsets and checksum are a guess. It needs the owner to tick "I will test this on my car" at the review and again at the write. On a car where the guess is wrong, the module does not give the block and the job stops at the read step with nothing changed.
+- Not known: real F-series coding byte layouts, whether the body module answers the way the guess assumes, security access for real modules (no key is known, so a module that wants an unlock is not written), whether the engine computer answers the battery and ignition reads the way the checks assume, and how long the full module scan takes on a real adapter.
+- Not built: bench-module testing, charger and cable checks, battery stability over time, learned-value backups for a real car (only the fault snapshot is saved before a clear), loading our own captured entries, the Electron window is untested, and `.app` packaging.
+- The rest of this page is still the plan. Where it says a rule or feature exists, read "designed, simulator slice plus unverified real-car mode at most".
 
 ## 1. What it is
 
@@ -21,7 +23,7 @@ Promise to the user: heavy underneath, easy on top. Every action shows what it c
 
 ## 2. Owner decisions that bind this page
 
-- No writes to a real car in this stage. Writes are designed here and are allowed only on a bench module with a verified backup, behind the rules in `read-and-write-rules.md`.
+- Writes to a real car were changed by the owner on 2026-12-18 ("make real coding allowed; we will test a car"). They are now allowed behind a per-connection Real car mode switch, only for entries marked unverified or better, and always with the full backup, read-back and restore path. This overrides the earlier "bench first" stage order for the owner's own car. The other rules in `read-and-write-rules.md` and `failsafe-coding-spec.md` still apply.
 - Never help hide emissions faults. Never change airbag, ABS, stability, brakes, steering, immobiliser, keys or mileage.
 - Clean room. No vendor databases, no leaked data, no text or tables from ISTA, E-Sys, BimmerCode or BimmerLink. Our data comes from our own captures, our own documented tests, and sources the community can check. Every entry carries a confidence level (section 9).
 - App look: always dark, plain, rounded rectangles, widget tiles, few words, an info button for explanations. Motion follows the `/animations` rules.
@@ -55,10 +57,10 @@ Shown as a tile row on the review screen. Any red tile blocks the action.
 | Car identity | VIN read from two modules and equal to the car the user chose | Right car |
 | Module identity | Address, part, software and hardware numbers equal to the backup and to a tested pack entry | Right module |
 | Backup | Full, read twice identical, saved to disk, re-read from disk, under 1 hour old | Backup |
-| Data entry | Pack entry exists for this software, confidence at least "bench-proven" for writes | Known |
+| Data entry | Pack entry exists for this software, confidence at least "bench-proven" for writes. Owner exception 2026-12-18: an "unverified" entry may be written to the owner's own car with Real car mode on and the "I will test this on my car" agreement. Simulated never | Known |
 | Nothing open | No unfinished write in the journal | Clean |
 
-Several of these are "not yet enforced" today (W5, W6, W8, W11, W14, W18, W20, W22). The pro coder cannot ship any write before those are enforced and bench-proven.
+Several of these are "not yet enforced" today (W5, W6, W8, W11, W14, W18, W20, W22). The pro coder cannot ship any write before those are enforced and bench-proven, except the owner-approved unverified path in the Status section, which keeps the backup, read-back and restore checks that are enforced today.
 
 ## 5. Clearing faults
 
