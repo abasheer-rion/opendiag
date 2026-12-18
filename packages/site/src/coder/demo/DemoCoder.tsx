@@ -9,6 +9,7 @@ import { SimCar } from "../coding/car.ts";
 import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, valueLabel, type Feature, type GroupId, type Values } from "../coding/catalogue.ts";
 import { download } from "../../lib/download.ts";
 import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
+import { Library } from "../library/Library.tsx";
 import { Logs } from "../logs/Logs.tsx";
 import { DemoOverview } from "./DemoOverview.tsx";
 import { demoReport } from "./report.ts";
@@ -33,7 +34,7 @@ import { BATTERY_WORD, batteryHealth } from "../../../../core/src/battery.ts";
 
 /** The real vault and settings belong to the owner, not to a pretend car. */
 const DEMO_GROUPS = GROUPS.filter((g) => g.id !== "documents" && g.id !== "settings" && g.id !== "account");
-const SECTIONS = ["Car", "Faults", "Change", "Vault"] as const;
+const SECTIONS = ["Car", "Faults", "Change", "Vault", "Learn"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
   id: s,
   ...(s === "Car" ? {} : { label: s }),
@@ -204,7 +205,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const missing = !searching && route.page === "missing";
   const faults = searching ? undefined : FAULT_LISTS[group];
   const overview = !searching && !missing && group === "overview";
-  const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups");
+  const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups" || group === "library");
   const cards = !faults && !vault && !overview && !carPage && list.length > 0;
   const pageIcon = searching ? "search" : GROUPS.find((g) => g.id === group)?.icon;
   // The word in the page title that has a card, if any.
@@ -251,6 +252,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {faults && (last ? <ScanFaults group={group} record={last} /> : <Faults id={group} name={title} list={faults} />)}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
+        {!searching && group === "library" && <Library part={route.part} />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {missing && <NotFound />}

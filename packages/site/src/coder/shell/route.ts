@@ -6,6 +6,10 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0];
 export const ACCOUNT_TABS = [["profile", "Profile"], ["security", "Security"], ["cars", "Your cars"], ["privacy", "Privacy and data"]] as const;
 export type AccountTab = (typeof ACCOUNT_TABS)[number][0];
 
+/** The Library's pages, in the order shown. */
+export const LIBRARY_TABS = [["cars", "Cars"], ["issues", "Common issues"], ["words", "Words"], ["guides", "How to"]] as const;
+export type LibraryTab = (typeof LIBRARY_TABS)[number][0];
+
 const EXTRA = { "add-car": "Add a car", connect: "Connect a car", demo: "Try the demo" } as const;
 export type Page = GroupId | keyof typeof EXTRA | "missing";
 export interface Route {
@@ -17,6 +21,7 @@ export interface Route {
 const known = (page: string, part: string): boolean => {
   if (page === "settings") return SETTINGS_SECTIONS.some(([id]) => id === part);
   if (page === "account") return ACCOUNT_TABS.some(([id]) => id === part);
+  if (page === "library") return LIBRARY_TABS.some(([id]) => id === part);
   // Scans live in the browser, so the Scan page says whether it has this one.
   if (page === "scan") return /^[\w-]{1,64}$/.test(part);
   return FEATURES.some((f) => f.group === page && f.id === part);
@@ -39,7 +44,7 @@ export function parseRoute(hash: string, start = "overview", pages: readonly { i
 export function pageTitle({ page, part }: Route, detail?: string, app = "OpenDiag"): string {
   if (page === "missing") return `Page not found - ${app}`;
   const label = Object.hasOwn(EXTRA, page) ? EXTRA[page as keyof typeof EXTRA] : GROUPS.find((g) => g.id === page)!.label;
-  const name = detail ?? [...SETTINGS_SECTIONS, ...ACCOUNT_TABS].find(([id]) => id === part && (page === "settings" || page === "account"))?.[1]
+  const name = detail ?? [...SETTINGS_SECTIONS, ...ACCOUNT_TABS, ...LIBRARY_TABS].find(([id]) => id === part && (page === "settings" || page === "account" || page === "library"))?.[1]
     ?? FEATURES.find((f) => f.id === part && f.group === page)?.name;
   return [name, label, app].filter(Boolean).join(" - ");
 }

@@ -2,7 +2,7 @@
 // Module, legal note and parts come from the catalogue, so they are written in one place.
 import { feature } from "./catalogue.ts";
 import { currentUnits } from "../settings/prefs.ts";
-import { serviceItem } from "../service/service.ts";
+import { SERVICE_ITEMS, serviceItem } from "../service/service.ts";
 import { formatDistance } from "../settings/units.ts";
 
 export const FEATURE_TEXT: Readonly<Record<string, string>> = {
@@ -52,9 +52,44 @@ export const TERMS = {
   car: ["Your car", "Connect a car to read its VIN and count its codes, using a USB or Bluetooth adapter in Chrome or Edge."],
   internet: ["Internet", "Whether this browser reports a network connection. It does not prove any site can be reached."],
   cable: ["Cable (ENET)", "ENET is an Ethernet cable to the car's diagnostic port. A web page cannot use it. Connecting by ENET is only in the Mac app."],
+  dtc: ["Fault code (DTC)", "A short code, such as P0301, that a car's computer saves when it notices a problem. It points at a system, not always at the broken part."],
+  obd: ["OBD-II", "The standard diagnostic socket under the dash of most cars built since the late 1990s, and the standard way to ask for engine fault codes."],
+  module: ["Control unit (module)", "A small computer in the car that looks after one job, such as the engine, brakes or airbags. A car has many, and each keeps its own fault codes."],
+  adapter: ["Adapter", "A small plug-in device between the car's socket and your computer, over USB or Bluetooth. This app reads through ELM327-type adapters."],
+  freeze: ["Freeze frame", "A snapshot of readings, such as speed and engine temperature, that the car saved at the moment it stored a fault."],
+  readiness: ["Readiness tests", "Self-checks the car runs on its own after codes are cleared. Some emissions checks need them to be finished first."],
+  clear: ["Clear codes", "Erasing the stored codes in a control unit. It repairs nothing, so a code comes back if the problem is still there."],
+  "hard-clear": ["Hard clear", "Clearing the codes in the whole car at once, and also erasing the history saved with each code. The readiness tests then start again. Only in the Mac app's Pro mode, on a simulated car so far."],
+  chassis: ["Chassis code", "BMW's short name for a car generation, such as F30. Model and year ranges come from public lists, and those lists sometimes disagree."],
+  confidence: ["Low confidence", "We have few public sources for this, or they disagree, and nobody has checked it on a real car. Treat it as a hint, not a fact."],
+  mil: ["Engine warning lamp", "The engine-shaped lamp on the dash. It comes on when the engine computer has stored an emissions-related fault."],
+  simulated: ["Simulated car", "A pretend car built into the app. Nothing is sent to a real car, so you can look around without any risk to yours."],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TermId = keyof typeof TERMS;
+
+export interface Word {
+  id: string;
+  title: string;
+  text: string;
+  /** Where the word is used, for the filter and the link. */
+  kind: "Term" | "Coding feature" | "Service item";
+  /** Address of the page that uses it, if there is one. */
+  href?: string;
+}
+
+/** Every explained word in one list, A to Z. The hover cards and the Library read the same tables. */
+export function glossaryWords(): Word[] {
+  const words: Word[] = [
+    ...Object.entries(TERMS).map(([id, [title, text]]): Word => ({ id, title, text, kind: "Term" })),
+    ...Object.entries(FEATURE_TEXT).flatMap(([id, text]): Word[] => {
+      const f = feature(id);
+      return f ? [{ id, title: f.name, text, kind: "Coding feature", href: `#${f.group}/${f.id}` }] : [];
+    }),
+    ...SERVICE_ITEMS.map((s): Word => ({ id: s.id, title: s.name, text: s.text, kind: "Service item", href: "#service" })),
+  ];
+  return words.sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" }));
+}
 
 export interface Explanation {
   title: string;

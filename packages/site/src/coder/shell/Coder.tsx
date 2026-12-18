@@ -6,6 +6,7 @@ import { Battery } from "../scan/Battery.tsx";
 import { AddCar } from "../garage/AddCar.tsx";
 import { Connect } from "../connect/Connect.tsx";
 import { FEATURES, GROUPS, STATUS_LABEL, searchFeatures, type Feature, type GroupId } from "../coding/catalogue.ts";
+import { Library } from "../library/Library.tsx";
 import { Documents } from "../records/Documents.tsx";
 import { Overview } from "../garage/Overview.tsx";
 import { buildReport } from "../report/report.ts";
@@ -34,7 +35,7 @@ import { NotFound } from "./NotFound.tsx";
 import { pageTitle, parseRoute, type AccountTab } from "./route.ts";
 import { useRoute, useTitle } from "./useRoute.ts";
 
-const SECTIONS = ["Car", "Faults", "Change", "Vault", "Account"] as const;
+const SECTIONS = ["Car", "Faults", "Change", "Vault", "Learn", "Account"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
   id: s,
   ...(s === "Car" ? {} : { label: s }),
@@ -167,7 +168,7 @@ export function Coder() {
   const missing = !searching && route.page === "missing";
   const reading = !searching && READINGS.includes(group);
   const overview = !searching && !missing && group === "overview";
-  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings" || group === "account");
+  const vault = !searching && (group === "logs" || group === "report" || group === "documents" || group === "service" || group === "backups" || group === "settings" || group === "account" || group === "library");
   const carPage = !searching && (group === "scan" || group === "sensors");
   const cards = !reading && !vault && !overview && !carPage && list.length > 0;
   const pageIcon = searching ? "search" : GROUPS.find((g) => g.id === group)?.icon;
@@ -219,6 +220,7 @@ export function Coder() {
         {!searching && group === "documents" && <Documents />}
         {!searching && group === "service" && <Service car={current} cars={garage.cars.length} scans={car.scans} />}
         {!searching && group === "account" && <AccountPage section={route.part as AccountTab | undefined} account={account} cars={garage.cars} link={link} onLinkDone={() => setLink(undefined)} onManage={(id) => keepGarage({ ...garage, current: id })} />}
+        {!searching && group === "library" && <Library part={route.part} />}
         {!searching && group === "settings" && <Settings cars={garage.cars} current={garage.current} view={view} onView={pickView} />}
         {!searching && group === "backups" && <Panel>No backups. Nothing on a car has been changed.</Panel>}
 

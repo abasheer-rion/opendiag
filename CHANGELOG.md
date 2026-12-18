@@ -2,6 +2,10 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 18 December 2026
+
+- New Library page in the sidebar: every car family we know, common fault issues with where each came from, an A to Z word list, and short how-to guides.
+
 ## 17 December 2026
 
 - New plain dark look with widget tiles, and fewer flashes while moving around.
