@@ -11,7 +11,7 @@
 .lib-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .lib-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: start; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .lib-main { display: grid; gap: var(--space-1); min-width: 0; }
-.lib-main h3 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.lib-main :is(h2, h3) { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
 .lib-main p { margin: 0; color: var(--text-body); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .lib-main .lib-meta, .lib-side .lib-meta { color: var(--text-2); font-size: var(--fs-xs); }
 .lib-code { margin-right: var(--space-1); font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--accent-text); }

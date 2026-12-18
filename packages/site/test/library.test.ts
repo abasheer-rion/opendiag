@@ -27,7 +27,7 @@ test("library: it is in the sidebar of both apps, and in no section the shells d
   assert.equal(g.section, "Learn");
   for (const f of ["../src/coder/shell/Coder.tsx", "../src/coder/demo/DemoCoder.tsx"]) {
     assert.match(read(f), /"Learn"/, f);
-    assert.match(read(f), /<Library part=\{route\.part\} \/>/, f);
+    assert.match(read(f), /<Library part=\{route\.part\}( demo)? \/>/, f);
   }
 });
 
@@ -128,4 +128,12 @@ test("library: our own rules hold for its files", () => {
     assert.doesNotMatch(t, /\bsafe(ly)?\b|brick|guarantee/i, f);
     assert.doesNotMatch(t, /burgertuning|bimmerworld|garagediag|bimmercode|bimmerlink|obdeleven|carista/i, f);
   }
+});
+
+test("library: the demo leaves out links to pages only the real coder has", () => {
+  const t = read("../src/coder/library/Library.tsx");
+  assert.match(t, /demo && c\.page === "#demo"/);
+  assert.match(t, /demo && g\.link\[1\] === "#connect"/);
+  assert.match(read("../src/coder/demo/DemoCoder.tsx"), /<Library part=\{route\.part\} demo \/>/);
+  assert.doesNotMatch(t, /<h1/);
 });

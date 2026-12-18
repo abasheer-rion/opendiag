@@ -13,7 +13,8 @@ import "./library.css";
 /** Rows drawn at once on the long lists. */
 const PAGE = 50;
 
-export function Library({ part = "cars" }: { part?: string }) {
+/** The demo has no Connect or demo page, so links to them are left out there. */
+export function Library({ part = "cars", demo = false }: { part?: string; demo?: boolean }) {
   const tab = (LIBRARY_TABS.find(([id]) => id === part)?.[0] ?? "cars") as LibraryTab;
   return (
     <div className="lib">
@@ -23,16 +24,16 @@ export function Library({ part = "cars" }: { part?: string }) {
         ))}
       </nav>
       <div className="lib-body" key={tab}>
-        {tab === "cars" && <Cars />}
+        {tab === "cars" && <Cars demo={demo} />}
         {tab === "issues" && <Issues />}
         {tab === "words" && <Words />}
-        {tab === "guides" && <Guides />}
+        {tab === "guides" && <Guides demo={demo} />}
       </div>
     </div>
   );
 }
 
-function Cars() {
+function Cars({ demo }: { demo: boolean }) {
   const rows = useMemo(() => carRows(chassis), []);
   const brands = useMemo(() => brandsOf(rows), []);
   const [query, setQuery] = useState("");
@@ -53,14 +54,14 @@ function Cars() {
           <li key={c.code} className="lib-item">
             <Bubble icon="car" />
             <div className="lib-main">
-              <h3><span className="lib-code">{c.code}</span> {c.models.join(", ")}</h3>
+              <h2><span className="lib-code">{c.code}</span> {c.models.join(", ")}</h2>
               <p className="lib-meta">{c.brand} · {c.years}{c.engineFamilies.length > 0 && ` · ${c.engineFamilies.join(", ")}`}</p>
               <p>{c.support}</p>
             </div>
             <div className="lib-side">
               <Badge tone={c.confidence === "low" ? "warn" : "neutral"}>{CONFIDENCE_WORD[c.confidence as keyof typeof CONFIDENCE_WORD] ?? "Unknown"}</Badge>
               <span className="lib-meta">Link: {c.link}</span>
-              {c.page && <Button size="sm" href={c.page}>{c.page === "#demo" ? "Try the demo" : "Open coding"}</Button>}
+              {c.page && !(demo && c.page === "#demo") && <Button size="sm" href={c.page}>{c.page === "#demo" ? "Try the demo" : "Open coding"}</Button>}
             </div>
           </li>
         ))}
@@ -98,7 +99,7 @@ function Issues() {
           <li key={i.id} className="lib-item">
             <Bubble icon="engine" />
             <div className="lib-main">
-              <h3><span className="lib-code">{i.code}</span> {i.text}</h3>
+              <h2><span className="lib-code">{i.code}</span> {i.text}</h2>
               <p className="lib-meta">{MAKE_LABEL[i.make]}{i.address && ` · control unit ${i.address}`}</p>
               {i.note && <p>{i.note}</p>}
               <KeyValues cols={2} items={[
@@ -154,7 +155,7 @@ function Words() {
   );
 }
 
-function Guides() {
+function Guides({ demo }: { demo: boolean }) {
   return (
     <ul className="lib-guides">
       {GUIDES.map((g) => (
@@ -163,7 +164,7 @@ function Guides() {
             <p className="lib-about">{g.about}</p>
             <ol className="lib-steps">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
             {g.note && <p className="lib-warn"><Icon name="info" size={16} /><span>{g.note}</span></p>}
-            {g.link && <Button size="sm" href={g.link[1]}>{g.link[0]}</Button>}
+            {g.link && !(demo && g.link[1] === "#connect") && <Button size="sm" href={g.link[1]}>{g.link[0]}</Button>}
           </Panel>
         </li>
       ))}

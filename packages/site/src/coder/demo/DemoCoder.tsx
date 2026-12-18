@@ -252,7 +252,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {faults && (last ? <ScanFaults group={group} record={last} /> : <Faults id={group} name={title} list={faults} />)}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
-        {!searching && group === "library" && <Library part={route.part} />}
+        {!searching && group === "library" && <Library part={route.part} demo />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {missing && <NotFound />}
