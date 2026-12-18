@@ -10,6 +10,8 @@
     "lint:dtc": "node scripts/lint-dtc.ts",
     "cli": "node packages/cli/src/main.ts",
     "lab": "node packages/lab/src/cli.ts",
+    "sim": "node --expose-gc packages/sim/src/cli.ts",
+    "sim:smoke": "node --expose-gc packages/sim/src/cli.ts smoke --no-report",
     "app:dev": "pnpm --filter @opendiag/app dev",
     "app:build": "pnpm --filter @opendiag/app build",
     "desktop:dev": "pnpm --filter @opendiag/desktop dev",

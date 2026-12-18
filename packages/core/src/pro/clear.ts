@@ -194,6 +194,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
   const clearErrors = new Map<number, string>();
   let savedBefore = "";
   let adaptSame = true;
+  let adaptUnknown = false;
   let report: ClearReport | undefined;
   const adaptHashes = new Map<string, string>();
 
@@ -287,9 +288,11 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         after = await readAll(d.reader, addrs, false);
         for (const a of myAdapt) {
           const h = await readAdapt(a);
-          if (h !== adaptHashes.get(`${a.address}:${a.did}`)) adaptSame = false;
+          // A read that failed is "could not check", never "changed".
+          if (h === undefined) adaptUnknown = true;
+          else if (h !== adaptHashes.get(`${a.address}:${a.did}`)) adaptSame = false;
         }
-        return adaptSame ? "Learned values unchanged" : "A learned value changed";
+        return !adaptSame ? "A learned value changed" : adaptUnknown ? "Could not read learned values again" : "Learned values unchanged";
       },
     },
     {
@@ -324,7 +327,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         if (counts.refused) lines.push(`${plural(counts.refused, "code")} not cleared: the module refused or did not take the clear.`);
         if (counts.new) lines.push(`${plural(counts.new, "new code")} appeared.`);
         for (const [a, e] of clearErrors) lines.push(`${nameOf(a, d.rows)}: ${e}`);
-        lines.push(adaptSame ? "Learned values are unchanged." : "A learned value differs from the saved copy. Check the vault.");
+        lines.push(!adaptSame ? "A learned value differs from the saved copy. Check the vault." : adaptUnknown ? "Could not read the learned values again, so we cannot say they are unchanged. The saved copy is in the vault." : "Learned values are unchanged.");
         report = {
           mode: plan.mode,
           reason: opts.reason,
@@ -332,7 +335,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
           lines,
           modules,
           counts,
-          adaptationsUntouched: adaptSame,
+          adaptationsUntouched: adaptSame && !adaptUnknown,
           savedBefore,
         };
         await d.vault.save("clear-report", plan.title, d.vin, report);

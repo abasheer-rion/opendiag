@@ -241,14 +241,16 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         try {
           plan = await engine.plan({ target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] });
         } catch (e) {
-          throw new CheckFailed(plainRefusal(e));
+          // Nothing has been sent yet. Say so, or the undo would put this saved copy onto whatever car is connected now.
+          throw new AlreadyRolledBack(plainRefusal(e));
         }
         const consent = consentFor(plan.preview, name);
         let out;
         try {
           out = await engine.apply({ target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] }, consent);
         } catch (e) {
-          if (e instanceof LabRefusal) throw new CheckFailed(plainRefusal(e));
+          // A refusal comes before any byte is sent, so there is nothing to undo.
+          if (e instanceof LabRefusal) throw new AlreadyRolledBack(plainRefusal(e));
           throw e;
         }
         if (out.state !== "COMMITTED") throw new AlreadyRolledBack(out.reason ? `The module did not take it (${out.reason}). Your saved copy was put back and checked.` : "Nothing was written.");

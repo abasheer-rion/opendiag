@@ -22,6 +22,8 @@ jobs:
       - run: pnpm --filter @opendiag/site build
       - run: pnpm --filter @opendiag/app build
       - run: pnpm test
+      - name: Production rehearsal (smoke, about 20 seconds)
+        run: pnpm sim:smoke
 
   checks:
     runs-on: ubuntu-latest
