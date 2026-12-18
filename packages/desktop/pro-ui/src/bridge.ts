@@ -1,0 +1,84 @@
+// The Pro window's only way to the car code: a fixed set of named jobs. In the desktop app the page gets
+// window.opendiagPro. In a browser (development) the same calls go to a local helper on this computer.
+import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
+
+export interface ModuleRow {
+  address: number;
+  hex: string;
+  name: string;
+  function: string;
+  answered: boolean;
+  faultCount: number;
+  activeCount: number;
+  permanentCount: number;
+  protected: boolean;
+  reason?: string;
+}
+export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string }
+export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string }
+export interface Status {
+  stage: string;
+  adapter: ProAdapter;
+  writesEnabled: boolean;
+  stageMessage: string;
+  unfinishedWrites: number;
+  busy: boolean;
+  sim: { volts: number; rpm: number; speed: number; ignition: boolean };
+}
+export interface Feature extends ProFeature {
+  values: { raw: number; label: string }[];
+  warnings: string[];
+  current: { raw: number; label: string } | { error: string };
+}
+export interface Proposal {
+  id: string;
+  feature: ProFeature;
+  address: number;
+  moduleName: string;
+  from: { raw: number; label: string };
+  to: { raw: number; label: string };
+  bytes: { did: number; offset: number; before: number; after: number; kind: "field" | "checksum" }[];
+  checks: CheckTile[];
+  backupId: string;
+  warnings: string[];
+}
+export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
+export type SimArgs = { battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
+
+export interface ProApi {
+  status(): Promise<Status>;
+  vehicle(): Promise<Vehicle>;
+  faults(a: { target: number }): Promise<ModuleFaultsReply>;
+  checks(): Promise<CheckTile[]>;
+  clearPlan(a: { scope: "car" } | { scope: "module"; target: number }): Promise<ClearPlan>;
+  clearRun(a: { planId: string; reason: "repair done" | "testing" | "other"; confirm: true }): Promise<ClearRun>;
+  codingList(): Promise<Feature[]>;
+  codingPlan(a: { feature: string; value: number }): Promise<{ job: JobReport; proposal?: Proposal }>;
+  codingApply(a: { proposalId: string; name: string; confirm: true }): Promise<{ job: JobReport; done?: { from: string; to: string; backupId: string; changeId: string } }>;
+  codingUndo(a: { backupId: string; feature: string }): Promise<{ job: JobReport; restored?: string }>;
+  vault(): Promise<VaultMeta[]>;
+  sim(a: SimArgs): Promise<Status>;
+}
+
+declare global {
+  interface Window { opendiagPro?: ProApi }
+}
+
+const CHANNEL: Record<keyof ProApi, string> = {
+  status: "pro:status", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
+  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim",
+};
+
+async function viaHelper(channel: string, args: unknown): Promise<unknown> {
+  const r = await fetch("/pro-ipc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ channel, args }) });
+  const j = (await r.json()) as { ok: true; data: unknown } | { ok: false; error: string };
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+
+export function getBridge(): ProApi {
+  if (window.opendiagPro) return window.opendiagPro;
+  return new Proxy({} as ProApi, {
+    get: (_t, name: string) => (args?: unknown) => viaHelper(CHANNEL[name as keyof ProApi], args),
+  });
+}

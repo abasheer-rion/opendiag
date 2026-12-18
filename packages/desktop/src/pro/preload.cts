@@ -1,0 +1,34 @@
+/**
+ * Runs in the Pro window's isolated world. Exposes fixed named jobs and nothing else: no
+ * ipcRenderer, no "send this channel" function, no way to name a service or send bytes.
+ * Each call names its own channel as a literal. A test checks every literal is on the main list.
+ * Self-contained: a sandboxed preload can only load "electron".
+ */
+const { contextBridge, ipcRenderer } = require("electron") as typeof import("electron");
+
+type Reply = { ok: true; data: unknown } | { ok: false; error: string };
+
+async function call(channel: string, args?: unknown): Promise<unknown> {
+  const r = (await ipcRenderer.invoke(channel, args)) as Reply;
+  if (!r.ok) throw new Error(r.error);
+  return r.data;
+}
+
+const api = Object.freeze({
+  status: () => call("pro:status"),
+  connect: (a: unknown) => call("pro:connect", a),
+  vehicle: () => call("pro:vehicle"),
+  faults: (a: unknown) => call("pro:faults", a),
+  checks: () => call("pro:checks"),
+  clearPlan: (a: unknown) => call("pro:clear-plan", a),
+  clearRun: (a: unknown) => call("pro:clear-run", a),
+  codingList: () => call("pro:coding-list"),
+  codingPlan: (a: unknown) => call("pro:coding-plan", a),
+  codingApply: (a: unknown) => call("pro:coding-apply", a),
+  codingUndo: (a: unknown) => call("pro:coding-undo", a),
+  vault: () => call("pro:vault"),
+  recover: () => call("pro:recover"),
+  sim: (a: unknown) => call("pro:sim", a),
+});
+
+contextBridge.exposeInMainWorld("opendiagPro", api);

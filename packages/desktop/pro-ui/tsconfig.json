@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@opendiag/ui": ["../../ui/src/index.ts"],
+      "@opendiag/ui/*": ["../../ui/src/*"],
+      "react": ["../../app/node_modules/@types/react"],
+      "react/*": ["../../app/node_modules/@types/react/*"],
+      "react-dom": ["../../app/node_modules/@types/react-dom"],
+      "react-dom/*": ["../../app/node_modules/@types/react-dom/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

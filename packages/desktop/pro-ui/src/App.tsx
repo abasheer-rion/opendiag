@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Badge, Status, Shell, Toaster, toast } from "@opendiag/ui";
+import type { NavGroup, NavNode } from "@opendiag/ui";
+import { getBridge } from "./bridge.ts";
+import type { ProApi, Status as ProStatus, Vehicle } from "./bridge.ts";
+import { Backups, Car, Coding, Faults } from "./screens.tsx";
+
+const NAV: NavGroup[] = [
+  {
+    id: "main",
+    items: [
+      { id: "car", label: "Car", icon: "car", href: "#/car" },
+      { id: "faults", label: "Faults", icon: "alert", href: "#/faults" },
+      { id: "coding", label: "Coding", icon: "sliders", href: "#/coding" },
+      { id: "backups", label: "Backups", icon: "backup", href: "#/backups" },
+    ],
+  },
+];
+
+function useHash(): string[] {
+  const [h, setH] = useState(() => location.hash.replace(/^#\/?/, "") || "car");
+  useEffect(() => {
+    const on = () => setH(location.hash.replace(/^#\/?/, "") || "car");
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return h.split("/");
+}
+
+export function App() {
+  const api: ProApi = useMemo(() => getBridge(), []);
+  const [route, arg] = useHash();
+  const [status, setStatus] = useState<ProStatus>();
+  const [vehicle, setVehicle] = useState<Vehicle>();
+  const [error, setError] = useState<string>();
+
+  const refresh = useCallback(async () => {
+    try {
+      const [s, v] = await Promise.all([api.status(), api.vehicle()]);
+      setStatus(s);
+      setVehicle(v);
+      setError(undefined);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not reach the car.");
+    }
+  }, [api]);
+  useEffect(() => void refresh(), [refresh]);
+
+  const go = (n: NavNode) => {
+    location.hash = n.href ?? "#/car";
+  };
+  const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong.");
+
+  return (
+    <>
+      <Shell
+        brand={{ name: "OpenDiag Pro", href: "#/car" }}
+        nav={NAV}
+        activeId={route === "faults" ? "faults" : route ?? "car"}
+        onNavigate={go}
+        topRight={
+          <>
+            <Status value={error ? "No answer" : status ? "Simulator" : "Connecting"} tone={error ? "alert" : status ? "info" : "neutral"} />
+            <Badge tone="warn" icon="flask">Practice only</Badge>
+          </>
+        }
+        sidebarFooter={<p className="pro-muted">Writes work on the simulated car only. Real cars are not enabled in this stage.</p>}
+      >
+        {error && <p className="pro-note warn">{error}</p>}
+        {route === "faults" ? (
+          <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
+        ) : route === "coding" ? (
+          <Coding api={api} onChanged={refresh} onError={fail} />
+        ) : route === "backups" ? (
+          <Backups api={api} onError={fail} />
+        ) : (
+          <Car api={api} status={status} vehicle={vehicle} onChanged={refresh} onError={fail} />
+        )}
+      </Shell>
+      <Toaster />
+    </>
+  );
+}
