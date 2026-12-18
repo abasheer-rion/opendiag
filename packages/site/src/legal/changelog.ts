@@ -2,6 +2,9 @@
 export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
+  { date: "18 December 2026", notes: [
+    "New Library page in the sidebar, laid out as one index of cards: words by topic, cars by family, common issues by system and how-to guides. Every entry has its own page with a simple explanation, an everyday comparison and a precise version.",
+  ] },
   { date: "17 December 2026", notes: [
     "New plain dark look with widget tiles, and fewer flashes while moving around.",
     "Logging a service is a three-step pop-up, and the car photo is lit like a showroom.",

@@ -2,6 +2,7 @@
 
 export interface Chassis {
   code: string;
+  brand?: string;
   models: string[];
   years: { from: number; to?: number | null };
   engineFamilies: string[];

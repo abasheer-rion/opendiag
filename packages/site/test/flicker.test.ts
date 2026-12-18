@@ -37,3 +37,10 @@ test("flicker: recalls are the last thing on Overview, so their late arrival mov
     assert.ok(s.indexOf("<Recalls ") > s.indexOf(before), f);
   }
 });
+
+test("flicker: the Library draws no entrance animation, and holds its place while the issue rows load", () => {
+  const css = read("../src/coder/library/library.css");
+  assert.doesNotMatch(css, /animation/);
+  assert.match(css, /\.lib-wait \{ min-height: 60vh; \}/);
+  assert.match(read("../src/coder/library/Library.tsx"), /className="lib-wait" aria-busy="true"/);
+});

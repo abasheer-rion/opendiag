@@ -10,3 +10,7 @@ declare module "virtual:opendiag-dtc" {
   const text: import("./coder/scan/results.ts").CodeText;
   export default text;
 }
+
+declare module "virtual:opendiag-library" {
+  export const issues: import("./coder/library/library.ts").Issue[];
+}

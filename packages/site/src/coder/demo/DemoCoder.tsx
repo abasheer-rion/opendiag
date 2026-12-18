@@ -9,6 +9,8 @@ import { SimCar } from "../coding/car.ts";
 import { FEATURES, GROUPS, STATUS_LABEL, changeLines, feature, searchFeatures, valueLabel, type Feature, type GroupId, type Values } from "../coding/catalogue.ts";
 import { download } from "../../lib/download.ts";
 import { chargeEstimate, inUnits, ENGINE_MEMORY, faultsCsv, INFO_MEMORY, PENDING, PERMANENT, type SimFault } from "./faults.ts";
+import { Library } from "../library/Library.tsx";
+import { entryDetail } from "../library/library.ts";
 import { Logs } from "../logs/Logs.tsx";
 import { DemoOverview } from "./DemoOverview.tsx";
 import { demoReport } from "./report.ts";
@@ -33,7 +35,7 @@ import { BATTERY_WORD, batteryHealth } from "../../../../core/src/battery.ts";
 
 /** The real vault and settings belong to the owner, not to a pretend car. */
 const DEMO_GROUPS = GROUPS.filter((g) => g.id !== "documents" && g.id !== "settings" && g.id !== "account");
-const SECTIONS = ["Car", "Faults", "Change", "Vault"] as const;
+const SECTIONS = ["Car", "Faults", "Change", "Vault", "Learn"] as const;
 const NAV: NavGroup[] = SECTIONS.map((s) => ({
   id: s,
   ...(s === "Car" ? {} : { label: s }),
@@ -199,12 +201,12 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
   const close = useCallback(() => setJob((j) => (j?.running ? j : undefined)), []);
   const title = searching ? "Results" : GROUPS.find((g) => g.id === group)?.label ?? "";
   const scan = group === "scan" && route.part ? scanned.scans.find((r) => r.id === route.part) : undefined;
-  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : undefined, "OpenDiag demo"));
+  useTitle(pageTitle(route, route.page === "scan" && route.part ? (scan ? `Scan of ${scanDate(scan)}` : "Not found") : route.page === "library" ? entryDetail(route.part) : undefined, "OpenDiag demo"));
   const list = searching ? searchFeatures("all", query) : FEATURES.filter((f) => f.group === group);
   const missing = !searching && route.page === "missing";
   const faults = searching ? undefined : FAULT_LISTS[group];
   const overview = !searching && !missing && group === "overview";
-  const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups");
+  const vault = !searching && (group === "logs" || group === "report" || group === "service" || group === "backups" || group === "library");
   const cards = !faults && !vault && !overview && !carPage && list.length > 0;
   const pageIcon = searching ? "search" : GROUPS.find((g) => g.id === group)?.icon;
   // The word in the page title that has a card, if any.
@@ -233,7 +235,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         sidebarFooter={<Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button>}
       >
         <div ref={head} tabIndex={-1}>
-          {!overview && !missing && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
+          {!overview && !missing && group !== "library" && <PageHeader icon={pageIcon} title={titleTerm ? <Term id={titleTerm}>{title}</Term> : title} actions={<><Badge tone="accent">Demo</Badge><Button size="sm" variant="tertiary" onClick={onExit}>Exit demo</Button></>} />}
         </div>
         {!overview && !vault && !carPage && !missing && (
           <div className="coder-tools">
@@ -251,6 +253,7 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
         {faults && (last ? <ScanFaults group={group} record={last} /> : <Faults id={group} name={title} list={faults} />)}
         {!searching && group === "battery" && <Battery />}
         {!searching && group === "service" && <DemoService car={car} onReset={reset} />}
+        {!searching && group === "library" && <Library part={route.part} demo actions={<Badge tone="accent">Demo</Badge>} />}
         {!searching && group === "backups" && <Backups items={store.list()} damaged={store.damaged} persisted={store.persisted()} onRestore={restore} />}
 
         {missing && <NotFound />}
