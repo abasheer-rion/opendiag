@@ -73,6 +73,7 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
   const [host, setHost] = useState("");
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [fSeries, setFSeries] = useState(false);
   const real = status?.stage === "car";
   useEffect(() => setKind(real ? "enet" : "sim"), [real]);
   const connect = async () => {
@@ -89,7 +90,7 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
   const mode = async (on: boolean) => {
     setBusy(true);
     try {
-      await api.realCar(on ? { on: true, confirm: true } : { on: false });
+      await api.realCar(on ? { on: true, confirm: true, fSeries } : { on: false });
       setAsking(false);
       onChanged();
     } catch (e) {
@@ -119,7 +120,7 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
         )}
       </div>
       <Dialog open={asking} onClose={() => setAsking(false)} width={520} title="Switch on Real car mode?"
-        footer={<><Button variant="tertiary" onClick={() => setAsking(false)}>Cancel</Button><Button variant="danger" loading={busy} onClick={() => void mode(true)}>Switch on for this connection</Button></>}>
+        footer={<><Button variant="tertiary" onClick={() => setAsking(false)}>Cancel</Button><Button variant="danger" loading={busy} disabled={!fSeries || !status?.bodyModuleFound} onClick={() => void mode(true)}>Switch on for this connection</Button></>}>
         <div className="pro-stack">
           <p className="pro-note warn"><Icon name="alert" size={16} />No real car has been tried with this app. The coding data for a real car is unverified.</p>
           <div className="pro-text">
@@ -127,6 +128,8 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
             <p>Every change still saves a copy to disk first, checks the battery, ignition and the car's number, reads the result back and puts the copy back if anything differs.</p>
             <p>Airbag, brakes, steering, driver assist, car access and the immobiliser stay read only. Emissions codes are never hidden. Mileage is never changed.</p>
             <p>It turns itself off when you connect again.</p>
+            {status && !status.bodyModuleFound && <p className="pro-note warn"><Icon name="alert" size={16} />The body module (FEM) did not answer the scan, so this may not be an F-series car. Real car mode cannot go on.</p>}
+            <Checkbox checked={fSeries} onChange={setFSeries} label={status?.fSeriesAck ?? "This car is an F-series BMW (F30, F10, ...)"} />
           </div>
         </div>
       </Dialog>

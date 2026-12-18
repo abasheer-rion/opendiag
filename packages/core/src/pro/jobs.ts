@@ -95,6 +95,11 @@ export interface RunOptions {
   stepTimeoutMs?: number;
   /** Checked between steps. Cancel works until the first write; after that it means roll back. */
   signal?: AbortSignal;
+  /**
+   * Called before every step. If it throws, the job stops there like a failed step: later steps do
+   * not run, and anything already written is put back. Used to stop a job when Real car mode goes off.
+   */
+  guard?: () => void;
   onStep?: (r: StepRecord, all: readonly StepRecord[]) => void;
   now?: () => number;
 }
@@ -149,6 +154,7 @@ export class JobRunner {
       const t0 = now();
       try {
         // Journal first. If it cannot be written, the step does not run.
+        o.guard?.();
         await log.append(job.id, "step_start", { step: step.id, kind: step.kind });
         if (step.kind === "write") wrote = true;
         const detail = await timed(step.run(), limit, step.label);

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SimTransport, applyChecksum, asciiBytes, readField } from "../../core/src/index.ts";
 import type { SimEcu } from "../../core/src/index.ts";
-import { CAR_DRL_DID, CAR_FEM_ADDRESS, PRO_CAR_PACK, PRO_CAR_VIN, REAL_CAR_ACK, STAGE_MESSAGE, proCar } from "../../core/src/pro/index.ts";
+import { CAR_DRL_DID, CAR_FEM_ADDRESS, PRO_CAR_PACK, PRO_CAR_VIN, REAL_CAR_ACK, F_SERIES_ACK, STAGE_MESSAGE, proCar } from "../../core/src/pro/index.ts";
 import type { ProCar } from "../../core/src/pro/index.ts";
 import { PRO_ALLOWED, PRO_CHANNELS, PRO_FORBIDDEN_WORDS, parseRealCar, IpcRejected } from "../src/pro/contract.ts";
 import { createProDispatcher, handleProIpc } from "../src/pro/handlers.ts";
@@ -60,7 +60,7 @@ function carRig(o: { block?: boolean; software?: string; vin?: string; secured?:
 async function connected(o: Parameters<typeof carRig>[0] = {}, on = true): Promise<Rig> {
   const r = carRig(o);
   await r.s.connect("enet", "127.0.0.1");
-  if (on) r.s.setRealCar(true);
+  if (on) r.s.setRealCar(true, true);
   return r;
 }
 
@@ -131,15 +131,16 @@ test("Real car mode: needs a car, needs an explicit yes, and goes off again on e
   await assert.rejects(d.invoke(PRO_CHANNELS.realCar, { on: true }), /explicit yes/);
   await assert.rejects(d.invoke(PRO_CHANNELS.realCar, { on: "yes", confirm: true }), /true or false/);
   await assert.rejects(d.invoke(PRO_CHANNELS.realCar, { on: true, confirm: true, extra: 1 }), /unknown field/);
-  const on = (await d.invoke(PRO_CHANNELS.realCar, { on: true, confirm: true })) as { realCarMode: boolean; writesEnabled: boolean };
+  await assert.rejects(d.invoke(PRO_CHANNELS.realCar, { on: true, confirm: true }), /F-series/);
+  const on = (await d.invoke(PRO_CHANNELS.realCar, { on: true, confirm: true, fSeries: true })) as { realCarMode: boolean; writesEnabled: boolean };
   assert.deepEqual([on.realCarMode, on.writesEnabled], [true, true]);
   await s.connect("enet", "127.0.0.1");
   assert.equal(s.status().realCarMode, false, "a new connection starts with it off");
-  s.setRealCar(true);
+  s.setRealCar(true, true);
   await s.connect("sim");
   assert.equal(s.status().realCarMode, false);
   assert.equal(s.status().stage, "simulator");
-  assert.deepEqual(parseRealCar({ on: false }), { on: false });
+  assert.deepEqual(parseRealCar({ on: false }), { on: false, fSeries: false });
 });
 
 test("the channel list stays a fixed list of named jobs", () => {
@@ -357,4 +358,70 @@ test("a car that gives no number is not connected", async () => {
   const s = new ProSession(dir, { openCar: () => new SimTransport(pc.car) });
   await assert.rejects(s.connect("enet", "127.0.0.1"), /did not give the car's number/);
   assert.equal(s.status().stage, "simulator", "a failed connection leaves the session on the simulator");
+});
+
+test("Real car mode refuses unless the owner says the car is an F-series", async () => {
+  const { s } = await connected({}, false);
+  assert.throws(() => s.setRealCar(true), /F-series/);
+  assert.throws(() => s.setRealCar(true, false), /F-series/);
+  assert.equal(s.status().realCarMode, false);
+  assert.equal(s.status().writesEnabled, false);
+  assert.equal(s.status().fSeriesAck, F_SERIES_ACK);
+});
+
+test("Real car mode refuses when no body module (FEM) answered the scan, even if the owner ticked", async () => {
+  const r = carRig();
+  r.pc.car.ecus.delete(CAR_FEM_ADDRESS);
+  await r.s.connect("enet", "127.0.0.1");
+  assert.equal(r.s.status().bodyModuleFound, false);
+  assert.throws(() => r.s.setRealCar(true, true), /did not answer the scan/);
+  assert.equal(r.s.status().realCarMode, false);
+  const p = await r.s.clearPlan({ kind: "car" });
+  const run = await r.s.clearRun(p.id, "other");
+  assert.equal(run.job.state, "aborted", "writes stay refused");
+});
+
+test("a write job re-checks the body module each time: if it stops answering after switch-on, nothing is written", async () => {
+  const { s, pc } = await connected();
+  pc.car.ecus.delete(CAR_FEM_ADDRESS);
+  await assert.rejects(s.codingPlan(FEATURE, 1, true), /did not answer|F-series/);
+  const p = await s.clearPlan({ kind: "car" });
+  await assert.rejects(s.clearRun(p.id, "other"), /did not answer/);
+});
+
+test("switching Real car mode off in the middle of a job stops the rest of that job", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pro-car-"));
+  dirs.push(dir);
+  const pc = proCar();
+  pc.car.ecus.delete(0x6b);
+  const inner = new SimTransport(pc.car);
+  let s!: ProSession;
+  let armed = false;
+  let flipped = false;
+  const sent: number[] = [];
+  const link = {
+    name: "spy",
+    open: () => inner.open(),
+    close: () => inner.close(),
+    request: async (...a: Parameters<typeof inner.request>) => {
+      const r = await inner.request(...a);
+      if (flipped) sent.push(a[1][0] ?? -1);
+      else if (armed && s.runner.isBusy) {
+        flipped = true;
+        s.setRealCar(false);
+      }
+      return r;
+    },
+  } as unknown as SimTransport;
+  s = new ProSession(dir, { openCar: () => link });
+  await s.connect("enet", "127.0.0.1");
+  s.setRealCar(true, true);
+  const plan = await s.clearPlan({ kind: "car" });
+  armed = true;
+  const run = await s.clearRun(plan.id, "repair done");
+  assert.ok(flipped, "the switch was flipped during the job");
+  assert.notEqual(run.job.state, "done");
+  assert.equal(reasonOf(run.job), STAGE_MESSAGE);
+  assert.ok(!sent.includes(0x14), "no clear was sent after Real car mode went off");
+  assert.equal(s.status().realCarMode, false);
 });

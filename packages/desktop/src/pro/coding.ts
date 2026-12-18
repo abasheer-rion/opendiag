@@ -22,6 +22,8 @@ export interface CodingDeps {
   adapter: ProAdapter;
   /** The owner's Real car mode switch. Missing means off. */
   mode?: WriteMode;
+  /** Runs before every step. Throws to stop the job (Real car mode switched off, car not confirmed). */
+  guard?: () => void;
   /** The owner said "I will test this on my car" for this call. Only unverified entries need it. */
   ack?: boolean;
   /** The engine computer: asked for ignition, speed, battery and the car's number. */
@@ -233,7 +235,7 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Review: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: `Review: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return { job, ...(job.state === "done" && proposal ? { proposal } : {}), ...(backup ? { backup } : {}) };
 }
 
@@ -318,7 +320,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return { job, ...(done ? { done } : {}) };
 }
 
@@ -367,7 +369,7 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       },
     },
   ];
-  const job = await runner.run({ id: crypto.randomUUID(), title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return { job, ...(restored ? { restored } : {}) };
 }
 

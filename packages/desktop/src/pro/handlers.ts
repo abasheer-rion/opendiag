@@ -20,7 +20,7 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.connect(a.adapter, a.host, a.port);
         }
         case PRO_CHANNELS.realCar:
-          return s.setRealCar(parseRealCar(args).on);
+          return (() => { const r = parseRealCar(args); return s.setRealCar(r.on, r.fSeries); })();
         case PRO_CHANNELS.vehicle:
           noArgs(args, "vehicle");
           return s.vehicle();

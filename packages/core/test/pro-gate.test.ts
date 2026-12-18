@@ -13,7 +13,9 @@ const sim = PRO_ADAPTERS.find((a) => a.id === "sim")!;
 test("the owner switch: a real car is refused until Real car mode is on, the simulator never needs it", () => {
   assert.throws(() => assertWritesEnabled(enet), (e) => e instanceof WritesNotEnabled && e.message === STAGE_MESSAGE);
   assert.throws(() => assertWritesEnabled(enet, { realCar: false }), WritesNotEnabled);
-  assert.doesNotThrow(() => assertWritesEnabled(enet, { realCar: true }));
+  assert.throws(() => assertWritesEnabled(enet, { realCar: true }), WritesNotEnabled);
+  assert.throws(() => assertWritesEnabled(enet, { realCar: true, fSeries: false }), WritesNotEnabled);
+  assert.doesNotThrow(() => assertWritesEnabled(enet, { realCar: true, fSeries: true }));
   assert.doesNotThrow(() => assertWritesEnabled(sim));
   assert.doesNotThrow(() => assertWritesEnabled(sim, { realCar: false }));
   // The switch never opens a door for an adapter that is neither.

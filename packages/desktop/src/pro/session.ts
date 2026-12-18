@@ -4,7 +4,7 @@ import { DiagClient, ClearingClient, ENET_FULL_RANGE, EnetLink, SimTransport, re
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import {
-  ADAPTATIONS, CONFIDENCE_WORDS, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  ADAPTATIONS, CAR_FEM_ADDRESS, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
 } from "../../../core/src/pro/index.ts";
 import type { ClearPlan, ClearScope, JobLog, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
@@ -48,6 +48,7 @@ export class ProSession {
   private carVin = "";
   private carModules: number[] = [];
   private realCar = false;
+  private fSeriesConfirmed = false;
   private readonly openCar: OpenCar;
   private readonly rows = loadRows();
   private readonly plans = new Map<string, ClearPlan>();
@@ -74,8 +75,34 @@ export class ProSession {
   private get isCar(): boolean {
     return this.adapter.grade === "car";
   }
+  /** Read live at every check, so switching Real car mode off mid-job is seen by the next step. */
   private get mode(): WriteMode {
-    return { realCar: this.realCar };
+    const s = this;
+    return {
+      get realCar() {
+        return s.realCar;
+      },
+      get fSeries() {
+        return s.fSeriesOk();
+      },
+    };
+  }
+  /** The owner said F-series and the body module answered the scan. */
+  private fSeriesOk(): boolean {
+    return this.fSeriesConfirmed && this.carModules.includes(CAR_FEM_ADDRESS);
+  }
+  /** Stops a real-car job before its next step if the owner switched off or the car is no longer confirmed. */
+  private readonly guard = (): void => {
+    if (!this.isCar) return;
+    if (!this.realCar) throw new IpcRejected(STAGE_MESSAGE);
+    if (!this.fSeriesOk()) throw new IpcRejected(NOT_F_SERIES_MESSAGE);
+  };
+  /** Before a real-car write job: the body module must still answer now, not just at connect time. */
+  private async requireFem(): Promise<void> {
+    if (!this.isCar || !this.realCar) return;
+    this.guard();
+    const m = await readModuleFaults(this.reader, CAR_FEM_ADDRESS);
+    if (!m.answered) throw new IpcRejected("The body module (FEM) did not answer, so this may not be an F-series car. Nothing was written.");
   }
   private get vin(): string {
     return this.isCar ? this.carVin : PRO_CAR_VIN;
@@ -94,6 +121,7 @@ export class ProSession {
     return {
       adapter: this.adapter,
       mode: this.mode,
+      guard: this.guard,
       adaptations: this.isCar ? [] : ADAPTATIONS,
       simModules: this.sims,
       reader: this.reader,
@@ -108,7 +136,7 @@ export class ProSession {
     };
   }
   private codingDeps(ack = false): CodingDeps {
-    return { adapter: this.adapter, mode: this.mode, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, link: this.link, vault: this.vault, vin: this.vin, rows: this.rows, journalPath: this.journalPath, log: this.jobLog, now: this.now };
+    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, link: this.link, vault: this.vault, vin: this.vin, rows: this.rows, journalPath: this.journalPath, log: this.jobLog, now: this.now };
   }
 
   status() {
@@ -121,6 +149,9 @@ export class ProSession {
       vin: isCar ? this.carVin : "",
       realCarMode: this.realCar,
       realCarAck: REAL_CAR_ACK,
+      fSeriesAck: F_SERIES_ACK,
+      fSeriesConfirmed: this.fSeriesConfirmed,
+      bodyModuleFound: this.isCar && this.carModules.includes(CAR_FEM_ADDRESS),
       writesEnabled: !isCar || this.realCar,
       stageMessage: STAGE_MESSAGE,
       unfinishedWrites: openWrites(this.journalPath),
@@ -133,6 +164,7 @@ export class ProSession {
   async connect(adapter: "sim" | "enet", host?: string, port?: number) {
     if (this.runner.isBusy) throw new IpcRejected("A job is running. Wait for it to finish.");
     this.realCar = false;
+    this.fSeriesConfirmed = false;
     this.plans.clear();
     this.proposals.clear();
     await this.dropCar();
@@ -175,10 +207,15 @@ export class ProSession {
    * The owner switch. Turning it on needs a connected real car and an explicit yes. Turning it off is
    * always allowed. It is per connection: a new connection starts off.
    */
-  setRealCar(on: boolean) {
+  setRealCar(on: boolean, fSeries = false) {
     if (on) {
       if (!this.isCar || !this.carLink) throw new IpcRejected("Real car mode needs a real car. Connect over ENET first.");
       if (this.runner.isBusy) throw new IpcRejected("A job is running. Wait for it to finish.");
+      if (fSeries !== true) throw new IpcRejected("Real car mode only works on F-series BMWs (F30, F10, ...). Tick that this car is one first.");
+      if (!this.carModules.includes(CAR_FEM_ADDRESS)) throw new IpcRejected("The body module (FEM) did not answer the scan, so this may not be an F-series car. Real car mode stays off.");
+      this.fSeriesConfirmed = true;
+    } else {
+      this.fSeriesConfirmed = false;
     }
     this.realCar = on;
     return this.status();
@@ -230,6 +267,7 @@ export class ProSession {
     const plan = this.plans.get(planId);
     if (!plan) throw new IpcRejected("clear-run: review the plan first");
     this.plans.delete(planId);
+    await this.requireFem();
     return runClear(this.clearDeps(), this.runner, plan, { reason });
   }
 
@@ -251,6 +289,7 @@ export class ProSession {
   }
 
   async codingPlan(feature: string, value: number, ack = false) {
+    await this.requireFem();
     const r = await planCoding(this.codingDeps(ack), this.runner, feature, value);
     if (r.proposal && r.backup) this.proposals.set(r.proposal.id, { proposal: r.proposal, backup: r.backup });
     return { job: r.job, proposal: r.proposal };
@@ -260,6 +299,7 @@ export class ProSession {
     const p = this.proposals.get(proposalId);
     if (!p) throw new IpcRejected("coding-apply: review the change first");
     this.proposals.delete(proposalId);
+    await this.requireFem();
     const r = await applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name);
     return r;
   }
@@ -267,6 +307,7 @@ export class ProSession {
   async codingUndo(backupId: string, feature: string, ack = false) {
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
+    await this.requireFem();
     return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup);
   }
 
@@ -276,6 +317,7 @@ export class ProSession {
 
   async recover() {
     try {
+      await this.requireFem();
       return await recoverCoding(this.codingDeps(true));
     } catch (e) {
       throw new IpcRejected(plainRefusal(e));

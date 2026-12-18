@@ -25,6 +25,8 @@ export interface Status {
   realCarMode: boolean;
   /** The exact sentence the owner agrees to before an unverified entry is used. */
   realCarAck: string;
+  fSeriesAck: string;
+  bodyModuleFound: boolean;
   writesEnabled: boolean;
   stageMessage: string;
   unfinishedWrites: number;
@@ -59,7 +61,7 @@ export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; 
 export interface ProApi {
   status(): Promise<Status>;
   connect(a: ConnectArgs): Promise<Status>;
-  realCar(a: { on: true; confirm: true } | { on: false }): Promise<Status>;
+  realCar(a: { on: true; confirm: true; fSeries: boolean } | { on: false }): Promise<Status>;
   vehicle(): Promise<Vehicle>;
   faults(a: { target: number }): Promise<ModuleFaultsReply>;
   checks(): Promise<CheckTile[]>;

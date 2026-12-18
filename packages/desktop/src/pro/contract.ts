@@ -71,13 +71,15 @@ export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: stri
 }
 
 /** Real car mode. Turning it on needs an explicit yes. Turning it off needs nothing. */
-export function parseRealCar(v: unknown): { on: boolean } {
+export function parseRealCar(v: unknown): { on: boolean; fSeries: boolean } {
   const o = plain(v, "real-car");
-  only(o, ["on", "confirm"], "real-car");
+  only(o, ["on", "confirm", "fSeries"], "real-car");
   if (typeof o.on !== "boolean") throw new IpcRejected("real-car: on must be true or false");
   if (o.on && o.confirm !== true) throw new IpcRejected("real-car: switching it on needs an explicit yes");
   if (!o.on && o.confirm !== undefined) throw new IpcRejected("real-car: switching it off takes no confirm");
-  return { on: o.on };
+  if (!o.on && o.fSeries !== undefined) throw new IpcRejected("real-car: switching it off takes no F-series answer");
+  if (o.fSeries !== undefined && typeof o.fSeries !== "boolean") throw new IpcRejected("real-car: fSeries must be true or false");
+  return { on: o.on, fSeries: o.fSeries === true };
 }
 
 function ackOf(o: Record<string, unknown>, what: string): boolean {

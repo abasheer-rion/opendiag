@@ -22,9 +22,20 @@ export const STAGE_MESSAGE = "Real car mode is off, so nothing is written to a r
 /** The exact sentence the owner agrees to before an unverified entry may touch a real car. */
 export const REAL_CAR_ACK = "I will test this on my car";
 
-/** The per-session owner switch. Off by default. */
+/** What the owner ticks before Real car mode may go on. Module names here are only worked out for F-series cars. */
+export const F_SERIES_ACK = "This car is an F-series BMW (F30, F10, ...)";
+
+/** Why a car that is not confirmed as F-series is refused. */
+export const NOT_F_SERIES_MESSAGE = "Real car mode only works on F-series BMWs (F30, F10, ...), and the body module must answer. Nothing is written.";
+
+/**
+ * The per-session owner switch. Off by default. `fSeries` is true only while the owner has said the
+ * car is an F-series AND the body module (FEM) answered the scan. A real car needs both. Sessions
+ * pass an object whose fields are read live, so a switch flipped mid-job is seen at the next step.
+ */
 export interface WriteMode {
   realCar: boolean;
+  fSeries?: boolean;
 }
 export const SIM_ONLY: WriteMode = Object.freeze({ realCar: false });
 
@@ -38,8 +49,8 @@ export function adapterById(id: string): ProAdapter | undefined {
 }
 
 export class WritesNotEnabled extends Error {
-  constructor() {
-    super(STAGE_MESSAGE);
+  constructor(message: string = STAGE_MESSAGE) {
+    super(message);
     this.name = "WritesNotEnabled";
   }
 }
@@ -47,7 +58,10 @@ export class WritesNotEnabled extends Error {
 /** The simulator always passes. A real car passes only with Real car mode on. Anything else is refused. */
 export function assertWritesEnabled(a: Pick<ProAdapter, "grade">, mode: WriteMode = SIM_ONLY): void {
   if (a.grade === "simulator") return;
-  if (a.grade === "car" && mode.realCar === true) return;
+  if (a.grade === "car" && mode.realCar === true) {
+    if (mode.fSeries !== true) throw new WritesNotEnabled(NOT_F_SERIES_MESSAGE);
+    return;
+  }
   throw new WritesNotEnabled();
 }
 

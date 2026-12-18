@@ -23,6 +23,8 @@ export interface ClearDeps {
   adapter: ProAdapter;
   /** The owner's Real car mode switch. Missing means off. */
   mode?: WriteMode;
+  /** Runs before every step. Throws to stop the job (Real car mode switched off, car not confirmed). */
+  guard?: () => void;
   /** Learned values to save first. Defaults to the simulator's. A real car has none known: the fault snapshot is its copy. */
   adaptations?: readonly Adaptation[];
   /** Made-up modules that count as unprotected. Defaults to the simulator's. Must be empty for a real car. */
@@ -351,7 +353,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
     },
   ];
 
-  const job = await runner.run({ id: crypto.randomUUID(), title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  const job = await runner.run({ id: crypto.randomUUID(), title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   return report ? { job, report } : { job };
 }
 
