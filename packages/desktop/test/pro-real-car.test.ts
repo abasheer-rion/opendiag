@@ -195,8 +195,9 @@ test("an unverified entry works end to end on a real car: backup, review, write,
   assert.equal(p.feature.confidence, "unverified");
   assert.equal(level(), 0, "the review sent nothing");
   assert.equal(fem.writeCount, 0);
-  const sw = plan.job.steps.find((x) => x.id === "known-version")!;
-  assert.match(sw.detail!, /SW-FEM-UNDER-TEST.*not on any tested list/);
+  const sw = plan.job.checklist![0]!.results.find((x) => x.id === "version")!;
+  assert.equal(sw.verdict, "pass");
+  assert.match(sw.reason, /SW-FEM-UNDER-TEST.*not on any tested list/);
 
   const done = await s.codingApply(p.id, "Owner", true);
   assert.equal(done.job.state, "done", reasonOf(done.job));
@@ -279,7 +280,11 @@ test("a block the module does not have stops at the saved copy with nothing chan
   assert.ok("error" in list[0]!.current);
   const r = await s.codingPlan(FEATURE, 2, true);
   assert.equal(r.job.state, "aborted");
-  assert.equal(r.job.steps.find((x) => x.id === "read")?.state, "failed");
+  // The pre-flight checklist finds it before the plan reads or saves anything.
+  assert.equal(r.job.steps.find((x) => x.id === "preflight")?.state, "failed");
+  const bad = r.job.checklist![0]!.results.find((x) => x.blocks)!;
+  assert.equal(bad.id, "block");
+  assert.match(bad.reason, /does not have this block/);
   assert.equal(fem.writeCount, 0);
   assert.deepEqual(await s.vaultList(), []);
 });

@@ -31,6 +31,8 @@ export interface Status {
   stageMessage: string;
   unfinishedWrites: number;
   busy: boolean;
+  /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
+  carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
   sim: { volts: number; rpm: number; speed: number; ignition: boolean };
 }
 export interface Feature extends ProFeature {
@@ -73,6 +75,9 @@ export interface ProApi {
   codingUndo(a: { backupId: string; feature: string; ack?: boolean }): Promise<{ job: JobReport; restored?: string }>;
   vault(): Promise<VaultMeta[]>;
   sim(a: SimArgs): Promise<Status>;
+  /** Stops the running job between steps. Before the first write nothing changes. After a coding write the saved copy is put back. A clear cannot be put back. */
+  cancel(): Promise<{ ok: true }>;
+  checkResults(): Promise<VaultMeta[]>;
 }
 
 declare global {
@@ -81,7 +86,7 @@ declare global {
 
 const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
-  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim",
+  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", checkResults: "pro:check-results",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

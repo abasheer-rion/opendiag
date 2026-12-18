@@ -56,6 +56,16 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.recover:
           noArgs(args, "recover");
           return s.recover();
+        case PRO_CHANNELS.cancel:
+          noArgs(args, "cancel");
+          s.cancel();
+          return { ok: true };
+        case PRO_CHANNELS.leaveStopped:
+          noArgs(args, "leave-stopped");
+          return s.leaveStopped();
+        case PRO_CHANNELS.checkResults:
+          noArgs(args, "check-results");
+          return s.checklistList();
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
       }

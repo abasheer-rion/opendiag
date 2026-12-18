@@ -6,3 +6,8 @@ export * from "./sim-car.ts";
 export * from "./checks.ts";
 export * from "./faults.ts";
 export * from "./clear.ts";
+export * from "./lock.ts";
+export * from "./nrc.ts";
+export * from "./checklist.ts";
+export * from "./checks-lib.ts";
+export * from "./lists.ts";

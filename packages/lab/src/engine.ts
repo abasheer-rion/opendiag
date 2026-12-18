@@ -1,6 +1,6 @@
 import { DiagClient, NegativeResponse, TimeoutError, expectPositive, fromHex, hashDids, toHex, verifyBackupHash } from "../../core/src/index.ts";
 import type { Backup, Bytes, DiagTransport, Pack } from "../../core/src/index.ts";
-import { HardStop, LabRefusal, RecoveryRequired, RollbackFailed } from "./errors.ts";
+import { CHANGED_BY_OTHER, HardStop, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed } from "./errors.ts";
 import type { Gate } from "./errors.ts";
 import type { Journal } from "./journal.ts";
 import { buildPlan, consentProblem, DEFAULT_CONFIG, identityProblem, readVolts } from "./plan.ts";
@@ -19,6 +19,14 @@ export interface Outcome {
 
 const same = (a: Bytes, b: Bytes): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+/** A put-back may go ahead on a value this write left. */
+interface Allowed {
+  hashes: Set<string>;
+  before?: Bytes;
+  after?: Bytes;
+}
+/** A write that stopped half way leaves each byte as it was before or as it was meant to be. Nothing else counts. */
+const torn = (cur: Bytes, a?: Bytes, b?: Bytes): boolean => a !== undefined && b !== undefined && cur.length === a.length && a.length === b.length && cur.every((x, i) => x === a[i] || x === b[i]);
 const didHash = (did: number, b: Bytes): Promise<string> => hashDids([{ did, len: b.length, hex: toHex(b, "") }]);
 
 export interface EngineOptions {
@@ -27,6 +35,11 @@ export interface EngineOptions {
   journal: Journal;
   config?: Partial<LabConfig>;
   now?: () => Date;
+  /**
+   * Called before any put-back write. It throws if this session may no longer change the module (it lost
+   * the car's lock). The put-back then stops with nothing written.
+   */
+  holdCheck?: () => void;
 }
 
 /**
@@ -40,8 +53,10 @@ export class LabEngine {
   private readonly journal: Journal;
   private readonly cfg: LabConfig;
   private readonly now: () => Date;
+  private readonly holdCheck: (() => void) | undefined;
 
   constructor(o: EngineOptions) {
+    this.holdCheck = o.holdCheck;
     this.wt = WriteTransport.open(o.transport);
     this.client = new DiagClient(this.wt);
     this.pack = o.pack;
@@ -92,20 +107,28 @@ export class LabEngine {
       intended_sha256: plan.preview.intendedSha256,
       original: await hashes(plan.original),
       intended: await hashes(plan.intended),
+      intended_hex: dids.map((did) => ({ did, hex: toHex(plan.intended.get(did) as Bytes, "") })),
       changes: plan.preview.changes.map((c) => ({ id: c.id, from: c.beforeRaw, to: c.afterRaw })),
       consent_by: (consent as Consent).grantedBy,
     });
 
     const written: number[] = [];
     let fault: string | undefined;
+    // Values this write may legitimately leave on the module: before, after, and whatever we read back.
+    const allowed = new Map<number, Allowed>();
+    for (const did of dids) allowed.set(did, { hashes: new Set([await didHash(did, plan.original.get(did) as Bytes), await didHash(did, plan.intended.get(did) as Bytes)]), before: plan.original.get(did) as Bytes, after: plan.intended.get(did) as Bytes });
     try {
       await this.unlock(target);
       for (const did of dids) {
         const volts = await readVolts(this.wt, this.cfg.voltsTarget ?? target);
         if (volts < this.cfg.minVolts) throw new Error(`battery voltage fell to ${volts.toFixed(1)} V`);
+        this.holdCheck?.(); // nothing goes out once the car's lock is gone
         written.push(did); // counted before the send: a lost reply must still be undone
         await this.writeBlock(txn, target, did, plan.intended.get(did) as Bytes, "write");
         const back = await this.client.readDataByIdentifier(target, did);
+        const seen = await didHash(did, back);
+        allowed.get(did)?.hashes.add(seen);
+        this.journal.append(txn, "observed", { did, sha256: seen });
         if (!same(back, plan.intended.get(did) as Bytes)) throw new Error(`read-back of ${"0x" + did.toString(16)} differs from what was written`);
       }
       const after = await this.stateOf(target, req.backup);
@@ -122,7 +145,7 @@ export class LabEngine {
     }
 
     this.journal.append(txn, "fault", { reason: fault });
-    const restores = await this.rollback(txn, target, req.backup, [...written].reverse());
+    const restores = await this.rollback(txn, target, req.backup, [...written].reverse(), allowed);
     const state: TxnState = restores > 0 ? "ROLLED_BACK" : "ABORTED";
     this.journal.append(txn, "terminal", { state, reason: fault, after_sha256: req.backup.sha256 });
     await this.endSession(target);
@@ -186,7 +209,16 @@ export class LabEngine {
       if (live.every((h, i) => h === original[i]?.sha256)) state = "ABORTED";
       else if (live.every((h, i) => h === intended[i]?.sha256)) state = "COMMITTED";
       else {
-        const restores = await this.rollback(txn, target, backup, original.map((o) => o.did).reverse());
+        // Only put back a value this write left: before, after, or what it read back. Anything else is someone else's.
+        const allowed = new Map<number, Allowed>();
+        const wantHex = (open.intended_hex ?? []) as { did: number; hex: string }[];
+        for (const o of original) {
+          const after = wantHex.find((x) => x.did === o.did);
+          const before = backup.dids.find((x) => x.did === o.did);
+          allowed.set(o.did, { hashes: new Set([o.sha256, ...intended.filter((x) => x.did === o.did).map((x) => x.sha256)]), ...(before && after ? { before: fromHex(before.hex), after: fromHex(after.hex) } : {}) });
+        }
+        for (const r of this.journal.forTxn(txn)) if (r.ev === "observed") allowed.get(r.did as number)?.hashes.add(r.sha256 as string);
+        const restores = await this.rollback(txn, target, backup, original.map((o) => o.did).reverse(), allowed);
         state = restores > 0 ? "ROLLED_BACK" : "ABORTED";
       }
       this.journal.append(txn, "terminal", { state, recovered: true });
@@ -269,15 +301,35 @@ export class LabEngine {
    * backup hash (the second verify). Returns how many blocks had to be rewritten. Throws RollbackFailed
    * and leaves the journal open if the backup cannot be restored.
    */
-  private async rollback(txn: string, target: number, backup: Backup, dids: number[]): Promise<number> {
+  private async rollback(txn: string, target: number, backup: Backup, dids: number[], allowed?: Map<number, Allowed>): Promise<number> {
     this.journal.append(txn, "rollback_start", { dids });
     let restores = 0;
     try {
       for (const did of dids) {
         const want = fromHex((backup.dids.find((d) => d.did === did) as { hex: string }).hex);
         for (let attempt = 0; ; attempt++) {
-          if (same(await this.readRetry(target, did), want)) break;
+          const cur = await this.readRetry(target, did);
+          if (same(cur, want)) break;
+          if (attempt > 0) {
+            // Whatever our own put-back left is ours too. Keep it, so a later recovery knows it.
+            const seen = await didHash(did, cur);
+            allowed?.get(did)?.hashes.add(seen);
+            this.journal.append(txn, "observed", { did, sha256: seen });
+          }
           if (attempt >= this.cfg.rollbackAttempts) throw new Error(`block 0x${did.toString(16)} would not go back after ${attempt} tries`);
+          // Every put-back needs the lock, not only the first one.
+          try {
+            this.holdCheck?.();
+          } catch (e) {
+            throw new RestoreStopped(msg(e));
+          }
+          if (attempt === 0) {
+            // Compare and restore: the module still holds what this write left.
+            if (allowed) {
+              const a = allowed.get(did);
+              if (!a || !(a.hashes.has(await didHash(did, cur)) || torn(cur, a.before, a.after))) throw new RestoreStopped(CHANGED_BY_OTHER);
+            }
+          }
           await this.unlock(target);
           try {
             await this.writeBlock(txn, target, did, want, "restore");
@@ -291,6 +343,10 @@ export class LabEngine {
       if ((await this.stateOf(target, backup)) !== backup.sha256) throw new Error("second verify: module does not match the backup hash");
     } catch (e) {
       if (e instanceof HardStop) throw e;
+      if (e instanceof RestoreStopped) {
+        this.journal.append(txn, "rollback_stopped", { reason: e.message });
+        throw e;
+      }
       this.journal.append(txn, "rollback_failed", { reason: msg(e) });
       throw new RollbackFailed(`could not restore the backup: ${msg(e)}. Run recovery before anything else is written.`);
     }

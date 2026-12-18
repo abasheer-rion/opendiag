@@ -15,7 +15,7 @@ export interface CheckTile {
   detail: string;
 }
 
-async function pid(c: DiagClient, target: number, p: number): Promise<number[]> {
+export async function obdPid(c: DiagClient, target: number, p: number): Promise<number[]> {
   const body = expectPositive(0x01, await c.transport.request(target, obdRequest(0x01, p), 600));
   if (at(body, 0) !== p) throw new Error("unexpected reply");
   return [...body.subarray(1)];
@@ -29,7 +29,7 @@ export async function readChecks(c: DiagClient, engine: number, minVolts = MIN_V
   const out: CheckTile[] = [];
   let rpm: number | undefined;
   try {
-    const [a = 0, b = 0] = await pid(c, engine, 0x0c);
+    const [a = 0, b = 0] = await obdPid(c, engine, 0x0c);
     rpm = (a * 256 + b) / 4;
     out.push({ id: "ignition", label: "Ignition", ok: true, detail: "On" });
   } catch {
@@ -42,7 +42,7 @@ export async function readChecks(c: DiagClient, engine: number, minVolts = MIN_V
   );
   let speed: number | undefined;
   try {
-    speed = (await pid(c, engine, 0x0d))[0];
+    speed = (await obdPid(c, engine, 0x0d))[0];
   } catch {
     speed = undefined;
   }
@@ -52,7 +52,7 @@ export async function readChecks(c: DiagClient, engine: number, minVolts = MIN_V
       : { id: "parked", label: "Parked", ok: speed === 0, detail: speed === 0 ? "Standing still" : "The car is moving" },
   );
   try {
-    const [a = 0, b = 0] = await pid(c, engine, 0x42);
+    const [a = 0, b = 0] = await obdPid(c, engine, 0x42);
     const v = (a * 256 + b) / 1000;
     out.push({ id: "battery", label: "Battery", ok: v >= minVolts, detail: v >= minVolts ? `${v.toFixed(1)} V` : `${v.toFixed(1)} V is too low. Needs ${minVolts} V. Connect a charger.` });
   } catch {

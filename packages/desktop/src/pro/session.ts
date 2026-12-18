@@ -4,14 +4,15 @@ import { DiagClient, ClearingClient, ENET_FULL_RANGE, EnetLink, SimTransport, re
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import {
-  ADAPTATIONS, CAR_FEM_ADDRESS, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  ADAPTATIONS, CAR_FEM_ADDRESS, CarLock, GuardedLink, LockBusy, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
 } from "../../../core/src/pro/index.ts";
-import type { ClearPlan, ClearScope, JobLog, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
+import type { ClearPlan, ClearScope, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
-import { applyCoding, openWrites, planCoding, plainRefusal, recoverCoding, undoCoding } from "./coding.ts";
+import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, undoCoding } from "./coding.ts";
 import type { CodingDeps, CodingProposal } from "./coding.ts";
-import { DiskStorage } from "./disk.ts";
+import { uptime } from "node:os";
+import { DiskLeaseStorage, DiskStorage, pidAlive } from "./disk.ts";
 import { IpcRejected } from "./contract.ts";
 import type { Reason, SimArgs } from "./contract.ts";
 
@@ -41,6 +42,8 @@ export class ProSession {
   adapter: ProAdapter;
   readonly pc: ProCar;
   readonly vault: Vault;
+  /** Check results. A vault of its own, so the backup list stays only backups. */
+  readonly checklists: Vault;
   readonly runner = new JobRunner();
   private link: DiagTransport;
   private readonly simLink: SimTransport;
@@ -56,8 +59,17 @@ export class ProSession {
   private readonly journalPath: string;
   private readonly jobLog: JobLog;
   private readonly now: () => Date;
+  /** Random per session. Names this window in the car's lock. */
+  readonly sessionId = crypto.randomUUID();
+  private readonly leases: LeaseStorage;
+  private readonly lockSetup: { pid: number; pidAlive: (pid: number) => boolean; boot: number; now: () => number; ttlMs?: number };
+  private locks = new Map<string, CarLock>();
+  /** Cancels the running job. Read live by the runner between steps. */
+  private abort: AbortController | undefined;
+  /** The lock the running job holds. Read live by the step guard. */
+  private active: CarLock | undefined;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar } = {}) {
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -67,6 +79,9 @@ export class ProSession {
     this.simLink = new SimTransport(this.pc.car);
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
+    this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
+    this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
+    this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
     const jobs = new Journal(join(dir, "jobs.ndjson"), this.now);
     this.jobLog = { append: (job, event, data) => void jobs.append(job, event, data) };
@@ -93,6 +108,7 @@ export class ProSession {
   }
   /** Stops a real-car job before its next step if the owner switched off or the car is no longer confirmed. */
   private readonly guard = (): void => {
+    this.active?.assertHeld();
     if (!this.isCar) return;
     if (!this.realCar) throw new IpcRejected(STAGE_MESSAGE);
     if (!this.fSeriesOk()) throw new IpcRejected(NOT_F_SERIES_MESSAGE);
@@ -104,6 +120,59 @@ export class ProSession {
     const m = await readModuleFaults(this.reader, CAR_FEM_ADDRESS);
     if (!m.answered) throw new IpcRejected("The body module (FEM) did not answer, so this may not be an F-series car. Nothing was written.");
   }
+  /** The lock for the car this session is connected to. The same car through another adapter is the same file. */
+  private carLock(): CarLock {
+    const key = `${this.vin}|${this.adapter.id}`;
+    let l = this.locks.get(key);
+    if (!l) {
+      l = new CarLock({ storage: this.leases, car: this.vin, adapter: this.adapter.label, session: this.sessionId, ...this.lockSetup, log: (event, data) => void this.jobLog.append("car-lock", event, data) });
+      this.locks.set(key, l);
+    }
+    return l;
+  }
+  /** Takes the car's lock for the whole job and gives it back on every way out. Another window holding it turns this one away. */
+  private async withLease<T>(fn: () => Promise<T>): Promise<T> {
+    const lock = this.carLock();
+    try {
+      lock.acquire();
+    } catch (e) {
+      if (e instanceof LockBusy) throw new IpcRejected(e.message);
+      throw e;
+    }
+    lock.startHeartbeat();
+    const prev = this.active;
+    this.active = lock;
+    try {
+      return await fn();
+    } finally {
+      this.active = prev;
+      lock.release();
+    }
+  }
+  /** Owner pressed Cancel. Before the first write nothing changes. After it, the saved copy is put back. */
+  cancel(): void {
+    this.abort?.abort();
+  }
+  /** Runs one job with a fresh Cancel switch. */
+  private async cancellable<T>(fn: () => Promise<T>): Promise<T> {
+    const prev = this.abort;
+    this.abort = new AbortController();
+    try {
+      return await fn();
+    } finally {
+      this.abort = prev;
+    }
+  }
+  /** Plain state of the car's lock, for read-only screens. Never takes it. */
+  lockView(): LockView {
+    if (this.isCar && this.vin === "") return { state: "free", message: "" };
+    return this.carLock().view();
+  }
+  /** App quit or window close: let go of every car. */
+  close(): void {
+    for (const l of this.locks.values()) l.releaseAll();
+    this.active = undefined;
+  }
   private get vin(): string {
     return this.isCar ? this.carVin : PRO_CAR_VIN;
   }
@@ -114,8 +183,30 @@ export class ProSession {
     if (this.isCar) return [...this.carModules];
     return [...this.pc.car.ecus.keys()].filter((a) => a !== 0x7e0).sort((a, b) => a - b);
   }
+  /** The link as the checks and jobs see it: replies are matched to requests, reads may be asked again within limits, writes never are. */
+  private wired: { inner: DiagTransport; g: GuardedLink; epoch: number } | undefined;
+  private epoch = 0;
+  private get wire(): GuardedLink {
+    if (!this.wired || this.wired.inner !== this.link) this.wired = { inner: this.link, g: new GuardedLink(this.link, { sleep: this.sleep }), epoch: ++this.epoch };
+    return this.wired.g;
+  }
+  /** A simulated car needs no settling time, so waits cost nothing there. */
+  private readonly sleep = (ms: number): Promise<void> => (this.isCar ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+  private get env(): JobEnv {
+    return {
+      link: this.wire,
+      wall: () => this.now().getTime(),
+      sleep: this.sleep,
+      // Names the adapter, the car and this very connection. A swap or a reconnect mid-job changes it.
+      fingerprint: () => {
+        void this.wire;
+        return `${this.adapter.id}|${this.vin}|${this.wired?.epoch ?? 0}`;
+      },
+      vault: this.checklists,
+    };
+  }
   private get reader(): DiagClient {
-    return new DiagClient(readOnly(this.link));
+    return new DiagClient(readOnly(this.wire));
   }
   private clearDeps() {
     return {
@@ -125,7 +216,10 @@ export class ProSession {
       adaptations: this.isCar ? [] : ADAPTATIONS,
       simModules: this.sims,
       reader: this.reader,
-      clearer: new ClearingClient(readOnlyExcept(this.link, [0x14])),
+      signal: this.abort?.signal,
+      clearer: new ClearingClient(readOnlyExcept(this.wire, [0x14])),
+      checklistVault: this.checklists,
+      env: this.env,
       vault: this.vault,
       vin: this.vin,
       rows: this.rows,
@@ -136,7 +230,7 @@ export class ProSession {
     };
   }
   private codingDeps(ack = false): CodingDeps {
-    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, link: this.link, vault: this.vault, vin: this.vin, rows: this.rows, journalPath: this.journalPath, log: this.jobLog, now: this.now };
+    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, link: this.wire, vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
   }
 
   status() {
@@ -156,6 +250,7 @@ export class ProSession {
       stageMessage: STAGE_MESSAGE,
       unfinishedWrites: openWrites(this.journalPath),
       busy: this.runner.isBusy,
+      carLock: this.lockView(),
       sim: { ...this.pc.state },
     };
   }
@@ -266,9 +361,11 @@ export class ProSession {
   async clearRun(planId: string, reason: Reason) {
     const plan = this.plans.get(planId);
     if (!plan) throw new IpcRejected("clear-run: review the plan first");
-    this.plans.delete(planId);
-    await this.requireFem();
-    return runClear(this.clearDeps(), this.runner, plan, { reason });
+    return this.withLease(() => this.cancellable(async () => {
+      this.plans.delete(planId);
+      await this.requireFem();
+      return runClear(this.clearDeps(), this.runner, plan, { reason });
+    }));
   }
 
   async codingList() {
@@ -290,7 +387,7 @@ export class ProSession {
 
   async codingPlan(feature: string, value: number, ack = false) {
     await this.requireFem();
-    const r = await planCoding(this.codingDeps(ack), this.runner, feature, value);
+    const r = await this.cancellable(() => planCoding(this.codingDeps(ack), this.runner, feature, value));
     if (r.proposal && r.backup) this.proposals.set(r.proposal.id, { proposal: r.proposal, backup: r.backup });
     return { job: r.job, proposal: r.proposal };
   }
@@ -298,27 +395,48 @@ export class ProSession {
   async codingApply(proposalId: string, name: string, ack = false) {
     const p = this.proposals.get(proposalId);
     if (!p) throw new IpcRejected("coding-apply: review the change first");
-    this.proposals.delete(proposalId);
-    await this.requireFem();
-    const r = await applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name);
-    return r;
+    return this.withLease(() => this.cancellable(async () => {
+      this.proposals.delete(proposalId);
+      await this.requireFem();
+      return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name);
+    }));
   }
 
   async codingUndo(backupId: string, feature: string, ack = false) {
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
-    await this.requireFem();
-    return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup);
+    return this.withLease(() => this.cancellable(async () => {
+      await this.requireFem();
+      return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup);
+    }));
   }
 
   vaultList() {
     return this.vault.list();
   }
 
+  /** Every saved check result, newest last. Never mixed into the backup list. */
+  checklistList() {
+    return this.checklists.list();
+  }
+
+  async checklistLoad(id: string) {
+    return (await this.checklists.load(id)).payload;
+  }
+
+  /** After the owner checked the car by hand: close the writes whose put-back was stopped. Sends nothing. */
+  async leaveStopped(): Promise<{ left: number }> {
+    return this.withLease(async () => ({ left: leaveStoppedWrites(this.journalPath, this.sessionId) }));
+  }
+
   async recover() {
     try {
-      await this.requireFem();
-      return await recoverCoding(this.codingDeps(true));
+      // Nothing unfinished means nothing to write, so no lock is needed.
+      if (openWrites(this.journalPath) === 0) return [];
+      return await this.withLease(async () => {
+        await this.requireFem();
+        return recoverCoding(this.codingDeps(true));
+      });
     } catch (e) {
       throw new IpcRejected(plainRefusal(e));
     }

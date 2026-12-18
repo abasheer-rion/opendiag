@@ -30,6 +30,15 @@
 .pro-check-label { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
 .pro-check-detail { font-size: var(--fs-xs); color: var(--text-2); line-height: 18px; }
 
+.pro-cl-head { display: flex; gap: var(--space-3); align-items: baseline; cursor: pointer; padding: var(--space-1) 0; }
+.pro-cl { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.pro-cl-row { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--space-2); align-items: start; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.pro-cl-row.ok svg { color: var(--ok); }
+.pro-cl-row.warn { border-color: var(--warn); }
+.pro-cl-row.warn svg { color: var(--warn); }
+.pro-cl-row.bad { border-color: var(--alert); }
+.pro-cl-row.bad svg { color: var(--alert); }
+
 .pro-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .pro-step { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--space-2); align-items: center; padding: 6px var(--space-2); border-radius: var(--radius-sm); font-size: var(--fs-sm); }
 .pro-step svg { color: var(--text-2); }

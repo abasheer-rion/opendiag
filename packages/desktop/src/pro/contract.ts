@@ -25,6 +25,9 @@ export const PRO_CHANNELS = {
   vault: "pro:vault",
   recover: "pro:recover",
   sim: "pro:sim",
+  cancel: "pro:cancel",
+  leaveStopped: "pro:leave-stopped",
+  checkResults: "pro:check-results",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];

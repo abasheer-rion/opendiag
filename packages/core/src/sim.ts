@@ -38,6 +38,8 @@ export interface SimEcuConfig {
   writableDids?: number[];
   /** When set, 0x2E also needs 0x27 security access (test double: see simTestKey). */
   securityLevel?: number;
+  /** Silence after which the module falls back to its default session and forgets any unlock (S3). Missing: never. */
+  s3Ms?: number;
 }
 
 /** Fault injection for tests. Every field is optional and the ECU consumes counters as it goes. */
@@ -58,6 +60,8 @@ export interface SimFaults {
   offline?: boolean;
   /** Ignore this many more requests, then answer again. */
   silentRequests?: number;
+  /** Answer any request of this service with this NRC, this many times (a busy or picky module). */
+  nrcOnSid?: { sid: number; nrc: number; times: number };
   /** Battery voltage the ECU reports (PID 0x42). Below 10.5 V it refuses writes with NRC 0x93. */
   voltage?: number;
 }
@@ -108,9 +112,26 @@ export class SimEcu {
     return p.final;
   }
 
+  private lastAt: number | undefined;
+  /** Times the module fell back to its default session because nobody talked to it. */
+  fellBack = 0;
+
   handle(req: Bytes): Bytes | undefined {
     const f = this.faults;
     if (f.offline) return undefined;
+    if (this.cfg.s3Ms !== undefined) {
+      const t = (this.cfg.clock ?? Date.now)();
+      if (this.lastAt !== undefined && t - this.lastAt > this.cfg.s3Ms && this.session !== 1) {
+        this.session = 1;
+        this.unlocked = false;
+        this.fellBack++;
+      }
+      this.lastAt = t;
+    }
+    if (f.nrcOnSid && f.nrcOnSid.times > 0 && at(req, 0) === f.nrcOnSid.sid) {
+      f.nrcOnSid.times--;
+      return Uint8Array.of(0x7f, f.nrcOnSid.sid, f.nrcOnSid.nrc);
+    }
     if (f.silentRequests && f.silentRequests > 0) {
       f.silentRequests--;
       return undefined;

@@ -30,6 +30,20 @@ export interface ProFeature {
   scope: FeatureScope;
   law: string;
   undo: string;
+  /** Other settings in the same block this one needs or cannot sit next to. Empty when none are known. */
+  dependencies?: readonly Dependency[];
+}
+
+/** One rule between coding options. `when` limits it to a new value; without it the rule always applies. */
+export interface Dependency {
+  kind: "requires" | "conflicts";
+  when?: number;
+  did: number;
+  field: { byte_offset: number; bit_offset: number; bit_length: number };
+  /** The other setting's value that is needed (requires) or not allowed (conflicts). */
+  raw: number;
+  /** Plain words for the owner. */
+  why: string;
 }
 
 export const SIM_LIGHT_MODULE = 0x6b;
