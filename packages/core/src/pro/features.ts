@@ -12,6 +12,8 @@ export interface ProFeature {
   /** Option id inside the pack. */
   optionId: string;
   name: string;
+  /** Group. "lighting" is the only one allowed on the body module. */
+  category: string;
   what: string;
   module: { address: number; role: string };
   risk: "green" | "amber";
@@ -65,6 +67,7 @@ export const FEATURES: readonly ProFeature[] = Object.freeze([
     id: "drl-night-dim",
     optionId: "drl-night-dim",
     name: "Daytime lights at night",
+    category: "lighting",
     what: "How bright the daytime running lights are when the car decides it is dark.",
     module: { address: SIM_LIGHT_MODULE, role: "Light module (simulated)" },
     risk: "amber",

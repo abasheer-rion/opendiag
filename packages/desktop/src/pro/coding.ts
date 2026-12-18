@@ -106,7 +106,7 @@ function commonChecks(d: CodingDeps, f: ProFeature): Step[] {
       label: "Module is not a safety module",
       kind: "check",
       async run() {
-        const p = protectionOf(address, d.rows, SIM_MODULES);
+        const p = protectionOf(address, d.rows, SIM_MODULES, { kind: "code", category: f.category });
         if (p.protected) throw new CheckFailed(p.reason ?? "This module is read only.");
         return "Allowed";
       },
