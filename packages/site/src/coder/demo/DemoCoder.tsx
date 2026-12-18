@@ -318,14 +318,14 @@ export function DemoCoder({ vehicle: current, onExit }: { vehicle: Vehicle; onEx
           <div ref={steps} tabIndex={-1} aria-live="polite">
             <ul className="coder-steps">
               {job.steps.map((s, i) => (
-                <li key={s}>
+                <li key={s} className={s === "restore" ? "warn" : "ok"}>
                   {job.running && i === job.steps.length - 1 ? <span className="ui-spinner" aria-hidden /> : <Icon name={s === "restore" ? "refresh" : "check"} size={16} />}
                   {STEP_LABEL[s]}
                 </li>
               ))}
             </ul>
             {job.result && (
-              <div className={`coder-result ${job.result.status === "done" ? "ok" : ""}`.trim()}>
+              <div className={`coder-result ${job.result.status === "done" ? "ok pulse" : job.result.status === "unchanged" ? "ok" : job.result.status === "not-restored" ? "bad" : "warn"}`}>
                 <span className="coder-pulse"><Icon name={job.result.status === "done" || job.result.status === "unchanged" ? "check" : "alert"} size={28} /></span>
                 <span>{RESULT_TEXT(job.result)}</span>
               </div>

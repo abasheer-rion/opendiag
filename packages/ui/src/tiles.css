@@ -18,7 +18,7 @@ a.ui-tile:hover { border-color: var(--border-2); background: var(--hover); }
 .ui-tile.action .ui-art svg { left: 16px; top: calc(50% - 10px); width: 20px; height: 20px; }
 .ui-tile.action .ui-tile-label { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-medium); color: var(--text); }
 
-.ui-panel.ui-has-art .ui-art svg { left: 16px; top: 16px; width: 20px; height: 20px; }
+.ui-panel.ui-has-art .ui-art svg { left: var(--space-5); top: calc(var(--space-5) + 12px); width: 20px; height: 20px; }
 .ui-panel.ui-has-art > .ui-panel-head { justify-content: space-between; min-height: 44px; padding-left: 32px; }
 .ui-pagehead-row:has(.ui-bubble) { min-height: 40px; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-3); }
 .ui-pagehead-row:has(.ui-bubble) .ui-pagehead-actions { margin-left: auto; }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Dialog, Panel, Segmented, Select, Toggle, toast } from "@opendiag/ui";
+import { Button, Dialog, Panel, Select, Toggle, toast } from "@opendiag/ui";
 import { About } from "./About.tsx";
 import { SETTINGS_SECTIONS, type SettingsSection } from "../shell/route.ts";
 import { supabase } from "../account/client.ts";
@@ -39,13 +39,13 @@ export function Settings({ cars, current, view, onView }: { cars: readonly Vehic
       <div id="set-units">
       <Panel icon="gauge" title={heading("units")}>
         <Item label="Distance and speed">
-          <Segmented label="Distance and speed" value={prefs.units.distance} onChange={(distance) => units({ distance })} options={[["km", "km"], ["mi", "miles"]]} />
+          <Select label="Distance and speed" value={prefs.units.distance} onChange={(distance) => units({ distance })} options={[["km", "km"], ["mi", "miles"]]} />
         </Item>
         <Item label="Temperature">
-          <Segmented label="Temperature" value={prefs.units.temp} onChange={(temp) => units({ temp })} options={[["C", "°C"], ["F", "°F"]]} />
+          <Select label="Temperature" value={prefs.units.temp} onChange={(temp) => units({ temp })} options={[["C", "°C"], ["F", "°F"]]} />
         </Item>
         <Item label="Pressure">
-          <Segmented label="Pressure" value={prefs.units.pressure} onChange={(pressure) => units({ pressure })} options={[["bar", "bar"], ["psi", "psi"], ["kPa", "kPa"]]} />
+          <Select label="Pressure" value={prefs.units.pressure} onChange={(pressure) => units({ pressure })} options={[["bar", "bar"], ["psi", "psi"], ["kPa", "kPa"]]} />
         </Item>
       </Panel>
       </div>
@@ -66,7 +66,7 @@ export function Settings({ cars, current, view, onView }: { cars: readonly Vehic
           <Select label="Open on" value={prefs.start} onChange={(start) => setPrefs({ start })} options={STARTS} />
         </Item>
         <Item label="Feature lists">
-          <Segmented label="Feature lists" value={view} onChange={onView} options={CARD_STYLES} />
+          <Select label="Feature lists" value={view} onChange={onView} options={CARD_STYLES} />
         </Item>
         <Item label="Recall check" note="Sends the model and year to NHTSA, never the VIN.">
           <Toggle label="Recall check" on={prefs.recalls} onChange={(recalls) => setPrefs({ recalls })} />
