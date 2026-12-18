@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type Vehicle } from "../src/coder/garage/garage.ts";
-import { addLog, addSample, CHANNEL_GROUPS, indexAt, linePath, MAX_LOGS, MAX_SAMPLES, range, readLogs, SIGNALS, simValue, takeSample, toCsv, type Sample } from "../src/coder/logs/logs.ts";
+import { addLog, addSample, CHANNEL_GROUPS, dialPath, dialScale, dialShare, GAUGES, indexAt, orderIds, readSelection, linePath, MAX_LOGS, MAX_SAMPLES, range, readLogs, SIGNALS, simValue, takeSample, toCsv, type Sample } from "../src/coder/logs/logs.ts";
 import { buildReport, reportText } from "../src/coder/report/report.ts";
 
 test("logs: every known sensor moves within a sane range", () => {
@@ -45,4 +45,35 @@ test("report: only what was typed in, never readings", () => {
   const r = buildReport(car);
   assert.deepEqual(r.sections.map((s) => s.title), ["Car"]);
   assert.match(reportText(r), /Nothing has been read/);
+});
+
+test("logs: only the chosen sensors are sampled and charted", () => {
+  const chosen = readSelection(JSON.stringify(["pid-11", "boost", "pid-0c"]));
+  assert.deepEqual(chosen, ["pid-0c", "boost", "pid-11"]);
+  const s = takeSample(chosen, 0, 1000);
+  assert.deepEqual(Object.keys(s.values).sort(), [...chosen].sort());
+  assert.equal(range([s], "pid-0d"), undefined);
+  assert.ok(SIGNALS.some((x) => x.name === "Lambda") && simValue("lambda", 3) > 0.7 && simValue("lambda", 3) < 1.3);
+  assert.equal(toCsv([s]).split("\n")[0]!.split(",").length, 2 + chosen.length);
+});
+
+test("logs: a saved choice of sensors is cleaned up and never empty", () => {
+  assert.deepEqual(readSelection(null), orderIds(GAUGES));
+  for (const bad of ["{", "{}", "[]", '["nope"]', "[1,2]", "null"]) assert.deepEqual(readSelection(bad), orderIds(GAUGES), bad);
+  assert.deepEqual(readSelection('["pid-0c","pid-0c","nope","pid-04"]'), ["pid-0c", "pid-04"]);
+  assert.deepEqual(readSelection(JSON.stringify(SIGNALS.map((s) => s.id))).length, SIGNALS.length);
+});
+
+test("logs: dials fill from empty to full and stay in range", () => {
+  assert.equal(dialPath(0), "");
+  assert.match(dialPath(0.5), /^M[\d. ]+A40 40 0 0 1 [\d. ]+$/);
+  assert.match(dialPath(1), /A40 40 0 1 1/);
+  assert.equal(dialPath(5), dialPath(1));
+  const samples = [0, 500, 1000].map((at) => takeSample(["pid-0c", "pid-1f"], 0, at));
+  for (const id of ["pid-0c", "pid-1f"]) {
+    const scale = dialScale(id, samples);
+    assert.ok(scale[0] < scale[1], id);
+    for (const x of samples) assert.ok(dialShare(x.values[id], scale) >= 0 && dialShare(x.values[id], scale) <= 1);
+  }
+  assert.equal(dialShare(undefined, [0, 1]), 0);
 });

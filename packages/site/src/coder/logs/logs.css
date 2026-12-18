@@ -1,0 +1,26 @@
+/* Log reader: a bar that stays put, the graph, then the dashboard dials. */
+.coder-log-top { position: sticky; top: var(--topbar-h); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; background: var(--canvas); }
+.coder-clock { display: inline-block; min-width: 5ch; text-align: left; font-variant-numeric: tabular-nums; }
+.coder-empty { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 260px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-2); }
+.coder-empty p { margin: 0; color: var(--text); font-size: var(--fs-md); }
+.coder-gauges { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(168px, 45%), 1fr)); }
+.coder-gauge { display: grid; gap: 2px; justify-items: center; min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.coder-gauge-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--text-2); }
+.coder-dial { position: relative; width: 100%; max-width: 150px; aspect-ratio: 100 / 80; }
+.coder-dial svg { display: block; width: 100%; height: 100%; }
+.coder-dial path { fill: none; stroke-width: 8; stroke-linecap: round; }
+.coder-dial .track { stroke: var(--border-2); }
+.coder-dial .fill { stroke: var(--accent-text); }
+.coder-dial b { position: absolute; inset: 34% 0 auto; text-align: center; color: var(--text); font-size: var(--fs-xl); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.coder-dial i { position: absolute; inset: 62% 0 auto; text-align: center; font-style: normal; font-size: var(--fs-xs); color: var(--text-2); }
+.coder-gauge small { display: flex; justify-content: space-between; gap: var(--space-2); width: 100%; color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.coder-pick-n::before { content: " · "; white-space: pre; }
+@media (max-width: 520px) { .coder-pick-word { display: none; } .coder-pick-n::before { content: none; } .coder-log-top .ui-btn { min-width: 44px; } }
+/* The sensor picker. */
+.coder-pick { display: grid; gap: var(--space-3); }
+.coder-pick-bar { display: flex; align-items: center; gap: var(--space-1); }
+.coder-pick-bar .ui-label { flex: 1; }
+.coder-pick-list { display: grid; gap: var(--space-4); max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: none; }
+.coder-pick fieldset { display: grid; margin: 0; padding: 0; border: 0; min-width: 0; }
+.coder-pick legend { padding: 0; margin-bottom: var(--space-1); font-size: var(--fs-xs); color: var(--text-2); }
+.coder-pick .ui-check { min-height: 44px; width: 100%; }

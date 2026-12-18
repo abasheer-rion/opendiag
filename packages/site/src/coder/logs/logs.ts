@@ -12,7 +12,10 @@ export interface Signal {
 /** Worked out from intake pressure and air pressure, not a sensor of its own. */
 const BOOST: Signal = { id: "boost", name: "Boost", unit: "psi" };
 
-export const SIGNALS: readonly Signal[] = [...PIDS.map((p) => ({ id: `pid-${p.pid.toString(16).padStart(2, "0")}`, name: p.name, unit: p.unit })), BOOST];
+/** Air to fuel ratio, 1 being a perfect burn. Lower is richer, as under boost. */
+const LAMBDA: Signal = { id: "lambda", name: "Lambda", unit: "λ" };
+
+export const SIGNALS: readonly Signal[] = [...PIDS.map((p) => ({ id: `pid-${p.pid.toString(16).padStart(2, "0")}`, name: p.name, unit: p.unit })), BOOST, LAMBDA];
 
 export const signal = (id: string): Signal => SIGNALS.find((s) => s.id === id)!;
 
@@ -20,7 +23,7 @@ export const signal = (id: string): Signal => SIGNALS.find((s) => s.id === id)!;
 export const CHANNEL_GROUPS: readonly { name: string; ids: readonly string[] }[] = [
   { name: "Driver request", ids: ["pid-11", "pid-04", "pid-0c", "pid-0d"] },
   { name: "Boost and air", ids: ["boost", "pid-0b", "pid-33", "pid-10"] },
-  { name: "Ignition and fuel", ids: ["pid-0e", "pid-06", "pid-07"] },
+  { name: "Ignition and fuel", ids: ["lambda", "pid-0e", "pid-06", "pid-07"] },
   { name: "Temperatures", ids: ["pid-05", "pid-5c", "pid-0f", "pid-46"] },
   { name: "Car", ids: ["pid-42", "pid-2f", "pid-1f"] },
 ];
@@ -30,7 +33,7 @@ const SHAPE: Record<string, readonly [number, number, number]> = {
   "pid-04": [34, 18, 0.7], "pid-05": [86, 3, 0.05], "pid-06": [1, 4, 1.3], "pid-07": [2, 1, 0.1], "pid-0b": [48, 22, 0.7],
   "pid-0c": [1750, 800, 0.45], "pid-0d": [52, 26, 0.2], "pid-0e": [14, 9, 0.9], "pid-0f": [27, 3, 0.08], "pid-10": [14, 9, 0.6],
   "pid-11": [21, 12, 0.8], "pid-1f": [0, 0, 0], "pid-2f": [62, 0.4, 0.02], "pid-33": [101, 0.3, 0.02], "pid-42": [14.1, 0.25, 0.3],
-  "pid-46": [19, 0.5, 0.02], "pid-5c": [94, 2, 0.04],
+  "pid-46": [19, 0.5, 0.02], "pid-5c": [94, 2, 0.04], lambda: [1, 0.08, 1.1],
 };
 
 /** One made-up reading `seconds` into a recording. The same time always gives the same value. */
@@ -39,7 +42,7 @@ export function simValue(id: string, seconds: number): number {
   if (id === "boost") return Math.round((simValue("pid-0b", seconds) - simValue("pid-33", seconds)) * 14.5038) / 100;
   const [mid, swing, speed] = SHAPE[id] ?? [0, 0, 0];
   const wave = Math.sin(seconds * speed + mid) * 0.8 + Math.sin(seconds * speed * 2.7 + swing) * 0.2;
-  const step = id === "pid-0c" || id === "pid-0d" ? 1 : 10;
+  const step = id === "pid-0c" || id === "pid-0d" ? 1 : id === "lambda" ? 100 : 10;
   return Math.round((mid + swing * wave) * step) / step;
 }
 
@@ -131,3 +134,52 @@ export function readLogs(text: string | null): SavedLog[] {
     return [];
   }
 }
+
+/** Shown first on the dashboard, and what is chosen until the reader picks something else. */
+export const GAUGES = ["pid-0c", "boost", "lambda", "pid-0b", "pid-10", "pid-0f", "pid-05", "pid-5c", "pid-11", "pid-04", "pid-0e", "pid-06", "pid-07", "pid-0d", "pid-42"];
+
+export const SELECTION_KEY = "opendiag.coder.datalog.sensors";
+
+/** Chosen sensors, put in the order the dashboard shows them. */
+export const orderIds = (ids: readonly string[]): string[] => {
+  const rank = (id: string) => (GAUGES.includes(id) ? GAUGES.indexOf(id) : GAUGES.length + SIGNALS.findIndex((s) => s.id === id));
+  return SIGNALS.map((s) => s.id).filter((id) => ids.includes(id)).sort((a, b) => rank(a) - rank(b));
+};
+
+/** The saved choice of sensors. Unknown ids are dropped; nothing usable gives the usual set. */
+export function readSelection(text: string | null): string[] {
+  try {
+    const data: unknown = JSON.parse(text ?? "null");
+    const ids = Array.isArray(data) ? orderIds(data.filter((v): v is string => typeof v === "string")) : [];
+    return ids.length ? ids : orderIds(GAUGES);
+  } catch {
+    return orderIds(GAUGES);
+  }
+}
+
+/** Dial: 240 degrees, open at the bottom. */
+const DIAL = { cx: 50, cy: 50, r: 40, from: 150, sweep: 240 };
+
+function arcAt(angle: number): string {
+  const a = (angle * Math.PI) / 180;
+  return `${Math.round((DIAL.cx + DIAL.r * Math.cos(a)) * 10) / 10} ${Math.round((DIAL.cy + DIAL.r * Math.sin(a)) * 10) / 10}`;
+}
+
+/** The arc of a dial, filled to `share` (0 to 1). Empty when there is nothing to draw. */
+export function dialPath(share: number): string {
+  const s = Math.min(1, Math.max(0, share)) * DIAL.sweep;
+  if (s < 1) return "";
+  return `M${arcAt(DIAL.from)}A${DIAL.r} ${DIAL.r} 0 ${s > 180 ? 1 : 0} 1 ${arcAt(DIAL.from + s)}`;
+}
+
+/** The low and high end of a dial: the sensor's usual swing, or what was recorded when it has none. */
+export function dialScale(id: string, samples: readonly Sample[]): readonly [number, number] {
+  const shape = SHAPE[id];
+  if (shape && shape[1] > 0) return [shape[0] - shape[1] * 1.2, shape[0] + shape[1] * 1.2];
+  const seen = range(samples, id);
+  if (!seen) return [0, 1];
+  const pad = Math.max((seen[1] - seen[0]) * 0.25, 1);
+  return [seen[0] - pad, seen[1] + pad];
+}
+
+export const dialShare = (v: number | undefined, scale: readonly [number, number]): number => (v === undefined ? 0 : Math.min(1, Math.max(0, (v - scale[0]) / (scale[1] - scale[0]))));
