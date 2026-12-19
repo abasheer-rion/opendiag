@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SimTransport, applyChecksum, asciiBytes, readField } from "../../core/src/index.ts";
 import type { SimEcu } from "../../core/src/index.ts";
-import { CAR_DRL_DID, CAR_FEM_ADDRESS, PRO_CAR_PACK, PRO_CAR_VIN, REAL_CAR_ACK, F_SERIES_ACK, STAGE_MESSAGE, proCar } from "../../core/src/pro/index.ts";
+import { PRO_ADAPTERS, CAR_DRL_DID, CAR_FEM_ADDRESS, PRO_CAR_PACK, PRO_CAR_VIN, REAL_CAR_ACK, F_SERIES_ACK, STAGE_MESSAGE, proCar } from "../../core/src/pro/index.ts";
 import type { ProCar } from "../../core/src/pro/index.ts";
 import { PRO_ALLOWED, PRO_CHANNELS, PRO_FORBIDDEN_WORDS, parseRealCar, IpcRejected } from "../src/pro/contract.ts";
 import { createProDispatcher, handleProIpc } from "../src/pro/handlers.ts";
@@ -429,4 +429,67 @@ test("switching Real car mode off in the middle of a job stops the rest of that 
   assert.equal(reasonOf(run.job), STAGE_MESSAGE);
   assert.ok(!sent.includes(0x14), "no clear was sent after Real car mode went off");
   assert.equal(s.status().realCarMode, false);
+});
+
+test("closing a stopped put-back on a real car sends nothing, switches Real car mode off, and every later write starts its checks again", async () => {
+  const { s, fem, dir, block } = await connected();
+  const { Journal } = await import("../../lab/src/index.ts");
+  const original = block();
+  const { proposal } = await s.codingPlan(FEATURE, 3, true);
+  const j = new Journal(join(dir, "write-journal.ndjson"));
+  j.append("t-stopped", "txn_open", { module: CAR_FEM_ADDRESS, backup_sha256: "0".repeat(64) });
+  j.append("t-stopped", "rollback_stopped", { reason: "The module no longer holds a value this window wrote." });
+  assert.equal(s.status().stoppedWrites.length, 1);
+  assert.equal(s.status().stoppedWrites[0]!.address, CAR_FEM_ADDRESS);
+
+  const sent = fem.writeCount;
+  const out = await s.leaveStopped({ confirm: true, understood: true });
+  assert.equal(out.left, 1);
+  assert.equal(out.realCarModeOff, true);
+  assert.match(out.message, /Real car mode is now off/);
+  assert.equal(fem.writeCount, sent, "nothing was sent to the car");
+  assert.deepEqual(block(), original);
+  assert.equal(s.status().realCarMode, false);
+  assert.equal(s.status().writesEnabled, false);
+  assert.equal(s.status().stoppedWrites.length, 0);
+
+  // The review made before it is still there, but writing it is refused until the owner switches the mode on again.
+  const refused = await s.codingApply(proposal!.id, "Owner", true);
+  assert.notEqual(refused.job.state, "done");
+  assert.equal(fem.writeCount, sent, "still nothing sent");
+  assert.throws(() => s.setRealCar(true, false), /Tick that this car is one/);
+  s.setRealCar(true, true);
+  const again = await s.codingPlan(FEATURE, 3, true);
+  assert.ok(again.proposal, "after switching on again, a fresh review passes its checks");
+  assert.equal((await s.codingApply(again.proposal!.id, "Owner", true)).job.state, "done");
+});
+
+test("closing a stopped put-back needs the car to be connected", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pro-car-"));
+  dirs.push(dir);
+  const s = new ProSession(dir, { adapter: PRO_ADAPTERS.find((a) => a.id === "enet")! });
+  await assert.rejects(s.leaveStopped({ confirm: true, understood: true }), /Connect to the car first/);
+});
+
+test("Cancel on a real car works the same: before the write nothing is sent; during it the saved copy goes back and is checked", async () => {
+  const { s, fem, block } = await connected();
+  const original = block();
+  const { proposal } = await s.codingPlan(FEATURE, 2, true);
+  const before = fem.writeCount;
+  const link = (s as unknown as { link: { request: (t: number, d: Uint8Array, ms?: number) => Promise<Uint8Array> } }).link;
+  const req = link.request.bind(link);
+  let replied = false;
+  link.request = (t, d, ms) => {
+    if (d[0] === 0x2e && !replied) {
+      replied = true;
+      s.cancel();
+    }
+    return req(t, d, ms);
+  };
+  const r = await s.codingApply(proposal!.id, "Owner", true);
+  assert.equal(r.job.state, "rolled-back");
+  assert.equal(r.job.cancelled, true);
+  assert.equal(fem.writeCount, before + 2, "one write, one put-back");
+  assert.deepEqual(block(), original);
+  assert.equal(s.status().unfinishedWrites, 0);
 });

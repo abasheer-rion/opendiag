@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Animate, Badge, Button, Checkbox, Dialog, EmptyState, Icon, Input, KeyValues, PageHeader, Panel, Segmented, Stat, Tile, Toggle, staggerDelay, toast } from "@opendiag/ui";
 import type { ClearPlan, ClearRun, CheckTile, FaultRow, JobReport } from "../../../core/src/pro/index.ts";
 import type { Feature, ModuleFaultsReply, ModuleRow, ProApi, Proposal, Status, Vehicle, VaultMeta } from "./bridge.ts";
-import { CheckTiles, Checklist, Info, JOB_WORDS, RiskBadge, Timeline } from "./bits.tsx";
+import { CancelLate, CancelNote, CancelSlot, FootBar, CheckTiles, Checklist, Info, RiskBadge, StoppedPutBack, Timeline, jobWord, useJobControl } from "./bits.tsx";
 
 type Fail = (e: unknown) => void;
 const pad = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
@@ -239,6 +239,7 @@ function ClearDialog({ api, plan, run, onClose, onRun, onError }: { api: ProApi;
   const [reason, setReason] = useState<"repair done" | "testing" | "other">("repair done");
   const [checks, setChecks] = useState<CheckTile[]>();
   const [busy, setBusy] = useState(false);
+  const ctl = useJobControl(api, busy, onError);
   useEffect(() => {
     setChecks(undefined);
     if (plan && !run) void api.checks().then(setChecks, onError);
@@ -258,17 +259,17 @@ function ClearDialog({ api, plan, run, onClose, onRun, onError }: { api: ProApi;
   return (
     <Dialog
       open={plan !== undefined}
-      onClose={onClose}
+      onClose={busy ? () => undefined : onClose}
       width={620}
       title={plan?.title ?? ""}
       footer={
         run ? (
           <Button variant="primary" onClick={onClose}>Close</Button>
         ) : (
-          <>
-            <Button variant="tertiary" onClick={onClose}>Cancel</Button>
+          <FootBar ctl={ctl} idle={plan?.refused ? "" : "You can cancel while it runs. Codes already cleared stay cleared."}>
+            <CancelSlot ctl={ctl} closeLabel="Cancel" onClose={onClose} />
             <Button variant="danger" loading={busy} disabled={!!plan?.refused || blocked} onClick={() => void go()}>{plan?.mode === "hard-clear" ? "Hard clear the car" : "Clear codes"}</Button>
-          </>
+          </FootBar>
         )
       }
     >
@@ -297,11 +298,12 @@ function ClearDialog({ api, plan, run, onClose, onRun, onError }: { api: ProApi;
 }
 
 function ClearResult({ run }: { run: ClearRun }) {
-  const w = JOB_WORDS[run.job.state];
+  const w = jobWord(run.job);
   const r = run.report;
   return (
     <div className="pro-stack">
-      <div className="pro-row"><Badge tone={w.tone === "ok" ? "accent" : "warn"}>{r?.headline ?? w.word}</Badge><span className="pro-muted">{run.job.reason ?? w.line}</span></div>
+      <div className="pro-row"><Badge tone={w.tone === "ok" ? "accent" : w.tone === "alert" ? "alert" : "warn"}>{run.job.cancelled || run.job.cancelIgnored ? w.word : (r?.headline ?? w.word)}</Badge><span className="pro-muted">{run.job.reason ?? w.line}</span></div>
+      <CancelLate job={run.job} />
       {r && (
         <>
           <div>{r.lines.map((l) => <p className="pro-note" key={l}>{l}</p>)}</div>
@@ -341,6 +343,7 @@ export function Coding({ api, status, onChanged, onError }: { api: ProApi; statu
         <p>An unverified entry needs Real car mode and your agreement. If the car does not have the block we expect, the job stops at the saved copy and nothing is changed.</p>
       </Info>} />
       {real && !status?.realCarMode && <p className="pro-note warn"><Icon name="lock" size={16} />Real car mode is off, so this page is read only. Switch it on from the Car page.</p>}
+      <StoppedPutBack api={api} status={status} onChanged={() => { void load(); onChanged(); }} onError={onError} />
       {features?.map((f) => <FeatureCard key={f.id} api={api} f={f} status={status} onDone={() => { void load(); onChanged(); }} onError={onError} />)}
       {features && features.length === 0 && <EmptyState title="Nothing yet">No coding features are known yet.</EmptyState>}
     </div>
@@ -355,10 +358,12 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
   const [stage, setStage] = useState<Stage>({ s: "idle" });
   const [name, setName] = useState("Owner");
   const [busy, setBusy] = useState(false);
-  const [undone, setUndone] = useState<string>();
+  const [undone, setUndone] = useState<{ ok: boolean; text: string }>();
   const [agreed, setAgreed] = useState(false);
+  const ctl = useJobControl(api, busy, onError);
   const real = f.scope === "car";
-  const locked = (real && !status?.realCarMode) || status?.carLock?.state === "other" || status?.carLock?.state === "waiting";
+  // A stopped put-back blocks every write until the owner closes it (the banner above explains how).
+  const locked = (real && !status?.realCarMode) || status?.carLock?.state === "other" || status?.carLock?.state === "waiting" || (status?.stoppedWrites.length ?? 0) > 0;
   const ack = f.needsAck ? agreed : undefined;
   const ackArg = ack === undefined ? {} : { ack };
 
@@ -390,8 +395,10 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
     setBusy(true);
     try {
       const r = await api.codingUndo({ backupId, feature: f.id, ...ackArg });
-      setUndone(r.job.state === "done" ? `Put back to ${r.restored}` : (r.job.reason ?? "Could not undo"));
-      toast(r.job.state === "done" ? "Put back from the saved copy" : "Undo stopped");
+      const ok = r.job.state === "done";
+      // The reason is the module's own plain answer: stopped by you, refused because the module holds something else, and so on.
+      setUndone({ ok, text: ok ? `Put back to ${r.restored}` : (r.job.reason ?? "Could not undo") });
+      toast(ok ? "Put back from the saved copy" : "Undo did not go ahead");
       onDone();
     } catch (e) {
       onError(e);
@@ -430,23 +437,25 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
         <span className="pro-muted">Change to</span>
         <Segmented label="New value" value={value} onChange={setValue} options={f.values.map((v) => [String(v.raw), v.label] as const)} />
         <Button variant="primary" loading={busy && stage.s === "idle"} disabled={locked || (f.needsAck && !agreed) || cur?.raw === Number(value)} onClick={() => void review()}>Review change</Button>
+        <CancelSlot ctl={ctl} quiet={stage.s !== "idle"} />
       </div>
-      {undone && <p className="pro-note"><Icon name="check" size={16} />{undone}</p>}
+      {stage.s === "idle" && <CancelNote ctl={ctl} hidden />}
+      {undone && <p className={`pro-note ${undone.ok ? "" : "warn"}`}><Icon name={undone.ok ? "check" : "alert"} size={16} />{undone.text}</p>}
 
-      <Dialog open={stage.s !== "idle"} onClose={close} width={640} title={stage.s === "review" ? `Review: ${f.name}` : stage.s === "result" ? JOB_WORDS[stage.job.state].word : "Stopped"}
+      <Dialog open={stage.s !== "idle"} onClose={busy ? () => undefined : close} width={640} title={stage.s === "review" ? `Review: ${f.name}` : stage.s === "result" ? jobWord(stage.job).word : "Stopped"}
         footer={
           review2 ? (
-            <>
-              <Button variant="tertiary" onClick={close}>Cancel</Button>
+            <FootBar ctl={ctl} idle={review2.step === 2 ? "You can cancel while it runs." : ""}>
+              <CancelSlot ctl={ctl} closeLabel="Cancel" onClose={close} />
               {review2.step === 1
                 ? <Button variant="primary" onClick={() => setStage({ ...review2, step: 2 })} disabled={review2.p.checks.some((c) => !c.ok)}>Continue</Button>
                 : <Button variant="primary" loading={busy} disabled={!name.trim()} onClick={() => void write(review2.p)}>{real ? "Write to my car" : "Write to the simulated module"}</Button>}
-            </>
+            </FootBar>
           ) : stage.s === "result" && stage.done ? (
-            <>
+            <FootBar ctl={ctl} idle="Undo only goes ahead while the module still holds what this change wrote.">
               <Button variant="secondary" loading={busy} icon="refresh" onClick={() => void undo(stage.done!.backupId).then(close)}>Undo from the saved copy</Button>
-              <Button variant="primary" onClick={close}>Close</Button>
-            </>
+              <CancelSlot ctl={ctl} closeLabel="Close" onClose={close} />
+            </FootBar>
           ) : <Button variant="primary" onClick={close}>Close</Button>
         }
       >
@@ -476,13 +485,15 @@ function FeatureCard({ api, f, status, onDone, onError }: { api: ProApi; f: Feat
         {stage.s === "stopped" && (
           <div className="pro-stack">
             <p className="pro-note warn"><Icon name="alert" size={16} />{stage.job.reason}</p>
+            <CancelLate job={stage.job} />
             <Timeline job={stage.job} />
             <Checklist job={stage.job} />
           </div>
         )}
         {stage.s === "result" && (
           <div className="pro-stack">
-            <p className="pro-note">{stage.job.reason ?? JOB_WORDS[stage.job.state].line}</p>
+            <p className="pro-note">{stage.job.reason ?? jobWord(stage.job).line}</p>
+            <CancelLate job={stage.job} />
             {stage.done && <p className="pro-note"><Icon name="checkCircle" size={16} />{stage.done.from} to {stage.done.to}</p>}
             <Timeline job={stage.job} />
             <Checklist job={stage.job} />

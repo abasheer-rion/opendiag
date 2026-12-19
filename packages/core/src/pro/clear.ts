@@ -13,7 +13,7 @@ import { readModuleFaults } from "./faults.ts";
 import type { FaultRow, ModuleFaults } from "./faults.ts";
 import { assertWritesEnabled, protectionOf } from "./gate.ts";
 import type { ProAdapter, WriteMode } from "./gate.ts";
-import { CheckFailed, JobRunner } from "./jobs.ts";
+import { CheckFailed, JobRunner, NothingSent } from "./jobs.ts";
 import type { JobLog, JobReport, RunOptions, Step } from "./jobs.ts";
 import { ADAPTATIONS, SIM_MODULES } from "./sim-car.ts";
 import type { Adaptation } from "./sim-car.ts";
@@ -304,6 +304,11 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
         for (const a of addrs) {
           // Before each module, not only before the step: a lost lock or a switched-off Real car mode stops the rest.
           d.guard?.();
+          // Cancel stops the modules that are left. What was already cleared stays cleared: a clear cannot be put back.
+          if (d.signal?.aborted) {
+            if (sent === 0 && clearErrors.size === 0) throw new NothingSent("Stopped before the first module was cleared. Nothing was sent.");
+            break;
+          }
           try {
             await d.clearer.clearUdsDtcs(a);
             sent++;
@@ -313,7 +318,7 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
           }
         }
         if (sent === 0) throw new Error("No module accepted the clear.");
-        return `${sent} of ${addrs.length} accepted`;
+        return d.signal?.aborted && sent + clearErrors.size < addrs.length ? `${sent} of ${addrs.length} accepted, then stopped by you` : `${sent} of ${addrs.length} accepted`;
       },
     },
     {

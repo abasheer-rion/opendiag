@@ -31,7 +31,7 @@ const api = Object.freeze({
   recover: () => call("pro:recover"),
   sim: (a: unknown) => call("pro:sim", a),
   cancel: () => call("pro:cancel"),
-  leaveStopped: () => call("pro:leave-stopped"),
+  leaveStopped: (a: unknown) => call("pro:leave-stopped", a),
   checkResults: () => call("pro:check-results"),
 });
 

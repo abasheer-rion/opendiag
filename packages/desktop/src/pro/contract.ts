@@ -156,6 +156,15 @@ export function parseCodingUndo(v: unknown): { backupId: string; feature: string
   return { backupId: uuid(o.backupId, "backupId"), feature: f.id, ack: ackOf(o, "coding-undo") };
 }
 
+/** Closing a stopped put-back. Both answers must be an explicit true: close it, and "I know the module may hold a value this app did not write". */
+export function parseLeaveStopped(v: unknown): { confirm: true; understood: true } {
+  const o = plain(v, "leave-stopped");
+  only(o, ["confirm", "understood"], "leave-stopped");
+  if (o.confirm !== true) throw new IpcRejected("leave-stopped: needs an explicit yes");
+  if (o.understood !== true) throw new IpcRejected("leave-stopped: you must confirm you know the module may hold a value this app did not write");
+  return { confirm: true, understood: true };
+}
+
 export interface SimArgs {
   battery?: number;
   ignition?: boolean;

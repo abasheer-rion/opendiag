@@ -36,9 +36,9 @@ export function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [s, v] = await Promise.all([api.status(), api.vehicle()]);
-      setStatus(s);
-      setVehicle(v);
+      // Status first and on its own: it is quick, and screens act on it (a closed stopped put-back must vanish at once).
+      setStatus(await api.status());
+      setVehicle(await api.vehicle());
       setError(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the car.");
