@@ -35,8 +35,9 @@ function onRequest(s: ProSession, fn: (d: Uint8Array) => void): void {
 }
 
 test("the window can only close a stopped put-back with both answers, and the channel takes nothing else", () => {
-  assert.deepEqual(parseLeaveStopped({ confirm: true, understood: true }), { confirm: true, understood: true });
-  for (const bad of [undefined, null, {}, { confirm: true }, { understood: true }, { confirm: true, understood: false }, { confirm: "yes", understood: true }, { confirm: true, understood: true, extra: 1 }, []]) {
+  assert.deepEqual(parseLeaveStopped({ confirm: true, understood: true }), { confirm: true, understood: true, copyMissingUnderstood: false });
+  assert.equal(parseLeaveStopped({ confirm: true, understood: true, copyMissingUnderstood: true }).copyMissingUnderstood, true);
+  for (const bad of [undefined, null, {}, { confirm: true }, { understood: true }, { confirm: true, understood: false }, { confirm: "yes", understood: true }, { confirm: true, understood: true, extra: 1 }, { confirm: true, understood: true, copyMissingUnderstood: "yes" }, []]) {
     assert.throws(() => parseLeaveStopped(bad), IpcRejected, JSON.stringify(bad));
   }
 });
@@ -53,7 +54,12 @@ test("over the channel, closing a stopped put-back without the answers is turned
     assert.equal(r.ok, false);
   }
   assert.equal(s.status().stoppedWrites.length, 1, "still stopped");
-  const ok = await handleProIpc(d, PRO_CHANNELS.leaveStopped, { confirm: true, understood: true });
+  // Both answers are not enough when the saved copy is missing from the vault: a third one is needed.
+  const noCopy = await handleProIpc(d, PRO_CHANNELS.leaveStopped, { confirm: true, understood: true });
+  assert.equal(noCopy.ok, false);
+  assert.match((noCopy as { error: string }).error, /not in the vault/);
+  assert.equal(s.status().stoppedWrites.length, 1, "still stopped");
+  const ok = await handleProIpc(d, PRO_CHANNELS.leaveStopped, { confirm: true, understood: true, copyMissingUnderstood: true });
   assert.equal(ok.ok, true);
   assert.equal(s.status().stoppedWrites.length, 0);
 });
@@ -107,8 +113,9 @@ test("Cancel while the write is going: it finishes that step, the saved copy goe
   const { s } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   let reply: ReturnType<ProSession["cancel"]> | undefined;
+  // Aim at the real change, not the no-change write that goes first.
   onRequest(s, (d) => {
-    if (d[0] === 0x2e && !reply) reply = s.cancel();
+    if (d[0] === 0x2e && Buffer.from(d.subarray(3)).toString("hex") !== Buffer.from(drlBlock(0)).toString("hex") && !reply) reply = s.cancel();
   });
   const r = await s.codingApply(p.id, "Owner");
   assert.equal(reply?.stopping, true);

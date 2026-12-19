@@ -87,9 +87,10 @@ test("journal: the intent record is on disk before the 0x2E leaves, the result a
     seen.push(`${last?.ev}:${last?.did}`);
   };
   await r.engine.apply(req, consentFor(plan.preview, "t"));
-  assert.deepEqual(seen, [`intent:${0x3000}`, `intent:${0x3001}`]);
+  // Each block: the canary and the real write, each with its intent on disk first.
+  assert.deepEqual(seen, [`intent:${0x3000}`, `intent:${0x3000}`, `intent:${0x3001}`, `intent:${0x3001}`]);
   const evs = r.journal.records().map((x) => x.ev);
-  assert.deepEqual(evs.filter((e) => e === "intent" || e === "result"), ["intent", "result", "intent", "result"]);
+  assert.deepEqual(evs.filter((e) => e === "intent" || e === "result"), ["intent", "result", "intent", "result", "intent", "result", "intent", "result"]);
   assert.equal(evs[0], "txn_open");
   assert.equal(evs.at(-1), "terminal");
 });

@@ -202,7 +202,7 @@ test("an unverified entry works end to end on a real car: backup, review, write,
   const done = await s.codingApply(p.id, "Owner", true);
   assert.equal(done.job.state, "done", reasonOf(done.job));
   assert.equal(level(), 2);
-  assert.equal(fem.writeCount, 1);
+  assert.equal(fem.writeCount, 2, "the no-change write first, then the change");
 
   const undone = await s.codingUndo(p.backupId, FEATURE, true);
   assert.equal(undone.job.state, "done", reasonOf(undone.job));
@@ -443,7 +443,10 @@ test("closing a stopped put-back on a real car sends nothing, switches Real car 
   assert.equal(s.status().stoppedWrites[0]!.address, CAR_FEM_ADDRESS);
 
   const sent = fem.writeCount;
-  const out = await s.leaveStopped({ confirm: true, understood: true });
+  // Its saved copy is not in the vault, so closing it needs a second, separate answer.
+  await assert.rejects(s.leaveStopped({ confirm: true, understood: true }), /not in the vault/);
+  assert.equal(s.status().stoppedWrites.length, 1, "nothing was closed");
+  const out = await s.leaveStopped({ confirm: true, understood: true, copyMissingUnderstood: true });
   assert.equal(out.left, 1);
   assert.equal(out.realCarModeOff, true);
   assert.match(out.message, /Real car mode is now off/);
@@ -479,8 +482,10 @@ test("Cancel on a real car works the same: before the write nothing is sent; dur
   const link = (s as unknown as { link: { request: (t: number, d: Uint8Array, ms?: number) => Promise<Uint8Array> } }).link;
   const req = link.request.bind(link);
   let replied = false;
+  // Aim at the real change, not the no-change write that goes first.
+  const changes = (d: Uint8Array) => d[0] === 0x2e && Buffer.from(d.subarray(3)).toString("hex") !== Buffer.from(original).toString("hex");
   link.request = (t, d, ms) => {
-    if (d[0] === 0x2e && !replied) {
+    if (changes(d) && !replied) {
       replied = true;
       s.cancel();
     }
@@ -489,7 +494,7 @@ test("Cancel on a real car works the same: before the write nothing is sent; dur
   const r = await s.codingApply(proposal!.id, "Owner", true);
   assert.equal(r.job.state, "rolled-back");
   assert.equal(r.job.cancelled, true);
-  assert.equal(fem.writeCount, before + 2, "one write, one put-back");
+  assert.equal(fem.writeCount, before + 3, "the no-change write, the change, and the put-back");
   assert.deepEqual(block(), original);
   assert.equal(s.status().unfinishedWrites, 0);
 });

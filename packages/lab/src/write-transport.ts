@@ -1,25 +1,32 @@
-import { readOnlyExcept } from "../../core/src/index.ts";
+import { ArmedLink } from "../../core/src/pro/index.ts";
 import type { Bytes, DiagTransport } from "../../core/src/index.ts";
 
-/** Session control, ECU reset, security access and WriteDataByIdentifier. Nothing else gets through. */
-const WRITE_SIDS = [0x10, 0x11, 0x27, 0x2e];
-
 /**
- * The only door to a module's write services. It lives in packages/lab and nothing in the app or
- * the default CLI may import it. Flash services (0x34 to 0x37), routines (0x31), DTC clearing (0x14)
- * and everything else are refused before they reach the wire.
+ * The only door to a module's write services, and it takes nothing but an armed link. An armed link
+ * exists for one job, one module and the exact blocks and bits that job listed, and every frame it
+ * sends has passed the hard ceiling: no flashing, no programming session, no routines, no resets, no
+ * key sends, no identifier or byte that was not listed. Handing this door a plain link, a read-only
+ * link or anything else fails at once, in the types and again at run time.
+ *
+ * It lives in packages/lab and nothing in the front ends or the default CLI may import it.
  */
 export class WriteTransport implements DiagTransport {
   readonly name: string;
-  private readonly inner: DiagTransport;
+  private readonly inner: ArmedLink;
 
-  private constructor(inner: DiagTransport) {
-    this.inner = readOnlyExcept(inner, WRITE_SIDS);
-    this.name = this.inner.name;
+  private constructor(inner: ArmedLink) {
+    this.inner = inner;
+    this.name = inner.name;
   }
 
-  static open(inner: DiagTransport): WriteTransport {
+  static open(inner: ArmedLink): WriteTransport {
+    if (!(inner instanceof ArmedLink)) throw new TypeError("A write door needs an armed link. A plain link cannot write.");
     return new WriteTransport(inner);
+  }
+
+  /** What this door may do, and how long it has. Read by the engine to decide whether to ask for a seed. */
+  get armed(): ArmedLink {
+    return this.inner;
   }
 
   open(): Promise<void> {

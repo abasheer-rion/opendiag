@@ -5,19 +5,32 @@
  * also needs an unverified entry and the owner's "I will test this on my car".
  */
 import {
-  DiagClient, applyChecksum, createBackup, readField, simTestKey, verifyBackupHash,
+  DiagClient, applyChecksum, createBackup, fromHex, readField, simTestKey, verifyBackupHash,
 } from "../../../core/src/index.ts";
-import type { Backup, DiagTransport, Pack } from "../../../core/src/index.ts";
+import type { Backup, Bytes, DiagTransport, Pack, SimEcu } from "../../../core/src/index.ts";
 import type { ModuleRow } from "../../../core/src/vehicles.ts";
 import {
   AlreadyRolledBack, ChangedByOther, CheckFailed, FEATURES, JobRunner, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES,
   VerifyMismatch, assertWritesEnabled, checklistStep, codingPostList, nrcPolicy, featureNeedsAck, featureRefusal, featuresFor, inList, jobChecks, nameOf, packFor, preList, protectionOf,
-  readChecks,
+  changeSpec, readChecks, restoreSpec,
 } from "../../../core/src/pro/index.ts";
-import type { CheckTile, CodingInfo, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
-import { Journal, LabEngine, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, consentFor } from "../../../lab/src/index.ts";
+import type { ArmedLink, CheckTile, CodingInfo, GrantSpec, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Security, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
+import { Journal, LabEngine, LabPlanner, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, intendedFor, rehearse } from "../../../lab/src/index.ts";
+import type { LabConfig } from "../../../lab/src/index.ts";
+import { consentFor } from "../../../lab/src/index.ts";
 import { writeField } from "../../../lab/src/field.ts";
 import type { DiffPreview } from "../../../lab/src/index.ts";
+
+/**
+ * Where armed links come from. The session owns them, so it can switch writing off from anywhere
+ * (Stop, Cancel, a lost lock) and show the countdown. Nothing else can make one.
+ */
+export interface Armer {
+  /** Writing for one change: this module, these blocks, only the bits the change flips. */
+  change(spec: GrantSpec): ArmedLink;
+  /** Putting a saved copy back and nothing else. */
+  restore(spec: GrantSpec): ArmedLink;
+}
 
 export interface CodingDeps {
   adapter: ProAdapter;
@@ -33,8 +46,12 @@ export interface CodingDeps {
   simModules?: ReadonlySet<number>;
   /** Link that can only read. */
   reader: DiagClient;
-  /** The raw link the write engine wraps in its own narrow write door. */
-  link: DiagTransport;
+  /** The read-only link behind `reader`. The review plans on it and can never write. */
+  safeLink: DiagTransport;
+  /** The only source of a link that can write. */
+  armer: Armer;
+  /** Test only: makes the rehearsal copy misbehave, to show that a bad copy stops the job. */
+  twinTweak?: (ecu: SimEcu) => void;
   vault: Vault;
   vin: string;
   rows: readonly ModuleRow[];
@@ -109,19 +126,35 @@ export function plainRefusal(e: unknown): string {
   return msg(e);
 }
 
-function engineFor(d: CodingDeps, address: number, pack: Pack): { engine: LabEngine; journal: Journal } {
+/** The engine's rules for one module. The same for the real run and for the rehearsal. */
+function labConfig(d: CodingDeps, address: number): Partial<LabConfig> {
+  // The test unlock key exists only for the simulator. A real car is armed without security access, so no key can leave.
+  return { allowedModules: [address], maxTier: "T2", voltsTarget: d.engine ?? PRO_ENGINE, ...(d.adapter.grade === "simulator" ? { keyProvider: simTestKey } : {}) };
+}
+
+const securityOf = (d: CodingDeps): Security => (d.adapter.grade === "simulator" ? "sim-key" : "none");
+
+/** Reads only. Holds the read-only link, so a review cannot send a write whatever happens. */
+function plannerFor(d: CodingDeps, address: number, pack: Pack): LabPlanner {
+  return new LabPlanner({ link: d.safeLink, pack, journal: new Journal(d.journalPath, d.now), config: labConfig(d, address), ...(d.now ? { now: d.now } : {}) });
+}
+
+/** The write engine, over the armed link made for this one job. */
+function engineFor(d: CodingDeps, address: number, pack: Pack, armed: ArmedLink): { engine: LabEngine; journal: Journal } {
   const journal = new Journal(d.journalPath, d.now);
   const engine = new LabEngine({
-    transport: d.link,
+    transport: armed,
     pack,
     journal,
     ...(d.lock ? { holdCheck: () => d.lock?.assertHeld() } : {}),
-    // The test unlock key exists only for the simulator. A real module that wants an unlock stops the write: no key is known.
-    config: { allowedModules: [address], maxTier: "T2", voltsTarget: d.engine ?? PRO_ENGINE, ...(d.adapter.grade === "simulator" ? { keyProvider: simTestKey } : {}) },
+    config: labConfig(d, address),
     ...(d.now ? { now: d.now } : {}),
   });
   return { engine, journal };
 }
+
+/** The saved copy as bytes, block by block. */
+const savedBlocks = (b: Backup): Map<number, Bytes> => new Map(b.dids.map((x) => [x.did, fromHex(x.hex)]));
 
 export function featureFor(id: string): ProFeature {
   const f = FEATURES.find((x) => x.id === id);
@@ -259,10 +292,9 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
       kind: "read",
       async run() {
         if (!backup) throw new CheckFailed("No backup.");
-        const { engine } = engineFor(d, address, packFor(f));
         let plan;
         try {
-          plan = await engine.plan({ target: address, backup, changes: [{ id: f.optionId, raw }] });
+          plan = await plannerFor(d, address, packFor(f)).plan({ target: address, backup, changes: [{ id: f.optionId, raw }] });
         } catch (e) {
           throw new CheckFailed(plainRefusal(e));
         }
@@ -294,8 +326,12 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
 export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: CodingProposal, backup: Backup, name: string, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; done?: CodingDone }> {
   const f = proposal.feature;
   const address = proposal.address;
-  const { engine } = engineFor(d, address, packFor(f));
   let done: CodingDone | undefined;
+  /** What the job may write: set by the rehearsal, used to arm. */
+  let spec: GrantSpec | undefined;
+  let rehearsedSha = "";
+  let armed: ArmedLink | undefined;
+  let engine: LabEngine | undefined;
   const jobId = crypto.randomUUID();
   const cc = codingChecks(d, f, proposal.to.raw, jobId, `Write: ${f.name}`);
   const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -307,28 +343,62 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   /** The block as read back right after the write. Saved with the change, so a later Undo can tell whether the module still holds it. */
   let wroteHex = "";
 
+  const change = { target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] };
   const steps: Step[] = [
     ...commonChecks(d, f),
     cc.pre,
+    {
+      id: "rehearse",
+      label: "Rehearse on a copy, nothing sent to the car",
+      kind: "check",
+      async run() {
+        // The exact write, run on a pretend module built from the saved copy, then the put-back.
+        // The saved copy alone says what the write is, so this step reads nothing from the car.
+        let plan;
+        try {
+          plan = intendedFor(packFor(f), backup, change.changes);
+        } catch (e) {
+          throw new CheckFailed(plainRefusal(e));
+        }
+        spec = changeSpec(address, savedBlocks(backup), plan.intended, securityOf(d));
+        const r = await rehearse({ pack: packFor(f), backup, target: address, changes: change.changes, spec, config: labConfig(d, address), ...(d.now ? { now: d.now } : {}), ...(d.twinTweak ? { tweak: d.twinTweak } : {}) });
+        if (!r.ok) throw new CheckFailed(`The rehearsal on a copy did not match, so nothing was sent to the car. ${r.problems[0] ?? ""}`.trim());
+        rehearsedSha = r.intendedSha256;
+        return `Matched, ${r.frames} frames on the copy`;
+      },
+    },
     cc.inflight,
+    {
+      id: "arm",
+      label: "Arm writing for this one change",
+      kind: "check",
+      async run() {
+        if (!spec) throw new CheckFailed("No permission was prepared, so writing stays off.");
+        armed = d.armer.change(spec);
+        engine = engineFor(d, address, packFor(f), armed).engine;
+        return `Armed for ${Math.round(armed.status().remainingMs / 1000)} seconds`;
+      },
+    },
     {
       id: "write",
       label: "Write, then read the block back",
       kind: "write",
       async run() {
+        if (!engine) throw new AlreadyRolledBack("Writing was not armed, so nothing was sent.");
         let plan;
         try {
-          plan = await engine.plan({ target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] });
+          plan = await engine.plan(change);
         } catch (e) {
           // Nothing has been sent yet. Say so, or the undo would put this saved copy onto whatever car is connected now.
           throw new AlreadyRolledBack(plainRefusal(e));
         }
+        if (plan.preview.intendedSha256 !== rehearsedSha) throw new AlreadyRolledBack("The change differs from the one that was rehearsed. Nothing was sent. Review again.");
         const consent = consentFor(plan.preview, name);
         const intended = plan.intended.get(did);
         if (intended) mine.add((intendedHex = hex(intended)));
         let out;
         try {
-          out = await engine.apply({ target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] }, consent);
+          out = await engine.apply(change, consent);
         } catch (e) {
           // A refusal comes before any byte is sent, so there is nothing to undo.
           if (e instanceof LabRefusal) throw new AlreadyRolledBack(plainRefusal(e));
@@ -345,6 +415,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         d.lock?.assertHeld();
         const cur = hex(await d.reader.readDataByIdentifier(address, did));
         if (!mine.has(cur) && !tornBetween(cur, backupHex, intendedHex)) throw new ChangedByOther();
+        if (!engine) throw new ChangedByOther();
         await engine.restore(backup, address);
       },
     },
@@ -370,7 +441,13 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       },
     },
   ];
-  const job = await runner.run({ id: jobId, title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  let job: JobReport;
+  try {
+    job = await runner.run({ id: jobId, title: `Write: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  } finally {
+    // The job is over, whatever happened: the armed link stops existing.
+    armed?.end();
+  }
   job.checklist = cc.jc.sink.reports;
   return { job, ...(done ? { done } : {}) };
 }
@@ -412,7 +489,9 @@ export async function expectedHolding(d: CodingDeps, f: ProFeature, backup: Back
 export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: string, backup: Backup, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; restored?: string }> {
   const f = featureFor(featureId);
   const address = f.module.address;
-  const { engine } = engineFor(d, address, packFor(f));
+  let spec: GrantSpec | undefined;
+  let armed: ArmedLink | undefined;
+  let engine: LabEngine | undefined;
   let restored: string | undefined;
   const did = optionOf(f).block.did;
   const want = backup.dids.find((x) => x.did === did)?.hex ?? "";
@@ -442,7 +521,31 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
         return "Matches the record";
       },
     },
+    {
+      id: "rehearse",
+      label: "Rehearse the put-back on a copy, nothing sent to the car",
+      kind: "check",
+      async run() {
+        // The copy starts from what the module holds now, then the saved copy is put back onto it.
+        const saved = savedBlocks(backup);
+        spec = restoreSpec(changeSpec(address, saved, saved, securityOf(d)));
+        const r = await rehearse({ pack: packFor(f), backup, target: address, changes: [], current: new Map([[did, fromHex(holds)]]), spec, config: labConfig(d, address), ...(d.now ? { now: d.now } : {}), ...(d.twinTweak ? { tweak: d.twinTweak } : {}) });
+        if (!r.ok) throw new CheckFailed(`The rehearsal on a copy did not match, so nothing was sent to the car. ${r.problems[0] ?? ""}`.trim());
+        return `Matched, ${r.frames} frames on the copy`;
+      },
+    },
     cc.inflight,
+    {
+      id: "arm",
+      label: "Arm the put-back, the saved copy only",
+      kind: "check",
+      async run() {
+        if (!spec) throw new CheckFailed("No permission was prepared, so writing stays off.");
+        armed = d.armer.restore(spec);
+        engine = engineFor(d, address, packFor(f), armed).engine;
+        return `Armed for ${Math.round(armed.status().remainingMs / 1000)} seconds`;
+      },
+    },
     {
       id: "restore",
       label: "Put the saved copy back",
@@ -450,6 +553,7 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       async run() {
         // Checked again right before the write: the lists above take time, and a window or tool may have changed the module meanwhile.
         await mustHold();
+        if (!engine) throw new CheckFailed("Writing was not armed, so nothing was sent.");
         try {
           await engine.restore(backup, address);
         } catch (e) {
@@ -481,21 +585,51 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
     },
   ];
   // Once the saved copy is on its way back, Cancel is ignored: stopping half way would leave the module in between.
-  const job = await runner.run({ id: jobId, title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), finishOnceWriting: true, ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  let job: JobReport;
+  try {
+    job = await runner.run({ id: jobId, title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), finishOnceWriting: true, ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  } finally {
+    armed?.end();
+  }
   job.checklist = cc.jc.sink.reports;
   return { job, ...(restored ? { restored } : {}) };
 }
 
-/** Finishes any write that did not finish before a crash, from the saved copies. It writes, so the same gate applies. */
+/**
+ * Finishes any write that did not finish before a crash, from the saved copies. It writes, so the same
+ * gate applies. Each module gets its own armed link that can only put its saved copy back.
+ */
 export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state: string }[]> {
   const first = featuresFor(d.adapter)[0];
   if (!first) return [];
-  const { engine, journal } = engineFor(d, first.module.address, packFor(first));
-  if (journal.openTxns().length === 0) return [];
+  const journal = new Journal(d.journalPath, d.now);
+  const open = journal.openTxns();
+  if (open.length === 0) return [];
   assertWritesEnabled(d.adapter, d.mode);
   const metas = (await d.vault.list()).filter((m) => m.kind === "coding-backup" && m.ok);
   const backups = await Promise.all(metas.map(async (m) => (await d.vault.load(m.id)).payload as Backup));
-  return engine.recover(backups);
+  const out: { txn: string; state: string }[] = [];
+  const modules = [...new Set(open.map((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.module).filter((m): m is number => typeof m === "number"))];
+  for (const module of modules) {
+    // Each module is a fresh start: Real car mode and the F-series answer are asked again, so a switch-off between two modules stops here.
+    assertWritesEnabled(d.adapter, d.mode);
+    d.guard?.();
+    d.lock?.assertHeld();
+    const wanted = new Set(open.filter((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.module === module).map((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.backup_sha256));
+    const mine = backups.filter((b) => wanted.has(b.sha256));
+    // If two saved copies disagree on a block, the ceiling refuses the put-back that does not match the one kept here, and recovery stops with the journal open.
+    const saved = new Map<number, Bytes>();
+    for (const b of mine) for (const [did, bytes] of savedBlocks(b)) saved.set(did, bytes);
+    if (saved.size === 0) continue;
+    const armed = d.armer.restore(restoreSpec(changeSpec(module, saved, saved, securityOf(d))));
+    try {
+      const { engine } = engineFor({ ...d, adapter: d.adapter }, module, packFor(first), armed);
+      out.push(...(await engine.recover(backups, (m) => m === module)));
+    } finally {
+      armed.end();
+    }
+  }
+  return out;
 }
 
 /** One write whose put-back was stopped on purpose. It stays open and blocks every later write. */
@@ -529,12 +663,12 @@ export function stoppedWrites(journalPath: string): StoppedWrite[] {
  * and saying so, those stopped writes are closed as "left as found". Nothing is sent. Other open writes
  * are not touched. Returns the writes it closed.
  */
-export function leaveStoppedWrites(journalPath: string, by: string, only?: (w: StoppedWrite) => boolean): StoppedWrite[] {
+export function leaveStoppedWrites(journalPath: string, by: string, only?: (w: StoppedWrite) => boolean, copyMissing: ReadonlySet<string> = new Set()): StoppedWrite[] {
   const j = new Journal(journalPath);
   const closed: StoppedWrite[] = [];
   for (const w of stoppedWrites(journalPath)) {
     if (only && !only(w)) continue;
-    j.append(w.txn, "terminal", { state: "ABANDONED", by, reason: "left as found by the owner after a stopped put-back", confirmed: true });
+    j.append(w.txn, "terminal", { state: "ABANDONED", by, reason: "left as found by the owner after a stopped put-back", confirmed: true, copy_missing: copyMissing.has(w.txn) });
     closed.push(w);
   }
   return closed;

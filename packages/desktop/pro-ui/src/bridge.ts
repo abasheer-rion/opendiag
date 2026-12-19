@@ -26,9 +26,29 @@ export interface RunningJob {
   cancelWarning: string;
 }
 export interface CancelReply { ok: true; stopping: boolean; message: string }
+/** Where the app stands on writing. Green `safe` is the default and the state between jobs. */
+export interface SafeMode {
+  state: "safe" | "armed" | "stopped";
+  label: string;
+  line: string;
+  /** Time left to write when this reply was made, in ms. Zero unless armed. */
+  remainingMs: number;
+  scope: "change" | "restore" | null;
+  /** Stop does something right now. */
+  canStop: boolean;
+}
+export interface DisarmReply { ok: true; disarmed: boolean; stopping: boolean; message: string }
 /** A put-back that was stopped on purpose and still blocks every later write. */
-export interface StoppedWrite { id: string; address: number; module: string; reason: string; at: string }
-export interface LeaveReply { left: number; skipped: number; realCarModeOff: boolean; message: string }
+export interface StoppedWrite {
+  id: string;
+  address: number;
+  module: string;
+  reason: string;
+  at: string;
+  /** The saved copy for this put-back is not in the vault. Closing it needs its own, second answer. */
+  copyMissing: boolean;
+}
+export interface LeaveReply { left: number; skipped: number; realCarModeOff: boolean; copyMissing: number; message: string }
 
 export interface Status {
   stage: "simulator" | "car";
@@ -48,6 +68,8 @@ export interface Status {
   stoppedWrites: StoppedWrite[];
   /** The job that is running now, or null. */
   job: RunningJob | null;
+  /** Read-only safe mode (green), armed for one job (yellow, with a countdown) or stopped (red). */
+  safeMode: SafeMode;
   busy: boolean;
   /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
   carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
@@ -96,7 +118,9 @@ export interface ProApi {
   /** Stops the running job between steps. Before the first write nothing changes. After a coding write the saved copy is put back. A clear cannot be put back. */
   cancel(): Promise<CancelReply>;
   /** Closes stopped put-backs after the owner checked the car. Sends nothing. Needs both answers. */
-  leaveStopped(a: { confirm: true; understood: true }): Promise<LeaveReply>;
+  leaveStopped(a: { confirm: true; understood: true; copyMissingUnderstood?: boolean }): Promise<LeaveReply>;
+  /** Writing off, now. Works while a job runs. A saved copy that is already going back still finishes. */
+  disarm(): Promise<DisarmReply>;
   checkResults(): Promise<VaultMeta[]>;
 }
 
@@ -106,7 +130,7 @@ declare global {
 
 const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
-  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results",
+  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

@@ -14,6 +14,13 @@ export interface DiagTransport {
 
 export const DEFAULT_TIMEOUT_MS = 2000;
 
+/**
+ * After a request to a module times out, how long that module must stay quiet before the next
+ * request goes to it (a little over the 5 s "response pending" wait of ISO 14229). Only then is a
+ * late reply certain to belong to the old request. A guess: nobody has measured it on a car.
+ */
+export const DRAIN_MS = 6000;
+
 export class WriteBlockedError extends Error {
   constructor(message: string) {
     super(message);

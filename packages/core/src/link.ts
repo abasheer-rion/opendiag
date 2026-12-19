@@ -1,11 +1,11 @@
 import type net from "node:net";
 import { Inbox, TimeoutError } from "./util.ts";
 import type { Bytes } from "./util.ts";
-import { DEFAULT_TIMEOUT_MS } from "./transport.ts";
+import { DEFAULT_TIMEOUT_MS, DRAIN_MS } from "./transport.ts";
 import type { DiagTransport } from "./transport.ts";
 import { HSFZ_CTRL, HSFZ_DEFAULT_TESTER, HSFZ_PORT, HsfzDecoder, diagFrame, encodeHsfz, parseDiagPayload } from "./hsfz.ts";
 import type { HsfzFrame } from "./hsfz.ts";
-import { isResponsePending, testerPresent } from "./uds.ts";
+import { answers, isResponsePending, testerPresent } from "./uds.ts";
 import { connectSocket } from "./tcp.ts";
 
 /**
@@ -37,7 +37,11 @@ export type LinkState = "idle" | "finding" | "connecting" | "ready" | "degraded"
 export type LinkEvent =
   | { type: "state"; from: LinkState; to: LinkState; reason?: string }
   | { type: "reconnect"; attempt: number; delayMs: number }
-  | { type: "retry"; target: number };
+  | { type: "retry"; target: number }
+  /** A reply arrived from a module whose request had already timed out. It was dropped. */
+  | { type: "late"; target: number }
+  /** A reply arrived when nothing was waiting for one. It was dropped. */
+  | { type: "stray"; target: number };
 
 export interface LinkStats {
   requests: number;
@@ -50,6 +54,10 @@ export interface LinkStats {
   linkDrops: number;
   reconnects: number;
   retries: number;
+  /** Replies that came after their request had timed out. Dropped, never given to a later request. */
+  lateReplies: number;
+  /** Replies that came when no request was waiting for one. Dropped. */
+  strayReplies: number;
   /** Time from send to final answer, answered requests only. */
   lastMs: number;
   minMs: number;
@@ -77,6 +85,12 @@ export interface EnetLinkOptions {
   backoffMs?: readonly number[];
   connectTimeoutMs?: number;
   testerPresentMs?: number;
+  /**
+   * After a request to a module times out, the wire has no request number to tell its late reply from
+   * the reply to the next request. So the module is held back until it has been quiet this long, then
+   * anything it said meanwhile is thrown away. Default DRAIN_MS (a guess, not measured). 0 turns it off.
+   */
+  drainMs?: number;
 }
 
 const GATEWAY_ERRORS: Record<number, string> = {
@@ -89,21 +103,10 @@ const GATEWAY_ERRORS: Record<number, string> = {
   0xff: "out of memory",
 };
 
-/** Is `resp` an answer to `req`? Stops a late answer to an earlier request being taken for this one. */
-function answers(req: Bytes, resp: Bytes): boolean {
-  const sid = req[0] ?? 0;
-  if (resp[0] === 0x7f) return resp[1] === sid;
-  if (resp[0] !== sid + 0x40) return false;
-  if (sid === 0x22) return resp[1] === req[1] && resp[2] === req[2];
-  if (req.length > 1 && (sid === 0x01 || sid === 0x09)) return resp[1] === req[1];
-  if (req.length > 1 && (sid === 0x10 || sid === 0x19 || sid === 0x3e)) return resp[1] === ((req[1] as number) & 0x7f);
-  return true;
-}
-
 export class EnetLink implements DiagTransport {
   readonly stats: LinkStats = {
     requests: 0, responses: 0, timeouts: 0, pendingFrames: 0, acks: 0, aliveChecks: 0,
-    gatewayErrors: 0, linkDrops: 0, reconnects: 0, retries: 0, lastMs: 0, minMs: 0, maxMs: 0, totalMs: 0,
+    gatewayErrors: 0, linkDrops: 0, reconnects: 0, retries: 0, lateReplies: 0, strayReplies: 0, lastMs: 0, minMs: 0, maxMs: 0, totalMs: 0,
   };
   private readonly opts: EnetLinkOptions;
   private _state: LinkState = "idle";
@@ -116,6 +119,8 @@ export class EnetLink implements DiagTransport {
   private queues = new Map<number, Promise<unknown>>();
   private busy = new Set<number>();
   private answered = new Set<number>();
+  /** Modules whose last request timed out: when it did, and when they last spoke since. */
+  private tainted = new Map<number, { at: number; last: number }>();
   private sessions = new Set<number>();
   private keepalive: ReturnType<typeof setInterval> | undefined;
   private wake = new Set<() => void>();
@@ -237,7 +242,18 @@ export class EnetLink implements DiagTransport {
       this.stats.aliveChecks++;
       s.write(encodeHsfz(HSFZ_CTRL.ALIVE_CHECK, Uint8Array.of(0x00, this.tester)));
     } else if (f.control === HSFZ_CTRL.DIAG) {
-      if (f.payload.length >= 3) inbox.push(f);
+      if (f.payload.length < 3) return;
+      const from = parseDiagPayload(f.payload).source;
+      const t = this.tainted.get(from);
+      if (t) {
+        // The module is answering a request that already timed out. Never hand this to a later request.
+        t.last = performance.now();
+        this.stats.lateReplies++;
+        this.emit({ type: "late", target: from });
+      } else if (!this.busy.has(from)) {
+        this.stats.strayReplies++;
+        this.emit({ type: "stray", target: from });
+      } else inbox.push(f);
     } else if (GATEWAY_ERRORS[f.control] !== undefined) {
       this.stats.gatewayErrors++;
       inbox.push(f);
@@ -249,6 +265,7 @@ export class EnetLink implements DiagTransport {
     const s = this.socket;
     this.socket = undefined;
     this.sessions.clear();
+    this.tainted.clear();
     this.stopKeepalive();
     this.inbox.fail(new LinkError(reason));
     s?.destroy();
@@ -344,7 +361,25 @@ export class EnetLink implements DiagTransport {
     }
   }
 
+  /**
+   * Holds a module back after a timeout until it has been quiet for the drain window, then forgets
+   * anything it said meanwhile. Bounded: three windows at most, however chatty it is.
+   */
+  private async drain(target: number): Promise<void> {
+    const window = this.opts.drainMs ?? DRAIN_MS;
+    for (let t = this.tainted.get(target); t; t = this.tainted.get(target)) {
+      const now = performance.now();
+      const quiet = now - Math.max(t.at, t.last);
+      const total = now - t.at;
+      if (window <= 0 || (quiet >= window && total >= window) || total >= window * 3) break;
+      await this.pause(Math.max(1, Math.min(window - quiet, window * 3 - total)));
+      if (!this.socket) return;
+    }
+    this.tainted.delete(target);
+  }
+
   private async exchange(target: number, data: Bytes, timeoutMs: number): Promise<Bytes> {
+    await this.drain(target);
     const s = this.socket;
     if (!s) throw new LinkError("ENET connection closed");
     const inbox = this.inbox;
@@ -368,6 +403,7 @@ export class EnetLink implements DiagTransport {
       } catch (e) {
         if (!(e instanceof TimeoutError)) throw e;
         this.stats.timeouts++;
+        if ((this.opts.drainMs ?? DRAIN_MS) > 0) this.tainted.set(target, { at: performance.now(), last: performance.now() });
         if (this.frames === framesBefore) this.noteSilence(target);
         throw new TimeoutError(`no response within ${Math.round(performance.now() - started)} ms${said}`);
       }

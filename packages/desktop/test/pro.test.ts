@@ -26,7 +26,7 @@ const drlNow = async (call: ReturnType<typeof rig>["call"]) => (await call("pro:
 test("the channel list is fixed, named jobs only, with no raw action in any name", () => {
   assert.deepEqual([...PRO_ALLOWED].sort(), [
     "pro:cancel", "pro:check-results", "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
-    "pro:connect", "pro:faults", "pro:leave-stopped", "pro:real-car", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
+    "pro:connect", "pro:disarm", "pro:faults", "pro:leave-stopped", "pro:real-car", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
   ]);
   for (const c of PRO_ALLOWED) assert.doesNotMatch(c, PRO_FORBIDDEN_WORDS, c);
   assert.ok(Object.isFrozen(PRO_ALLOWED));
@@ -75,7 +75,7 @@ test("DRL dimming: read, backup, dry run, write, read back, verify, undo", async
   assert.equal(applied.job.state, "done");
   assert.equal(applied.done.to, "Dimmed to 50%");
   assert.equal(await drlNow(call), "Dimmed to 50%");
-  assert.equal(s.pc.car.ecus.get(0x6b)!.writeCount, 1);
+  assert.equal(s.pc.car.ecus.get(0x6b)!.writeCount, 2, "the no-change write first, then the change");
 
   const undone = await call("pro:coding-undo", { backupId: p.backupId, feature: "drl-night-dim" });
   assert.equal(undone.job.state, "done", JSON.stringify(undone.job.steps.map((x: any) => [x.id, x.state, x.detail])) + undone.job.reason);

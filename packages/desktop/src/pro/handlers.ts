@@ -14,7 +14,7 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
       switch (channel) {
         case PRO_CHANNELS.status:
           noArgs(args, "status");
-          return s.status();
+          return s.statusFresh();
         case PRO_CHANNELS.connect: {
           const a = parseConnect(args);
           return s.connect(a.adapter, a.host, a.port);
@@ -59,6 +59,9 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.cancel:
           noArgs(args, "cancel");
           return s.cancel();
+        case PRO_CHANNELS.disarm:
+          noArgs(args, "disarm");
+          return s.disarm();
         case PRO_CHANNELS.leaveStopped:
           return s.leaveStopped(parseLeaveStopped(args));
         case PRO_CHANNELS.checkResults:

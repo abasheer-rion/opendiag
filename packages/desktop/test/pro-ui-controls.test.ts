@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canClose, cancelView, needsAsking, stopLabel, stoppedText, stoppedWord } from "../pro-ui/src/job-controls.ts";
-import type { RunningJob, StoppedWrite } from "../pro-ui/src/bridge.ts";
+import { formatMmSs, isStopKey, safeModeStrip } from "../pro-ui/src/safe-mode.ts";
+import type { RunningJob, SafeMode, StoppedWrite } from "../pro-ui/src/bridge.ts";
 
 const src = (f: string) => readFileSync(join(import.meta.dirname, "..", "pro-ui", "src", f), "utf8");
 const job = (o: Partial<RunningJob> = {}): RunningJob => ({ kind: "write", phase: "checking", cancelling: false, canCancel: true, cancelWarning: "", ...o });
@@ -90,7 +91,7 @@ test("a stopped job says so in its title, and a job Cancel reached too late says
   assert.equal(stoppedWord({ state: "rolled-back" }), null, "a failure that was not Cancel keeps its own words");
 });
 
-const stopped = (o: Partial<StoppedWrite> = {}): StoppedWrite => ({ id: "t1", address: 0x40, module: "Body module (FEM)", reason: "The module no longer holds a value this window wrote.", at: "2026-12-18T10:00:00.000Z", ...o });
+const stopped = (o: Partial<StoppedWrite> = {}): StoppedWrite => ({ id: "t1", address: 0x40, module: "Body module (FEM)", reason: "The module no longer holds a value this window wrote.", at: "2026-12-18T10:00:00.000Z", copyMissing: false, ...o });
 
 test("a stopped put-back: nothing to show when there is none", () => {
   assert.equal(stoppedText([], true), null);
@@ -149,8 +150,8 @@ test("the Cancel button is in the clear and coding screens, and closing a stoppe
   assert.match(screens, /useJobControl\(api, busy, onError\)/g);
   assert.equal((screens.match(/<CancelSlot /g) ?? []).length >= 4, true, "clear dialog, review row, review dialog, undo");
   const bits = src("bits.tsx");
-  assert.match(bits, /api\.leaveStopped\(\{ confirm: true, understood: true \}\)/);
-  assert.match(bits, /disabled=\{!canClose\(ticked, busy\)\}/);
+  assert.match(bits, /api\.leaveStopped\(\{ confirm: true, understood: true, \.\.\.\(t\.missing \? \{ copyMissingUnderstood: missingTicked \} : \{\}\) \}\)/);
+  assert.match(bits, /disabled=\{!canClose\(ticked, busy, !t\.missing \|\| missingTicked\)\}/);
   // The window may not close a running job's dialog by accident.
   assert.match(screens, /onClose=\{busy \? \(\) => undefined : /);
   // Escape means keep going, never stop.
@@ -175,4 +176,68 @@ test("a stopped put-back is shown once, above every page, so it is never hidden 
   assert.match(app, /<StoppedPutBack /);
   assert.ok(app.indexOf("<StoppedPutBack") < app.indexOf("<Faults "), "above the page switch");
   assert.equal((screens.match(/<StoppedPutBack/g) ?? []).length, 0, "not drawn a second time inside a page");
+});
+
+/* ------------------------------------------------ safe mode strip and a missing saved copy */
+
+const sm = (o: Partial<SafeMode> = {}): SafeMode => ({ state: "safe", label: "Read-only safe mode", line: "x", remainingMs: 0, scope: null, canStop: false, ...o });
+
+test("safe mode strip: green by default, with no Stop button because there is nothing to stop", () => {
+  const v = safeModeStrip(sm());
+  assert.equal(v.tone, "ok");
+  assert.equal(v.label, "Read-only safe mode");
+  assert.equal(v.button, null);
+});
+
+test("safe mode strip: yellow with the time left, and a Stop button that is on", () => {
+  const v = safeModeStrip(sm({ state: "armed", remainingMs: 95_000, scope: "change", canStop: true }), 1000, 1000);
+  assert.equal(v.tone, "warn");
+  assert.equal(v.label, "Armed for writing — expires in 1:35");
+  assert.deepEqual(v.button, { label: "Stop writing", disabled: false });
+  assert.equal(v.pollMs <= 1000, true);
+});
+
+test("safe mode strip: the countdown runs from when the reply came in and never goes below zero", () => {
+  const armed = sm({ state: "armed", remainingMs: 10_000, canStop: true });
+  assert.equal(safeModeStrip(armed, 0, 4_000).label, "Armed for writing — expires in 0:06");
+  assert.equal(safeModeStrip(armed, 0, 60_000).label, "Armed for writing — expires in 0:00");
+  assert.equal(formatMmSs(0), "0:00");
+  assert.equal(formatMmSs(1), "0:01", "rounds up, never says 0:00 with time left");
+  assert.equal(formatMmSs(125_000), "2:05");
+});
+
+test("safe mode strip: red when stopped, and Stop is disabled while a stop is going through or the copy is going back", () => {
+  assert.equal(safeModeStrip(sm({ state: "stopped", label: "Writing stopped" })).tone, "alert");
+  assert.equal(safeModeStrip(sm({ state: "armed", remainingMs: 5000, canStop: true }), 0, 0, true).button?.disabled, true);
+  assert.equal(safeModeStrip(sm({ state: "armed", remainingMs: 5000, canStop: false })).button?.disabled, true);
+});
+
+test("safe mode strip: the stop key is Alt+Shift+S and nothing close to it", () => {
+  const k = (o: object) => isStopKey({ altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, code: "KeyS", ...o });
+  assert.equal(k({}), true);
+  assert.equal(k({ altKey: false }), false);
+  assert.equal(k({ shiftKey: false }), false);
+  assert.equal(k({ ctrlKey: true }), false);
+  assert.equal(k({ code: "KeyD" }), false);
+});
+
+test("a stopped put-back whose saved copy is missing says so, and needs its own second tick", () => {
+  const t = stoppedText([stopped({ copyMissing: true })], false)!;
+  assert.match(t.missing!.what, /not in the backup vault/);
+  assert.match(t.missing!.tick, /saved copy is missing/);
+  assert.equal(stoppedText([stopped()], false)!.missing, null, "no extra step when the copy is there");
+  assert.equal(canClose(true, false, false), false, "the first tick alone is not enough");
+  assert.equal(canClose(true, false, true), true);
+  assert.equal(canClose(true, false), true, "the old two-argument use still works");
+});
+
+test("the strip is on every page, the Stop button is a real button, and no inline styles or hex colours were added", () => {
+  const app = src("App.tsx");
+  assert.match(app, /<SafeModeStrip/);
+  const bits = src("bits.tsx");
+  assert.match(bits, /<button type="button" className="pro-safe-stop"/);
+  assert.match(bits, /aria-keyshortcuts/);
+  assert.match(bits, /role="status"/);
+  assert.doesNotMatch(bits + app, /style=\{/);
+  assert.doesNotMatch(src("pro.css"), /#[0-9a-fA-F]{3,8}\b/);
 });

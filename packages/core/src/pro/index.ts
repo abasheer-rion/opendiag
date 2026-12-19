@@ -11,3 +11,5 @@ export * from "./nrc.ts";
 export * from "./checklist.ts";
 export * from "./checks-lib.ts";
 export * from "./lists.ts";
+export * from "./ceiling.ts";
+export * from "./safe-link.ts";
