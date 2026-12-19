@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Backup, CodingOption, Pack } from "../../core/src/index.ts";
 import { BLOCKED_WORDS, Journal, LAB_MODULE, LAB_PACK, LabEngine, LabRefusal, consentFor } from "../src/index.ts";
 import type { ChangeRequest, Consent } from "../src/index.ts";
-import { makeRig } from "./helpers.ts";
+import { makeRig, quickArm, wideSpec } from "./helpers.ts";
 import type { Rig } from "./helpers.ts";
 
 /**
@@ -188,7 +188,7 @@ test("simulator pack is refused on a real adapter name, with zero traffic", asyn
   const backup = await r.backup();
   const sent: number[] = [];
   const e = new LabEngine({
-    transport: { name: "enet:192.0.2.1", open: async () => {}, close: async () => {}, request: async (_t, d) => (sent.push(d[0] ?? 0), new Uint8Array()) },
+    transport: quickArm({ name: "enet:192.0.2.1", open: async () => {}, close: async () => {}, request: async (_t, d) => (sent.push(d[0] ?? 0), new Uint8Array()) }, { ...wideSpec(), security: "none" }),
     pack: LAB_PACK,
     journal: new Journal(r.journalPath),
     config: { allowedModules: [T] },

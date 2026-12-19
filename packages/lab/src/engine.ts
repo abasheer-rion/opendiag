@@ -1,5 +1,6 @@
 import { DiagClient, NegativeResponse, TimeoutError, expectPositive, fromHex, hashDids, toHex, verifyBackupHash } from "../../core/src/index.ts";
 import type { Backup, Bytes, DiagTransport, Pack } from "../../core/src/index.ts";
+import type { ArmedLink } from "../../core/src/pro/index.ts";
 import { CHANGED_BY_OTHER, HardStop, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed } from "./errors.ts";
 import type { Gate } from "./errors.ts";
 import type { Journal } from "./journal.ts";
@@ -30,7 +31,8 @@ const torn = (cur: Bytes, a?: Bytes, b?: Bytes): boolean => a !== undefined && b
 const didHash = (did: number, b: Bytes): Promise<string> => hashDids([{ did, len: b.length, hex: toHex(b, "") }]);
 
 export interface EngineOptions {
-  transport: DiagTransport;
+  /** The only way in: an armed link for this one job. A plain or read-only link cannot be given here. */
+  transport: ArmedLink;
   pack: Pack;
   journal: Journal;
   config?: Partial<LabConfig>;
@@ -40,6 +42,40 @@ export interface EngineOptions {
    * the car's lock). The put-back then stops with nothing written.
    */
   holdCheck?: () => void;
+}
+
+export interface PlannerOptions {
+  /** A read-only link. The planner never writes, so it is never given anything else. */
+  link: DiagTransport;
+  pack: Pack;
+  journal: Journal;
+  config?: Partial<LabConfig>;
+  now?: () => Date;
+}
+
+/** Preflight and diff preview with no way to write: it holds a read-only link and nothing else. */
+export class LabPlanner {
+  private readonly link: DiagTransport;
+  private readonly client: DiagClient;
+  private readonly pack: Pack;
+  private readonly journal: Journal;
+  private readonly cfg: LabConfig;
+  private readonly now: () => Date;
+
+  constructor(o: PlannerOptions) {
+    this.link = o.link;
+    this.client = new DiagClient(o.link);
+    this.pack = o.pack;
+    this.journal = o.journal;
+    this.cfg = { ...DEFAULT_CONFIG, ...o.config };
+    this.now = o.now ?? (() => new Date());
+  }
+
+  async plan(req: ChangeRequest): Promise<Plan> {
+    const open = this.journal.openTxns();
+    if (open.length) throw new RecoveryRequired(open);
+    return buildPlan({ client: this.client, transport: this.link, pack: this.pack, cfg: this.cfg, now: this.now }, req);
+  }
 }
 
 /**
@@ -124,6 +160,16 @@ export class LabEngine {
         if (volts < this.cfg.minVolts) throw new Error(`battery voltage fell to ${volts.toFixed(1)} V`);
         this.holdCheck?.(); // nothing goes out once the car's lock is gone
         written.push(did); // counted before the send: a lost reply must still be undone
+        // Canary: first write back the bytes the module already holds. If the module refuses or alters even that, we
+        // learn it before any real change goes out.
+        await this.writeBlock(txn, target, did, plan.original.get(did) as Bytes, "canary");
+        const canary = await this.client.readDataByIdentifier(target, did);
+        const canaryHash = await didHash(did, canary);
+        allowed.get(did)?.hashes.add(canaryHash);
+        this.journal.append(txn, "observed", { did, sha256: canaryHash });
+        if (!same(canary, plan.original.get(did) as Bytes)) throw new Error(`canary: block ${"0x" + did.toString(16)} changed when the bytes it already held were written back`);
+        this.journal.append(txn, "canary_ok", { did });
+        this.holdCheck?.(); // the lock is checked again between the two writes
         await this.writeBlock(txn, target, did, plan.intended.get(did) as Bytes, "write");
         const back = await this.client.readDataByIdentifier(target, did);
         const seen = await didHash(did, back);
@@ -190,10 +236,12 @@ export class LabEngine {
    * either still the original (nothing to do), already the agreed state (committed), or restored.
    * `backups` must include the backup each unfinished write used.
    */
-  async recover(backups: Backup[]): Promise<{ txn: string; state: TxnState }[]> {
+  async recover(backups: Backup[], only?: (module: number) => boolean): Promise<{ txn: string; state: TxnState }[]> {
     const done: { txn: string; state: TxnState }[] = [];
     for (const txn of this.journal.openTxns()) {
       const open = this.journal.forTxn(txn).find((r) => r.ev === "txn_open");
+      // An armed link covers one module. A write to another module needs its own link.
+      if (only && typeof open?.module === "number" && !only(open.module)) continue;
       const backup = backups.find((b) => b.sha256 === open?.backup_sha256);
       if (!open || !backup) throw new LabRefusal([{ name: "recovery", ok: false, detail: `the backup for ${txn} was not supplied` }]);
       const target = open.module as number;
@@ -236,13 +284,21 @@ export class LabEngine {
     }
   }
 
-  /** Extended session, then security access if the module asks for it. One key attempt, never retried. */
+  /**
+   * Extended session, then security access if the module asks for it. One key attempt, never retried.
+   * What may be sent is the armed link's call, not the engine's: a real car is armed without security
+   * access, so no seed is asked for and no key ever leaves. A module that needs an unlock then refuses
+   * the write itself, and the job stops with nothing changed.
+   */
   private async unlock(target: number): Promise<void> {
     expectPositive(0x10, await this.wt.request(target, Uint8Array.of(0x10, 0x03)));
+    const security = this.wt.armed.security;
+    if (security === "none") return;
     const r = await this.wt.request(target, Uint8Array.of(0x27, 0x01));
     if (r.length === 3 && r[0] === 0x7f && r[2] === 0x11) return; // module has no security access
     const seed = expectPositive(0x27, r).subarray(1);
     if (seed.every((b) => b === 0)) return; // already unlocked
+    if (security !== "sim-key") throw new Error("the module wants an unlock, and this app does not send unlock keys to a real car");
     const key = this.cfg.keyProvider?.(seed);
     if (!key) throw new Error("the module wants an unlock and no key provider is configured");
     expectPositive(0x27, await this.wt.request(target, Uint8Array.of(0x27, 0x02, ...key)));
@@ -257,7 +313,7 @@ export class LabEngine {
   }
 
   /** One 0x2E with a journal record before and after. A lost reply is not an error: the read-back decides. */
-  private async writeBlock(txn: string, target: number, did: number, bytes: Bytes, purpose: "write" | "restore"): Promise<void> {
+  private async writeBlock(txn: string, target: number, did: number, bytes: Bytes, purpose: "write" | "restore" | "canary"): Promise<void> {
     this.journal.append(txn, "intent", { purpose, did, len: bytes.length, sha256: await didHash(did, bytes) });
     let outcome = "positive";
     let failure: unknown;

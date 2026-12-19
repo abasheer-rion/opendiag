@@ -15,12 +15,11 @@ import {
   verifyBackupHash,
   verifyIntegrity,
 } from "../../core/src/index.ts";
-import type { Backup, Bytes, CodingOption, DiagClient, DidRecord, Pack } from "../../core/src/index.ts";
+import type { Backup, Bytes, CodingOption, DiagClient, DiagTransport, DidRecord, Pack } from "../../core/src/index.ts";
 import { HardStop, LabRefusal } from "./errors.ts";
 import type { Gate } from "./errors.ts";
 import { writeField } from "./field.ts";
 import { blockedWord, tierProblem } from "./policy.ts";
-import type { WriteTransport } from "./write-transport.ts";
 
 export interface LabConfig {
   /** Module addresses that may be written. Empty means nothing may be written. */
@@ -130,7 +129,7 @@ export interface Plan {
 
 export interface PlanContext {
   client: DiagClient;
-  transport: WriteTransport;
+  transport: DiagTransport;
   pack: Pack;
   cfg: LabConfig;
   now: () => Date;
@@ -165,7 +164,7 @@ export async function identityProblem(client: DiagClient, target: number, backup
 }
 
 /** Battery voltage in volts from OBD PID 0x42. Throws when the module will not say. */
-export async function readVolts(t: WriteTransport, target: number): Promise<number> {
+export async function readVolts(t: DiagTransport, target: number): Promise<number> {
   const body = expectPositive(0x01, await t.request(target, obdRequest(0x01, 0x42)));
   if (body.length < 3 || at(body, 0) !== 0x42) throw new Error("battery voltage reply was malformed");
   return ((at(body, 1) << 8) | at(body, 2)) / 1000;
@@ -174,6 +173,40 @@ export async function readVolts(t: WriteTransport, target: number): Promise<numb
 function liveFailure(e: unknown): string {
   if (e instanceof HardStop) throw e;
   return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * The blocks as the module holds them (from the saved copy) and as they would be after the change,
+ * checksums recalculated by the pack's own rule. Pure: it reads nothing from the car.
+ */
+export function computeIntended(backup: Backup, opts: readonly CodingOption[], changes: readonly { id: string; raw: number }[]): { original: Map<number, Bytes>; intended: Map<number, Bytes> } {
+  const original = new Map<number, Bytes>();
+  const intended = new Map<number, Bytes>();
+  const dids = [...new Set(opts.map((o) => o.block.did))].sort((a, b) => a - b);
+  for (const did of dids) {
+    const rec = backup.dids.find((d) => d.did === did) as DidRecord;
+    const before = fromHex(rec.hex);
+    const after = Uint8Array.from(before);
+    const mine = opts.filter((o) => o.block.did === did);
+    for (const o of mine) writeField(after, o.field, (changes.find((c) => c.id === o.id) as { raw: number }).raw);
+    const rules = new Map(mine.map((o) => [JSON.stringify((o.integrity as NonNullable<CodingOption["integrity"]>).checksum), o]));
+    for (const o of rules.values()) applyChecksum((o.integrity as NonNullable<CodingOption["integrity"]>).checksum, after);
+    original.set(did, before);
+    intended.set(did, after);
+  }
+  return { original, intended };
+}
+
+/** What a change would write, worked out from the saved copy alone. Throws a refusal for an unknown option or a missing block. */
+export function intendedFor(pack: Pack, backup: Backup, changes: readonly { id: string; raw: number }[]): { original: Map<number, Bytes>; intended: Map<number, Bytes> } {
+  const opts: CodingOption[] = [];
+  for (const c of changes) {
+    const o = pack.coding.find((x) => x.id === c.id);
+    if (!o || !o.integrity?.checksum) throw new LabRefusal([{ name: `option ${c.id} known`, ok: false, detail: "not in the pack, or it has no checksum rule" }]);
+    if (!backup.dids.some((d) => d.did === o.block.did && d.len === o.block.length)) throw new LabRefusal([{ name: `option ${c.id} block in backup`, ok: false, detail: `the saved copy does not hold the ${o.block.length}-byte block` }]);
+    opts.push(o);
+  }
+  return computeIntended(backup, opts, changes);
 }
 
 /**
@@ -224,22 +257,14 @@ export async function buildPlan(ctx: PlanContext, req: ChangeRequest): Promise<P
   check();
 
   // Build the intended bytes from the backup, with checksums recalculated by the pack's own rule.
-  const original = new Map<number, Bytes>();
-  const intended = new Map<number, Bytes>();
+  const { original, intended } = computeIntended(backup, opts, req.changes);
   for (const did of dids) {
-    const rec = backup.dids.find((d) => d.did === did) as DidRecord;
-    const before = fromHex(rec.hex);
-    const after = Uint8Array.from(before);
-    const mine = opts.filter((o) => o.block.did === did);
-    for (const o of mine) writeField(after, o.field, (req.changes.find((c) => c.id === o.id) as { raw: number }).raw);
-    const rules = new Map(mine.map((o) => [JSON.stringify((o.integrity as NonNullable<CodingOption["integrity"]>).checksum), o]));
-    for (const o of rules.values()) applyChecksum((o.integrity as NonNullable<CodingOption["integrity"]>).checksum, after);
-    for (const o of mine) {
+    const before = original.get(did) as Bytes;
+    const after = intended.get(did) as Bytes;
+    for (const o of opts.filter((x) => x.block.did === did)) {
       gate(`option ${o.id} checksum before`, verifyIntegrity(o, before)?.ok === true, "the backup block fails its own checksum");
       gate(`option ${o.id} checksum after`, verifyIntegrity(o, after)?.ok === true, "recalculated checksum did not verify");
     }
-    original.set(did, before);
-    intended.set(did, after);
   }
   gate("changes something", dids.some((d) => !same(original.get(d) as Bytes, intended.get(d) as Bytes)), "the module already holds these values");
   check();

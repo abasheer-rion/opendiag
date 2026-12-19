@@ -26,6 +26,7 @@ export const PRO_CHANNELS = {
   recover: "pro:recover",
   sim: "pro:sim",
   cancel: "pro:cancel",
+  disarm: "pro:disarm",
   leaveStopped: "pro:leave-stopped",
   checkResults: "pro:check-results",
 } as const;
@@ -156,13 +157,18 @@ export function parseCodingUndo(v: unknown): { backupId: string; feature: string
   return { backupId: uuid(o.backupId, "backupId"), feature: f.id, ack: ackOf(o, "coding-undo") };
 }
 
-/** Closing a stopped put-back. Both answers must be an explicit true: close it, and "I know the module may hold a value this app did not write". */
-export function parseLeaveStopped(v: unknown): { confirm: true; understood: true } {
+/**
+ * Closing a stopped put-back. Both answers must be an explicit true: close it, and "I know the module may
+ * hold a value this app did not write". When the saved copy is not in the vault, a third separate answer
+ * is needed too, and the session refuses without it.
+ */
+export function parseLeaveStopped(v: unknown): { confirm: true; understood: true; copyMissingUnderstood: boolean } {
   const o = plain(v, "leave-stopped");
-  only(o, ["confirm", "understood"], "leave-stopped");
+  only(o, ["confirm", "understood", "copyMissingUnderstood"], "leave-stopped");
   if (o.confirm !== true) throw new IpcRejected("leave-stopped: needs an explicit yes");
   if (o.understood !== true) throw new IpcRejected("leave-stopped: you must confirm you know the module may hold a value this app did not write");
-  return { confirm: true, understood: true };
+  if (o.copyMissingUnderstood !== undefined && typeof o.copyMissingUnderstood !== "boolean") throw new IpcRejected("leave-stopped: copyMissingUnderstood must be true or false");
+  return { confirm: true, understood: true, copyMissingUnderstood: o.copyMissingUnderstood === true };
 }
 
 export interface SimArgs {

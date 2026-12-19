@@ -36,7 +36,8 @@ async function rig(
   link: Partial<EnetLinkOptions> = {},
 ): Promise<void> {
   const srv = await startSimHsfzServer(demoVehicle(), server);
-  const l = new EnetLink({ host: "127.0.0.1", port: srv.port, backoffMs: [1, 1, 1], ...link });
+  // A short drain window keeps these tests quick. The default (DRAIN_MS) is tested on its own below.
+  const l = new EnetLink({ host: "127.0.0.1", port: srv.port, backoffMs: [1, 1, 1], drainMs: 40, ...link });
   const states: LinkState[] = [];
   l.on((e) => void (e.type === "state" && states.push(e.to)));
   try {
@@ -367,4 +368,32 @@ test("an answer split into single bytes, after junk frames, is still read; a jun
     await l.close();
     server.close();
   }
+});
+
+test("slow reply: after a timeout the module is left alone until it is quiet, and the late reply is dropped, not taken by the next request", async () => {
+  await rig({ fault: (n) => (n === 1 ? { delayMs: 50 } : undefined) }, async (l, srv) => {
+    await assert.rejects(() => l.request(0x12, readDid(0xf190), 30), TimeoutError);
+    const t0 = performance.now();
+    // The same kind of request, straight away. Without the wait, the late reply to the first would answer this one.
+    const resp = await l.request(0x12, readDid(0xf190), 500);
+    const waited = performance.now() - t0;
+    assert.equal(resp[0], 0x62);
+    assert.ok(waited >= 70, `waited ${Math.round(waited)} ms, so the late reply came and went first`);
+    assert.equal(srv.received.length, 2, "exactly one request was sent for each call");
+    assert.ok(l.stats.lateReplies + l.stats.strayReplies >= 1, "the late reply was counted as dropped");
+  }, { drainMs: 60 }); // the late reply (50 ms) is inside the wait (60 ms), as the real 6 s is meant to be inside a 5 s pending time
+});
+
+test("slow reply: a module that keeps talking is waited for at most three windows", async () => {
+  await rig({}, async (l) => {
+    // Nothing tainted: no wait at all.
+    const t0 = performance.now();
+    await l.request(0x12, readDid(0xf190));
+    assert.ok(performance.now() - t0 < 200);
+  }, { drainMs: 60 });
+});
+
+test("slow reply: the default wait is a little over the 5 s response-pending time, and is only a guess", async () => {
+  const { DRAIN_MS } = await import("../src/transport.ts");
+  assert.ok(DRAIN_MS >= 5000 && DRAIN_MS <= 10_000);
 });

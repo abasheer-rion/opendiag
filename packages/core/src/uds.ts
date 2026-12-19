@@ -66,6 +66,41 @@ export function isResponsePending(resp: Bytes): boolean {
   return resp.length >= 3 && at(resp, 0) === NEGATIVE_RESPONSE && at(resp, 2) === NRC_RESPONSE_PENDING;
 }
 
+/**
+ * Does `resp` answer `req`? One function for every link, so two links can never disagree about it.
+ * A negative answer must name the same service. A positive one must carry the right service id and
+ * echo what the request named: the OBD id, the identifier, the sub-function (without the "no reply
+ * wanted" bit), or the routine. The wire has no request number, so this is the only thing that tells
+ * a late reply to an earlier request from the reply to this one.
+ */
+export function answers(req: Bytes, resp: Bytes): boolean {
+  const sid = req[0];
+  if (sid === undefined || resp.length === 0) return false;
+  if (resp[0] === NEGATIVE_RESPONSE) return resp.length >= 3 && resp[1] === sid;
+  if (resp[0] !== ((sid + 0x40) & 0xff)) return false;
+  switch (sid) {
+    case 0x01:
+    case 0x02:
+    case 0x09:
+      return req.length < 2 || resp[1] === req[1];
+    case 0x22:
+      // The first identifier asked for. A multi-identifier read echoes each one in turn.
+      return req.length < 3 || (resp[1] === req[1] && resp[2] === req[2]);
+    case 0x2e:
+      return resp.length >= 3 && req.length >= 3 && resp[1] === req[1] && resp[2] === req[2];
+    case 0x10:
+    case 0x11:
+    case 0x19:
+    case 0x27:
+    case 0x3e:
+      return req.length < 2 || resp[1] === ((req[1] as number) & 0x7f);
+    case 0x31:
+      return req.length < 4 || (resp[1] === ((req[1] as number) & 0x7f) && resp[2] === req[2] && resp[3] === req[3]);
+    default:
+      return true;
+  }
+}
+
 /** Check a response to a request with service id `sid`; returns the bytes after the response SID. */
 export function expectPositive(sid: number, resp: Bytes): Bytes {
   if (resp.length >= 3 && at(resp, 0) === NEGATIVE_RESPONSE && at(resp, 1) === sid) {

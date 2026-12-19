@@ -138,7 +138,7 @@ test("a window that loses its lock mid-job stops before the next step and puts n
   assert.notEqual(r.job.state, "done");
   assert.equal(r.job.state, "rollback-failed");
   assert.match(r.job.steps.map((s) => s.detail ?? "").join(" "), /no longer holds the lock/);
-  assert.equal(writes.writeCount, before + 1, "one write went in, and no put-back was sent");
+  assert.equal(writes.writeCount, before + 2, "the no-change write and the change went in, and no put-back was sent");
 });
 
 test("clears need the lock too", async () => {
@@ -242,10 +242,13 @@ test("leaving a stopped put-back as found closes it, sends nothing, and leaves o
   jr.append("t-other", "txn_open", { module: 0x63 });
   assert.equal(w.a.status().unfinishedWrites, 2);
   const writes = w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!.writeCount;
-  assert.equal((await w.a.leaveStopped({ confirm: true, understood: true })).left, 1);
+  // No saved copy for it is in the vault, so a second, separate answer is needed.
+  await assert.rejects(w.a.leaveStopped({ confirm: true, understood: true }), /saved copy .* is not in the vault/);
+  assert.equal(w.a.status().unfinishedWrites, 2, "nothing was closed");
+  assert.equal((await w.a.leaveStopped({ confirm: true, understood: true, copyMissingUnderstood: true })).left, 1);
   assert.equal(w.a.status().unfinishedWrites, 1, "the other one is still open");
   assert.equal(w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!.writeCount, writes);
   assert.equal(existsSync(lease(w.dir)), false, "lock released");
   (w.b as unknown as { carLock(): { acquire(): void } }).carLock().acquire();
-  await assert.rejects(w.a.leaveStopped({ confirm: true, understood: true }), /Another Pro window is changing this car/);
+  await assert.rejects(w.a.leaveStopped({ confirm: true, understood: true, copyMissingUnderstood: true }), /Another Pro window is changing this car/);
 });

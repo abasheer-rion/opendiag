@@ -275,3 +275,35 @@ A single list, shown before arming and written in the job report. The owner is t
 - It does not protect against another tester that writes to the car at the same time, only detects it (layer 7).
 - It does not protect a module whose own boot data is damaged by something other than this app.
 - The ceiling cannot be proven complete by tests alone. It is a list of what is allowed, which fails closed, and it is reviewed like any safety list.
+
+## 8. Status: what is built and what is not
+
+Built on the `pro-safemode` branch. Nothing here has run on a real car or a real adapter. Every time, size and limit below is a guess.
+
+Built:
+
+- **Hard ceiling** (`core/src/pro/ceiling.ts`). One function, a list of what may pass, everything else refused. A test sends all 256 service ids with and without permission.
+- **Read-only link by default** (`SafeLink`). Same ceiling with no permission, so no write, no extended session, no unlock can leave.
+- **Armed link** (`ArmedLink`, built only by `arm()` or `armRestore()`). One module, listed blocks and bits, 120 s, one frame at a time, a read-back between writes, a 300 ms gap after each write. Switches itself off on: time, a refused frame, connection or lock change, Real car mode off, adapter answering out of step, a missed keep-alive, Stop, Cancel. After a switch-off only the saved copy, byte for byte, can still go back (up to 10 more minutes).
+- **Write door takes only an armed link** (`WriteTransport`, checked in the types and at run time). The planner holds a read-only link.
+- **Dry run on a copy** (`lab/src/twin.ts`). The real engine writes then puts back on a pretend module built from the saved copy, under the same permission. A mismatch stops the job before the car is touched. Undo rehearses its put-back.
+- **No-change write first** (canary), read back, before the real write.
+- **Open item 6.1**: keep-alive every 2 s while the module is in the extended session. A miss switches writing off.
+- **Open item 6.2**: closing a stopped put-back whose saved copy is not in the vault is refused until a separate second answer is given. The journal records it.
+- **Open item 6.3**: after a timeout the module is left alone until it has been quiet for 6 s (3 windows at most). Late and stray replies are dropped and counted. One strict reply check is shared by both links. More than one stray after arming switches writing off.
+- **Screen**: strip on every page. Green "Read-only safe mode", yellow "Armed for writing — expires in m:ss", red when stopped. Stop is a real button, also Alt+Shift+S, and works during a job.
+- **Tests**: ceiling sweep, armed link rules, engine and dry run, canary, keep-alive, slow reply, the channel, the screen rules, and two simulator scenarios (Stop at every request, permission runs out at each write).
+
+Differences from the design above:
+
+- A real-car grant uses `security: "none"`: no unlock frame is ever sent, not even the seed. A module that wants an unlock stops the write. Only the simulator may send keys.
+- Crash recovery puts the saved copy back under a restore-only permission and skips the dry run.
+
+Not built:
+
+- Live battery watching during the write (`supervisor.ts`). Voltage is checked between steps only.
+- A copy of the saved copy outside the vault.
+- A cap on put-back attempts.
+- Saving the order and module list before a write.
+- The clear path (service 0x14) still uses its own read-only-except-clear link, not the armed link.
+- Any real-car timing. 6 s drain, 2 s keep-alive, 300 ms gap, 120 s limit are all guesses.

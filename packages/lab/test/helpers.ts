@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DiagClient, SimTransport, createBackup, hashDids, readOnly, simTestKey, toHex } from "../../core/src/index.ts";
 import type { Backup, Bytes, DiagTransport, Pack, SimEcu } from "../../core/src/index.ts";
+import { arm } from "../../core/src/pro/index.ts";
+import type { ArmedLink, GrantSpec } from "../../core/src/pro/index.ts";
 import { Journal, LAB_MODULE, LAB_PACK, LabEngine, labVehicle } from "../src/index.ts";
 import type { LabConfig } from "../src/index.ts";
 
@@ -13,6 +15,18 @@ export const BLOCKS = [
   { did: 0x3000, length: 64 },
   { did: 0x3001, length: 16 },
 ];
+
+/** A permission wide enough for any of the rig's changes: every bit of both blocks may differ. The ceiling's service rules still apply. */
+export function wideSpec(target = LAB_MODULE): GrantSpec {
+  return {
+    target,
+    security: "sim-key",
+    dids: new Map(BLOCKS.map((b) => [b.did, { len: b.length, mask: new Uint8Array(b.length).fill(0xff), saved: new Uint8Array(b.length) }])),
+  };
+}
+
+/** Armed, with no waits and no keep-alive timer: tests must not depend on the clock. */
+export const quickArm = (t: DiagTransport, spec: GrantSpec = wideSpec()): ArmedLink => arm(t, spec, { keepAliveMs: false, gapMs: 0, sleep: async () => undefined });
 
 export interface Rig {
   ecu: SimEcu;
@@ -53,7 +67,7 @@ export function makeRig(o: { cfg?: Partial<LabConfig>; now?: () => Date; pack?: 
   const journal = new Journal(journalPath);
   const make = (path: string = journalPath): LabEngine =>
     new LabEngine({
-      transport: spy,
+      transport: quickArm(spy),
       pack: o.pack ?? LAB_PACK,
       journal: new Journal(path),
       config: { allowedModules: [LAB_MODULE], keyProvider: simTestKey, ...o.cfg },
@@ -78,3 +92,13 @@ export function makeRig(o: { cfg?: Partial<LabConfig>; now?: () => Date; pack?: 
     nonReads: () => sent.filter((d) => d[0] === 0x2e || d[0] === 0x27 || d[0] === 0x11 || (d[0] === 0x10 && d[1] !== 0x01)),
   };
 }
+
+/**
+ * Is this frame a write that changes the block, as opposed to the no-change write that comes first
+ * (the canary) or a put-back? Tests use it to aim a fault at the real change.
+ */
+export const isChange = (backup: Backup) => (d: Bytes): boolean => {
+  if (d[0] !== 0x2e) return false;
+  const did = ((d[1] as number) << 8) | (d[2] as number);
+  return toHex(d.subarray(3), "") !== backup.dids.find((x) => x.did === did)?.hex;
+};

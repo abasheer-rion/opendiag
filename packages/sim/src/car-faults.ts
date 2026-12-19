@@ -425,7 +425,8 @@ export async function sessionLock(): Promise<ScenarioResult> {
     const before = first.link.writes.length;
     const j5 = await go5();
     check("a window that lost the lock said done", j5.job.state !== "done");
-    check("a window that lost the lock sent a put-back", first.link.writes.length === before + 1);
+    // Two writes went in before the lock was lost: the no-change write, then the change. A put-back would be a third.
+    check("a window that lost the lock sent a put-back", first.link.writes.length === before + 2);
 
     // 6. Another tool changes the module before a rollback. The rollback stops and leaves their value.
     (first.s as unknown as { jobLog: unknown }).jobLog = {
@@ -482,6 +483,80 @@ export async function adapterSwapped(): Promise<ScenarioResult> {
   return r;
 }
 
+/**
+ * Stop is pressed at every possible point of a write. Writing goes off at once, and the car must end
+ * whole: never half written, never "done" when it was stopped, and nothing that is not a write to the
+ * light module's block ever reaches it.
+ */
+export async function stopSweep(maxRequest = 140): Promise<ScenarioResult> {
+  const r = result("safe mode: Stop pressed at every request");
+  const states = new Map<string, number>();
+  for (let k = 0; k <= maxRequest; k++) {
+    const x = rig();
+    try {
+      const plan = await x.s.codingPlan("drl-night-dim", 2);
+      if (!plan.proposal) throw new Error(`plan failed: ${plan.job.reason}`);
+      const at = x.link.requests + k;
+      let pressed = false;
+      x.link.faults = { hook: (n) => { if (n === at && !pressed) { pressed = true; x.s.disarm(); } } };
+      const before = x.link.writes.length;
+      const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
+      r.runs++;
+      tally(r, `${pressed ? "stopped" : "late"}:${done.job.state}`, states);
+      x.link.faults = {};
+      const b = block(x.s);
+      if (!(eq(b, original()) || eq(b, level(2)))) r.problems.push(`k=${k}: car holds a half-written light block (${done.job.state})`);
+      if (pressed && x.s.status().safeMode.state === "armed") r.problems.push(`k=${k}: still armed after Stop`);
+      if (done.job.state === "done" && !eq(b, level(2))) r.problems.push(`k=${k}: job said done but the car does not hold the new value`);
+      if (done.job.state === "aborted" && !eq(b, original())) r.problems.push(`k=${k}: job said nothing changed but the car changed`);
+      if (done.job.state === "rolled-back" && !eq(b, original())) r.problems.push(`k=${k}: job said rolled back but the car holds the new value`);
+      for (const w of x.link.writes.slice(before)) if (w.sid !== 0x2e || w.target !== SIM_LIGHT_MODULE) r.problems.push(`k=${k}: something other than a light block write reached the car (service 0x${w.sid.toString(16)})`);
+      if (x.s.status().unfinishedWrites > 0) {
+        try {
+          await x.s.recover();
+        } catch (e) {
+          r.problems.push(`k=${k}: recovery threw: ${(e as Error).message}`);
+        }
+        const a = block(x.s);
+        if (!(eq(a, original()) || eq(a, level(2)))) r.problems.push(`k=${k}: after recovery the block is half written`);
+      }
+    } finally {
+      x.cleanup();
+    }
+  }
+  r.notes.push(describeMap(states));
+  return r;
+}
+
+/** The permission runs out at each write of a job: the car ends whole, and the job never says done unless the value is in. */
+export async function permissionExpiry(): Promise<ScenarioResult> {
+  const r = result("safe mode: the permission runs out");
+  const states = new Map<string, number>();
+  for (let nth = 1; nth <= 4; nth++) {
+    const clock = { t: 0 };
+    const x = rig({}, { session: { arm: { now: () => clock.t, ttlMs: 1000 } } });
+    try {
+      const plan = await x.s.codingPlan("drl-night-dim", 2);
+      if (!plan.proposal) throw new Error(`plan failed: ${plan.job.reason}`);
+      let seen = 0;
+      x.link.faults = { hook: (_n, _t, d) => { if (d[0] === 0x2e && ++seen === nth) clock.t += 5000; } };
+      const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
+      r.runs++;
+      tally(r, `after write ${nth}:${done.job.state}`, states);
+      x.link.faults = {};
+      const b = block(x.s);
+      if (!(eq(b, original()) || eq(b, level(2)))) r.problems.push(`nth=${nth}: car holds a half-written light block`);
+      if (done.job.state === "done" && !eq(b, level(2))) r.problems.push(`nth=${nth}: said done but the value is not in`);
+      if (done.job.state !== "done" && !eq(b, original())) r.problems.push(`nth=${nth}: ${done.job.state} but the car does not hold the saved copy`);
+      if (x.s.status().unfinishedWrites > 0) r.problems.push(`nth=${nth}: an unfinished write was left behind`);
+    } finally {
+      x.cleanup();
+    }
+  }
+  r.notes.push(describeMap(states));
+  return r;
+}
+
 export const carScenarios = {
   codingLinkDeathSweep,
   clearLinkDeathSweep,
@@ -492,4 +567,6 @@ export const carScenarios = {
   twoSessionsOneCar,
   sessionLock,
   adapterSwapped,
+  stopSweep,
+  permissionExpiry,
 };

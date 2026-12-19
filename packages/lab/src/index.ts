@@ -5,3 +5,4 @@ export * from "./write-transport.ts";
 export * from "./plan.ts";
 export * from "./engine.ts";
 export * from "./sim-lab.ts";
+export * from "./twin.ts";

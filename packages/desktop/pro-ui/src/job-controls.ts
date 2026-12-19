@@ -88,6 +88,11 @@ export interface StoppedText {
   open: string;
   /** The confirm button. */
   close: string;
+  /**
+   * Set when a saved copy for a stopped put-back is not in the vault. Closing it then needs a second,
+   * separate tick, and the words say plainly that the copy is gone.
+   */
+  missing: { what: string; tick: string } | null;
 }
 
 export function stoppedText(list: readonly StoppedWrite[], realCar: boolean): StoppedText | null {
@@ -100,7 +105,15 @@ export function stoppedText(list: readonly StoppedWrite[], realCar: boolean): St
     "Close it only after you have checked the car yourself.",
     ...(realCar ? ["Real car mode switches off. To write again you switch it on again, and every check runs again from the start."] : []),
   ];
+  const gone = list.filter((w) => w.copyMissing);
+  const missing = gone.length === 0 ? null : {
+    what: gone.length === 1
+      ? `The saved copy for ${gone[0]!.module} is not in the backup vault. If you close this, nothing is left to put back from, and this app can no longer help you restore that module.`
+      : `The saved copies for ${gone.length} of these are not in the backup vault. If you close them, nothing is left to put back from, and this app can no longer help you restore those modules.`,
+    tick: "I understand the saved copy is missing and the module may stay as it is.",
+  };
   return {
+    missing,
     title: many ? `${list.length} put-backs were stopped` : "A put-back was stopped",
     what: [
       `An earlier change to ${names} was written. When the app tried to put the saved copy back, it stopped on purpose. Either the module held a value this app did not write, or this window lost its hold on the car.`,
@@ -113,5 +126,5 @@ export function stoppedText(list: readonly StoppedWrite[], realCar: boolean): St
   };
 }
 
-/** The close button is on only when the owner ticked the sentence and nothing is running. */
-export const canClose = (ticked: boolean, busy: boolean): boolean => ticked && !busy;
+/** The close button is on only when the owner ticked every sentence shown (the second one only when a copy is missing) and nothing is running. */
+export const canClose = (ticked: boolean, busy: boolean, missingTicked = true): boolean => ticked && missingTicked && !busy;

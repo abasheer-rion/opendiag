@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { verifyIntegrity } from "../../core/src/index.ts";
 import { HardStop, LAB_MODULE, LAB_PACK, RecoveryRequired, RollbackFailed, consentFor } from "../src/index.ts";
-import { makeRig } from "./helpers.ts";
+import { isChange, makeRig } from "./helpers.ts";
 
 const T = LAB_MODULE;
 const AMBIENT = { id: "ambient-colour-count", raw: 2 };
@@ -21,7 +21,11 @@ test("write: preview, consent, 0x2E, read back, committed", async () => {
 
   const out = await r.engine.apply(req, consentFor(plan.preview, "test"));
   assert.equal(out.state, "COMMITTED");
-  assert.equal(r.writes(), 1);
+  assert.equal(r.writes(), 2, "the no-change canary first, then the real write");
+  const writes = r.sent.filter((d) => d[0] === 0x2e);
+  assert.equal(Buffer.from(writes[0]!.subarray(3)).toString("hex"), backup.dids[0]!.hex.toLowerCase(), "the canary writes back exactly what the module already held");
+  assert.notEqual(Buffer.from(writes[1]!.subarray(3)).toString("hex"), backup.dids[0]!.hex.toLowerCase());
+  assert.ok(r.journal.records().some((x) => x.ev === "canary_ok" && x.did === 0x3000));
   const block = Uint8Array.from(r.ecu.cfg.dids?.[0x3000] ?? []);
   const opt = LAB_PACK.coding[0]!;
   assert.equal(verifyIntegrity(opt, block)?.ok, true, "checksum was recalculated by the pack rule");
@@ -36,7 +40,7 @@ test("write: two blocks are written in order and committed", async () => {
   const out = await r.engine.apply(req, consentFor(plan.preview, "test"));
   assert.equal(out.state, "COMMITTED");
   const dids = r.sent.filter((d) => d[0] === 0x2e).map((d) => (d[1]! << 8) | d[2]!);
-  assert.deepEqual(dids, [0x3000, 0x3001]);
+  assert.deepEqual(dids, [0x3000, 0x3000, 0x3001, 0x3001], "each block: canary, then the real write");
 });
 
 test("write: a module without security access needs no key provider", async () => {
@@ -53,7 +57,7 @@ test("write: a module that wants an unlock and has no key provider is rolled bac
   const req = { target: T, backup, changes: [AMBIENT] };
   const out = await r.engine.apply(req, consentFor((await r.engine.plan(req)).preview, "t"));
   assert.equal(out.state, "ABORTED");
-  assert.match(out.reason ?? "", /key provider/);
+  assert.match(out.reason ?? "", /no key provider/);
   assert.equal(r.writes(), 0);
   assert.equal(await r.stateHash(), backup.sha256);
 });
@@ -128,7 +132,7 @@ test("fault: voltage drops between two block writes, the first block is put back
   const req = { target: T, backup, changes: [AMBIENT, LAMP] };
   const plan = await r.engine.plan(req);
   r.hooks.after = (d) => {
-    if (d[0] === 0x2e) r.ecu.faults.voltage = 11.0; // above the module's own limit, below ours
+    if (isChange(backup)(d)) r.ecu.faults.voltage = 11.0; // above the module's own limit, below ours
   };
   const out = await r.engine.apply(req, consentFor(plan.preview, "t"));
   assert.equal(out.state, "ROLLED_BACK");
@@ -143,7 +147,7 @@ test("fault: brown-out deep enough that the module refuses the restore, then rec
   const req = { target: T, backup, changes: [AMBIENT, LAMP] };
   const plan = await r.engine.plan(req);
   r.hooks.after = (d) => {
-    if (d[0] === 0x2e) r.ecu.faults.voltage = 9.0;
+    if (isChange(backup)(d)) r.ecu.faults.voltage = 9.0;
   };
   await assert.rejects(() => r.engine.apply(req, consentFor(plan.preview, "t")), RollbackFailed);
   assert.notEqual(await r.stateHash(), backup.sha256);
@@ -159,11 +163,15 @@ test("fault: brown-out deep enough that the module refuses the restore, then rec
 test("fault: disconnect mid-write leaves a half-written block, recovery restores it", async () => {
   const r = makeRig();
   const backup = await r.backup();
-  r.ecu.faults.disconnectDuringWrite = true;
+  // The cable goes at the real change, not at the no-change canary before it.
+  r.hooks.before = (d) => {
+    if (isChange(backup)(d)) r.ecu.faults.disconnectDuringWrite = true;
+  };
   const req = { target: T, backup, changes: [AMBIENT] };
   const consent = consentFor((await r.engine.plan(req)).preview, "t");
   await assert.rejects(() => r.engine.apply(req, consent), RollbackFailed);
   assert.notEqual(await r.stateHash(), backup.sha256, "block is left half written");
+  r.hooks.before = undefined;
   await assert.rejects(() => r.restart().apply(req, undefined), RecoveryRequired);
 
   r.ecu.faults.offline = false; // cable back
@@ -183,7 +191,7 @@ test("kill: process dies after the write landed, restart finds it committed", as
   const req = { target: T, backup, changes: [AMBIENT] };
   const plan = await r.engine.plan(req);
   r.hooks.after = (d) => {
-    if (d[0] === 0x2e) throw new HardStop();
+    if (isChange(backup)(d)) throw new HardStop();
   };
   await assert.rejects(() => r.engine.apply(req, consentFor(plan.preview, "t")), HardStop);
   r.hooks.after = undefined;
@@ -217,7 +225,7 @@ test("kill: process dies between two blocks, restart puts the first one back", a
   const plan = await r.engine.plan(req);
   let n = 0;
   r.hooks.after = (d) => {
-    if (d[0] === 0x2e && ++n === 1) throw new HardStop();
+    if (isChange(backup)(d) && ++n === 1) throw new HardStop();
   };
   await assert.rejects(() => r.engine.apply(req, consentFor(plan.preview, "t")), HardStop);
   r.hooks.after = undefined;
@@ -321,7 +329,7 @@ test("recovery refuses an unfinished write for a module this session may not wri
   const req = { target: T, backup, changes: [AMBIENT, LAMP] };
   const plan = await r.engine.plan(req);
   r.hooks.after = (d) => {
-    if (d[0] === 0x2e) r.ecu.faults.voltage = 9.0;
+    if (isChange(backup)(d)) r.ecu.faults.voltage = 9.0;
   };
   await assert.rejects(() => r.engine.apply(req, consentFor(plan.preview, "t")), RollbackFailed);
   r.hooks.after = undefined;

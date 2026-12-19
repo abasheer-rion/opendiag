@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Animate, Badge, Button, Checkbox, Dialog, Icon, Panel, staggerDelay, toast } from "@opendiag/ui";
 import type { StatusTone } from "@opendiag/ui";
 import type { CheckResult, CheckTile, ChecklistReport, JobReport, StepRecord } from "../../../core/src/pro/index.ts";
-import type { ProApi, RunningJob, Status } from "./bridge.ts";
+import type { ProApi, RunningJob, SafeMode, Status } from "./bridge.ts";
+import { isStopKey, safeModeStrip, STOP_KEYS } from "./safe-mode.ts";
 import { canClose, cancelView, needsAsking, stoppedText, stoppedWord } from "./job-controls.ts";
 import type { CancelView } from "./job-controls.ts";
 
@@ -274,6 +275,7 @@ export function StoppedPutBack({ api, status, onChanged, onError }: { api: ProAp
   const [asking, setAsking] = useState(false);
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [missingTicked, setMissingTicked] = useState(false);
   const list = status?.stoppedWrites ?? [];
   const real = status?.stage === "car";
   const t = stoppedText(list, real);
@@ -281,11 +283,12 @@ export function StoppedPutBack({ api, status, onChanged, onError }: { api: ProAp
   const close = () => {
     setAsking(false);
     setTicked(false);
+    setMissingTicked(false);
   };
   const go = async () => {
     setBusy(true);
     try {
-      const r = await api.leaveStopped({ confirm: true, understood: true });
+      const r = await api.leaveStopped({ confirm: true, understood: true, ...(t.missing ? { copyMissingUnderstood: missingTicked } : {}) });
       toast(r.message);
       close();
       onChanged();
@@ -307,6 +310,7 @@ export function StoppedPutBack({ api, status, onChanged, onError }: { api: ProAp
             <li key={w.id}>
               <strong>{w.module}</strong> <span className="pro-muted pro-mono">0x{w.address.toString(16).toUpperCase().padStart(2, "0")}</span>
               <div className="pro-muted">{w.reason}</div>
+              {w.copyMissing && <div className="pro-stopped-missing"><Icon name="alert" size={14} /> Saved copy not in the vault</div>}
             </li>
           ))}
         </ul>
@@ -320,15 +324,77 @@ export function StoppedPutBack({ api, status, onChanged, onError }: { api: ProAp
         footer={
           <>
             <Button variant="tertiary" disabled={busy} onClick={close}>Cancel</Button>
-            <Button variant="danger" loading={busy} disabled={!canClose(ticked, busy)} onClick={() => void go()}>{t.close}</Button>
+            <Button variant="danger" loading={busy} disabled={!canClose(ticked, busy, !t.missing || missingTicked)} onClick={() => void go()}>{t.close}</Button>
           </>
         }
       >
         <div className="pro-stack">
           <div className="pro-text">{t.meaning.map((l) => <p key={l}>{l}</p>)}</div>
           <Checkbox checked={ticked} onChange={setTicked} label={t.tick} />
+          {t.missing && (
+            <div className="pro-stack pro-missing" role="alert">
+              <p>{t.missing.what}</p>
+              <Checkbox checked={missingTicked} onChange={setMissingTicked} label={t.missing.tick} />
+            </div>
+          )}
         </div>
       </Dialog>
     </Panel>
+  );
+}
+
+/* --------------------------------------------------- safe mode strip */
+
+/**
+ * The strip at the top of every page. Green: read-only safe mode. Yellow: armed for one job, with the time
+ * left. Red: stopped. The Stop button is a real button, reachable by keyboard, and works while a job runs.
+ */
+export function SafeModeStrip({ api, safeMode, receivedAt, onChanged, onError }: { api: ProApi; safeMode?: SafeMode; receivedAt: number; onChanged: () => void; onError: (e: unknown) => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const [stopping, setStopping] = useState(false);
+  const armed = safeMode?.state === "armed";
+  // Tick once a second while armed so the countdown moves. Nothing else needs a clock.
+  useEffect(() => {
+    if (!armed) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [armed]);
+  useEffect(() => {
+    if (!armed) setStopping(false);
+  }, [armed]);
+  const v = safeModeStrip(safeMode, receivedAt, now, stopping);
+  const stop = useCallback(async () => {
+    setStopping(true);
+    try {
+      const r = await api.disarm();
+      toast(r.message);
+      onChanged();
+    } catch (e) {
+      setStopping(false);
+      onError(e);
+    }
+  }, [api, onChanged, onError]);
+  useEffect(() => {
+    if (!armed) return undefined;
+    const on = (e: KeyboardEvent) => {
+      if (isStopKey(e)) {
+        e.preventDefault();
+        void stop();
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [armed, stop]);
+  return (
+    <div className={`pro-safe ${v.tone}`} role="status" aria-live="polite">
+      <Icon name={v.icon} size={16} />
+      <span className="pro-safe-label">{v.label}</span>
+      {v.button && (
+        <button type="button" className="pro-safe-stop" disabled={v.button.disabled} aria-keyshortcuts={STOP_KEYS} title={`Stop writing now (${STOP_KEYS})`} onClick={() => void stop()}>
+          <Icon name="stop" size={14} />
+          {v.button.label}
+        </button>
+      )}
+    </div>
   );
 }

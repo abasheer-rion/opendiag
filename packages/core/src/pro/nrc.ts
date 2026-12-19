@@ -1,6 +1,7 @@
-import { NRC_NAMES } from "../uds.ts";
+import { NRC_NAMES, answers } from "../uds.ts";
 import { TimeoutError } from "../util.ts";
 import type { Bytes } from "../util.ts";
+import { DRAIN_MS } from "../transport.ts";
 import type { DiagTransport } from "../transport.ts";
 
 /**
@@ -72,31 +73,6 @@ export class ReplyMismatch extends Error {
   }
 }
 
-/** Does `resp` answer `req`? Checks the service and the id echoed back (PID, DID, sub-function). */
-export function answers(req: Bytes, resp: Bytes): boolean {
-  const sid = req[0] ?? 0;
-  if (resp[0] === 0x7f) return resp.length >= 3 && resp[1] === sid;
-  if (resp[0] !== sid + 0x40) return false;
-  switch (sid) {
-    case 0x01:
-    case 0x09:
-      return resp[1] === req[1];
-    case 0x02:
-      return resp[1] === req[1];
-    case 0x22:
-    case 0x2e:
-      return resp[1] === req[1] && resp[2] === req[2];
-    case 0x19:
-    case 0x10:
-    case 0x3e:
-    case 0x11:
-    case 0x27:
-      return resp[1] === ((req[1] ?? 0) & 0x7f) || resp[1] === req[1];
-    default:
-      return true;
-  }
-}
-
 export interface LinkStats {
   sent: number;
   replies: number;
@@ -105,6 +81,8 @@ export interface LinkStats {
   mismatches: number;
   busy: number;
   negatives: number;
+  /** Requests held back because the module's last request had timed out and its late reply could still arrive. */
+  quarantined: number;
   /** Longest wait for a reply, ms. */
   worstMs: number;
   /** Sum of reply waits, ms, for the average. */
@@ -116,6 +94,8 @@ export interface LinkOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Most retries the whole link may spend before it stops retrying anything. */
   retryBudget?: number;
+  /** How long a module must be left alone after one of its requests timed out. Default DRAIN_MS. */
+  drainMs?: number;
 }
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -132,7 +112,7 @@ export class GuardedLink implements DiagTransport {
   get name(): string {
     return this.inner.name;
   }
-  readonly stats: LinkStats = { sent: 0, replies: 0, timeouts: 0, retries: 0, mismatches: 0, busy: 0, negatives: 0, worstMs: 0, totalMs: 0 };
+  readonly stats: LinkStats = { sent: 0, replies: 0, timeouts: 0, retries: 0, mismatches: 0, busy: 0, negatives: 0, quarantined: 0, worstMs: 0, totalMs: 0 };
   /** When each module last answered, by the link's clock. */
   readonly lastSeen = new Map<number, number>();
   readonly nrcCounts = new Map<number, number>();
@@ -140,12 +120,16 @@ export class GuardedLink implements DiagTransport {
   private readonly sleep: (ms: number) => Promise<void>;
   private spent = 0;
   private readonly budget: number;
+  private readonly drainMs: number;
+  /** When each module's last request timed out. It is left alone until the drain window has passed. */
+  private readonly tainted = new Map<number, number>();
 
   constructor(inner: DiagTransport, o: LinkOptions = {}) {
     this.inner = inner;
     this.now = o.now ?? (() => performance.now());
     this.sleep = o.sleep ?? realSleep;
     this.budget = o.retryBudget ?? 12;
+    this.drainMs = o.drainMs ?? DRAIN_MS;
   }
 
   open = () => this.inner.open();
@@ -162,6 +146,22 @@ export class GuardedLink implements DiagTransport {
     return this.spent < this.budget;
   }
 
+  /**
+   * The wire has no request number. After a timeout, the module's late reply could still arrive and
+   * be taken for the answer to the next request. So the next request to that module waits until the
+   * window has passed, which lets the late reply land (and be dropped by the link underneath) first.
+   */
+  private async settle(target: number): Promise<void> {
+    const at = this.tainted.get(target);
+    if (at === undefined) return;
+    this.tainted.delete(target);
+    const wait = this.drainMs - (this.now() - at);
+    if (wait > 0) {
+      this.stats.quarantined++;
+      await this.sleep(wait);
+    }
+  }
+
   async request(target: number, data: Bytes, timeoutMs?: number): Promise<Bytes> {
     const changing = changesCar(data);
     const seenBefore = this.lastSeen.has(target);
@@ -170,6 +170,7 @@ export class GuardedLink implements DiagTransport {
     let strayTries = 0;
     let lostTries = 0;
     for (;;) {
+      await this.settle(target);
       s.sent++;
       const t0 = this.now();
       let resp: Bytes;
@@ -178,6 +179,7 @@ export class GuardedLink implements DiagTransport {
       } catch (e) {
         if (!(e instanceof TimeoutError)) throw e;
         s.timeouts++;
+        this.tainted.set(target, this.now());
         // A lost frame on a read is asked again once, but only to a module that has answered before.
         if (!changing && seenBefore && lostTries < 1 && this.canRetry()) {
           lostTries++;
@@ -220,3 +222,4 @@ export class GuardedLink implements DiagTransport {
     }
   }
 }
+export { answers } from "../uds.ts";

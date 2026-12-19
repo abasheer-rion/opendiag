@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { DiagClient, SimTransport, createBackup, readOnly, simTestKey, toHex } from "../../core/src/index.ts";
-import type { DiagTransport } from "../../core/src/index.ts";
-import { LabEngine } from "./engine.ts";
+import { DiagClient, SimTransport, createBackup, fromHex, readOnly, simTestKey, toHex } from "../../core/src/index.ts";
+import type { Bytes, DiagTransport } from "../../core/src/index.ts";
+import { arm, changeSpec } from "../../core/src/pro/index.ts";
+import { LabEngine, LabPlanner } from "./engine.ts";
 import { LabRefusal, RecoveryRequired } from "./errors.ts";
 import { Journal } from "./journal.ts";
 import { consentFor } from "./plan.ts";
@@ -104,7 +105,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
   const transport: DiagTransport = new SimTransport(labVehicle());
   const journal = new Journal(a.journal ?? "/dev/null");
   if (a.cmd === "apply" && !a.journal) return fail(io, "apply needs --journal FILE");
-  const engine = new LabEngine({ transport, pack: LAB_PACK, journal, config: { allowedModules: [LAB_MODULE], keyProvider: simTestKey } });
+  const config = { allowedModules: [LAB_MODULE], keyProvider: simTestKey };
+  // The preview only reads, so it holds a read-only link. Writing needs an armed link, made below for this one change.
+  const planner = new LabPlanner({ link: readOnly(transport), pack: LAB_PACK, journal, config });
   try {
     const backup = await createBackup(new DiagClient(readOnly(transport)), {
       target: LAB_MODULE,
@@ -113,13 +116,22 @@ export async function run(argv: string[], io: Io): Promise<number> {
     });
     const req = { target: LAB_MODULE, backup, changes: a.changes };
     if (a.cmd === "preview") {
-      io.out(show((await engine.plan(req)).preview));
+      io.out(show((await planner.plan(req)).preview));
       return 0;
     }
-    const plan = await engine.plan(req);
+    const plan = await planner.plan(req);
     io.out(show(plan.preview));
     if (!a.yes || !a.consentBy) return fail(io, "not written: add --consent-by NAME and --yes to confirm this exact change");
-    const out = await engine.apply(req, consentFor(plan.preview, a.consentBy));
+    // Armed for this one change: these blocks, these bits, two minutes. The simulator may be given its test key.
+    const saved = new Map<number, Bytes>(req.backup.dids.map((d) => [d.did, fromHex(d.hex)]));
+    const armed = arm(transport, changeSpec(LAB_MODULE, saved, plan.intended, "sim-key"), { keepAliveMs: false });
+    const engine = new LabEngine({ transport: armed, pack: LAB_PACK, journal, config });
+    let out;
+    try {
+      out = await engine.apply(req, consentFor(plan.preview, a.consentBy));
+    } finally {
+      armed.end();
+    }
     io.out(`${out.state}${out.reason ? ": " + out.reason : ""} (write ${out.txn})`);
     return out.state === "COMMITTED" ? 0 : 4;
   } catch (e) {
