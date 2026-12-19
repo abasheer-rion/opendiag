@@ -50,6 +50,30 @@ export interface StoppedWrite {
 }
 export interface LeaveReply { left: number; skipped: number; realCarModeOff: boolean; copyMissing: number; message: string }
 
+export interface LogEntry {
+  seq: number;
+  t: number;
+  dir: "tx" | "rx" | "err" | "evt";
+  target: number | null;
+  hex: string;
+  hidden: number;
+  decode: string;
+  ms: number | null;
+  changes: boolean;
+  hash: string;
+}
+export interface LogReply {
+  entries: LogEntry[];
+  /** Position of the newest entry. Ask for entries after it next time. */
+  last: number;
+  count: number;
+  cap: number;
+  dropped: number;
+  head: string;
+  chainOk: boolean;
+  badSeq?: number;
+}
+
 export interface Status {
   stage: "simulator" | "car";
   adapter: ProAdapter;
@@ -122,6 +146,8 @@ export interface ProApi {
   /** Writing off, now. Works while a job runs. A saved copy that is already going back still finishes. */
   disarm(): Promise<DisarmReply>;
   checkResults(): Promise<VaultMeta[]>;
+  /** Look only: frames the guarded link carried after `since`. Unlock data is already hidden. */
+  logRead(a?: { since?: number }): Promise<LogReply>;
 }
 
 declare global {
@@ -130,7 +156,7 @@ declare global {
 
 const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
-  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results",
+  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

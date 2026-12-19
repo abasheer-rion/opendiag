@@ -1,0 +1,106 @@
+/* Expert mode: dense, terse, hex first. Same dark family as the rest. Tokens only, no inline styles, no animation. */
+.ex { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: var(--bg); color: var(--text-body); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 22px; }
+.ex * { box-sizing: border-box; }
+.ex button { font: inherit; color: inherit; }
+.ex :focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ex h2 { margin: 0 0 var(--space-2); font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.t-ok { color: var(--ok); }
+.t-warn { color: var(--warn); }
+.t-alert { color: var(--alert); }
+.t-info { color: var(--info); }
+.t-neutral { color: var(--text-2); }
+.ex-dim { color: var(--muted); }
+.ex-hex { font-family: var(--font-mono); color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* top bar and strip */
+.ex-top { display: flex; align-items: center; gap: var(--space-3); min-height: 40px; padding: 0 var(--space-3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.ex-brand { font-family: var(--font-text); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; }
+.ex-help { margin-left: auto; }
+.ex-link { all: unset; cursor: pointer; color: var(--link); padding: 0 var(--space-1); border-radius: var(--radius-sm); }
+.ex-link:focus-visible { outline: 2px solid var(--focus); }
+.ex-mode { display: inline-flex; border: 1px solid var(--border-2); border-radius: var(--radius-md); overflow: hidden; }
+.ex-mode button { all: unset; cursor: pointer; padding: 0 var(--space-3); line-height: 26px; color: var(--text-2); font-family: var(--font-text); font-size: var(--fs-xs); }
+.ex-mode button.is-on { background: var(--accent-soft); color: var(--text); }
+.ex-mode button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ex-safe { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: 0 var(--space-2); border: 1px solid currentColor; border-radius: var(--radius-md); min-width: 0; }
+.ex-safe-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ex-stop { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); line-height: 22px; border: 1px solid var(--alert); border-radius: var(--radius-sm); color: var(--alert); }
+.ex-stop:disabled { opacity: 0.5; cursor: default; }
+.ex-stop:focus-visible { outline: 2px solid var(--alert); outline-offset: 1px; }
+.ex-strip { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); min-height: 30px; padding: 4px var(--space-3); border-bottom: 1px solid var(--border); }
+.ex-f { white-space: nowrap; }
+.ex-f i { font-style: normal; color: var(--muted); }
+.ex-f b { font-weight: var(--fw-medium); }
+
+.ex-notices { max-height: 30vh; overflow: auto; }
+.ex-notices:not(:empty) { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+
+/* three panes */
+.ex-main { display: grid; grid-template-columns: 280px minmax(0, 1fr) 260px; min-height: 0; }
+.ex-tree { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; border-right: 1px solid var(--border); }
+.ex-tree-b { overflow: auto; padding: var(--space-1) 0; }
+.ex-n { display: flex; align-items: center; gap: var(--space-2); height: 22px; padding-right: var(--space-2); cursor: default; white-space: nowrap; }
+.ex-n.d0 { padding-left: var(--space-2); }
+.ex-n.d1 { padding-left: calc(var(--space-2) + 14px); }
+.ex-n.d2 { padding-left: calc(var(--space-2) + 28px); }
+.ex-n:hover { background: var(--hover); }
+.ex-n.is-sel { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--focus); color: var(--text); }
+.ex-n.is-dim .ex-n-l { color: var(--muted); }
+.ex-n-chev { width: 12px; flex: none; color: var(--muted); display: inline-flex; }
+.ex-n-l { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ex-risk { margin-left: auto; color: var(--muted); }
+.ex-risk.r-X { color: var(--alert); }
+.ex-risk.r-W { color: var(--warn); }
+.ex-prompt { min-height: 26px; padding: 2px var(--space-3); border-top: 1px solid var(--border); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-prompt.is-live { color: var(--text); background: var(--surface); }
+
+.ex-ws { display: grid; grid-template-rows: 32px minmax(0, 1fr); min-width: 0; min-height: 0; }
+.ex-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--surface); }
+.ex-tab { display: inline-flex; align-items: center; flex: none; border-right: 1px solid var(--border); }
+.ex-tab > button:first-child { all: unset; cursor: pointer; padding: 0 var(--space-2) 0 var(--space-3); line-height: 31px; color: var(--text-2); white-space: nowrap; }
+.ex-tab.is-on { background: var(--bg); box-shadow: inset 0 -2px 0 var(--focus); }
+.ex-tab.is-on > button:first-child { color: var(--text); }
+.ex-x { all: unset; cursor: pointer; width: 20px; height: 20px; margin-right: var(--space-1); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); color: var(--muted); }
+.ex-x:hover { background: var(--hover); color: var(--text); }
+.ex-x:focus-visible, .ex-tab > button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ex-pane { overflow: auto; padding: var(--space-3) var(--space-4); min-height: 0; }
+.ex-insp { overflow: auto; padding: var(--space-3); border-left: 1px solid var(--border); }
+
+/* key and value rows, tables */
+.ex-kv { margin: 0; }
+.ex-kv-row { display: grid; grid-template-columns: 12em minmax(0, 1fr); gap: var(--space-3); border-bottom: 1px solid var(--border); }
+.ex-kv dt { color: var(--muted); }
+.ex-insp .ex-kv-row { grid-template-columns: 3.5em minmax(0, 1fr); gap: var(--space-2); }
+.ex-kv dd { margin: 0; overflow-wrap: anywhere; }
+.ex-table { width: 100%; border-collapse: collapse; margin: var(--space-2) 0; }
+.ex-table th { position: sticky; top: calc(-1 * var(--space-3)); background: var(--bg); text-align: left; color: var(--muted); font-weight: var(--fw-regular); border-bottom: 1px solid var(--border-2); padding: 0 var(--space-3) 0 0; }
+.ex-table td { padding: 0 var(--space-3) 0 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.ex-line { margin: var(--space-1) 0; }
+.ex-src { margin: var(--space-3) 0 0; color: var(--muted); }
+.ex-empty p { margin: 0; }
+.ex-children { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.ex-helpbox { max-width: 560px; }
+
+/* log along the bottom. A fixed height, so frames arriving never move anything above it. */
+.ex-log { display: grid; grid-template-rows: 26px 168px; border-top: 1px solid var(--border-2); background: var(--surface); }
+.ex-log.is-closed { grid-template-rows: 26px; }
+.ex-log-h { display: flex; gap: var(--space-4); align-items: center; padding: 0 var(--space-3); border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+.ex-log-b { list-style: none; margin: 0; padding: 0; overflow: auto; background: var(--bg); }
+.ex-lr { display: grid; grid-template-columns: 12ch 4ch 3ch minmax(0, 30ch) 8ch minmax(0, 1fr); gap: var(--space-3); padding: 0 var(--space-3); height: 22px; white-space: nowrap; }
+.ex-lr > span { overflow: hidden; text-overflow: ellipsis; }
+.ex-lr .c-t, .ex-lr .c-m { color: var(--muted); }
+.ex-lr .c-h { color: var(--text); }
+.ex-lr.d-rx .c-d { color: var(--info); }
+.ex-lr.d-err .c-h, .ex-lr.d-err .c-x { color: var(--alert); }
+.ex-lr.t-warn .c-x { color: var(--warn); }
+.ex-lr.d-evt { color: var(--muted); }
+
+/* narrower windows: the inspector goes first, then the tree narrows */
+@media (max-width: 1000px) { .ex-main { grid-template-columns: 240px minmax(0, 1fr); } .ex-insp { display: none; } }
+@media (max-width: 720px) {
+  .ex-main { grid-template-columns: 180px minmax(0, 1fr); }
+  .ex-lr { grid-template-columns: 12ch 4ch 3ch minmax(0, 1fr); }
+  .ex-lr .c-m, .ex-lr .c-x { display: none; }
+  .ex-brand { display: none; }
+}

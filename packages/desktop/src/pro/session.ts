@@ -4,7 +4,7 @@ import { DiagClient, ClearingClient, ENET_FULL_RANGE, EnetLink, SimTransport, re
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import {
-  ADAPTATIONS, CAR_FEM_ADDRESS, CarLock, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  ADAPTATIONS, CAR_FEM_ADDRESS, CarLock, FrameLog, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
 } from "../../../core/src/pro/index.ts";
 import type { ArmOptions, ArmedLink, ArmedStatus, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
@@ -102,6 +102,8 @@ export class ProSession {
   private readonly proposals = new Map<string, { proposal: CodingProposal; backup: Backup }>();
   private readonly journalPath: string;
   private readonly jobLog: JobLog;
+  /** Every frame the guarded link carries, redacted, in a hash chain. Look only. The Expert window reads it. */
+  readonly frames = new FrameLog();
   private readonly now: () => Date;
   /** Random per session. Names this window in the car's lock. */
   readonly sessionId = crypto.randomUUID();
@@ -413,7 +415,7 @@ export class ProSession {
   private wired: { inner: DiagTransport; g: GuardedLink; epoch: number } | undefined;
   private epoch = 0;
   private get wire(): GuardedLink {
-    if (!this.wired || this.wired.inner !== this.link) this.wired = { inner: this.link, g: new GuardedLink(this.link, { sleep: this.sleep }), epoch: ++this.epoch };
+    if (!this.wired || this.wired.inner !== this.link) this.wired = { inner: this.link, g: new GuardedLink(this.link, { sleep: this.sleep, frames: this.frames }), epoch: ++this.epoch };
     return this.wired.g;
   }
   /** A simulated car needs no settling time, so waits cost nothing there. */
@@ -463,6 +465,22 @@ export class ProSession {
     return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
   }
 
+  /** Frames after `since`, with the state of the hash chain. Nothing here can send. */
+  logRead(since: number) {
+    const v = this.frames.verify();
+    const entries = this.frames.since(since).map((e) => ({ seq: e.seq, t: e.t, dir: e.dir, target: e.target, hex: e.hex, hidden: e.hidden, decode: e.decode, ms: e.ms, changes: e.changes, hash: e.hash.slice(0, 12) }));
+    return {
+      entries,
+      last: this.frames.lastSeq,
+      count: this.frames.count,
+      cap: this.frames.cap,
+      dropped: this.frames.dropped,
+      head: this.frames.head.slice(0, 12),
+      chainOk: v.ok,
+      ...(v.badSeq !== undefined ? { badSeq: v.badSeq } : {}),
+    };
+  }
+
   status() {
     const isCar = this.isCar;
     return {
@@ -502,6 +520,7 @@ export class ProSession {
     if (adapter === "sim") {
       this.adapter = PRO_ADAPTERS.find((a) => a.id === "sim") as ProAdapter;
       this.link = this.simLink;
+      this.frames.note("link: simulator");
       return this.status();
     }
     if (host === undefined) throw new IpcRejected("connect: an ENET address is needed");
@@ -518,6 +537,8 @@ export class ProSession {
       this.carVin = vin;
       this.carModules = found.alive;
       this.adapter = PRO_ADAPTERS.find((a) => a.id === "enet") as ProAdapter;
+      // The first read of the car number and the module scan went out before the guarded link existed, so they are not in the log.
+      this.frames.note("link: ENET connected (first scan not logged)");
     } catch (e) {
       await raw.close().catch(() => undefined);
       throw e;

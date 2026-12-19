@@ -13,3 +13,4 @@ export * from "./checks-lib.ts";
 export * from "./lists.ts";
 export * from "./ceiling.ts";
 export * from "./safe-link.ts";
+export * from "./frame-log.ts";

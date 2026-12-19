@@ -6,6 +6,11 @@ import type { ProApi, Status as ProStatus, Vehicle } from "./bridge.ts";
 import { Backups, Car, Coding, Faults } from "./screens.tsx";
 import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
 import { safeModeStrip } from "./safe-mode.ts";
+import { ExpertApp } from "./expert/ExpertApp.tsx";
+import { useExpertState } from "./expert/hooks.ts";
+import { ModeSwitch } from "./expert/mode-switch.tsx";
+import { readMode, writeMode } from "./expert/mode.ts";
+import type { Mode } from "./expert/mode.ts";
 
 const NAV: NavGroup[] = [
   {
@@ -40,6 +45,14 @@ export function App() {
     setStatusAt(Date.now());
   }, []);
   const [vehicle, setVehicle] = useState<Vehicle>();
+  const [vehicleAt, setVehicleAt] = useState(0);
+  // Simple or Expert. Only what is shown changes: every refusal and every gate lives in the main process.
+  const [mode, setModeRaw] = useState<Mode>(() => readMode(typeof localStorage === "undefined" ? undefined : localStorage));
+  const setMode = useCallback((m: Mode) => {
+    setModeRaw(m);
+    writeMode(typeof localStorage === "undefined" ? undefined : localStorage, m);
+  }, []);
+  const ex = useExpertState(vehicle);
   const [error, setError] = useState<string>();
 
   const refresh = useCallback(async () => {
@@ -47,6 +60,7 @@ export function App() {
       // Status first and on its own: it is quick, and screens act on it (a closed stopped put-back must vanish at once).
       setStatus(await api.status());
       setVehicle(await api.vehicle());
+      setVehicleAt(Date.now());
       setError(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the car.");
@@ -67,6 +81,38 @@ export function App() {
   };
   const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong.");
 
+  const stopped = <StoppedPutBack api={api} status={status} onChanged={refresh} onError={fail} />;
+  if (mode === "expert") {
+    return (
+      <>
+        <ExpertApp
+          api={api}
+          {...(status ? { status } : {})}
+          {...(vehicle ? { vehicle } : {})}
+          {...(error ? { error } : {})}
+          statusAt={statusAt}
+          vehicleAt={vehicleAt}
+          tree={ex.tree}
+          state={ex.state}
+          dispatch={ex.dispatch}
+          onChanged={refresh}
+          onSimple={(route) => {
+            setMode("simple");
+            location.hash = `#/${route ?? "car"}`;
+          }}
+          notices={
+            <>
+              {error && <p className="pro-note warn">{error}</p>}
+              {lockedOut && <p className="pro-note warn" role="status">{lockedOut}</p>}
+              {stopped}
+            </>
+          }
+        />
+        <Toaster />
+      </>
+    );
+  }
+
   return (
     <>
       <Shell
@@ -76,6 +122,7 @@ export function App() {
         onNavigate={go}
         topRight={
           <>
+            <ModeSwitch mode={mode} onChange={setMode} />
             <Status value={error ? "No answer" : status ? (status.stage === "car" ? "Real car" : "Simulator") : "Connecting"} tone={error ? "alert" : status ? (status.stage === "car" ? "ok" : "info") : "neutral"} />
             {status?.realCarMode ? <Badge tone="alert" icon="alert">Real car mode on</Badge> : <Badge tone="warn" icon="flask">{status?.stage === "car" ? "Read only" : "Practice only"}</Badge>}
           </>
@@ -86,7 +133,7 @@ export function App() {
         {error && <p className="pro-note warn">{error}</p>}
         {lockedOut && <p className="pro-note warn" role="status">{lockedOut}</p>}
         {/* On every page: a stopped put-back blocks every write, so it must never be hidden on the page the owner happens to be on. */}
-        <StoppedPutBack api={api} status={status} onChanged={refresh} onError={fail} />
+        {stopped}
         {route === "faults" ? (
           <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
         ) : route === "coding" ? (

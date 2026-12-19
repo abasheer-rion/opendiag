@@ -1,6 +1,6 @@
 # Pro Expert mode: the design
 
-Written 2026-12-18. Docs only. Nothing here is built. Synthesis of `docs/research/expert-navigation.md`, `expert-bare-level.md` and `expert-connections.md`. Binding rules stay in `read-and-write-rules.md`, `failsafe-coding-spec.md`, `pro-checks.md`. Where this page is looser than those, this page is wrong.
+Written 2026-12-18. Slice 1 is built (see section 14); the rest is not. Synthesis of `docs/research/expert-navigation.md`, `expert-bare-level.md` and `expert-connections.md`. Binding rules stay in `read-and-write-rules.md`, `failsafe-coding-spec.md`, `pro-checks.md`. Where this page is looser than those, this page is wrong.
 
 Clean-room: ideas from public descriptions, redrawn and reworded by us. No text, screenshots, icons, data files or code from BMW, ISTA, E-Sys, INPA, NCS Expert or any GPL source. URLs and licences are in the three research docs. Tool names appear here for comparison only, never in public site copy. Public copy bans safe, safely, brick, guarantee and competitor names.
 
@@ -227,3 +227,11 @@ Fixed in these docs: console, scripts and timing contradictions between the rese
 Default if no answer: language Both, function-key footer on, hide rules per car, server is a local log viewer only.
 
 Everything about real-car behaviour is unverified until a capture on the F30.
+
+## 14. Build log
+
+**Slice 1, built 2026-12-18 on branch `pro-expert`.** Simple/Expert switch in the Pro app (kept in the window only, default Simple). Tree with four roots and, under Modules, one node per module with seven children. Tabs, status strip with the safe-mode segment and its Stop button, inspector, log pane. Keys: arrows, Enter, Esc, `g`, `/`, `?`, plus `F1 F2 F3 F4 F7`, `L`, `Ctrl+1..9`, `Ctrl+W`, `Ctrl+J`. Panes that read real data: Link profile, Link trace, Car identity, Module overview, Module identity, Module faults (bare list), Jobs, Backups. Everything else says `not in this build`.
+
+Frame logger: in the guarded link (`packages/core/src/pro/frame-log.ts`), so jobs, reads and armed writes all land in it. Data of `0x27` and `0x29` exchanges is replaced by a bullet count before storing. Hash chain over every entry. Ring of 4000, with the hash of the last dropped entry kept as the anchor. One new look-only channel, `pro:log-read`, which takes a position and nothing else.
+
+Known gaps, unverified or not done: the first read and scan while an ENET link opens happen before the guarded link exists and are not logged (a note line says so). Frames refused by the read-only link are not logged. The hash chain detects edits in memory and in an export, it is not a signature. Language toggle is in (`L`) but only labels, not search tuning. Ctrl+W and Ctrl+Tab are browser keys in a plain browser tab, so tab closing by keyboard only works in the Electron window (not checked there). No real car has been connected to any of this. The simulator has no module at 0x40; its light module (0x6B) stands in for the body module.

@@ -29,6 +29,8 @@ export const PRO_CHANNELS = {
   disarm: "pro:disarm",
   leaveStopped: "pro:leave-stopped",
   checkResults: "pro:check-results",
+  /** Look only: frames the guarded link already carried. It cannot send anything. */
+  logRead: "pro:log-read",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -169,6 +171,14 @@ export function parseLeaveStopped(v: unknown): { confirm: true; understood: true
   if (o.understood !== true) throw new IpcRejected("leave-stopped: you must confirm you know the module may hold a value this app did not write");
   if (o.copyMissingUnderstood !== undefined && typeof o.copyMissingUnderstood !== "boolean") throw new IpcRejected("leave-stopped: copyMissingUnderstood must be true or false");
   return { confirm: true, understood: true, copyMissingUnderstood: o.copyMissingUnderstood === true };
+}
+
+/** Frames after a position. Nothing else can be asked of the log: no filter text, no frame, no write. */
+export function parseLogRead(v: unknown): { since: number } {
+  if (v === undefined || v === null) return { since: 0 };
+  const o = plain(v, "log-read");
+  only(o, ["since"], "log-read");
+  return { since: o.since === undefined ? 0 : int(o.since, "since", 0, 2_000_000_000) };
 }
 
 export interface SimArgs {

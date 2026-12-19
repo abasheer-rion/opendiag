@@ -13,6 +13,7 @@ import { DRL_DID, FEATURES, sessionMargin, GuardedLink, SIM_LIGHT_MODULE, jobChe
 import type { CarCtx, ChecklistReport, CheckResult, ListBase, Risk } from "../../core/src/pro/index.ts";
 import { carScenarios, FlakyLink, block, describeMap, eq, leaseFile, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
 import type { Rig, ScenarioResult } from "./car-faults.ts";
+import { expertScenarios } from "./expert-scenarios.ts";
 import type { ProSession } from "../../desktop/src/pro/session.ts";
 
 type Job = Awaited<ReturnType<ProSession["codingApply"]>>["job"];
@@ -846,4 +847,4 @@ export const checkScenarios = {
 void problemsFrom;
 
 /** Every car scenario: the fault sweeps and the checklist scenarios. */
-export const allScenarios = { ...carScenarios, ...checkScenarios };
+export const allScenarios = { ...carScenarios, ...checkScenarios, ...expertScenarios };
