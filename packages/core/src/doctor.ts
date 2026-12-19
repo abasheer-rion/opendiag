@@ -1,6 +1,6 @@
 import { TimeoutError } from "./util.ts";
-import { EnetLink } from "./link.ts";
-import { readDid, testerPresent } from "./uds.ts";
+import { EnetLink, LinkError } from "./link.ts";
+import { NegativeResponse, SID, expectPositive, readDid, testerPresent } from "./uds.ts";
 import { readOnly } from "./transport.ts";
 import { discoverAdapters, localInterfaces } from "./discovery.ts";
 import type { DiscoveryOptions, FoundAdapter, LocalInterface } from "./discovery.ts";
@@ -32,6 +32,8 @@ export interface DoctorOptions {
   settleMs?: number;
   readTimeoutMs?: number;
   burst?: number;
+  /** Wait before the one wake retry after a "busy, repeat request" refusal. */
+  wakeRetryMs?: number;
 }
 
 const ENGINE = 0x12;
@@ -105,25 +107,60 @@ export async function runDoctor(opts: DoctorOptions = {}): Promise<DoctorResult>
     const named = found.find((f) => f.host === host)?.diagAddress;
     const gateway = named !== undefined && named >= QUICK_RANGE[0] && named <= QUICK_RANGE[1] ? named : GATEWAY;
     let module: number | undefined;
+    // A negative response is an answer: that module is awake but refused this identifier
+    // (a gateway commonly has no VIN to give). It is never a closed connection, so the
+    // next target is tried and the busy-app wording is kept for real link errors only.
+    const refused: { module: number; nrc: number }[] = [];
     try {
       for (const m of new Set([gateway, ENGINE])) {
-        try {
-          await t.request(m, readDid(0xf190), opts.readTimeoutMs ?? 2000);
-          module = m;
-          break;
-        } catch (e) {
-          if (!(e instanceof TimeoutError)) throw e;
+        // One wake retry: "busy, repeat request" (0x21) from a module that is still
+        // waking up is asked once more after a short wait, then we move on.
+        for (let attempt = 0; attempt < 2 && module === undefined; attempt++) {
+          try {
+            expectPositive(SID.READ_DID, await t.request(m, readDid(0xf190), opts.readTimeoutMs ?? 2000));
+            module = m;
+          } catch (e) {
+            if (e instanceof NegativeResponse) {
+              if (e.nrc === 0x21 && attempt === 0) {
+                await new Promise((r) => setTimeout(r, opts.wakeRetryMs ?? 250));
+                continue;
+              }
+              refused.push({ module: m, nrc: e.nrc });
+              break;
+            }
+            if (e instanceof TimeoutError) break;
+            throw e;
+          }
         }
+        if (module !== undefined) break;
       }
-    } catch {
-      checks.push({ id: "read", status: "fail", text: "The connection closed during the first read.", fix: BUSY_APP });
+    } catch (e) {
+      if (e instanceof LinkError) {
+        checks.push({ id: "read", status: "fail", text: "The connection closed during the first read.", fix: BUSY_APP });
+      } else {
+        checks.push({ id: "read", status: "fail", text: "The car sent an answer doctor could not use during the first read.", fix: "Replug the adapter, check the ignition is on and run doctor again." });
+      }
       return done();
     }
-    if (module === undefined) {
+    if (module === undefined && refused.length === 0) {
       checks.push({ id: "read", status: "fail", text: `No answer from module ${hex2(gateway)}${gateway === ENGINE ? "" : ` or ${hex2(ENGINE)}`}. The ignition may be off.`, fix: "Switch the ignition on (engine off), wait 30 seconds and run doctor again." });
       return done();
     }
-    checks.push({ id: "read", status: "ok", text: `Module ${hex2(module)} answered a basic read.` });
+    if (module === undefined) {
+      // Every target answered but refused the identifier: the connection itself works,
+      // so this is a warning and the ping burst still runs against a module that spoke.
+      const first = refused[0] as { module: number; nrc: number };
+      module = first.module;
+      checks.push({
+        id: "read",
+        status: "warn",
+        text: `Module ${hex2(first.module)} answered but refused the basic read (refusal code ${hex2(first.nrc)}), so the connection works but that identifier is not offered there.`,
+        fix: "Nothing to fix for the connection. Carry on to a module scan or fault read, which ask each module in turn.",
+      });
+    } else {
+      const earlier = refused.map((r) => `Module ${hex2(r.module)} answered but refused that read (refusal code ${hex2(r.nrc)}), so doctor tried the next module.`).join(" ");
+      checks.push({ id: "read", status: "ok", text: `Module ${hex2(module)} answered a basic read.${earlier ? ` ${earlier}` : ""}` });
+    }
 
     const lostLink = (): boolean => link.state === "lost";
     const count = opts.burst ?? 10;
@@ -132,10 +169,12 @@ export async function runDoctor(opts: DoctorOptions = {}): Promise<DoctorResult>
     for (let i = 0; i < count && !lostLink(); i++) {
       const t0 = performance.now();
       try {
-        await t.request(module, testerPresent(), 1000);
+        expectPositive(SID.TESTER_PRESENT, await t.request(module, testerPresent(), 1000));
         times.push(performance.now() - t0);
-      } catch {
-        lost++;
+      } catch (e) {
+        // A refusal is still an answer on the wire, so it counts as a ping that landed.
+        if (e instanceof NegativeResponse) times.push(performance.now() - t0);
+        else lost++;
       }
     }
     const sorted = [...times].sort((a, b) => a - b);

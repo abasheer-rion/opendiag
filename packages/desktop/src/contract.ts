@@ -46,7 +46,11 @@ export type AdapterId = "sim" | "demo" | "enet";
 
 export interface ConnectArgs {
   adapter: AdapterId;
-  /** ENET only. A private network address, for example 169.254.1.1 or 192.168.0.10. */
+  /**
+   * ENET only. A private network address, for example 169.254.1.1 or 192.168.0.10.
+   * Left out means: find the adapter with the UDP discovery message and connect to the
+   * one that answers (the normal ENET cable flow, where the address is not known ahead).
+   */
   host?: string;
   /** ENET only. Left out means the standard ENET port (6801). */
   port?: number;
@@ -94,9 +98,9 @@ export interface AdapterInfo {
 }
 
 export const ADAPTERS: readonly AdapterInfo[] = Object.freeze([
-  { id: "demo", label: "Simulator: demo car", needs: [], note: "Pretend car with 15 modules, faults and live data. Nothing leaves this computer." },
-  { id: "sim", label: "Simulator: basic", needs: [], note: "Smallest pretend car. Nothing leaves this computer." },
-  { id: "enet", label: "WiFi or cable ENET", needs: ["host"], note: "BMW ENET adapter on your local network. Reads only." },
+  { id: "demo", label: "SIMULATED: demo car (no car connected)", needs: [], note: "Pretend car with 15 modules, faults and live data. Nothing leaves this computer." },
+  { id: "sim", label: "SIMULATED: basic car (no car connected)", needs: [], note: "Smallest pretend car. Nothing leaves this computer." },
+  { id: "enet", label: "ENET cable or WiFi (real car)", needs: [], note: "BMW ENET adapter on your local network. Found automatically, or type its address. Reads only." },
 ]);
 
 function plainObject(v: unknown, what: string): Record<string, unknown> {
@@ -138,11 +142,13 @@ export function parseConnect(v: unknown): ConnectArgs {
     return { adapter: o.adapter };
   }
   if (o.adapter === "enet") {
-    if (typeof o.host !== "string" || !isLocalIpv4(o.host)) {
+    // No host: the main process finds the adapter by UDP discovery. A typed host must
+    // still be a local network address; internet addresses are refused either way.
+    if (o.host !== undefined && (typeof o.host !== "string" || !isLocalIpv4(o.host))) {
       throw new IpcRejected("connect: ENET needs a local network address such as 169.254.1.1 or 192.168.0.10");
     }
-    if (o.port === undefined) return { adapter: "enet", host: o.host };
-    return { adapter: "enet", host: o.host, port: int(o.port, "port", 1, 65535) };
+    const port = o.port === undefined ? undefined : int(o.port, "port", 1, 65535);
+    return { adapter: "enet", ...(o.host === undefined ? {} : { host: o.host as string }), ...(port === undefined ? {} : { port }) };
   }
   throw new IpcRejected("connect: unknown adapter");
 }

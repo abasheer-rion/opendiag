@@ -49,10 +49,10 @@ export async function connectDesktop(api: OpenDiagApi, args: ConnectArgs): Promi
   const info = await plain(api.connect(args), "connect");
   const label =
     args.adapter === "enet"
-      ? `ENET ${args.host ?? ""}${args.port ? ":" + args.port : ""}`
+      ? `ENET ${info.host ?? args.host ?? ""}${args.port ? ":" + args.port : ""}`
       : args.adapter === "demo"
-        ? "Simulator: demo car"
-        : "Simulator: basic";
+        ? "SIMULATED: demo car"
+        : "SIMULATED: basic car";
   return new DesktopSource(api, label, args.adapter === "enet" ? "enet" : "bridge-sim", info.orderHint);
 }
 

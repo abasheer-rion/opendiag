@@ -84,7 +84,7 @@ test("connect: ENET only to a local network address", async () => {
     await rejects(sim().invoke("session:connect", { adapter: "enet", host: h }), /local network address/);
   }
   for (const h of ["169.254.1.1", "192.168.0.10", "10.1.2.3", "172.16.0.1", "172.31.255.255", "127.0.0.1"]) assert.equal(isLocalIpv4(h), true, h);
-  await rejects(sim().invoke("session:connect", { adapter: "enet" }), /local network address/);
+  // No host is the auto-discovery cable flow, covered below; a typed host must be local.
   await rejects(sim().invoke("session:connect", { adapter: "sim", host: "10.0.0.1" }), /no host/);
 });
 
@@ -164,6 +164,44 @@ test("ENET against the built-in fake gateway: connect and read faults over a rea
     await d.invoke("session:disconnect", undefined);
   } finally {
     await server.close();
+  }
+});
+
+test("ENET auto-connect: discovery finds the adapter, then faults, live and scan run over HSFZ", async () => {
+  const server = await startSimHsfzServer(demoVehicle());
+  try {
+    const seen: (string | undefined)[] = [];
+    const session = new DesktopSession(
+      (a) => (seen.push(a.host), new HsfzTransport({ host: a.host ?? "", port: server.port })),
+      { find: async () => [{ host: "127.0.0.1", diagAddress: 0x10 }] },
+    );
+    const d = createDispatcher(session);
+    const c = (await d.invoke("session:connect", { adapter: "enet" })) as { connected: boolean; host?: string };
+    assert.equal(c.connected, true);
+    assert.equal(c.host, "127.0.0.1");
+    assert.deepEqual(seen, ["127.0.0.1"]);
+    const f = (await d.invoke("faults:read", { target: 0x12 })) as { faults: unknown[] };
+    assert.ok(f.faults.length > 0);
+    const live = (await d.invoke("live:read", { pids: [0x0c] })) as { pid: number; value: number }[];
+    assert.equal(live[0]?.pid, 0x0c);
+    const scan = (await d.invoke("scan:run", { range: [0x10, 0x13] })) as { modules: { address: string }[] };
+    assert.ok(scan.modules.some((m) => m.address === "0x12"));
+    await d.invoke("session:disconnect", undefined);
+  } finally {
+    await server.close();
+  }
+});
+
+test("ENET auto-connect: none, several, or only non-local answers are plain errors and connect to nothing", async () => {
+  for (const [found, re] of [
+    [[], /No ENET adapter answered/],
+    [[{ host: "8.8.8.8" }], /No ENET adapter answered/],
+    [[{ host: "169.254.1.1" }, { host: "192.168.0.10" }], /2 ENET adapters answered/],
+  ] as const) {
+    let made = 0;
+    const d = createDispatcher(new DesktopSession(() => (made++, openTransport({ adapter: "sim" })), { find: async () => [...found] }));
+    await rejects(d.invoke("session:connect", { adapter: "enet" }), re);
+    assert.equal(made, 0);
   }
 });
 

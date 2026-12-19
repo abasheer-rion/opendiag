@@ -262,10 +262,18 @@ test("discovery: a manual host is asked directly", async () => {
 const found = async () => [{ host: "127.0.0.1", diagAddress: 0x40 }];
 const statuses = (r: Awaited<ReturnType<typeof runDoctor>>) => r.checks.map((c) => c.status).join(" ");
 
-async function doctor(server: SimServerOptions, vehicle = demoVehicle()) {
+async function doctor(server: SimServerOptions, vehicle = demoVehicle(), diagAddress = 0x40) {
   const srv = await startSimHsfzServer(vehicle, server);
   try {
-    return await runDoctor({ port: srv.port, interfaces: NIC, discover: found, settleMs: 50, readTimeoutMs: 300, burst: 4 });
+    return await runDoctor({
+      port: srv.port,
+      interfaces: NIC,
+      discover: async () => [{ host: "127.0.0.1", diagAddress }],
+      settleMs: 50,
+      readTimeoutMs: 300,
+      burst: 4,
+      wakeRetryMs: 5,
+    });
   } finally {
     await srv.close();
   }
@@ -308,6 +316,44 @@ test("doctor: a port that closes at once, and dropped pings", async () => {
   const lossy = await doctor({ fault: (n) => (n === 3 ? "stall" : undefined) });
   assert.equal(lossy.checks[4]?.status, "warn");
   assert.equal(lossy.ok, true);
+});
+
+test("doctor: a gateway refusal is an answer, so the engine module is tried next", async () => {
+  // Gateway at 0x10 has no VIN identifier to give (it refuses 22 F190 with an NRC);
+  // the engine at 0x12 answers. That must pass, not read as a closed connection.
+  const vehicle = demoVehicle().add(0x10, {});
+  const r = await doctor({}, vehicle, 0x10);
+  assert.equal(r.ok, true);
+  assert.match(statuses(r), /^ok ok ok ok (ok|warn)$/);
+  assert.match(r.checks[3]?.text ?? "", /Module 0x12 answered a basic read/);
+  assert.match(r.checks[3]?.text ?? "", /Module 0x10 answered but refused/);
+  assert.doesNotMatch(JSON.stringify(r), /another app|connection closed/);
+});
+
+test("doctor: every target refusing still proves the connection, as a warning", async () => {
+  const vehicle = new SimVehicle().add(0x10, {}).add(0x12, {});
+  const r = await doctor({}, vehicle, 0x10);
+  assert.equal(r.ok, true);
+  assert.match(statuses(r), /^ok ok ok warn (ok|warn)$/);
+  assert.match(r.checks[3]?.text ?? "", /answered but refused/);
+  assert.doesNotMatch(JSON.stringify(r), /another app|ignition may be off/);
+});
+
+test("doctor: a busy refusal gets one wake retry on the same module", async () => {
+  const vehicle = demoVehicle().add(0x10, { vin: VIN });
+  const gateway = vehicle.ecus.get(0x10);
+  assert.ok(gateway);
+  gateway.faults.nrcOnSid = { sid: 0x22, nrc: 0x21, times: 1 };
+  const r = await doctor({}, vehicle, 0x10);
+  assert.equal(r.ok, true);
+  assert.match(r.checks[3]?.text ?? "", /Module 0x10 answered a basic read/);
+});
+
+test("doctor: a real drop during the first read keeps the busy-app wording", async () => {
+  const r = await doctor({ fault: (n) => (n === 1 ? "drop" : undefined) });
+  assert.equal(statuses(r), "ok ok ok fail skip");
+  assert.match(r.checks[3]?.text ?? "", /connection closed/);
+  assert.match(r.checks[3]?.fix ?? "", /Possibly another app/);
 });
 
 test("overlapping opens share one socket; close during an open leaves nothing connected", async () => {

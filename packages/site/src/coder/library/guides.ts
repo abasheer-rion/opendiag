@@ -74,7 +74,7 @@ export const GUIDES: readonly Guide[] = [
       "For a USB adapter, plug it into your computer. For an older Bluetooth adapter, pair it in your computer's settings first.",
       { real: "Open Connect a car, pick your adapter in the list the browser shows, and wait while it reads the VIN and counts the codes." },
     ],
-    note: "Wi-Fi adapters and ENET cables cannot be used from a browser. It only reads, and it has not been tried on a real car yet.",
+    note: "ENET cables need the OpenDiag helper on this computer or the desktop app. It only reads, and it has not been tried on a real car yet.",
     link: ["Connect a car", "#connect"],
     related: ["adapter", "obd", "cable", "vin"],
   },

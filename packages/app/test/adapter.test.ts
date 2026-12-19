@@ -169,6 +169,27 @@ test("real car path: no order is asked for, and it says why", async () => {
   }
 });
 
+test("ENET cable flow: connect with no typed address finds the adapter and reads over HSFZ", async () => {
+  const server = await startSimHsfzServer(demoVehicle());
+  try {
+    const session = new DesktopSession(
+      (a) => new HsfzTransport({ host: a.host ?? "", port: server.port }),
+      { find: async () => [{ host: "127.0.0.1", diagAddress: 0x10 }] },
+    );
+    const { api } = bridge(session);
+    const s = await connectDesktop(api, { adapter: "enet" });
+    assert.equal(s.kind, "enet");
+    assert.equal(s.label, "ENET 127.0.0.1");
+    assert.ok((await s.faults(0x12)).length > 0);
+    assert.ok((await s.live([0x0c])).length === 1);
+    await s.disconnect();
+  } finally {
+    await server.close();
+  }
+  const demo = await connectDesktop(bridge().api, { adapter: "demo" });
+  assert.match(demo.label, /^SIMULATED:/);
+});
+
 test("errors on connect are plain: refused, not found, not a local address", async () => {
   const failing = (msg: string) => bridge(new DesktopSession(() => ({ name: "x", open: () => Promise.reject(new Error(msg)), close: async () => {}, request: async () => new Uint8Array() })));
   await assert.rejects(connectDesktop(failing("connect ECONNREFUSED 192.168.0.10:6801").api, { adapter: "enet", host: "192.168.0.10" }), /adapter refused the connection/i);

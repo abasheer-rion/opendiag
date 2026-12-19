@@ -51,7 +51,7 @@ export const TERMS = {
   backup: ["Backup", "A copy of the settings from before a change, so they can be put back."],
   car: ["Your car", "Connect a car to read its VIN and count its codes, using a USB or Bluetooth adapter in Chrome or Edge."],
   internet: ["Internet", "Whether this browser reports a network connection. It does not prove any site can be reached."],
-  cable: ["Cable (ENET)", "ENET is an Ethernet cable to the car's diagnostic port. A web page cannot use it. Connecting by ENET is only in the Mac app."],
+  cable: ["Cable (ENET)", "ENET is an Ethernet cable to the car's diagnostic port. A web page cannot use it directly: run the OpenDiag helper on the same computer and pair with its code, or use the desktop app."],
   dtc: ["Fault code (DTC)", "A short code, such as P0301, that a car's computer saves when it notices a problem. It points at a system, not always at the broken part."],
   obd: ["OBD-II", "The standard diagnostic socket under the dash of most cars built since the late 1990s, and the standard way to ask for engine fault codes."],
   module: ["Control unit (module)", "A small computer in the car that looks after one job, such as the engine, brakes or airbags. A car has many, and each keeps its own fault codes."],

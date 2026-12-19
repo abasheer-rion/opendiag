@@ -23,6 +23,37 @@ pnpm cli find                              # look for an ENET adapter (unverifie
 pnpm cli doctor --adapter enet:auto        # check the connection and say what to fix
 ```
 
+ENET in the browser (Windows PC, Mac or Linux), through the local helper:
+
+```bash
+pnpm helper               # binds 127.0.0.1:17321 only, prints a fresh pairing code
+pnpm app:dev              # or open the hosted app, choose ENET, paste the pairing code
+```
+
+Browsers cannot open ENET's TCP/UDP sockets, so the helper runs on the same PC
+and bridges the page to the adapter over HSFZ. It only answers the fixed
+read-only calls, only for allow-listed origins, and only with the pairing code
+it printed (a new one every run, never in a URL). Keep its window open while
+reading; Ctrl+C stops it and frees the adapter. Self-hosting the web app on
+another origin: `pnpm cli helper --origin https://your-origin.example`.
+Details and threat model: [browser-enet-helper.md](browser-enet-helper.md).
+
+Desktop app (Windows PC, Mac or Linux), real ENET access with a simulated fallback:
+
+```bash
+pnpm desktop:dev          # build and open the app
+pnpm desktop:build:win    # unsigned Windows pack in packages/desktop/release/
+pnpm desktop:build        # unsigned pack for this computer's platform
+```
+
+In the app, plug the ENET cable between the computer and the car (or join the ENET
+adapter's WiFi), switch the ignition on, close other diagnostic apps, then press
+**Find and connect**: the app sends the UDP discovery message, connects to the one
+adapter that answers over HSFZ (TCP 6801), and scan, faults, live data and Doctor run
+over that link, read-only. If you know the adapter's address you can type it instead.
+The demo cars are labelled **SIMULATED** everywhere and never touch a car. ENET
+discovery and framing follow public sources and are not yet verified on a real car.
+
 Which car is this (the VIN is read, never written):
 
 ```bash

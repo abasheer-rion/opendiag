@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, CommandPalette, Icon, IconButton, Menu, Shell, Status, Toaster, flattenNav, usePaletteHotkey } from "@opendiag/ui";
 import type { NavNode, PaletteItem } from "@opendiag/ui";
-import { SimSession } from "./data/session.ts";
 import type { ModuleRow, ScanProgress } from "./data/session.ts";
 import { getBridge } from "./data/bridge.ts";
 import type { OpenDiagApi } from "./data/bridge.ts";
@@ -10,7 +9,7 @@ import type { DiagSource } from "./data/source.ts";
 import { plainError } from "./data/errors.ts";
 import { Page, ScanBar } from "./bits.tsx";
 import type { Loaded } from "./bits.tsx";
-import { Backups, Coding, Compare, DesktopConnect, Doctor, FaultDetail, Faults, Home, ModuleScreen, Modules, Prefs, Readiness, Vehicle } from "./screens.tsx";
+import { Backups, BrowserConnect, Coding, Compare, DesktopConnect, Doctor, FaultDetail, Faults, Home, ModuleScreen, Modules, Prefs, Readiness, Vehicle } from "./screens.tsx";
 import type { Nav, Scan } from "./screens.tsx";
 import { Live } from "./Live.tsx";
 import type { Recorder } from "./Live.tsx";
@@ -20,9 +19,11 @@ import type { Screen } from "./screen.ts";
 
 export function App() {
   // In the Mac app the page gets window.opendiag. In a browser it does not, and the simulator runs in the page.
-  const [bridge] = useState<OpenDiagApi | undefined>(() => getBridge());
-  const [source, setSource] = useState<DiagSource | undefined>(() => (bridge ? undefined : new SimSession()));
-  const [stack, setStack] = useState<Screen[]>([bridge ? { name: "connect" } : { name: "home" }]);
+  const [desktopBridge] = useState<OpenDiagApi | undefined>(() => getBridge());
+  // In a plain browser this becomes the local-helper API once paired.
+  const [bridge, setBridge] = useState<OpenDiagApi | undefined>(desktopBridge);
+  const [source, setSource] = useState<DiagSource | undefined>(undefined);
+  const [stack, setStack] = useState<Screen[]>([{ name: "connect" }]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const screen = stack[stack.length - 1] as Screen;
   const [again, setAgain] = useState(0);
@@ -48,7 +49,7 @@ export function App() {
     setStack([{ name: "connect" }]);
   };
 
-  const nav = useMemo(() => buildNav({ desktop: bridge !== undefined, caps: source?.caps, mods: scan.mods.data, enet: source?.kind === "enet" }), [bridge, source, scan.mods.data]);
+  const nav = useMemo(() => buildNav({ desktop: true, caps: source?.caps, mods: scan.mods.data, enet: source?.kind === "enet" }), [bridge, source, scan.mods.data]);
   const onNavigate = (n: NavNode) => {
     const s = screenForNav(n.id, scan.mods.data);
     if (s) jump(s);
@@ -85,7 +86,7 @@ export function App() {
     <>
       <Shell
         brand={{ name: "OpenDiag", onClick: () => (source ? jump({ name: "home" }) : undefined) }}
-        workspace={<Workspace source={source} desktop={bridge !== undefined} onDisconnect={disconnect} />}
+        workspace={<Workspace source={source} desktop={true} onDisconnect={disconnect} />}
         nav={nav}
         activeId={navIdFor(screen)}
         onNavigate={onNavigate}
@@ -106,6 +107,7 @@ export function App() {
           recorder={recorder}
           go={go}
           back={back}
+          onApi={setBridge}
           onSource={(x) => {
             setSource(x);
             jump({ name: "home" });
@@ -126,16 +128,16 @@ interface BodyProps extends Nav {
   screen: Screen;
   scan: Scan;
   recorder: Recorder;
+  onApi: (api: OpenDiagApi) => void;
   onSource: (s: DiagSource) => void;
   onDisconnect: () => void;
   onRescan: () => void;
 }
 
-function Body({ bridge, source: s, screen, scan, recorder, go, back, onSource, onDisconnect, onRescan }: BodyProps) {
-  if (screen.name === "prefs") return <Prefs canDisconnect={bridge !== undefined} connected={s !== undefined} onDisconnect={onDisconnect} />;
+function Body({ bridge, source: s, screen, scan, recorder, go, back, onApi, onSource, onDisconnect, onRescan }: BodyProps) {
+  if (screen.name === "prefs") return <Prefs canDisconnect={true} connected={s !== undefined} onDisconnect={onDisconnect} />;
   if (screen.name === "doctor" && bridge) return <Doctor bridge={bridge} host={screen.host} back={back} />;
-  // Only the Mac app gets here without a car. The browser starts on Car with the simulator already running.
-  if (!s) return bridge ? <DesktopConnect bridge={bridge} go={go} onSource={onSource} /> : null;
+  if (!s) return bridge ? <DesktopConnect bridge={bridge} go={go} onSource={onSource} /> : <BrowserConnect go={go} onApi={onApi} onSource={onSource} />;
   switch (screen.name) {
     case "home": return <Home s={s} scan={scan} go={go} />;
     case "vehicle": return <Vehicle s={s} back={back} />;
@@ -150,7 +152,7 @@ function Body({ bridge, source: s, screen, scan, recorder, go, back, onSource, o
       return scan.mods.data ? <Report s={s} mods={scan.mods.data} back={back} /> : <Page title="Report" back={back}>{scan.mods.error ? null : <ScanBar p={scan.progress} />}</Page>;
     case "backups": return s.sim ? <Backups s={s.sim} go={go} back={back} /> : null;
     case "compare": return s.sim ? <Compare s={s.sim} a={screen.a} b={screen.b} back={back} /> : null;
-    default: return bridge ? <DesktopConnect bridge={bridge} go={go} onSource={onSource} /> : null;
+    default: return bridge ? <DesktopConnect bridge={bridge} go={go} onSource={onSource} /> : <BrowserConnect go={go} onApi={onApi} onSource={onSource} />;
   }
 }
 
@@ -161,7 +163,7 @@ function Workspace({ source, desktop, onDisconnect }: { source: DiagSource | und
       <span className="app-ws-ico"><Icon name={source ? "car" : "ethernet"} size={16} /></span>
       <span className="app-ws-txt">
         <span className="app-ws-name">{source ? source.label : "No adapter"}</span>
-        <span className="app-ws-sub">{source ? (source.kind === "enet" ? "Real adapter, read only" : "Pretend car") : "Pick one"}</span>
+        <span className="app-ws-sub">{source ? (source.kind === "enet" ? "Real ENET adapter, read only" : "SIMULATED: no car connected") : "Pick one"}</span>
       </span>
     </>
   );

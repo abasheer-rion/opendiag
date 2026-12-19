@@ -2,6 +2,11 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 19 December 2026
+
+- ENET in the browser: `opendiag helper` runs on the same PC (127.0.0.1 only, fresh pairing code, allow-listed origins, read-only fixed calls over HTTP/WebSocket) and the web app pairs with it to find and read an ENET adapter. Not yet tried on a real car.
+- Desktop app (Windows, Mac, Linux): ENET cable or WiFi is now the first choice, with Find and connect (discovery, no address to type), manual address, Doctor, scan, faults and live data read-only over HSFZ. Demo cars are labelled SIMULATED. Doctor now treats a module refusal as an answer and tries the next module instead of blaming another app. Not yet tried on a real car.
+
 ## 18 December 2026
 
 - New Library page in the sidebar, laid out as one index of cards: words by topic, cars by family, common issues by system and how-to guides. Every entry has its own page with a simple explanation, an everyday comparison and a precise version.
