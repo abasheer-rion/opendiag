@@ -3,7 +3,7 @@ import { WriteBlockedError } from "../transport.ts";
 import type { DiagTransport } from "../transport.ts";
 import { answers } from "../uds.ts";
 import { checkFrame, restoreSpec } from "./ceiling.ts";
-import type { Grant, GrantSpec } from "./ceiling.ts";
+import type { DidGrant, Grant, GrantSpec } from "./ceiling.ts";
 import { ReplyMismatch } from "./nrc.ts";
 
 /**
@@ -65,21 +65,22 @@ export class Disarmed extends WriteBlockedError {
 /** Reads only. Built on the same ceiling as the armed link, with no permission to write at all. */
 export class SafeLink implements DiagTransport {
   readonly name: string;
-  readonly inner: DiagTransport;
+  /** Private on purpose: a public handle to the link underneath would be a way round the ceiling. */
+  readonly #inner: DiagTransport;
   /** Frames refused here. A bug that tries to write shows up as a count, not a silent drop. */
   refused = 0;
 
   constructor(inner: DiagTransport) {
-    this.inner = inner;
+    this.#inner = inner;
     this.name = `${inner.name} (read-only)`;
   }
 
   open(): Promise<void> {
-    return this.inner.open();
+    return this.#inner.open();
   }
 
   close(): Promise<void> {
-    return this.inner.close();
+    return this.#inner.close();
   }
 
   request(target: number, data: Bytes, timeoutMs?: number): Promise<Bytes> {
@@ -88,7 +89,7 @@ export class SafeLink implements DiagTransport {
       this.refused++;
       return Promise.reject(new WriteBlockedError(`read-only mode: service 0x${(data[0] ?? 0).toString(16)} is not allowed (${v.plain})`));
     }
-    return this.inner.request(target, data, timeoutMs);
+    return this.#inner.request(target, data, timeoutMs);
   }
 }
 
@@ -125,6 +126,12 @@ export interface ArmOptions {
   log?: (event: string, data: Record<string, unknown>) => void;
 }
 
+function copySpec(spec: GrantSpec): GrantSpec {
+  const dids = new Map<number, DidGrant>();
+  for (const [did, g] of spec.dids) dids.set(did, { len: g.len, mask: Uint8Array.from(g.mask), saved: Uint8Array.from(g.saved) });
+  return { target: spec.target, dids, security: spec.security };
+}
+
 const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const realSchedule = (fn: () => void, ms: number): (() => void) => {
   const t = setInterval(fn, ms);
@@ -158,6 +165,7 @@ export class ArmedLink implements DiagTransport {
   private queue: Promise<unknown> = Promise.resolve();
   private stopTimer: (() => void) | undefined;
   private readonly healthBase: number;
+  private readonly savedOf: (did: number) => { saved: Uint8Array } | undefined;
 
   constructor(token: symbol, raw: DiagTransport, spec: GrantSpec, scope: "change" | "restore", o: ArmOptions) {
     if (token !== BUILD) throw new TypeError("An armed link can only be made by arm() or armRestore().");
@@ -168,12 +176,19 @@ export class ArmedLink implements DiagTransport {
     this.clock = o.now ?? (() => performance.now());
     this.sleep = o.sleep ?? realSleep;
     this.o = { gapMs: WRITE_GAP_MS, restoreTtlMs: RESTORE_TTL_MS, ...o };
+    this.savedOf = (did) => own.dids.get(did);
     this.scope = scope;
     const t = this.clock();
+    // No option may lengthen the limits, only shorten them. A bad number (NaN, negative, huge) is refused.
     const ttl = o.ttlMs ?? ARM_TTL_MS;
-    this.grant = { ...spec, expiresAt: t + ttl };
+    const restoreTtl = o.restoreTtlMs ?? RESTORE_TTL_MS;
+    if (!Number.isFinite(t) || !Number.isFinite(ttl) || ttl <= 0 || ttl > ARM_TTL_MS) throw new RangeError("The time allowed for writing must be a number between 0 and the limit.");
+    if (!Number.isFinite(restoreTtl) || restoreTtl < 0 || restoreTtl > RESTORE_TTL_MS) throw new RangeError("The put-back time must be a number between 0 and the limit.");
+    // A private copy, so nothing the caller does later can widen what was granted.
+    const own = copySpec(spec);
+    this.grant = { ...own, expiresAt: t + ttl };
     // What the put-back may send once writing is off: the saved copy, byte for byte, for a while longer.
-    this.restoreGrant = { ...restoreSpec(spec), expiresAt: t + ttl + (o.restoreTtlMs ?? RESTORE_TTL_MS) };
+    this.restoreGrant = { ...restoreSpec(own), expiresAt: t + ttl + restoreTtl };
     this.healthBase = o.health?.() ?? 0;
     const every = o.keepAliveMs ?? KEEP_ALIVE_MS;
     if (every !== false) this.stopTimer = (o.schedule ?? realSchedule)(() => void this.tick(), every);
@@ -201,6 +216,10 @@ export class ArmedLink implements DiagTransport {
       refused: this.refusedCount,
       keepAliveMisses: this.misses,
     };
+  }
+
+  private isEnded(): boolean {
+    return this.state === "ended";
   }
 
   get armed(): boolean {
@@ -262,7 +281,7 @@ export class ArmedLink implements DiagTransport {
   /** Time, drift and the adapter's health, read every frame and every tick. */
   private watch(): void {
     if (this.state !== "armed") return;
-    if (this.clock() >= this.grant.expiresAt) return this.disarm("expired");
+    if (!(this.clock() < this.grant.expiresAt)) return this.disarm("expired");
     let d: string | undefined;
     try {
       d = this.o.drift?.();
@@ -301,6 +320,13 @@ export class ArmedLink implements DiagTransport {
 
   private async send(target: number, data: Bytes, timeoutMs?: number): Promise<Bytes> {
     if (this.state === "ended") throw new Disarmed("ended", "The job is over, so nothing more may be sent.");
+    // Settle first, then check. Stop, a lost lock or the time limit can arrive while waiting, so every
+    // check below runs after the wait and nothing is awaited between the last check and the send.
+    if (this.lastWriteEnd !== undefined) {
+      const wait = this.o.gapMs - (this.clock() - this.lastWriteEnd);
+      if (wait > 0) await this.sleep(wait);
+      if (this.isEnded()) throw new Disarmed("ended", "The job is over, so nothing more may be sent.");
+    }
     this.watch();
     const live = this.state === "armed";
     const grant = live ? this.grant : this.restoreGrant;
@@ -317,16 +343,14 @@ export class ArmedLink implements DiagTransport {
     }
     const isWrite = data[0] === 0x2e;
     const did = isWrite ? (((data[1] as number) << 8) | (data[2] as number)) : undefined;
-    if (isWrite && this.needsReadBack !== undefined) {
+    // The saved copy going back is always allowed to follow an unverified write: it is the way out of one.
+    const putBack = isWrite && did !== undefined && this.isSavedCopy(did, data);
+    if (isWrite && !putBack && this.needsReadBack !== undefined) {
       this.refusedCount++;
       const plain = `Block 0x${this.needsReadBack.toString(16)} was written and has not been read back, so another write was refused.`;
       this.log("refused", { reason: "no-read-back", service: 0x2e, module: target });
       this.disarm("refused", plain);
       throw new Disarmed("refused", plain);
-    }
-    if (this.lastWriteEnd !== undefined) {
-      const wait = this.o.gapMs - (this.clock() - this.lastWriteEnd);
-      if (wait > 0) await this.sleep(wait);
     }
     this.inFlight = true;
     try {
@@ -342,6 +366,14 @@ export class ArmedLink implements DiagTransport {
       if (isWrite) this.lastWriteEnd = this.clock();
       this.inFlight = false;
     }
+  }
+
+  /** Is this write exactly the saved copy of its block? Then it can only undo, never change. */
+  private isSavedCopy(did: number, data: Bytes): boolean {
+    const g = this.savedOf(did);
+    if (!g || data.length !== 3 + g.saved.length) return false;
+    for (let i = 0; i < g.saved.length; i++) if (data[3 + i] !== g.saved[i]) return false;
+    return true;
   }
 
   /** Keeps track of the session and of which block still needs reading back. */

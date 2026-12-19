@@ -156,7 +156,8 @@ export function checkFrame(target: number, data: Bytes, grant: Grant | undefined
 function needGrant(target: number, grant: Grant | undefined, now: number, none: string): FrameVerdict {
   if (!grant) return refuse("no-grant", none);
   if (target !== grant.target) return refuse("wrong-module", `Permission to write covers module ${hexOf(grant.target)}, not ${hexOf(target)}.`);
-  if (now >= grant.expiresAt) return refuse("expired", "The time allowed for writing has run out.");
+  // Written so that a clock that is not a number counts as run out, never as no limit.
+  if (!(now < grant.expiresAt)) return refuse("expired", "The time allowed for writing has run out.");
   return OK;
 }
 

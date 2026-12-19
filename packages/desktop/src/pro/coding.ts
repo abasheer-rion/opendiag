@@ -611,6 +611,10 @@ export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state
   const out: { txn: string; state: string }[] = [];
   const modules = [...new Set(open.map((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.module).filter((m): m is number => typeof m === "number"))];
   for (const module of modules) {
+    // Each module is a fresh start: Real car mode and the F-series answer are asked again, so a switch-off between two modules stops here.
+    assertWritesEnabled(d.adapter, d.mode);
+    d.guard?.();
+    d.lock?.assertHeld();
     const wanted = new Set(open.filter((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.module === module).map((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.backup_sha256));
     const mine = backups.filter((b) => wanted.has(b.sha256));
     // If two saved copies disagree on a block, the ceiling refuses the put-back that does not match the one kept here, and recovery stops with the journal open.

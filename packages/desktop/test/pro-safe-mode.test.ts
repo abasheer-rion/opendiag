@@ -171,3 +171,27 @@ test("the keep-alive keeps a slow module in its session, and a module that goes 
   assert.notEqual(r2.job.state, "done");
   assert.equal(s.status().unfinishedWrites, 0);
 });
+
+test("while a write is going, nothing else in the window can start: no new connection, no recovery, no second job", async () => {
+  const { s } = rig();
+  const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
+  const tried: Promise<unknown>[] = [];
+  const results: string[] = [];
+  onRequest(s, (d) => {
+    if (!isChange(d) || tried.length > 0) return;
+    const calls: [string, () => Promise<unknown>][] = [
+      ["connect", () => s.connect("sim")],
+      ["recover", () => s.recover()],
+      ["undo", () => s.codingUndo("nope", "drl-night-dim")],
+      ["real-car-on", async () => s.setRealCar(true, true)],
+    ];
+    for (const [name, call] of calls) tried.push(Promise.resolve().then(call).then(() => results.push(`${name}: allowed`), (e: Error) => results.push(`${name}: ${e.message}`)));
+  });
+  const r = await s.codingApply(p.id, "Owner");
+  await Promise.all(tried);
+  assert.equal(r.job.state, "done", "the job itself was not disturbed");
+  assert.equal(results.length, 4);
+  for (const x of results) assert.doesNotMatch(x, /allowed/, x);
+  assert.match(results[0]!, /job is running/);
+  assert.match(results[1]!, /job is running|nothing/i);
+});

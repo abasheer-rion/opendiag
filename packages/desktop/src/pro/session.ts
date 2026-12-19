@@ -193,6 +193,9 @@ export class ProSession {
   }
   /** Takes the car's lock for the whole job and gives it back on every way out. Another window holding it turns this one away. */
   private async withLease<T>(fn: () => Promise<T>): Promise<T> {
+    // One write-capable operation at a time in this window. The car's lock lets the same window in twice,
+    // so without this a second call (recovery, an undo) could end the first one's armed link half way.
+    if (this.active || this.current) throw new IpcRejected("A job is running. Wait for it to finish.");
     const lock = this.carLock();
     try {
       lock.acquire();
@@ -487,7 +490,7 @@ export class ProSession {
 
   /** Picks the simulator or a real car. Either way Real car mode goes back to off and open reviews are dropped. */
   async connect(adapter: "sim" | "enet", host?: string, port?: number) {
-    if (this.runner.isBusy) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
     this.realCar = false;
     this.fSeriesConfirmed = false;
     this.plans.clear();
@@ -538,12 +541,14 @@ export class ProSession {
   setRealCar(on: boolean, fSeries = false) {
     if (on) {
       if (!this.isCar || !this.carLink) throw new IpcRejected("Real car mode needs a real car. Connect over ENET first.");
-      if (this.runner.isBusy) throw new IpcRejected("A job is running. Wait for it to finish.");
+      if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
       if (fSeries !== true) throw new IpcRejected("Real car mode only works on F-series BMWs (F30, F10, ...). Tick that this car is one first.");
       if (!this.carModules.includes(CAR_FEM_ADDRESS)) throw new IpcRejected("The body module (FEM) did not answer the scan, so this may not be an F-series car. Real car mode stays off.");
       this.fSeriesConfirmed = true;
     } else {
       this.fSeriesConfirmed = false;
+      // Switching off takes writing off at once, not at the next frame. A put-back that is under way still finishes.
+      if (this.armedLink?.armed) this.armedLink.disarm("owner", "Real car mode was switched off, so writing was switched off.");
     }
     this.realCar = on;
     return this.status();
@@ -668,7 +673,7 @@ export class ProSession {
    */
   async leaveStopped(c: { confirm: true; understood: true; copyMissingUnderstood?: boolean }): Promise<{ left: number; skipped: number; realCarModeOff: boolean; copyMissing: number; message: string }> {
     if (c.confirm !== true || c.understood !== true) throw new IpcRejected("leave-stopped: needs an explicit yes");
-    if (this.runner.isBusy) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.runner.isBusy || this.current) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.isCar && !this.carLink) throw new IpcRejected("Connect to the car first. Closing a stopped put-back is done on the car it belongs to.");
     return this.withLease(async () => {
       // A stopped put-back belongs to one car. Its saved copy says which. One for another car is left alone here.

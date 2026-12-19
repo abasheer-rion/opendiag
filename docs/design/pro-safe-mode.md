@@ -307,3 +307,25 @@ Not built:
 - Saving the order and module list before a write.
 - The clear path (service 0x14) still uses its own read-only-except-clear link, not the armed link.
 - Any real-car timing. 6 s drain, 2 s keep-alive, 300 ms gap, 120 s limit are all guesses.
+
+## 9. Adversarial review (second pass)
+
+Found and fixed:
+
+- **Check, then wait, then send.** The armed link checked a write, then waited out the settle time, then sent it. Stop, a lost lock or the time limit arriving during that wait did not stop the write. Now it waits first and checks after, with nothing awaited between the last check and the send. Test: `pro-adversarial.test.ts`.
+- **No way out after an unverified write.** A write whose read-back failed blocked the put-back too (the rule "read back before the next write"). Writing the saved copy itself is now always allowed.
+- **Permission could be widened after arming** by changing the maps the caller passed in. The link now holds its own copy.
+- **Limits were options.** A NaN, negative or huge time limit, or a clock that stopped being a number, meant "never expires". Limits can now only be shortened, and a clock that is not a number counts as run out.
+- **The read-only link exposed the link underneath** as a public field. Now private.
+- **Recovery, undo, a new connection or Real car mode could start while a job was running** in the same window (the car's lock lets the same window in twice). One operation at a time now. Recovery also re-checks Real car mode and the lock for every module.
+- **Switching Real car mode off** now switches writing off at once, not at the next frame or keep-alive.
+
+Tests added: write fuzz (random service bytes, targets and lengths through the read-only link, the armed link, the put-back link, a disarmed one and an expired one, asserting only an independent allow-list reaches the wire), and a source scan that fails if a new file starts calling a link's `request`.
+
+Still open:
+
+- The clear path (service 0x14) uses its own link and is not under the ceiling or the arming time limit. It is a separate consented job and cannot be undone.
+- `JobEnv.link` hands the unguarded wrapper to the checklists. They only read (a source scan pins which files call `request`), but nothing in the types stops a future one writing.
+- Sim-key arming is allowed by link name starting with "simulator". A stricter check (the link is a simulator object) is not done.
+- The strip's countdown is inside a polite live region and may be read out every second by a screen reader.
+- The strip was not checked in a browser or at narrow width. No real car or adapter has run any of this.

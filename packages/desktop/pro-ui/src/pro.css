@@ -74,11 +74,11 @@
 @media (prefers-reduced-motion: reduce) { .pro-tile-btn { transition: none; } }
 
 /* Safe mode strip: one line at the top of every page. Colour is never the only signal: there is an icon and words. */
-.pro-safe { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.pro-safe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .pro-safe.ok { border-color: var(--ok); color: var(--ok); }
 .pro-safe.warn { border-color: var(--warn); color: var(--warn); }
 .pro-safe.alert { border-color: var(--alert); color: var(--alert); }
-.pro-safe-label { flex: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pro-safe-label { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pro-safe-stop { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--alert); border-radius: var(--radius-md); background: transparent; color: var(--alert); font: inherit; font-weight: 600; cursor: pointer; transition: opacity 120ms ease; }
 .pro-safe-stop:hover:not(:disabled) { opacity: 0.8; }
 .pro-safe-stop:focus-visible { outline: 2px solid var(--alert); outline-offset: 2px; }
