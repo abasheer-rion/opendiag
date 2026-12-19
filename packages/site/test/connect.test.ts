@@ -45,7 +45,7 @@ test("connect: reads the VIN and code counts, sends only reads, releases the por
   assert.deepEqual(await readFromCar([car.opener], { onStage: (s) => stages.push(s) }), { vin: VIN, stored: 2, pending: 0 });
   assert.deepEqual(stages, ["adapter", "car", "vin", "codes"]);
   assert.ok(car.state.closed);
-  for (const c of car.sent) assert.match(c, /^(AT(Z|E0|L0|S0|H0|CAF1|SP0|SH[0-9A-F]{3})|0100|0902|03|07)$/);
+  for (const c of car.sent) assert.match(c, /^(AT(Z|E0|L0|S0|H0|CAF1|SP0|SH[0-9A-F]{3}|ST[0-9A-F]{2}|@1)|0100|0902|03|07)$/);
 });
 
 test("connect: an engine computer that says nothing is not counted as none", async () => {

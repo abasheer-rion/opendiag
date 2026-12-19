@@ -140,16 +140,35 @@ export function startSimDoipServer(vehicle: SimVehicle, opts: SimServerOptions =
   return listen(server, opts.port ?? 0);
 }
 
+/** Adapter quirks the simulated ELM327 can show. All off by default. */
+export interface SimElmQuirks {
+  /** Reset banner. Default "ELM327 v1.5". */
+  banner?: string;
+  /** Answer to AT@1. Default is a genuine-looking description; "?" means the adapter does not know it. */
+  description?: string;
+  /** Print this many "response pending" lines before every real answer. */
+  pendingLines?: number;
+  /** The first N data requests get only a "response pending" line and no answer. */
+  pendingOnly?: number;
+  /** The first N data requests get this adapter error instead of an answer. */
+  errorFirst?: { count: number; text: string };
+}
+
 /** In-memory ELM327 emulator (echo on until ATE0, multi-line ISO-TP style output). */
 export class SimElm implements ByteStream {
+  /** Every command line received, in order. */
+  readonly log: string[] = [];
+  private quirks: SimElmQuirks;
+  private dataRequests = 0;
   private vehicle: SimVehicle;
   private dataCb: (c: string) => void = () => {};
   private header = 0x7e0;
   private echo = true;
   private partial = "";
 
-  constructor(vehicle: SimVehicle) {
+  constructor(vehicle: SimVehicle, quirks: SimElmQuirks = {}) {
     this.vehicle = vehicle;
+    this.quirks = quirks;
   }
 
   onData(cb: (chunk: string) => void): void {
@@ -171,10 +190,12 @@ export class SimElm implements ByteStream {
 
   private run(line: string): string {
     const l = line.toUpperCase().replace(/\s+/g, "");
+    this.log.push(l);
     if (l === "ATZ") {
       this.echo = true;
-      return "\r\rELM327 v1.5";
+      return "\r\r" + (this.quirks.banner ?? "ELM327 v1.5");
     }
+    if (l === "AT@1") return this.quirks.description ?? "OBDII to RS232 Interpreter";
     if (l === "ATE0") {
       this.echo = false;
       return "OK";
@@ -191,8 +212,19 @@ export class SimElm implements ByteStream {
       return "?";
     }
     const target = this.header === 0x7df ? 0x7e0 : this.header;
+    const n = this.dataRequests++;
+    const q = this.quirks;
+    if (q.errorFirst && n < q.errorFirst.count) return q.errorFirst.text;
+    const pending = toHex(Uint8Array.of(0x7f, req[0] ?? 0, 0x78), "");
+    if (q.pendingOnly !== undefined && n < q.pendingOnly) return pending;
     const resp = this.vehicle.respond(target, req);
     if (!resp) return "NO DATA";
+    const lead = Array.from({ length: q.pendingLines ?? 0 }, () => pending).join("\r");
+    const body = this.answer(resp);
+    return lead ? lead + "\r" + body : body;
+  }
+
+  private answer(resp: Bytes): string {
     if (resp.length <= 7) return toHex(resp, "");
     const rows: string[] = [resp.length.toString(16).toUpperCase().padStart(3, "0")];
     rows.push(`0: ${toHex(resp.subarray(0, 6), " ")}`);

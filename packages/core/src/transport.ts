@@ -24,7 +24,7 @@ export class WriteBlockedError extends Error {
 /** Services that only read: OBD modes 01/02/03/07/09/0A and UDS 0x19, 0x22, 0x3E. */
 const READ_SIDS = new Set([0x01, 0x02, 0x03, 0x07, 0x09, 0x0a, 0x19, 0x22, 0x3e]);
 
-function isReadRequest(data: Bytes): boolean {
+export function isReadRequest(data: Bytes): boolean {
   const sid = data[0];
   return sid !== undefined && (READ_SIDS.has(sid) || (sid === 0x10 && data[1] === 0x01));
 }
