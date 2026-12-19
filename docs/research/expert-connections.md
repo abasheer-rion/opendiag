@@ -2,6 +2,8 @@
 
 Status: research and proposal. Docs only. Clean-room: written from public standards descriptions and general knowledge, in our own words. No BMW, ISTA, E-Sys or GPL text, data or code was copied. Where a number is from memory of a public standard and not checked on a car, it is marked (unverified).
 
+**Precedence:** `docs/design/pro-expert-mode.md` wins on any conflict, including its critique rules 1 to 10 (one queue with jobs, clamped timing, typed hosts start read only, no scripts, no remote writes, loopback only). Reviewed 2026-12-18.
+
 Owner brief: Pro should feel like ISTA in depth. Wire, IP, servers, timing, all reachable and editable. Owner car: 2017 F30 320i over ENET.
 
 Companion docs: `docs/research/hardware-adapters.md`, `docs/research/protocols.md`, `docs/research/deep/bmw-enet-hsfz-wire-protocol.md`, `docs/design/pro-coder-architecture.md`.
@@ -32,7 +34,7 @@ Each entry: hardware, typical settings, failure signs, risks, Pro status.
 
 - Hardware: a K-line cable or an adapter with a K-line chip (ELM327 genuine chips speak it; many clones do not). OBD pin 7 is K, pin 15 is L (optional).
 - Settings: 10.4 kbaud, 8N1. Start either with the 5-baud slow init (address sent at 5 baud, ECU answers with a sync byte and key bytes) or the fast init (about 25 ms low then 25 ms high, then a start-communication request). Timers: P1 inter-byte under 20 ms, P2 gap before a response about 25 to 50 ms, P3 between requests 55 ms to 5 s, P4 inter-byte from tester 5 to 20 ms (unverified, from the public standards).
-- BMW note: older E-series cars used a K-line variant on pin 7 for their own protocol (9600 baud, even parity, framed differently). The F30 does not use it for coding. Out of scope for the owner car.
+- BMW note (unverified, from general knowledge): older E-series cars used a K-line variant on pin 7 for their own protocol (about 9600 baud, even parity, framed differently). The F30 does not use it for coding. Out of scope for the owner car.
 - Failure signs: no sync byte, bus init error, garbage characters, works on one module only (shared line).
 - Risks: low. Physical, no network exposure. A shorted K-line can lock several modules until power cycles.
 - Pro status: none. Not planned until non-BMW or older-car packs need it.
@@ -52,7 +54,7 @@ Each entry: hardware, typical settings, failure signs, risks, Pro status.
 
 ### 2.3 ENET: Ethernet over the OBD port, HSFZ
 
-- Hardware: an ENET cable (RJ45 to OBD). Pins: 3 and 11 carry receive, 12 and 13 carry transmit, 8 is the activation line, 16 is battery power, 4 and 5 are ground (this is the usual DoIP option on the OBD connector; check against a published pinout before drawing it). The cable ties pin 8 to pin 16 through a resistor, commonly reported as about 510 ohm (unverified). Without activation the car's gateway stays silent on Ethernet.
+- Hardware: an ENET cable (RJ45 to OBD). Pins (unverified here, check against a published pinout before drawing it): 3 and 11 carry receive, 12 and 13 carry transmit, 8 is the activation line, 16 is battery power, 4 and 5 are ground (the usual DoIP option on the OBD connector). The cable ties pin 8 to pin 16 through a resistor, commonly reported as about 510 ohm (unverified). Without activation the car's gateway stays silent on Ethernet.
 - Settings: gateway answers on TCP 6801 for diagnostics. UDP 6811 is the control or discovery port. The tester picks a source address (0xF4 is the usual tester value). The target is a one-byte module address; the central gateway is commonly 0x10 (unverified for F30). The tester takes an address in the link-local range 169.254.x.x unless a DHCP server exists. Frame shape: 4 byte length, 2 byte control word (0x0001 diagnostic, 0x0002 acknowledge, 0x0011 identify, 0x0012 alive check), source byte, target byte, then a plain UDS message. See the wire-protocol research note for what is and is not confirmed.
 - Timing: the diagnostic request is acknowledged first, then answered, so two timers exist: ack wait (short) and answer wait (P2 or P2* after a pending). Tester present about every 2 s.
 - Failure signs: no link light (cable or activation); tester stuck at 169.254 with no reply (gateway asleep, ignition off); connection refused (another tester holds the single slot); ack but no answer (module asleep or wrong target); gateway error codes for wrong tester address, wrong control word, bad format, wrong destination, message too large, diagnostic application not ready; silent drop after minutes (keepalive missed).
@@ -116,15 +118,35 @@ Model: a car-side agent (small program on a laptop or single-board computer at t
 - Tunnel options: WireGuard, Tailscale (WireGuard with identity and access lists), SSH forwarding, Cloudflare tunnel with an access policy. The agent's own listener stays on 127.0.0.1; the tunnel carries traffic to it. Our hosting rule: public access only through authenticated tunnels, unguessable link or login, a cap on what it can do, and a log.
 - Latency: each diagnostic round trip pays the network time. Multi-frame transfers with a block size above 0 pay it once per block. A 4 KB read at 80 ms round trip and block size 8 adds roughly half a second of waiting. Jitter hurts more than the average: P2 is about 50 ms in the car, so timers must be applied at the car end, not across the tunnel.
 - What must live at the car end: tester present (S3 timer is 5 s and cannot depend on the WAN), ISO-TP flow control, response-pending handling, battery watch, and an immediate safe-state action if the tunnel drops. The app end sends whole requests and gets whole answers.
-- Remote-coding risks: a drop in the middle of a write leaves a module half-written; no one at the car to see lights or hear the car; the car may be driven or locked; voltage sag; latency makes retries ambiguous; a stolen app login equals a physical presence. So: remote is read-only by default; a remote write needs a local confirmation at the car agent, a battery supply reading, and a pre-write backup already stored at the car end.
+- Remote-coding risks: a drop in the middle of a write leaves a module half-written; no one at the car to see lights or hear the car; the car may be driven or locked; voltage sag; latency makes retries ambiguous; a stolen app login equals a physical presence. So: remote is read-only in v1 and the app end can never switch it. If remote writes are ever designed (owner question), the minimum would be a local confirmation at the car agent, a battery supply reading and a pre-write backup stored at the car end. Not planned.
 - Failure signs: tunnel up but agent unreachable, handshake works but diagnostic times out (MTU, firewall), clock drift breaking tokens.
 - Pro status: none. Design in section 5.
+
+### 2.10 Replay (log file, no car)
+
+- Idea: load a saved frame log and serve it to the screens as if it were a car, read only.
+- Use: reproduce a fault, prove a decoder or checksum rule against a real capture, demo without hardware. Shown as REPLAY, never looks like a live car, no write mode exists.
+- Pro status: core has the trace record format and anonymiser; no replay player. Doubles as the test harness for slices 4 to 7.
+
+### 2.11 ICOM-type interface boxes (unverified)
+
+- The workshop interface boxes sold with BMW's own tools are described publicly as Ethernet or USB devices that present the car as an IP address, so the HSFZ path should work unchanged. Their own management protocol is proprietary: we do not touch it, and nothing here depends on it.
+- Pro status: none. Treated as "ENET with a typed address" until an owner capture says otherwise.
+
+### 2.12 Wireless ENET bridges and USB-to-Ethernet dongles
+
+- Two common bench setups. A USB-C or USB-A Ethernet dongle on the Mac is the normal way to reach the ENET cable; it should get a link-local address and show up as a row in the interface table. A Wi-Fi bridge that carries the ENET link to a laptop is possible but extends the car bus over radio with no login: warn, read only, and the screen says OPEN-AP when the bridge is unauthenticated.
+- Never bridge the Mac's own Wi-Fi to the ENET port (internet sharing off). The interface table flags it if it sees a bridge.
+
+### 2.13 DHCP, link-local and VLAN notes (unverified details)
+
+- The car side does not hand out addresses on every setup; link-local 169.254 is the expected fallback. Show which method produced the tester address. A tester address in the wrong subnet is the commonest "no reply" cause. VLAN tagging on a managed switch between tester and car is possible in workshops; we do not tag, and a switch that does can look like a dead link.
 
 ## 3. Cross-cutting security rules
 
 - Every listener binds 127.0.0.1. Core's fake servers already do. A "listen on all interfaces" switch must not exist.
 - Never forward 6801, 6811, 13400, 35000 or a serial relay port to a LAN or WAN. Only through the authenticated tunnel, and only to the agent.
-- Typed host must be a local address. Pro already rejects anything that is not link-local or private IPv4. Keep that; add loopback for the simulator and tunnels. Public addresses refused outright.
+- Typed host must be a private or link-local address. Pro already rejects anything else (`isLocalIpv4` also accepts loopback today, which is wider than the simulator needs). Note this admits any device on a home LAN, not only a car: a typed host starts read only and must answer a gateway identify before any write mode is offered. Loopback only for the simulator or the owner's own agent profile. Public addresses refused outright.
 - Discovery never walks a subnet. One datagram per local interface, or one typed host. Already the rule in core.
 - The VIN in a discovery reply is not stored. Keep.
 - Open Wi-Fi adapters and weak Bluetooth PINs get a visible warning on the row.
@@ -146,6 +168,8 @@ Model: a car-side agent (small program on a laptop or single-board computer at t
 | J2534 | no | no |
 | SocketCAN and raw CAN | ISO-TP pieces only | no |
 | Remote agent | no | no |
+| Replay of a saved log | trace record format only | no |
+| ICOM-type box, wireless ENET bridge, USB-to-Ethernet dongle | same HSFZ path if they present an IP address (unverified) | typed address only |
 
 ## 5. The connection screen (proposal)
 
@@ -173,7 +197,10 @@ Rank by what gives the best result on the owner's car type, shown as a plain sco
 7. J2534 device
 8. K-line cable
 9. Remote agent
-10. Simulator and loopback (always last, always labelled SIM)
+10. Replay of a saved log (REPLAY, read only)
+11. Simulator and loopback (always last, always labelled SIM)
+
+Only the simulator and ENET connect today; every other row shows greyed with its transport tag until built. ICOM-type boxes and wireless ENET bridges appear as ENET rows with a warning tag.
 
 Each row: icon tile, name, link state dot, transport tag (HSFZ, DOIP, ELM, CAN, J2534, KLINE, REMOTE), address, and any warning tag (CLONE?, OPEN-AP, UNVERIFIED-LAYOUT). A "scan for adapters" action runs discovery and USB enumeration and adds rows; nothing auto-connects.
 
@@ -184,6 +211,7 @@ Each row: icon tile, name, link state dot, transport tag (HSFZ, DOIP, ELM, CAN, 
 - Validation shows the reason in one line: "not a local address", "port 1-65535", "hex 00-FF".
 - Serial: device path, baud (9600, 38400, 115200, 230400, 500000, custom), data bits, parity, flow control.
 - Saved profiles per car and per adapter, exportable as a small text file (no secrets inside).
+- A non-default tester address, gateway address, custom port or custom host forces the connection read only until the identify and dry run pass (design rules 3 and 4).
 
 ### 5.4 Discovery
 
@@ -205,7 +233,7 @@ Fields, each with default, range, and a reset:
 - Max response-pending count and total request deadline (core defaults 100 and 30 s).
 - K-line P1 to P4 when that transport exists.
 - A "dry run" button: sends a harmless read, shows the measured numbers beside each field so the owner sets values from evidence.
-- Values outside the standard range show in amber with the standard's range. Never blocked, because the point is control. Changes apply to the current connection only unless saved to a profile.
+- Values outside the standard range show in amber with the standard's range. Control is the point, so amber is allowed on a read-only connection, but there is a hard clamp (tester present at most half of S3; S3, P2, P2* and deadlines inside a fixed outer range) and the editor is locked while a job runs. A connection with non-default timing cannot be switched to write. Retry counts here apply to look requests only; a changing frame is never sent twice whatever is typed. Changes apply to the current connection only unless saved to a profile.
 
 ### 5.6 Live link diagnostics
 
@@ -226,14 +254,14 @@ Updating about twice a second, as numbers:
 - Read-only already exists in core as a wrapper that lets only read services through (OBD read modes, UDS 0x19, 0x22, 0x3E, default session). Show the allowed service list on screen.
 - Switching on writes needs: the existing real-car confirmation, F-series confirmation, a fresh battery reading, and a typed phrase. A visible red banner and a counter of write requests sent for as long as it is on. Closing the connection or any link drop returns it to read-only.
 - Remote connections cannot be switched to write from the app end at all. See 2.9.
-- Raw frame send (console) is a write-level action and sits behind the same switch.
+- The console never sends a changing frame, in any mode (see 5.8). The write switch does not unlock it.
 
 ### 5.8 Console
 
-- A command line for the selected transport: for ELM an AT console, for HSFZ and DoIP a hex frame composer (target, service, data) with decode on the answer, for CAN a raw frame box (blocked in read-only).
-- History, repeat, and save as a script. Scripts run only in the mode the connection is in.
+- A command line for the selected transport. HSFZ and DoIP: a hex frame composer (target, service, data) with decode on the answer, look services only. ELM: adapter info commands only (version, voltage, protocol), never header, filter or init changes on a live connection. CAN: receive-only view in v1, no raw frame box.
+- History and repeat of look requests. No saved scripts, no scripting in v1. Off while a job holds the car lock.
 
-## 6. Build order
+## 6. Build order (partly superseded by the slice table in the design page)
 
 1. Expose discovery and the link counters in the Pro connect screen (core exists).
 2. Timing editor wired to the existing link options, with the dry run.
@@ -245,6 +273,8 @@ Updating about twice a second, as numbers:
 8. J2534 helper, K-line only if a pack needs it.
 
 ## 7. Open questions
+
+- Do we want REPLAY before any new transport? (Recommended: yes, it is the test harness.)
 
 - Does the F30 gateway answer DoIP, HSFZ, or both, and on which addresses? Needs a capture on the owner car.
 - HSFZ discovery request and reply bytes remain unconfirmed in public sources.

@@ -4,6 +4,8 @@ Written 2026-12-18. Research and design note for the "expert" shape of OpenDiag 
 
 Owner brief (paraphrased): Pro is a different product from the website. Same family feel, far less marketing and hand-holding. Terse. Real codes, German or not. How to change what a module reads, how to ignore things, how to connect by wire, by IP, by server. "ISTA: the way it feels and how deep it goes." It should feel hard to navigate, because the work is.
 
+**Precedence:** `docs/design/pro-expert-mode.md` wins on any conflict. Reviewed 2026-12-18; where this note says the Raw tab can send during a job, edit mode exists in v1, a server may listen on a LAN address or icon tiles are dropped, those lines were wrong and are corrected below.
+
 ## Clean-room statement
 
 - Sources: public descriptions, training material summaries, forum documentation, standards, open-source READMEs, and general knowledge of how these tools look.
@@ -46,6 +48,7 @@ How it feels (from public screenshots and descriptions, no copy):
 - Dense tables with small text, grey headers, many columns, few colours except red and amber for status.
 - A "wait" state is common: a spinner with a module name while it reads.
 - Terms stay in the language of the data file. Many fault texts and module names are German or short German-style abbreviations, even on English installs (unverified for the exact mix).
+- Sections 2 to 4 describe what public write-ups say, from memory of those descriptions. The step order and the claims about how each tool feels are (unverified) until a public page is recorded for each. Nothing in our screens reproduces their layout; the German words are vocabulary only.
 - Two ways to do one thing: the guided test plan and the module-level list. Experts use the latter.
 
 ## 3. E-Sys workflow
@@ -165,10 +168,10 @@ Each screen is a workspace tab. A pane never shows marketing text. One line of c
 | 4 | **Module** | Steuergerät | Header with identity (address, name, part number, SW, HW, serial) and sub-tabs: Identity, Faults, Live, Actuators, Coding, Services, Raw | Each sub-tab below |
 | 5 | **Faults** | Fehlerspeicher | Table: code (hex and text form), German original text, English gloss, status byte as flags, count, first and last seen, source module. Environment block on expand | Row > status bits > environment record > raw reply |
 | 6 | **Live** | Istwerte | Table of readings: name, DID or PID, raw bytes, decoded value, unit, age. Pin, graph, record to file | Row > raw bytes > bit field map |
-| 7 | **Actuators** | Stellglieder | List of output tests with a risk tag. Read-only in v1 except for those our rules allow. Shows the exact request it would send | Request preview > confirm |
+| 7 | **Actuators** | Stellglieder | Catalogue of output tests with a risk tag. No send path in v1. Shows the exact request it would send | Request preview |
 | 8 | **Coding** | Codierung | Tree of named blocks per module, each with current value and the backup it was read into. Edit view in 7.4 | Block > byte > bit |
 | 9 | **Services** | Dienste | Catalogue of UDS services this module advertised or answered, with session needed and result codes seen | Service > sub-function > raw request builder |
-| 10 | **Raw** | Rohdaten | Request builder: service, DID or routine, data bytes, expected reply. Locked to read services unless a job is open | Sent and received frame view |
+| 10 | **Raw** | Rohdaten | Request builder for look services only. Cannot compose a changing frame, in any mode, with or without a job. Off while a job holds the car lock | Sent and received frame view |
 | 11 | **Jobs** | Aufträge | Running and finished jobs, state machine, per-step result, checklist colours (see `pro-checks.md`) | Job > step > frames |
 | 12 | **Backups** | Sicherung | Vault list: car, module, block, hash, age, verified flag. Diff two entries byte by byte | Backup > block > bytes |
 | 13 | **Journal** | Diagnoseprotokoll | Append-only record of every action, with export | Entry > frames |
@@ -193,7 +196,7 @@ The deepest levels are where Expert earns the name. Every value can be opened do
 Rules at each level:
 
 - Names come from our own data packs with a confidence tag (simulated, unverified, bench-proven, car-proven). Unknown bytes are shown as unknown, never guessed.
-- Editing is a mode, not the default. Entering edit mode opens (or requires) a job, a verified backup, and the gates from `read-and-write-rules.md`. An edited byte is shown as pending with the original beside it. Nothing is sent until the job's confirm step.
+- v1 has no edit mode: only an in-memory draft that is never sent. Later, "Make job from draft" opens a job, needs a verified backup, and the gates from `read-and-write-rules.md`; it accepts one pack option only. A drafted byte is shown as pending with the original beside it.
 - Checksums: a byte range tagged as checksum shows "recalculated on write" with the algorithm named. A write that would leave a bad checksum is refused.
 - Every level has a "copy as" action: hex string, JSON, request line. For notes, not for replaying blind.
 - A **Reader** (how the tool reads) can be changed only for display: byte order, signed or unsigned, scale and offset, unit, and bit labels. Saved per module and software version as a local "view" file. This answers the owner's "how it reads things". It changes what we show, never what we send.
@@ -210,9 +213,9 @@ The Link root and Network screen make the connection layer explicit and editable
 | **Bluetooth** | Device, channel | Same caveats |
 | **Direct IP** | Host, port, protocol (HSFZ or DoIP), source and target address | Manual entry for bench modules and test rigs. Private ranges only |
 | **Simulator** | Which simulated car, fault injection, latency | The safe default and the test harness |
-| **Server / remote** | Listen address, port, shared token, allow list | A local server that lets a second machine read the log or the live view. Off by default. Loopback only unless the owner enables a LAN address. Per the dev-box rules: any public path goes through the owner's tunnel setup, not opened by Pro |
+| **Server / remote** | Port, shared token | A local read-only log viewer. Off by default. Binds 127.0.0.1 only; there is no LAN address option. Per the dev-box rules: any public path goes through the owner's tunnel setup, not opened by Pro. Never a write path |
 
-Each profile has: **Test** (handshake with a full frame trace), **Raw console** (type a request, see the reply, read services only unless a job is open), and **Trace to file**.
+Each profile has: **Test** (handshake with a full frame trace), **Raw console** (look services only, never a changing frame, off during a job), and **Trace to file**. A typed host or non-default address starts read only. More transports (replay, ICOM-type box, wireless ENET, DoIP) are in `expert-connections.md`.
 
 Network pane extras: current sockets, bytes sent and received, round-trip time histogram, dropped-frame count. Matches the "link steadiness" idea already in `pro-checks.md`.
 
@@ -225,7 +228,7 @@ Three separate kinds of "ignore", kept apart on purpose.
 | Kind | Meaning | Scope | Limits |
 |---|---|---|---|
 | **View filter** | Hide rows in the display: a fault, a module, a log service | Local, per session or saved | Emissions codes are never hideable from the fault table. The strip shows "N hidden" so it is never silent |
-| **Read ignore** | Skip a module or a DID during scan or live reads (it is slow, it wakes the car, it is not wanted) | Per profile | Skipped items show as "skipped by rule" in the scan table, not absent |
+| **Read ignore** | Skip a module or a DID during scan or live reads (it is slow, it wakes the car, it is not wanted) | Per profile | Skipped items show as "skipped by rule" in the scan table, not absent. Never applies to checklists, snapshots or clear reports: a skipped module is `unknown` to them, not clean |
 | **Write ignore** | Not offered. "Ignoring" a check before a write is the behaviour the gates exist to stop | n/a | Refused. The Rules screen says so in one line |
 
 Rules are plain lines in a file: scope, match, action, note. They are listed in the Rules tab with a match count. Rules can be exported and diffed.
@@ -239,8 +242,8 @@ Same family as Pro (dark, plain, rounded rectangles) but denser and quieter. No 
 | Typeface | Monospace for everything numeric: addresses, hex, codes, offsets, timestamps. A plain sans for German and English text only. One size step above the table text for headings, nothing larger |
 | Density | Row height tight (about 22 px), three to eight columns per table, sticky header, zebra off, thin separators |
 | Colour | Dark base. One neutral accent. Red only for failed, amber only for warn or pending, green only for passed. Almost no yellow, matching the existing style rule |
-| Shape | Rounded rectangles on panes and tags, as elsewhere in Pro. No icon tiles in Expert, small glyphs only in the strip |
-| Codes | Always show both forms: numeric and text, for example `0x9C4A  FEM: Kurzschluss nach Masse` with gloss `short to ground`. Raw code first, in monospace. Unknown text shows `(no name)`, never a guess |
+| Shape | Rounded rectangles on panes and tags, as elsewhere in Pro. Small glyphs in the strip. Icon tiles only in the link list (design page wins) |
+| Codes | Always show both forms: numeric and text, for example `0x9C4A  FEM: Kurzschluss nach Masse` with gloss `short to ground` (a made-up example, not a real fault entry). Raw code first, in monospace. Unknown text shows `(no name)`, never a guess |
 | Bytes | Space-grouped bytes (`22 F1 90`), offsets in left gutter, selected byte highlighted, changed bytes marked pending, unknown bytes dimmed |
 | Language toggle | Three states: **Original** (as the module or pack names it, often German), **English** (our gloss), **Both** (original with gloss under). Persisted. A key (`L`) cycles. The original string is never discarded, so search finds either |
 | Ages | Every live or read value shows how old it is. Over a threshold it dims |
@@ -309,12 +312,12 @@ The test for "not a repackage": a new user opens Expert and sees at least three 
 ## 8. Safety stays in. The terse surface does not weaken it
 
 - Expert uses the same job engine, vault, gates, checklists, car lock and Real car mode as the simple Pro screens. See `pro-coder-architecture.md`, `pro-checks.md`, `read-and-write-rules.md`.
-- The Raw tab cannot send a write or clear unless a job is open and the request matches the job's plan. No free "send bytes" call is added to the app contract.
+- The Raw tab can never send a write, clear, session change or reset, even with a job open. A changing frame exists only as a step the job runner builds. No free "send bytes" call is added to the app contract. The console and probes are off while a job holds the lock.
 - Modules on the read-only list (airbag, brakes and stability, steering, driver assist, car access, immobiliser) stay read-only in Expert. The tree shows them with `[X]`.
 - Emissions codes cannot be hidden by a view filter or a rule.
 - Expert is for reading deeper and editing with proof. It is not a way around the gates.
 
-## 9. Build order (proposal, not started)
+## 9. Build order (superseded by the slice table in the design page)
 
 Waits for the `pro-safemode` branch to merge, because both touch Pro screens.
 
@@ -327,7 +330,7 @@ Waits for the `pro-safemode` branch to merge, because both touch Pro screens.
 7. Rules tab. Sources tab.
 8. Server option, last, and only if the owner wants it.
 
-## 10. Open questions for the owner
+## 10. Open questions for the owner (consolidated in the design page, section 13)
 
 1. Is Expert a switch inside Pro, or does it replace the simple screens? We recommend a switch, Expert default.
 2. How far should "server" go: local log viewer only, or a remote workshop session?

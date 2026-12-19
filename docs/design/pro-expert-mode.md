@@ -4,6 +4,10 @@ Written 2026-12-18. Docs only. Nothing here is built. Synthesis of `docs/researc
 
 Clean-room: ideas from public descriptions, redrawn and reworded by us. No text, screenshots, icons, data files or code from BMW, ISTA, E-Sys, INPA, NCS Expert or any GPL source. URLs and licences are in the three research docs. Tool names appear here for comparison only, never in public site copy. Public copy bans safe, safely, brick, guarantee and competitor names.
 
+**Precedence.** This page wins over `expert-navigation.md`, `expert-bare-level.md` and `expert-connections.md` wherever they differ. Reviewed adversarially on 2026-12-18; the fixes are folded in below and listed in section 12. Labels used: **(unverified)** means a guess or a public claim we have not seen on the owner's car.
+
+**Clean-room, specifics.** German terms are public vocabulary and used as labels only. Every gloss, fault text, option name and layout here is ours. We never ship BMW fault tables, coding data files or wiring data. Fault and option text comes only from packs we author or from the module's own reply. Example codes and bytes in these docs are made up and say so.
+
 Owner car for every example: 2017 BMW F30 320i, ENET. Body module FEM at 0x40 is the only coded module today.
 
 ## 1. Product principle
@@ -29,6 +33,17 @@ Expert adds eyes. It adds no new way to change a car.
 - Emissions codes cannot be hidden by a filter or rule.
 - "Ignore" has four kinds: A hide in our screens (allowed), B clear (existing job), C suspend recording 0x85 (only as a step of a published job, never a button), D stop the car recording a fault (refused). See bare-level section 6.
 - UI state is convenience. The refusal in main is the rule.
+- **Critique rules, added 2026-12-18.** Each is enforced in main, not in the UI:
+  1. **One door.** Look-only reads, probes, polls and the console go through the same guarded link as jobs, in one queue. While any job holds the car lock or is mid-step, console, probe and poll are off, including `0x10 01` (it would drop the job's extended session). Console may resume after the job ends.
+  2. **Rules never touch checks.** Hide rules (A) and read-skip rules affect display and live polling only. Scan used by a checklist, fault snapshots, clear reports, pre/in/post lists and exports ignore them. A skipped module counts as `unknown` to the checklist, never as clean.
+  3. **Timing has a hard ceiling.** The timing editor clamps tester-present interval to at most half of S3, and S3, P2 and P2* to a fixed outer range. It is locked while a job runs. Out of standard but inside the clamp is amber (read only connections). Any non-default timing, tester address, gateway address or custom port forces that connection read only. Write needs the default profile, or a profile that has passed the handshake and a dry run.
+  4. **Typed hosts.** `isLocalIpv4` accepts loopback, 10/8, 172.16/12, 192.168/16 and link-local, so a typed host can be any device on the LAN, not only a car. A typed host starts read only, must answer a gateway identify (HSFZ or DoIP) before any write mode is offered, and loopback is allowed only for the simulator or the owner's own agent profile.
+  5. **No scripting in v1.** No script language, no save-as-script, no scheduled sends. "Replay" means loading a log into the simulator.
+  6. **Channel names.** New look-only channels must pass `PRO_FORBIDDEN_WORDS`, which bans `raw`, `bytes`, `send`, `uds`, `command`, `service`, `did`, `key`, `security`, `flash`, `exec`, `shell`, `spawn`. Use names such as `traceRead`, `faultRecord`, `valueRead`, `inventory`, `planPreview`. Screen titles in the UI may still say Raw and Services.
+  7. **Draft stays in memory.** A draft is never serialised into any channel. When "Make job from draft" exists, main re-derives the change from the pack option id, not from renderer bytes.
+  8. **Import boundary test.** Expert UI files may import only the Pro bridge. A test fails if they import core link, jobs or vault code.
+  9. **Look-only is not free.** The look list includes `0x23` (memory read) and probes touch unknown DIDs. Rate limit applies, probes stop on the first `0x21`, `0x78` storm or rising reply time, and a probe is never run in Real car mode against a protected module until we have a bench result for it (unverified that probes are side-effect free on every module).
+  10. **Actuators have no send path in v1.** The list is a catalogue.
 - Refused in v1: security access 0x27 (we hold no keys), raw write, 0x10 03 in the console.
 
 ## 3. Information architecture
@@ -73,7 +88,7 @@ Keyboard first, mouse works.
 
 | Key | Action |
 |---|---|
-| `Ctrl+K` or `:` | Palette. Prefix types: `0x40` module, `F190` DID, `9C4A` or `P0420` fault, verbs |
+| `Ctrl+K` or `:` | Palette. Prefix types: `0x40` module, `F190` DID, `9C4A` (made-up example) or `P0420` fault, verbs |
 | `/` | Filter current table or tree |
 | `g` then address | Jump to module (`g 40`) |
 | `Enter` / `Esc` | Drill in / up one level |
@@ -87,7 +102,7 @@ Keyboard first, mouse works.
 | `F1`-`F12` | Footer actions for the current pane |
 | `?` | One-screen key help |
 
-Palette verbs: `connect scan open read diff export filter ignore backup restore clear code`. The last four only open a job review. They never act directly.
+Palette verbs: `connect scan open read diff export filter ignore backup restore clear code`. `backup restore clear code` only open a job review. `ignore` only creates a type A view rule. None act directly.
 
 Style: monospace for all numbers, about 22 px rows, 3 to 8 columns, sticky header, no zebra. Status words `OK WARN FAIL SKIP WAIT PEND`. Risk tags `[R]` read, `[W]` stored option, `[B]` needs backup, `[X]` refused. Red failed, amber warn or pending, green passed, one neutral accent, almost no yellow. Empty state is a fact plus a key: `no scan yet  F3 to scan`. Every value shows its age and source.
 
@@ -110,7 +125,7 @@ Source column cites what exists in this repo today. "NEW" means a look-only read
 | 11 | Jobs (Aufträge) | State, per-step result, checklist colours, frame list with "what will be sent" and frame-list hash | `jobs.ts`, `checklist.ts`, `lists.ts`; channels `checks`, `checkResults`, `cancel`, `leaveStopped`; preview NEW, built by the same step builder the runner uses |
 | 12 | Backups (Sicherung) | Car, module, block, hash, age, verified; byte diff of two | `vault.ts`; channel `vault`, `recover`; screen `Backups` in `packages/desktop/pro-ui/src/screens.tsx` |
 | 13 | Journal (Diagnoseprotokoll) | Append-only action record, export | job journal in `jobs.ts`; `report.ts`; disk in `packages/desktop/src/pro/disk.ts` |
-| 14 | Rules (Ignorieren) | View filters (A) and read-skip rules. No write ignore. Match counts, export | NEW local settings file, per car |
+| 14 | Rules (Ignorieren) | View filters (A) and read-skip rules. No write ignore. Match counts, export. Never applied to checks, snapshots, reports or exports (rule 2) | NEW local settings file, per car |
 | 15 | Sources (Datenquellen) | Pack, version, licence, confidence per name | `pack.ts`, `pack-load.ts`, `pack-policy.ts` |
 | 16 | Network (Netzwerk) | Sockets, bytes, RTT histogram, drops, reconnects | `link.ts` counters, `net.ts`, `tcp.ts`; NEW exposure |
 
@@ -120,13 +135,13 @@ Existing Simple screens (`Car`, `Faults`, `Coding`, `Backups` in `screens.tsx`) 
 
 From expert-connections section 5. Three columns plus a collapsible console.
 
-- **Left, adapter list ranked:** ENET HSFZ, ENET DoIP, serial STN/ELM, Wi-Fi ELM, BLE, SocketCAN, J2534, K-line, remote agent, simulator last and labelled SIM. Row: icon tile, name, link dot, transport tag, address, warning tag. Scan for adapters adds rows. Nothing auto-connects.
-- **Middle, profile:** host, port, tester address (hex), gateway address (hex). Presets fill, never lock: ENET 169.254.x.x:6801, DoIP :13400, Wi-Fi ELM 192.168.0.10:35000. One-line validation reason. Local addresses only (`isLocalIpv4` in `packages/desktop/src/contract.ts`). Profiles per car, exportable, no secrets.
-- **Timing editor:** tester present 2000 ms, P2 50, P2* 5000, S3 5000, ack wait, ISO-TP block size and separation, reconnect back-off 250/500/1000/2000/4000, response-pending limit, request deadline. Dry run shows measured values. Out of range goes amber, never blocked, applies to this connection unless saved.
+- **Left, adapter list ranked:** ENET HSFZ, ENET DoIP, ICOM-type box (HSFZ, untested), serial STN/ELM, Wi-Fi ELM, BLE, SocketCAN, J2534, K-line, remote agent, then REPLAY (log file, no car) and the simulator last, both labelled. Only simulator and ENET connect today; the rest are listed greyed with their transport tag. Wireless ENET bridges and USB-to-Ethernet dongles are plain ENET rows with a warning tag (a bridged network extends the car bus, never bridge). Row: icon tile, name, link dot, transport tag, address, warning tag. Scan for adapters adds rows. Nothing auto-connects.
+- **Middle, profile:** host, port, tester address (hex), gateway address (hex). Presets fill, never lock: ENET 169.254.x.x:6801, DoIP :13400, Wi-Fi ELM 192.168.0.10:35000. One-line validation reason. Private or link-local addresses only (`isLocalIpv4` in `packages/desktop/src/contract.ts`), see rule 4. Profiles per car, exportable, no secrets.
+- **Timing editor:** tester present 2000 ms, P2 50, P2* 5000, S3 5000, ack wait, ISO-TP block size and separation, reconnect back-off 250/500/1000/2000/4000, response-pending limit, request deadline. Dry run shows measured values. Out of the standard range goes amber, inside the hard clamp only (rule 3). Locked during a job. Applies to this connection unless saved.
 - **Right, live link:** state and time in state, counters, errors with gateway code and name, latency last/min/mean/max and histogram, 60 s strip chart, per-layer line, verdict such as `LINK OK / TRANSPORT OK / DIAG NO-ANSWER 0x10`. Updates about twice a second.
 - **Discovery:** interface table, results table (host, source, address, MAC or EID, time seen). VIN column hidden by default, never saved. Passive DoIP listen. "Why nothing?" checklist.
 - **Read-only per connection**, resets on every open and reconnect. Writes still need Real car mode, F-series ack, battery read, and the existing gates. Remote connections can never be switched to write from the app end.
-- **Console:** hex composer with decode, look services only. Scripts run only in the connection's mode.
+- **Console:** hex composer with decode, look services only, one queue with jobs (rule 1). No scripts (rule 5). Adapter text console (ELM `AT`) is limited to adapter info commands (version, voltage, protocol). It never sets headers or filters on a connection that is in use. Raw CAN frame send does not exist in v1.
 - **Server:** off by default, loopback only. Minimum is a read-only log viewer. Public path only through the owner's tunnel setup, never opened by Pro.
 
 ## 8. German and English terms
@@ -159,18 +174,24 @@ Language toggle: Original, English, Both (default Both, owner question 3). Searc
 
 ## 9. Build plan
 
-Eight slices. Each ships alone, simulator first, with its own tests and sim scenarios. Nothing touches a real car beyond today's per-connection switch.
+Eight slices. Each ships alone, simulator first, with its own tests and sim scenarios. Nothing touches a real car beyond today's per-connection switch. Order was revised in critique: the frame logger and the guard tests now come first, because slices 2 to 7 all read from them.
 
-1. **Shell, tree, status strip, log pane.** New Expert window area, tab store, tree with four roots, strip fed by existing `status`, log pane fed by the existing frame log. Switch Simple/Expert. Tests: tab and tree reducers, strip formatting, contract test unchanged. Sim: open sim car, tree shows FEM.
-2. **Connection screen and link diagnostics.** Profiles, discovery, timing editor, counters, verdict line. Tests: validators (hex, port, local address), verdict mapper, no new channel names raw. Sim: sim link latency, drop, reconnect.
-3. **Module tree and Verbau scan.** Scan table with answered, expected, `SKIP`, timing; Module header. Tests: scan row builder vs order. Sim: missing module, silent module.
-4. **DTC bare table.** Hex and text, language toggle, status byte bit cells, raw 0x19 reply, fault context. Tests: status decoder for all 256 bytes, emissions never hidden. Sim: stored, pending, confirmed, came-back-after-clear.
-5. **DID browser.** Tree by module, decoder pipeline, source toggle live/backup, confidence tag. 0x22 only. Tests: decoder, unknown-stays-unknown. Sim: F190 and a missing DID, NRC 0x31.
-6. **Raw frame console.** Log with filters, frame detail, look-only compose, frame-hash chain and export. Tests: compose refuses every `changesCar` service, redaction. Sim: negative replies, pending 0x78.
-7. **Coding hex and bit view, read only, with diff.** Grid, bit overlay, checksum panel, diff against any backup, draft in memory only. Edit stays off. Tests: diff, checksum self-test, draft never reaches a channel. Sim: backup vs live vs pack default.
-8. **Palette, keyboard map, function footer, Rules and Sources.** Prefix parsing, `g`, `/`, `L`, F-keys, `?`. Rules file for view filters and read-skip. Tests: palette parser, rule matcher, A-only enforcement. Sim: scripted keyboard walk-through.
+| Slice | Builds | Needs | Tests (must exist before merge) | Sim scenario |
+|---|---|---|---|---|
+| 1 | Expert shell: tree (four roots), tabs, status strip, log pane, Simple/Expert switch. **Frame logger** in the guarded link (redaction, hash chain, ring). **Minimal keys**: arrows, Enter, Esc, `g`, `/`, `?`. | `pro-safemode` merged | Tab and tree reducers. Strip formatting. Logger: redacts 0x27 data, chain breaks on edit, ring cap. Channel-name test with every new channel. Import boundary test (rule 8). Contract test still green. | Open sim car, tree shows FEM, log shows tx/rx |
+| 2 | Connection screen, link counters, verdict line, timing editor with clamp, read-only per connection | 1 | Validators (hex, port, host class). Clamp and lock-during-job (rule 3). Typed host starts read only (rule 4). Verdict mapper for each layer failure. Non-default profile forces read only. | Sim latency, drop, reconnect, gateway-busy |
+| 3 | Module tree and Verbau scan table, `SKIP` rows | 1 | Row builder vs order. Skip rule is `unknown` to the checklist (rule 2). | Missing module, silent module |
+| 4 | DTC bare table, language toggle, **Sources tab (read only)** because confidence tags need it | 1, 3 | Status decoder for all 256 bytes. Emissions never hidden. Unmapped code never gets a letter. Test not run is not clean. | Stored, pending, confirmed, back-after-clear |
+| 5 | DID browser, decoder pipeline, probe, 0x22 only | 1, 4 | Decoder, unknown stays unknown, probe rate limit and stop conditions (rule 9). No write builder reachable. | F190, missing DID, NRC 0x31, NRC 0x21 storm |
+| 6 | Raw frame console: filters, detail, look-only compose, export | 1, 5 | Compose refuses every `changesCar` frame including `0x10 03`. Off while a job holds the lock (rule 1). Export redaction. No script entry point. | Negative replies, pending 0x78, job running then console off |
+| 7 | Coding hex and bit view, read only, diff, checksum self-test panel, in-memory draft | 1, 4, 5 | Diff. Checksum self-test over stored blocks. Draft never reaches a channel (rule 7). Edit disabled reasons use merged gate wording. | Backup vs live vs pack default |
+| 8 | Full palette and F-key footer, Rules screen (A and read-skip) | 1 to 7 | Palette parser. Rule matcher. A-only enforcement. Rules never reach checks (rule 2). Scripted keyboard walk. | Keyboard walk-through |
 
-Later, not in the eight: "Make job from draft" (one pack option only, exact-frame preview with frame-list hash tied to Arm), server option, DoIP, serial transports.
+Screens not in a slice yet: 7 Actuators (catalogue, after slice 5), 9 Services (after slice 6, built from the log), 11 Jobs, 12 Backups, 13 Journal (embed or link the existing Simple screens in slice 1, rebuild dense later), 16 Network (after slice 2).
+
+Later, not in the eight: "Make job from draft" (one pack option only, exact-frame preview with frame-list hash tied to Arm), server option, DoIP, serial transports, remote agent.
+
+Two older build orders in the research notes are superseded by this table.
 
 ## 10. Dependency on `pro-safemode`
 
@@ -179,17 +200,30 @@ Later, not in the eight: "Make job from draft" (one pack option only, exact-fram
 - Do not start any slice before `pro-safemode` merges. Rebase, then build from slice 1.
 - Slice 7's disabled-edit reasons list (safe mode on, Real car off, entry read only, no proven checksum rule, protected module, lock held elsewhere) must use the merged gate wording.
 
-## 11. Open owner questions
+## 11. Is it really an expert tool, or a restyled page? (critique)
 
-1. Expert as a switch inside Pro, or replacing Simple? We recommend a switch.
-2. Language default: Original, English or Both? We recommend Both.
-3. Function-key footer, or palette only?
-4. How far "server" goes: local log viewer only, or remote session? We recommend viewer only.
-5. Expert raw write later, with full pipeline: design it or never?
-6. Allow 0x10 03 in the console in Real car mode?
-7. Hide-in-Pro per car or per code globally? Default per car.
-8. Real blocks needed before a checksum rule may write? Proposal: seven of seven.
-9. Which F30 modules after FEM matter for byte-level work first?
-10. Does the F30 gateway answer DoIP, HSFZ or both? Needs a capture on the owner car.
+Checks that must hold in the first build, or it is a repackage:
+
+- Opens to tree, workspace, inspector and log at once. No landing page, no hero, no cards.
+- First useful action from keyboard in under five keys (`g 40`, Enter, F4). Slice 1 ships those keys, not slice 8.
+- Every value reachable at three depths: decoded, bytes, bits. Every row has its age and source.
+- The log pane moves while you work. Waiting is visible as frames.
+- Failures are codes with a layer (`LINK OK / TRANSPORT OK / DIAG NO-ANSWER 0x10`), never "something went wrong".
+- Weak spot: slices 4 to 7 on the owner's F30 will mostly show the body module only. The depth will feel thin until real captures give more modules. The simulator should carry at least four modules with distinct DID sets so the tree has width (suggested, unverified need).
+
+## 12. Critique log, 2026-12-18
+
+Fixed in these docs: console, scripts and timing contradictions between the research notes and this page; the "never blocked" timing editor (now clamped and locked); a Raw tab that could send during a job; remote write described two ways (now: none in v1); LAN server option (now loopback only); read-skip rules able to blind a checklist; look-only channel names that would fail the contract word test; build order conflicts; missing connection types (replay, ICOM-type, wireless ENET, USB ethernet); guesses marked unverified; made-up example fault text labelled.
+
+## 13. Open owner questions (ranked, max six need an answer)
+
+1. Expert as a switch inside Pro (recommended), or replacing Simple?
+2. Real blocks needed before a checksum rule may write? Proposal: seven of seven.
+3. Does the F30 gateway answer DoIP, HSFZ or both? Needs a capture on the owner car.
+4. Allow `0x10 03` in the console in Real car mode (idle auto-return to default)? Recommend no for v1.
+5. Raw write later with the full pipeline, or never? Recommend never designed until slice 7 is proven.
+6. Which F30 modules after FEM matter first for byte-level work, and may we capture them read only on your car?
+
+Default if no answer: language Both, function-key footer on, hide rules per car, server is a local log viewer only.
 
 Everything about real-car behaviour is unverified until a capture on the F30.

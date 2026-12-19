@@ -2,6 +2,8 @@
 
 Research and design note, 2026-12-18. Branch `pro-expert-design`. Docs only.
 
+**Precedence:** `docs/design/pro-expert-mode.md` wins on any conflict. Reviewed 2026-12-18. Added there: one queue with jobs, console off while a job runs, rules never reach checks, typed hosts start read only, look-only channel names must avoid the contract word list.
+
 **Clean-room.** Everything here is our own wording of public standards and public descriptions. Nothing is copied from BMW, ISTA, E-Sys, or any GPL or proprietary source: no text, screenshots, icons, data files or code. Numbers marked "standard" come from the public ISO and SAE documents (summarised on the sites in section 12). Numbers marked "observed" are only ours, from our own captures, and must be proven on the bench before use. BMW-specific items are high level on purpose.
 
 **Scope.** What a deep tool must expose, then our "bare view" screens. It builds on `docs/design/pro-coder-architecture.md`, `pro-checks.md`, `failsafe-coding-spec.md` and `docs/research/deep/bmw-enet-hsfz-wire-protocol.md`. Nothing in the Pro UI is edited by this note. Safe mode is being built on branch `pro-safemode`; where this note says "safe mode" it means the existing per-connection real-car switch plus whatever that branch adds. Reconcile names after it merges.
@@ -53,6 +55,7 @@ The receiver sends flow control after a first frame. A wrong counter, a missing 
 | 0x10 | Diagnostic session control | Session change | 01 default, 02 programming, 03 extended | Link manages it. 01 harmless. 03 is a state change. 02 (programming) never sent: flashing is out of scope |
 | 0x11 | ECU reset | Change | 01 hard, 02 key off/on, 03 soft | Job step only, never from the console |
 | 0x14 | Clear diagnostic information | Change | 3-byte group of DTC. FFFFFF means all | Only through the clear job (snapshot first) |
+| 0x23 | Read memory by address | Look (in today's `nrc.ts` list) | Address and length | Allowed by the current list. Revisit before exposing a free address box: some modules gate it, and a large read is slow. Not in probes |
 | 0x19 | Read DTC information | Look | Sub-function 01 count by status mask, 02 list by status mask, 03 snapshot record ids, 04 snapshot data of one DTC, 06 extended data, 0A list of supported DTCs | Always allowed |
 | 0x22 | Read data by identifier | Look | One or more 2-byte DIDs | Always allowed. Multi-DID in one request allowed |
 | 0x27 | Security access | Unlock | Odd sub-function asks for a seed, even sends the key | **Never sent from the console.** We hold no keys and never guess them (see `nrc.ts`: 0x33 to 0x37 stop the job) |
@@ -105,7 +108,7 @@ rx  59 02 FF  C1 00 AF 09  ...
         +-- sub-function echo
 ```
 
-All example bytes here are made up for illustration. They are not captured from a car.
+All example bytes and codes here are made up for illustration. They are not captured from a car.
 
 ### 3.4 The DTC table must show
 
@@ -148,7 +151,7 @@ A DID with no pack entry still shows steps 1 and 2 and the ASCII view. It never 
 ### 4.2 The browser
 
 - Read-only by default and read-only in the code path: the browser can only build 0x22 requests. There is no write button in this view. The write button belongs to the coding job screen (section 9).
-- **Probe:** a scan of a range for one module (for example F100 to F1FF) shows which DIDs answer, which refuse (with the negative code), and which give nothing. Probing sends only 0x22. It is rate-limited (default 20 requests a second, configurable down) because a busy gateway is a real thing, and it stops on the first sign of trouble such as a 0x21 repeat or a rising reply time.
+- **Probe (unverified that reading unknown DIDs is side-effect free on every module):** a scan of a range for one module (for example F100 to F1FF) shows which DIDs answer, which refuse (with the negative code), and which give nothing. Probing sends only 0x22. It is rate-limited (default 20 requests a second, configurable down) because a busy gateway is a real thing, and it stops on the first sign of trouble such as a 0x21 repeat or a rising reply time.
 - **Pin and watch:** pin up to 8 DIDs and poll them. Polling slower than a few times a second, and never during a job.
 - **Compare:** read the same DID now, from a backup, and from the simulator, side by side with changed bytes highlighted.
 
@@ -227,7 +230,7 @@ A wrong value can do the following, depending on the module:
 - The write is refused (best case; the reply is a format or range refusal).
 - The write is accepted, the module re-checks at the next start, finds the block invalid, falls back to defaults or to an older copy, and sets a coding error. The car's functions change in ways nobody chose.
 - The module does not start the affected function, or stays in a degraded state, until valid coding is written. Recovery then needs a good backup. That is why the backup step is not skippable.
-- Newer cars may also sign coding data. We do not forge, bypass or work around a signature. If a block is signed and we cannot produce a valid signature, it is read only.
+- Newer cars may also sign coding data (unverified for the F30). We do not forge, bypass or work around a signature. If a block is signed and we cannot produce a valid signature, it is read only.
 
 ### 7.2 Our rule: no proven rule, no write
 
@@ -277,7 +280,7 @@ Style stays the existing Pro look (always dark, plain, rounded rectangles, icon 
 - Table: time, direction, layer, source, target, hex (grouped as service id, parameters, data), decode, reply time. Rows are tx blue-grey, rx neutral, negative replies red with NRC name and our policy class.
 - Filters: module, service, direction, only negatives, only changes, job id. Pause, search by hex pattern, bookmark a frame.
 - Frame detail: byte offsets, each parameter named, HSFZ header fields, ISO-TP counters on CAN.
-- **Compose** (look only). A one-line input and a service picker. It builds only requests for services in the look set (0x19, 0x22, 0x3E, 0x23, standard OBD modes 01, 02, 03, 07, 09, 0A) and 0x10 01. It shows the parsed frame before it sends and sends on the user's click. Anything that `changesCar()` marks as a change, including 0x10 03, 0x11, 0x14, 0x27, 0x2E, 0x2F, 0x31, 0x34 to 0x37 and 0x85, **cannot be composed here**. The input says "this changes the car; build it as a job" and offers the job path (section 9.5), where the same frame can be a step. No override switch in v1.
+- **Compose** (look only, and off while any job holds the car lock or is mid-step, because even `0x10 01` would drop the job's extended session, and a console frame could land between a write and its read-back). A one-line input and a service picker. It builds only requests for services in the look set (0x19, 0x22, 0x3E, 0x23, standard OBD modes 01, 02, 03, 07, 09, 0A) and 0x10 01. It shows the parsed frame before it sends and sends on the user's click. Anything that `changesCar()` marks as a change, including 0x10 03, 0x11, 0x14, 0x27, 0x2E, 0x2F, 0x31, 0x34 to 0x37 and 0x85, **cannot be composed here**. The input says "this changes the car; build it as a job" and offers the job path (section 9.5), where the same frame can be a step. No override switch in v1.
 - In simulator mode, compose works on the simulator, and tests can drive it.
 
 ### 9.2 DTC table
@@ -335,7 +338,7 @@ Control by control:
 
 | Control | Lock | Checklist | Backup | Safe mode / real-car gate | Path |
 |---|---|---|---|---|---|
-| Frame compose (look only) | No | Link check only | No | No (nothing changes) | GuardedLink, logged |
+| Frame compose (look only) | Must see the lock free or held by an idle window | Link check only | No | No (nothing changes), but off in a job | Same queue as jobs, GuardedLink, logged |
 | DTC hide (type A) | No | No | No | No (local setting) | Local settings only |
 | DTC clear | Yes | Yes, three lists | Fault snapshot | Yes | Clear job |
 | Hex editor draft | No | No | No | No (memory only) | Nowhere. Not sent |
@@ -351,7 +354,7 @@ Control by control:
 The brief asks how to connect by wire or by IP. This is a single panel, not a wizard.
 
 - **Transport rows:** ENET cable (HSFZ, TCP 6801), discovery (UDP 6811), DoIP (13400, only listed where a car or gateway offers it), serial or CAN adapters for older paths, and the simulator. Each row shows: host and port, link state, the last frames, round-trip time, packets lost, and the source and target addresses in use.
-- **Manual entry:** the user may type a host and port. The app accepts only local network addresses, as `isLocalIpv4` does for the plain app. No public server is ever a diagnostic target. The panel says why in one line.
+- **Manual entry:** the user may type a host and port. The app accepts only private or link-local addresses (`isLocalIpv4` also lets loopback through). That admits any LAN device, so a typed host starts read only and must answer a gateway identify before any write mode is offered. No public server is ever a diagnostic target. The panel says why in one line.
 - **Gateway and routing:** a map of module addresses with which bus each sits on, as far as our own scan found. Unconfirmed items carry a mark.
 - **Wireless adapters:** shown with a plain "no writes" note, as architecture section 6 says for clears.
 - Anything proprietary about the adapter's own protocol stays out until our own captures show it.
@@ -390,7 +393,7 @@ I could not confirm numbers marked "observed" or "commonly described" from any p
 
 ---
 
-## 14. Build order (after `pro-safemode` merges)
+## 14. Build order (superseded by the slice table in the design page; kept for reference)
 
 1. Frame logger inside `GuardedLink` and the console (read only, no compose). Log file, hash chain, redaction.
 2. DTC table with raw bytes, status bit cells and filters. Reuse the existing fault read; add the raw record to its result.
