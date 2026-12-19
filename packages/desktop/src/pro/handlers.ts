@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseRealCar, parseSim } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseLeaveStopped, parseRealCar, parseSim } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
 
@@ -58,11 +58,9 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.recover();
         case PRO_CHANNELS.cancel:
           noArgs(args, "cancel");
-          s.cancel();
-          return { ok: true };
+          return s.cancel();
         case PRO_CHANNELS.leaveStopped:
-          noArgs(args, "leave-stopped");
-          return s.leaveStopped();
+          return s.leaveStopped(parseLeaveStopped(args));
         case PRO_CHANNELS.checkResults:
           noArgs(args, "check-results");
           return s.checklistList();

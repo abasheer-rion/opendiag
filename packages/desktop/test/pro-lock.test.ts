@@ -242,10 +242,10 @@ test("leaving a stopped put-back as found closes it, sends nothing, and leaves o
   jr.append("t-other", "txn_open", { module: 0x63 });
   assert.equal(w.a.status().unfinishedWrites, 2);
   const writes = w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!.writeCount;
-  assert.deepEqual(await w.a.leaveStopped(), { left: 1 });
+  assert.equal((await w.a.leaveStopped({ confirm: true, understood: true })).left, 1);
   assert.equal(w.a.status().unfinishedWrites, 1, "the other one is still open");
   assert.equal(w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!.writeCount, writes);
   assert.equal(existsSync(lease(w.dir)), false, "lock released");
   (w.b as unknown as { carLock(): { acquire(): void } }).carLock().acquire();
-  await assert.rejects(w.a.leaveStopped(), /Another Pro window is changing this car/);
+  await assert.rejects(w.a.leaveStopped({ confirm: true, understood: true }), /Another Pro window is changing this car/);
 });

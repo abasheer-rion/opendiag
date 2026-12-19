@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Busy, CheckFailed, JobRunner, VerifyMismatch, MemoryStorage, Vault, assertWritesEnabled, WritesNotEnabled, STAGE_MESSAGE, PRO_ADAPTERS, protectionOf, SIM_MODULES } from "../src/pro/index.ts";
+import { Busy, CheckFailed, JobRunner, NothingSent, cancelReason, VerifyMismatch, MemoryStorage, Vault, assertWritesEnabled, WritesNotEnabled, STAGE_MESSAGE, PRO_ADAPTERS, protectionOf, SIM_MODULES } from "../src/pro/index.ts";
 import type { Job, JobLog, Step } from "../src/pro/index.ts";
 import { loadModules } from "../src/vehicles.ts";
 
@@ -155,4 +155,112 @@ test("a damaged vault file is never overwritten, and no new save is trusted on t
   await assert.rejects(v.save("fault-snapshot", "c", null, { n: 3 }), /damaged file/);
   assert.equal(store.names().length, 2);
   assert.equal(store.files.get(second), "{ not json");
+});
+
+test("Cancel before the first write: stopped, says nothing was written, the step that was next is not left saying Waiting", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  const rep = await new JobRunner().run({ id: "j", title: "t", steps: [r.step("a", "check", async () => { ac.abort(); }), r.step("w", "write")] }, { signal: ac.signal, log: r.log });
+  assert.equal(rep.state, "aborted");
+  assert.equal(rep.cancelled, true);
+  assert.equal(rep.reason, "Stopped by you. Nothing was written to the car.");
+  assert.deepEqual(rep.steps.map((s) => s.state), ["ok", "skipped"]);
+  assert.ok(r.events.includes("cancel_honoured"), "the journal says Cancel was honoured");
+});
+
+test("Cancel after a write puts the saved copy back, and the result says so", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  let value = "old";
+  const rep = await new JobRunner().run(
+    {
+      id: "j",
+      title: "t",
+      steps: [
+        r.step("w", "write", async () => { value = "new"; ac.abort(); }, async () => { value = "old"; }),
+        r.step("v", "verify"),
+      ],
+    },
+    { signal: ac.signal },
+  );
+  assert.equal(rep.state, "rolled-back");
+  assert.equal(rep.cancelled, true);
+  assert.equal(rep.reason, "Stopped by you after the change was written. The saved copy was put back and checked.");
+  assert.equal(value, "old");
+});
+
+test("Cancel after a write that could not be put back says the car may hold the new value", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  const rep = await new JobRunner().run(
+    { id: "j", title: "t", steps: [r.step("w", "write", async () => { ac.abort(); }, async () => { throw new Error("no"); }), r.step("v", "verify")] },
+    { signal: ac.signal },
+  );
+  assert.equal(rep.state, "rollback-failed");
+  assert.equal(rep.cancelled, true);
+  assert.match(rep.reason ?? "", /did not go back.*may hold the new value/);
+});
+
+test("Cancel after a write with no way back names what stays on the car", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  const rep = await new JobRunner().run(
+    { id: "j", title: "t", steps: [{ id: "c", label: "Clear codes", kind: "write", run: async () => { ac.abort(); } }, r.step("v", "verify")] },
+    { signal: ac.signal },
+  );
+  assert.equal(rep.state, "changed");
+  assert.equal(rep.cancelled, true);
+  assert.match(rep.reason ?? "", /clear codes\) stays on the car and cannot be put back/);
+});
+
+test("a write step that sent nothing before Cancel leaves the job stopped with nothing changed, not 'changed'", async () => {
+  const ac = new AbortController();
+  const rep = await new JobRunner().run(
+    { id: "j", title: "t", steps: [{ id: "c", label: "Clear", kind: "write", run: async () => { ac.abort(); throw new NothingSent("Stopped before the first module."); } }] },
+    { signal: ac.signal },
+  );
+  assert.equal(rep.state, "aborted");
+  assert.equal(rep.cancelled, true);
+  assert.equal(rep.reason, "Stopped by you. Nothing was written to the car.");
+});
+
+test("a put-back job ignores Cancel once its write has started, finishes, and says Cancel came too late", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  const rep = await new JobRunner().run(
+    { id: "j", title: "t", steps: [r.step("w", "write", async () => { ac.abort(); r.sent.push("w"); }), r.step("v", "verify")] },
+    { signal: ac.signal, finishOnceWriting: true },
+  );
+  assert.equal(rep.state, "done");
+  assert.equal(rep.cancelIgnored, true);
+  assert.equal(rep.cancelled, undefined);
+  assert.deepEqual(rep.steps.map((s) => s.state), ["ok", "ok"]);
+});
+
+test("a put-back job still stops on Cancel before its write", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  const rep = await new JobRunner().run(
+    { id: "j", title: "t", steps: [r.step("a", "check", async () => { ac.abort(); }), r.step("w", "write")] },
+    { signal: ac.signal, finishOnceWriting: true },
+  );
+  assert.equal(rep.state, "aborted");
+  assert.deepEqual(r.sent, []);
+});
+
+test("Cancel pressed during the last step of a job that then finishes is reported as too late", async () => {
+  const ac = new AbortController();
+  const r = recorder();
+  const rep = await new JobRunner().run({ id: "j", title: "t", steps: [r.step("a", "check", async () => { ac.abort(); })] }, { signal: ac.signal });
+  assert.equal(rep.state, "done");
+  assert.equal(rep.cancelIgnored, true);
+});
+
+test("every end state has a plain stopped message that never claims more than happened", () => {
+  const steps = [{ id: "w", label: "Write", kind: "write" as const, state: "ok" as const, ms: 0 }];
+  for (const st of ["aborted", "rolled-back", "rollback-failed", "changed"] as const) {
+    const m = cancelReason(st, steps);
+    assert.match(m, /^Stopped by you/);
+    if (st === "aborted") assert.doesNotMatch(m, /put back|stays/);
+  }
 });

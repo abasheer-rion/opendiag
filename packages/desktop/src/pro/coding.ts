@@ -5,7 +5,7 @@
  * also needs an unverified entry and the owner's "I will test this on my car".
  */
 import {
-  DiagClient, createBackup, readField, simTestKey, verifyBackupHash,
+  DiagClient, applyChecksum, createBackup, readField, simTestKey, verifyBackupHash,
 } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport, Pack } from "../../../core/src/index.ts";
 import type { ModuleRow } from "../../../core/src/vehicles.ts";
@@ -16,6 +16,7 @@ import {
 } from "../../../core/src/pro/index.ts";
 import type { CheckTile, CodingInfo, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal, LabEngine, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, consentFor } from "../../../lab/src/index.ts";
+import { writeField } from "../../../lab/src/field.ts";
 import type { DiffPreview } from "../../../lab/src/index.ts";
 
 export interface CodingDeps {
@@ -303,6 +304,8 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   /** Block values this write may have left on the module. The put-back only goes ahead on one of these. */
   const mine = new Set<string>([backupHex]);
   let intendedHex = "";
+  /** The block as read back right after the write. Saved with the change, so a later Undo can tell whether the module still holds it. */
+  let wroteHex = "";
 
   const steps: Step[] = [
     ...commonChecks(d, f),
@@ -333,7 +336,8 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         }
         if (out.state !== "COMMITTED") throw new AlreadyRolledBack(out.reason ? plainNrc(`The module did not take it (${out.reason}). Your saved copy was put back and checked.`) : "Nothing was written.");
         // What this window last wrote, as read back. A later put-back is only allowed while the module still holds it.
-        mine.add(hex(await d.reader.readDataByIdentifier(address, did)));
+        wroteHex = hex(await d.reader.readDataByIdentifier(address, did));
+        mine.add(wroteHex);
         return "Written";
       },
       async undo() {
@@ -360,7 +364,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       label: "Record the change",
       kind: "report",
       async run() {
-        const meta = await d.vault.save("coding-change", `${f.name}: ${proposal.from.label} to ${proposal.to.label}`, d.vin, { feature: f.id, from: proposal.from, to: proposal.to, by: name, backupSha256: backup.sha256 });
+        const meta = await d.vault.save("coding-change", `${f.name}: ${proposal.from.label} to ${proposal.to.label}`, d.vin, { feature: f.id, from: proposal.from, to: proposal.to, by: name, backupSha256: backup.sha256, address, did, wroteHex });
         done = { from: proposal.from.label, to: proposal.to.label, backupId: proposal.backupId, changeId: meta.id };
         return "Recorded";
       },
@@ -371,24 +375,81 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   return { job, ...(done ? { done } : {}) };
 }
 
-/** Puts a saved copy back, then reads it back and compares. */
+/** What a saved copy's own change record says the module should hold now, or why that cannot be known. */
+export async function expectedHolding(d: CodingDeps, f: ProFeature, backup: Backup): Promise<{ hex: string; undoneAlready: boolean } | { problem: string }> {
+  const did = optionOf(f).block.did;
+  const backupHex = (backup.dids.find((x) => x.did === did)?.hex ?? "").toLowerCase();
+  let newest: { seq: number; payload: Record<string, unknown> } | undefined;
+  for (const m of await d.vault.list()) {
+    if (m.kind !== "coding-change" || !m.ok) continue;
+    const e = await d.vault.load(m.id);
+    const p = e.payload as Record<string, unknown> | null;
+    if (p && p.backupSha256 === backup.sha256 && (!newest || e.seq > newest.seq)) newest = { seq: e.seq, payload: p };
+  }
+  if (!newest) return { problem: "There is no record that this saved copy was used for a change, so we cannot tell whether the module still holds what that change wrote. Nothing was sent." };
+  const p = newest.payload;
+  // An undo record means the module was put back to the saved copy.
+  if (p.restoredTo !== undefined) return { hex: backupHex, undoneAlready: true };
+  if (typeof p.wroteHex === "string" && p.wroteHex !== "") return { hex: p.wroteHex.toLowerCase(), undoneAlready: false };
+  // A record from an older version does not say what was written. Work it out again from the value it recorded. Sends nothing.
+  const to = (p.to as { raw?: unknown } | undefined)?.raw;
+  if (typeof to !== "number") return { problem: "The record of that change is from an older version and does not say what it wrote, so we cannot check the module. Nothing was sent." };
+  try {
+    // The same arithmetic the plan uses: the saved copy with the value written in and the checksum recalculated. Sends nothing.
+    const opt = optionOf(f);
+    const rule = opt.integrity?.checksum;
+    if (!rule || backupHex === "") throw new Error("no rule");
+    const after = Uint8Array.from(backupHex.match(/../g)!.map((h) => parseInt(h, 16)));
+    writeField(after, opt.field, to);
+    applyChecksum(rule, after);
+    return { hex: [...after].map((b) => b.toString(16).padStart(2, "0")).join(""), undoneAlready: false };
+  } catch {
+    return { problem: "The record of that change is from an older version and does not say what it wrote, so we cannot check the module. Nothing was sent." };
+  }
+}
+
+/** Puts a saved copy back, then reads it back and compares. Only while the module still holds what that copy's change wrote. */
 export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: string, backup: Backup, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; restored?: string }> {
   const f = featureFor(featureId);
   const address = f.module.address;
   const { engine } = engineFor(d, address, packFor(f));
   let restored: string | undefined;
-  const want = backup.dids.find((x) => x.did === optionOf(f).block.did)?.hex ?? "";
+  const did = optionOf(f).block.did;
+  const want = backup.dids.find((x) => x.did === did)?.hex ?? "";
+  const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  let holds = "";
+  /** Compare and restore, same as a rollback: the car is ours, and the module holds exactly what that change left. */
+  const mustHold = async (): Promise<void> => {
+    d.lock?.assertHeld();
+    const cur = hex(await d.reader.readDataByIdentifier(address, did));
+    if (cur === want.toLowerCase()) throw new CheckFailed("The module already holds this saved copy, so there is nothing to put back. Nothing was sent.");
+    if (cur !== holds) throw new CheckFailed("This saved copy cannot be put back now. The module holds a value that change did not write, so something has changed it since. Putting the copy back could undo someone else's work. Nothing was sent.");
+  };
   const jobId = crypto.randomUUID();
   const cc = codingChecks(d, f, optionOf(f).default_raw ?? 0, jobId, `Undo: ${f.name}`, true);
   const steps: Step[] = [
     ...commonChecks(d, f),
     cc.pre,
+    {
+      id: "compare",
+      label: "Module still holds what that change wrote",
+      kind: "check",
+      async run() {
+        const e = await expectedHolding(d, f, backup);
+        if ("problem" in e) throw new CheckFailed(e.problem);
+        holds = e.hex;
+        await mustHold();
+        return "Matches the record";
+      },
+    },
     cc.inflight,
     {
       id: "restore",
       label: "Put the saved copy back",
       kind: "write",
       async run() {
+        // Checked again right before the write: the lists above take time, and a window or tool may have changed the module meanwhile.
+        await mustHold();
         try {
           await engine.restore(backup, address);
         } catch (e) {
@@ -404,8 +465,7 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       kind: "verify",
       async run() {
         const cur = await readValue(d, f);
-        const hex = [...cur.block].map((b) => b.toString(16).padStart(2, "0")).join("");
-        if (hex !== want.toLowerCase()) throw new VerifyMismatch("The module does not match the saved copy.");
+        if (hex(cur.block) !== want.toLowerCase()) throw new VerifyMismatch("The module does not match the saved copy.");
         restored = labelOf(f, cur.raw);
         return restored;
       },
@@ -415,12 +475,13 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       label: "Record the undo",
       kind: "report",
       async run() {
-        await d.vault.save("coding-change", `${f.name}: undone, back to ${restored}`, d.vin, { feature: f.id, restoredTo: restored, backupSha256: backup.sha256 });
+        await d.vault.save("coding-change", `${f.name}: undone, back to ${restored}`, d.vin, { feature: f.id, restoredTo: restored, backupSha256: backup.sha256, address, did, wroteHex: want.toLowerCase() });
         return "Recorded";
       },
     },
   ];
-  const job = await runner.run({ id: jobId, title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  // Once the saved copy is on its way back, Cancel is ignored: stopping half way would leave the module in between.
+  const job = await runner.run({ id: jobId, title: `Undo: ${f.name}`, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), finishOnceWriting: true, ...(opts.onStep ? { onStep: opts.onStep } : {}) });
   job.checklist = cc.jc.sink.reports;
   return { job, ...(restored ? { restored } : {}) };
 }
@@ -437,20 +498,56 @@ export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state
   return engine.recover(backups);
 }
 
+/** One write whose put-back was stopped on purpose. It stays open and blocks every later write. */
+export interface StoppedWrite {
+  txn: string;
+  address: number;
+  /** Fingerprint of the saved copy the stopped put-back was using. */
+  backupSha256: string;
+  /** The engine's own words for why it stopped. */
+  reason: string;
+  at: string;
+}
+
+/** Every open write whose put-back stopped. Reads the journal only. */
+export function stoppedWrites(journalPath: string): StoppedWrite[] {
+  const j = new Journal(journalPath);
+  const out: StoppedWrite[] = [];
+  for (const txn of j.openTxns()) {
+    const recs = j.forTxn(txn);
+    const stop = [...recs].reverse().find((r) => r.ev === "rollback_stopped");
+    if (!stop) continue;
+    const open = recs.find((r) => r.ev === "txn_open");
+    out.push({ txn, address: typeof open?.module === "number" ? open.module : 0, backupSha256: typeof open?.backup_sha256 === "string" ? open.backup_sha256 : "", reason: typeof stop.reason === "string" ? stop.reason : "", at: stop.t });
+  }
+  return out;
+}
+
 /**
  * A put-back that was stopped on purpose (the lock was lost, or something else had changed the module)
- * stays open and blocks every later write. This is the owner's way out: after checking the car by hand,
- * those stopped writes are closed as "left as found". Nothing is sent. Other open writes are not touched.
+ * stays open and blocks every later write. This is the owner's way out: after checking the car by hand
+ * and saying so, those stopped writes are closed as "left as found". Nothing is sent. Other open writes
+ * are not touched. Returns the writes it closed.
  */
-export function leaveStoppedWrites(journalPath: string, by: string): number {
+export function leaveStoppedWrites(journalPath: string, by: string, only?: (w: StoppedWrite) => boolean): StoppedWrite[] {
   const j = new Journal(journalPath);
-  let n = 0;
-  for (const txn of j.openTxns()) {
-    if (!j.forTxn(txn).some((r) => r.ev === "rollback_stopped")) continue;
-    j.append(txn, "terminal", { state: "ABANDONED", by, reason: "left as found by the owner after a stopped put-back" });
-    n++;
+  const closed: StoppedWrite[] = [];
+  for (const w of stoppedWrites(journalPath)) {
+    if (only && !only(w)) continue;
+    j.append(w.txn, "terminal", { state: "ABANDONED", by, reason: "left as found by the owner after a stopped put-back", confirmed: true });
+    closed.push(w);
   }
-  return n;
+  return closed;
+}
+
+/** Is a write's own put-back running right now? It started and has not ended, stopped or failed. Reads the journal only. */
+export function rollingBack(journalPath: string): boolean {
+  const j = new Journal(journalPath);
+  return j.openTxns().some((txn) => {
+    const recs = j.forTxn(txn);
+    const start = recs.map((r) => r.ev).lastIndexOf("rollback_start");
+    return start >= 0 && !recs.slice(start + 1).some((r) => r.ev === "rollback_verified" || r.ev === "rollback_failed" || r.ev === "rollback_stopped");
+  });
 }
 
 export function openWrites(journalPath: string): number {

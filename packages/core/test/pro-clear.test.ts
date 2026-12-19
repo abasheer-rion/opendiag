@@ -173,3 +173,38 @@ test("a plan that names a read-only module is stopped before anything is sent", 
   assert.equal(run.job.state, "aborted");
   assert.equal(pc.car.ecus.get(0x29)!.handle(Uint8Array.of(0x19, 0x02, 0xff))?.length! > 2, true);
 });
+
+test("Cancel during a clear stops the modules that are left, and says what stays cleared", async () => {
+  const { pc, deps, runner } = setup();
+  const plan = await planClear(deps, { kind: "car" });
+  const ac = new AbortController();
+  // Cancel is pressed right after the first module has been cleared.
+  const t = deps.clearer as unknown as { clearUdsDtcs(a: number): Promise<void> };
+  const orig = t.clearUdsDtcs.bind(t);
+  let cleared = 0;
+  t.clearUdsDtcs = async (a) => { cleared++; await orig(a); ac.abort(); };
+  const run = await runClear({ ...deps, signal: ac.signal } as ClearDeps, runner, plan, { reason: "x" });
+  assert.equal(cleared, 1, "only the first module was sent a clear");
+  assert.equal(run.job.state, "changed");
+  assert.equal(run.job.cancelled, true);
+  assert.match(run.job.reason ?? "", /^Stopped by you\. What was already sent \(clear, one module at a time\) stays on the car/);
+  assert.ok(plan.modules.filter((m) => m.willClear).length > 1, "there were more modules to clear than were sent one");
+  assert.equal(run.report, undefined);
+});
+
+test("Cancel pressed before the first module of a clear sends nothing and reports a stop with nothing changed", async () => {
+  const { deps, runner } = setup();
+  const plan = await planClear(deps, { kind: "car" });
+  const ac = new AbortController();
+  let inClear = false;
+  const log = { append: (_j: string, ev: string, d?: Record<string, unknown>) => { if (ev === "step_start" && d?.step === "clear") { inClear = true; ac.abort(); } } };
+  let cleared = 0;
+  const t = deps.clearer as unknown as { clearUdsDtcs(a: number): Promise<void> };
+  const orig = t.clearUdsDtcs.bind(t);
+  t.clearUdsDtcs = async (a) => { cleared++; return orig(a); };
+  const run = await runClear({ ...deps, signal: ac.signal, log } as ClearDeps, runner, plan, { reason: "x" });
+  assert.equal(inClear, true);
+  assert.equal(cleared, 0);
+  assert.equal(run.job.state, "aborted");
+  assert.equal(run.job.reason, "Stopped by you. Nothing was written to the car.");
+});

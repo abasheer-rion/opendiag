@@ -49,6 +49,17 @@ export class AlreadyRolledBack extends Error {
   }
 }
 
+/**
+ * A write step that stopped before it sent anything to the car (for example, Cancel was pressed before
+ * the first module of a clear). The job is then reported as stopped with nothing changed, not as changed.
+ */
+export class NothingSent extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NothingSent";
+  }
+}
+
 export class Busy extends Error {
   constructor() {
     super("Another job is running on this car. Wait for it to finish.");
@@ -84,6 +95,10 @@ export interface JobReport {
   steps: StepRecord[];
   /** The checklists this job ran, in order. Set by the code that built the job. */
   checklist?: ChecklistReport[];
+  /** Cancel stopped this job. The reason then says, in plain words, what was and was not written. */
+  cancelled?: boolean;
+  /** Cancel was pressed but the job had gone too far to stop, so it finished. The screen must not say it was stopped. */
+  cancelIgnored?: boolean;
 }
 
 /** Where journal lines go. It must flush before it returns; if it throws, the step is not run. */
@@ -100,12 +115,35 @@ export interface RunOptions {
   /** Checked between steps. Cancel works until the first write; after that it means roll back. */
   signal?: AbortSignal;
   /**
+   * Once a write step has started, Cancel is ignored and the job runs to its end. For a job whose only
+   * purpose is to put a saved copy back: stopping it half way would leave the module in between.
+   */
+  finishOnceWriting?: boolean;
+  /**
    * Called before every step. If it throws, the job stops there like a failed step: later steps do
    * not run, and anything already written is put back. Used to stop a job when Real car mode goes off.
    */
   guard?: () => void;
   onStep?: (r: StepRecord, all: readonly StepRecord[]) => void;
   now?: () => number;
+}
+
+/** What a stopped job tells the owner. Built from how it ended, so it never claims more than happened. */
+export function cancelReason(state: JobState, steps: readonly StepRecord[]): string {
+  switch (state) {
+    case "aborted":
+      return "Stopped by you. Nothing was written to the car.";
+    case "rolled-back":
+      return "Stopped by you after the change was written. The saved copy was put back and checked.";
+    case "rollback-failed":
+      return "Stopped by you after the change was written, but the saved copy did not go back. The car may hold the new value. Do not drive or code. Check the car and use the saved copy.";
+    case "changed": {
+      const sent = steps.filter((s) => s.kind === "write" && (s.state === "ok" || s.state === "failed")).map((s) => s.label.toLowerCase());
+      return `Stopped by you. What was already sent (${sent.join(", ") || "a change"}) stays on the car and cannot be put back by this job. The saved copy is in the vault.`;
+    }
+    case "done":
+      return "Finished and checked.";
+  }
 }
 
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -143,15 +181,27 @@ export class JobRunner {
     const emit = (r: StepRecord) => o.onStep?.(r, recs);
     const finished: number[] = [];
     let wrote = false;
-    let failure: { i: number; reason: string; rolledBack: boolean } | undefined;
+    let failure: { i: number; reason: string; rolledBack: boolean; cancelled?: boolean } | undefined;
+    // Cancel is honoured between steps. A put-back job stops listening once its write has started.
+    const stopRequested = () => o.signal?.aborted === true && !(o.finishOnceWriting && wrote);
+    const end = async (r: JobReport): Promise<JobReport> => {
+      if (failure?.cancelled) {
+        r.cancelled = true;
+        r.reason = cancelReason(r.state, recs);
+      } else if (r.state === "done" && o.signal?.aborted) r.cancelIgnored = true;
+      await log.append(job.id, "job_end", { state: r.state, ...(r.cancelled ? { cancelled: true } : {}), ...(r.cancelIgnored ? { cancel_ignored: true } : {}) });
+      return r;
+    };
 
     await log.append(job.id, "job_start", { title: job.title });
     for (let i = 0; i < job.steps.length; i++) {
       const step = job.steps[i] as Step;
       const rec = recs[i] as StepRecord;
-      if (o.signal?.aborted) {
+      if (stopRequested()) {
         // Before the first write nothing changed. After it, cancelling means putting the saved copy back.
-        failure = { i, reason: wrote ? "Cancelled after the first write. What happened to the car is in the job state." : "Cancelled. Nothing was changed.", rolledBack: false };
+        failure = { i, reason: wrote ? "Cancelled after the first write." : "Cancelled. Nothing was changed.", rolledBack: false, cancelled: true };
+        rec.state = "skipped";
+        await log.append(job.id, "cancel_honoured", { before_step: step.id, wrote });
         break;
       }
       rec.state = "running";
@@ -174,38 +224,28 @@ export class JobRunner {
         rec.detail = msg(e);
         rec.ms = now() - t0;
         emit(rec);
-        failure = { i, reason: msg(e), rolledBack: e instanceof AlreadyRolledBack };
+        // A write step that says it sent nothing leaves the job as it was before that step.
+        if (e instanceof NothingSent) wrote = finished.some((k) => (job.steps[k] as Step).kind === "write");
+        failure = { i, reason: msg(e), rolledBack: e instanceof AlreadyRolledBack, ...(e instanceof NothingSent && o.signal?.aborted ? { cancelled: true } : {}) };
         break;
       }
     }
 
-    if (!failure) {
-      await log.append(job.id, "job_end", { state: "done" });
-      return { jobId: job.id, title: job.title, state: "done", steps: recs };
-    }
+    if (!failure) return end({ jobId: job.id, title: job.title, state: "done", steps: recs });
 
     for (let j = failure.i + 1; j < recs.length; j++) (recs[j] as StepRecord).state = "skipped";
     await log.append(job.id, "step_failed", { step: (job.steps[failure.i] as Step).id, reason: failure.reason });
 
     // Nothing was written: the car is as it was.
-    if (!wrote) {
-      await log.append(job.id, "job_end", { state: "aborted" });
-      return { jobId: job.id, title: job.title, state: "aborted", reason: failure.reason, steps: recs };
-    }
+    if (!wrote) return end({ jobId: job.id, title: job.title, state: "aborted", reason: failure.reason, steps: recs });
 
     // Put changes back, newest first. The failed write step itself is undone too, since its bytes may have landed.
     const toUndo = [...finished, ...(failure.rolledBack ? [] : [failure.i])]
       .filter((i, k, a) => a.indexOf(i) === k)
       .sort((a, b) => b - a)
       .filter((i) => (job.steps[i] as Step).undo);
-    if (toUndo.length === 0 && failure.rolledBack) {
-      await log.append(job.id, "job_end", { state: "rolled-back" });
-      return { jobId: job.id, title: job.title, state: "rolled-back", reason: failure.reason, steps: recs };
-    }
-    if (toUndo.length === 0) {
-      await log.append(job.id, "job_end", { state: "changed" });
-      return { jobId: job.id, title: job.title, state: "changed", reason: failure.reason, steps: recs };
-    }
+    if (toUndo.length === 0 && failure.rolledBack) return end({ jobId: job.id, title: job.title, state: "rolled-back", reason: failure.reason, steps: recs });
+    if (toUndo.length === 0) return end({ jobId: job.id, title: job.title, state: "changed", reason: failure.reason, steps: recs });
     let allUndone = true;
     for (const i of toUndo) {
       const rec = recs[i] as StepRecord;
@@ -222,7 +262,6 @@ export class JobRunner {
       }
     }
     const state: JobState = allUndone ? "rolled-back" : "rollback-failed";
-    await log.append(job.id, "job_end", { state });
-    return { jobId: job.id, title: job.title, state, reason: failure.reason, steps: recs };
+    return end({ jobId: job.id, title: job.title, state, reason: failure.reason, steps: recs });
   }
 }

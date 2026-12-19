@@ -4,12 +4,14 @@
  * the rule: a read may be asked again a few times, a write is never sent twice by a retry rule.
  * Everything runs on the simulated car. Nothing here has touched a real one.
  */
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { DiagClient, SimTransport, TimeoutError, readOnly } from "../../core/src/index.ts";
 import type { DiagTransport, SimDtc } from "../../core/src/index.ts";
 import { encodeDtc } from "../../core/src/demo-car.ts";
 import { DRL_DID, FEATURES, sessionMargin, GuardedLink, SIM_LIGHT_MODULE, jobChecks, preList, proCar, runChecks } from "../../core/src/pro/index.ts";
 import type { CarCtx, ChecklistReport, CheckResult, ListBase, Risk } from "../../core/src/pro/index.ts";
-import { carScenarios, FlakyLink, block, describeMap, eq, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
+import { carScenarios, FlakyLink, block, describeMap, eq, leaseFile, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
 import type { Rig, ScenarioResult } from "./car-faults.ts";
 import type { ProSession } from "../../desktop/src/pro/session.ts";
 
@@ -589,6 +591,238 @@ export async function codingFrameSweep(maxRequest = 140): Promise<ScenarioResult
   return r;
 }
 
+
+/* ------------------------------------------------------------------ cancel, stopped put-backs, undo */
+
+/** Plain-words rule: what the result of a stopped job may claim, given how it ended and what the car holds. */
+function stoppedTruth(job: Job, wrote: number): string | undefined {
+  if (job.state === "done") return job.cancelled ? "said done and stopped by Cancel" : undefined;
+  if (!job.cancelled) return undefined;
+  const reason = job.reason ?? "";
+  if (!reason.startsWith("Stopped by you")) return `stopped job does not say so: "${reason}"`;
+  if (job.state === "aborted" && (wrote > 0 || !/Nothing was written/.test(reason))) return `aborted but wrote ${wrote}, said "${reason}"`;
+  if (job.state === "rolled-back" && !/put back and checked/.test(reason)) return `rolled back but says "${reason}"`;
+  if (job.state !== "aborted" && /Nothing was written/.test(reason)) return `claims nothing was written after ${job.state}`;
+  return undefined;
+}
+
+/** Cancel at every request of a coding job. What the result says must match what the car holds and what was sent. */
+export async function cancelTruthSweep(maxRequest = 140): Promise<ScenarioResult> {
+  const r = result("cancel: the result tells the truth wherever it is pressed");
+  const states = new Map<string, number>();
+  for (let k = 0; k <= maxRequest; k++) {
+    const x = rig();
+    try {
+      const plan = await x.s.codingPlan("drl-night-dim", 2);
+      if (!plan.proposal) throw new Error("setup");
+      const at = x.link.requests + k;
+      let reply: ReturnType<ProSession["cancel"]> | undefined;
+      x.link.faults = { hook: (n) => void (n === at && (reply = x.s.cancel())) };
+      const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
+      r.runs++;
+      tally(r, `${done.job.state}${done.job.cancelled ? "+stopped" : ""}${done.job.cancelIgnored ? "+too late" : ""}`, states);
+      const bad = stoppedTruth(done.job, sentToCar(x));
+      if (bad) r.problems.push(`k=${k}: ${bad}`);
+      if (done.job.cancelIgnored && !(done.job.state === "done")) r.problems.push(`k=${k}: Cancel too late but the job did not finish`);
+      if (reply && !reply.stopping && x.s.status().job === null && done.job.cancelled) r.problems.push(`k=${k}: Cancel said it could not stop, but the job was stopped`);
+      if (reply && reply.stopping && done.job.state === "done" && !done.job.cancelIgnored) r.problems.push(`k=${k}: Cancel said it would stop, the job finished, and the result does not say Cancel was too late`);
+      const b = block(x.s);
+      if (!(eq(b, original()) || eq(b, level(2)))) r.problems.push(`k=${k}: half written block`);
+      if (done.job.cancelled && !eq(b, original())) r.problems.push(`k=${k}: stopped by Cancel but the car holds the new value (${done.job.state})`);
+      if (x.s.status().stoppedWrites.length > 0 || x.s.status().unfinishedWrites > 0) r.problems.push(`k=${k}: Cancel left an open write`);
+      for (const p of await vaultProblems(x.s)) r.problems.push(`k=${k}: ${p}`);
+    } finally {
+      x.cleanup();
+    }
+  }
+  for (const want of maxRequest >= 140 ? ["aborted+stopped", "rolled-back+stopped"] : ["aborted+stopped"]) if (!states.has(want)) r.problems.push(`Cancel never produced "${want}"`);
+  r.notes.push(describeMap(states));
+  return r;
+}
+
+/** Cancel at every request of a hard clear. A clear cannot be put back: the result must name what was sent. */
+export async function clearCancelSweep(maxRequest = 220): Promise<ScenarioResult> {
+  const r = result("cancel: pressed at every request of a clear");
+  const states = new Map<string, number>();
+  for (let k = 0; k <= maxRequest; k += 2) {
+    const x = rig();
+    try {
+      const plan = await x.s.clearPlan({ kind: "car" });
+      const at = x.link.requests + k;
+      x.link.faults = { hook: (n) => void (n === at && x.s.cancel()) };
+      const run = await x.s.clearRun(plan.id, "testing");
+      r.runs++;
+      const clears = x.link.writes.filter((w) => w.sid === 0x14).length;
+      tally(r, `${run.job.state}${run.job.cancelled ? "+stopped" : ""}`, states);
+      const bad = stoppedTruth(run.job, clears);
+      if (bad) r.problems.push(`k=${k}: ${bad}`);
+      if (run.job.cancelled && run.job.state === "changed" && clears === 0) r.problems.push(`k=${k}: says changed but no clear was sent`);
+      if (run.job.cancelled && run.job.state === "aborted" && clears > 0) r.problems.push(`k=${k}: says nothing changed but ${clears} clears were sent`);
+      if (x.link.writes.some((w) => w.target === 0x29 || w.target === 0x30)) r.problems.push(`k=${k}: a safety module was sent something`);
+      for (const p of await vaultProblems(x.s)) r.problems.push(`k=${k}: ${p}`);
+    } finally {
+      x.cleanup();
+    }
+  }
+  r.notes.push(describeMap(states));
+  return r;
+}
+
+/** Cancel while the saved copy is going back: refused with a reason, the put-back finishes and the car is whole. */
+export async function cancelDuringPutBack(): Promise<ScenarioResult> {
+  const r = result("cancel: while the saved copy is going back");
+  // 1. A write the module stores wrongly, so the put-back runs by itself. Cancel at every request after the first write.
+  const refusals = new Map<string, number>();
+  for (let k = 0; k <= 10; k++) {
+    const x = rig();
+    try {
+      const plan = await x.s.codingPlan("drl-night-dim", 2);
+      if (!plan.proposal) throw new Error("setup");
+      x.s.sim({ fault: "corrupt-next-write" });
+      let firstWrite = -1;
+      const replies: ReturnType<ProSession["cancel"]>[] = [];
+      x.link.faults = {
+        hook: (n, _t, d) => {
+          if (firstWrite < 0 && d[0] === 0x2e) firstWrite = n;
+          if (firstWrite >= 0 && n === firstWrite + 1 + k) replies.push(x.s.cancel());
+        },
+      };
+      const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
+      r.runs++;
+      if (done.job.state !== "rolled-back") r.problems.push(`k=${k}: wrong value stored, expected rolled-back, got ${done.job.state}`);
+      if (!eq(block(x.s), original())) r.problems.push(`k=${k}: the car does not hold the saved copy after the put-back`);
+      for (const q of replies) tally(r, q.stopping ? "cancel taken" : /cannot be stopped half way/.test(q.message) ? "cancel refused during put-back" : `cancel other: ${q.message}`, refusals);
+      if (x.s.status().unfinishedWrites > 0) r.problems.push(`k=${k}: an open write is left`);
+    } finally {
+      x.cleanup();
+    }
+  }
+  if (!refusals.has("cancel refused during put-back")) r.problems.push("Cancel was never pressed while a put-back was going, so the sweep proved nothing");
+  r.notes.push(describeMap(refusals));
+  // 2. Undo: Cancel at every request. Before its write it stops with nothing sent. After, it finishes and is checked.
+  const states = new Map<string, number>();
+  for (let k = 0; k <= 120; k += 3) {
+    const x = rig();
+    try {
+      const plan = await x.s.codingPlan("drl-night-dim", 2);
+      const w = await x.s.codingApply(plan.proposal!.id, "Sim Tester");
+      if (w.job.state !== "done") throw new Error("setup");
+      const sent = sentToCar(x);
+      const at = x.link.requests + k;
+      x.link.faults = { hook: (n) => void (n === at && x.s.cancel()) };
+      const u = await x.s.codingUndo(plan.proposal!.backupId, "drl-night-dim");
+      r.runs++;
+      tally(r, `${u.job.state}${u.job.cancelled ? "+stopped" : ""}${u.job.cancelIgnored ? "+too late" : ""}`, states);
+      const b = block(x.s);
+      if (u.job.state === "done" && !eq(b, original())) r.problems.push(`undo k=${k}: done but the car does not hold the saved copy`);
+      if (u.job.state === "aborted" && (!eq(b, level(2)) || sentToCar(x) !== sent)) r.problems.push(`undo k=${k}: stopped but the car changed`);
+      if (!(u.job.state === "done" || u.job.state === "aborted")) r.problems.push(`undo k=${k}: ended ${u.job.state}`);
+      if (x.s.status().unfinishedWrites > 0) r.problems.push(`undo k=${k}: an open write is left`);
+    } finally {
+      x.cleanup();
+    }
+  }
+  for (const want of ["done", "aborted+stopped"]) if (!states.has(want) && ![...states.keys()].some((k) => k.startsWith(want))) r.problems.push(`undo: never produced "${want}"`);
+  r.notes.push(describeMap(states));
+  return r;
+}
+
+/** A put-back that stopped on purpose: it shows, it blocks writing, closing it needs both answers and sends nothing. */
+export async function closeStoppedPutBack(): Promise<ScenarioResult> {
+  const r = result("stopped put-back: closing it by hand");
+  const x = rig();
+  try {
+    const plan = await x.s.codingPlan("drl-night-dim", 2);
+    if (!plan.proposal) throw new Error("setup");
+    x.s.sim({ fault: "corrupt-next-write" });
+    let wrote = false;
+    x.link.faults = {
+      hook: (_n, _t, d) => {
+        // The lock goes at the moment the put-back would start.
+        if (wrote) rmSync(leaseFile(x.dir), { force: true });
+        if (d[0] === 0x2e) wrote = true;
+      },
+    };
+    const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
+    x.link.faults = {};
+    r.runs++;
+    if (done.job.state !== "rollback-failed") r.problems.push(`setup: expected a stopped put-back, got ${done.job.state}`);
+    const st = x.s.status();
+    if (st.stoppedWrites.length !== 1) r.problems.push(`the stopped put-back is not shown (${st.stoppedWrites.length})`);
+    const again = await x.s.codingPlan("drl-night-dim", 3);
+    if (again.job.state === "done") r.problems.push("writing was allowed while a stopped put-back was open");
+
+    const sentBefore = x.link.writes.length;
+    for (const bad of [{ confirm: true, understood: false }, { confirm: false, understood: true }] as unknown as { confirm: true; understood: true }[]) {
+      try {
+        await x.s.leaveStopped(bad);
+        r.problems.push(`closed without both answers: ${JSON.stringify(bad)}`);
+      } catch {
+        // refused, as it must be
+      }
+    }
+    if (x.s.status().stoppedWrites.length !== 1) r.problems.push("a refused close still closed it");
+    const out = await x.s.leaveStopped({ confirm: true, understood: true });
+    if (out.left !== 1) r.problems.push(`closed ${out.left}, expected 1`);
+    if (x.link.writes.length !== sentBefore) r.problems.push("closing a stopped put-back sent something to the car");
+    if (x.s.status().unfinishedWrites !== 0) r.problems.push("an open write is left after closing");
+    const text = readFileSyncSafe(x.dir);
+    if (!/closed_by_owner/.test(text.jobs)) r.problems.push("no line in the job journal");
+    if (!/left as found by the owner/.test(text.writes)) r.problems.push("no line in the write journal");
+    for (const p of await vaultProblems(x.s)) r.problems.push(p);
+  } finally {
+    x.cleanup();
+  }
+  return r;
+}
+
+function readFileSyncSafe(dir: string): { jobs: string; writes: string } {
+  const rd = (n: string) => {
+    try {
+      return readFileSync(join(dir, n), "utf8");
+    } catch {
+      return "";
+    }
+  };
+  return { jobs: rd("jobs.ndjson"), writes: rd("write-journal.ndjson") };
+}
+
+/** Undo of an old saved copy only goes ahead while the module holds what that copy's change wrote. */
+export async function undoMismatch(): Promise<ScenarioResult> {
+  const r = result("undo: an old saved copy is compared first");
+  const x = rig();
+  try {
+    const p1 = (await x.s.codingPlan("drl-night-dim", 2)).proposal;
+    const w1 = p1 && (await x.s.codingApply(p1.id, "Sim Tester"));
+    const p2 = (await x.s.codingPlan("drl-night-dim", 3)).proposal;
+    const w2 = p2 && (await x.s.codingApply(p2.id, "Sim Tester"));
+    if (!p1 || !p2 || w1?.job.state !== "done" || w2?.job.state !== "done") throw new Error("setup");
+    r.runs++;
+    // 1. The first copy is old. The module holds the second change. Refused, nothing sent.
+    const sent = x.link.writes.length;
+    const old = await x.s.codingUndo(p1.backupId, "drl-night-dim");
+    if (old.job.state !== "aborted" || !/cannot be put back now/.test(old.job.reason ?? "")) r.problems.push(`old copy was not refused plainly: ${old.job.state} ${old.job.reason}`);
+    if (x.link.writes.length !== sent) r.problems.push("a refused undo still sent something");
+    if (!eq(block(x.s), level(3))) r.problems.push("a refused undo changed the car");
+    // 2. Another tool changes the module after our newest write. Refused too.
+    (light(x.s).cfg.dids as Record<number, number[]>)[DRL_DID] = Array.from(level(1));
+    const foreign = await x.s.codingUndo(p2.backupId, "drl-night-dim");
+    if (foreign.job.state !== "aborted" || x.link.writes.length !== sent) r.problems.push(`a value we did not write was not refused: ${foreign.job.state}`);
+    if (!eq(block(x.s), level(1))) r.problems.push("the other tool's value was overwritten");
+    // 3. Put it as our newest write left it. Now the newest copy goes back.
+    (light(x.s).cfg.dids as Record<number, number[]>)[DRL_DID] = Array.from(level(3));
+    const ok = await x.s.codingUndo(p2.backupId, "drl-night-dim");
+    if (ok.job.state !== "done" || !eq(block(x.s), level(2))) r.problems.push(`the matching copy was not put back: ${ok.job.state}`);
+    // 4. And the same copy twice is refused.
+    const twice = await x.s.codingUndo(p2.backupId, "drl-night-dim");
+    if (twice.job.state !== "aborted") r.problems.push("the same copy went back twice");
+    for (const p of await vaultProblems(x.s)) r.problems.push(p);
+  } finally {
+    x.cleanup();
+  }
+  return r;
+}
+
 export const checkScenarios = {
   everyCheckStops,
   valueNotOffered,
@@ -602,6 +836,11 @@ export const checkScenarios = {
   libraryRules,
   codingCancelSweep,
   codingFrameSweep,
+  cancelTruthSweep,
+  clearCancelSweep,
+  cancelDuringPutBack,
+  closeStoppedPutBack,
+  undoMismatch,
 };
 
 void problemsFrom;

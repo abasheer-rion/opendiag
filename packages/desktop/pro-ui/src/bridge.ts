@@ -16,6 +16,20 @@ export interface ModuleRow {
 }
 export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string }
 export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string }
+/** What the running job is doing, as the session reports it. Only `putting-back` cannot be stopped. */
+export interface RunningJob {
+  kind: "review" | "write" | "undo" | "clear" | "recover";
+  phase: "checking" | "writing" | "written" | "putting-back";
+  cancelling: boolean;
+  canCancel: boolean;
+  /** Plain words about what stopping now means. Empty before anything has been sent. */
+  cancelWarning: string;
+}
+export interface CancelReply { ok: true; stopping: boolean; message: string }
+/** A put-back that was stopped on purpose and still blocks every later write. */
+export interface StoppedWrite { id: string; address: number; module: string; reason: string; at: string }
+export interface LeaveReply { left: number; skipped: number; realCarModeOff: boolean; message: string }
+
 export interface Status {
   stage: "simulator" | "car";
   adapter: ProAdapter;
@@ -30,6 +44,10 @@ export interface Status {
   writesEnabled: boolean;
   stageMessage: string;
   unfinishedWrites: number;
+  /** Put-backs stopped on purpose. Each one blocks writing until the owner closes it. */
+  stoppedWrites: StoppedWrite[];
+  /** The job that is running now, or null. */
+  job: RunningJob | null;
   busy: boolean;
   /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
   carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
@@ -76,7 +94,9 @@ export interface ProApi {
   vault(): Promise<VaultMeta[]>;
   sim(a: SimArgs): Promise<Status>;
   /** Stops the running job between steps. Before the first write nothing changes. After a coding write the saved copy is put back. A clear cannot be put back. */
-  cancel(): Promise<{ ok: true }>;
+  cancel(): Promise<CancelReply>;
+  /** Closes stopped put-backs after the owner checked the car. Sends nothing. Needs both answers. */
+  leaveStopped(a: { confirm: true; understood: true }): Promise<LeaveReply>;
   checkResults(): Promise<VaultMeta[]>;
 }
 
@@ -86,7 +106,7 @@ declare global {
 
 const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
-  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", checkResults: "pro:check-results",
+  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

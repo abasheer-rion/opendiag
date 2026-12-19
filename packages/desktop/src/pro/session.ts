@@ -9,7 +9,7 @@ import {
 } from "../../../core/src/pro/index.ts";
 import type { ClearPlan, ClearScope, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
-import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, undoCoding } from "./coding.ts";
+import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, rollingBack, stoppedWrites, undoCoding } from "./coding.ts";
 import type { CodingDeps, CodingProposal } from "./coding.ts";
 import { uptime } from "node:os";
 import { DiskLeaseStorage, DiskStorage, pidAlive } from "./disk.ts";
@@ -27,6 +27,26 @@ const NOT_CONNECTED: DiagTransport = {
     throw new IpcRejected("Not connected to a car. Connect first.");
   },
 };
+
+/** What the running job is doing, in words the screen can use. Only "putting-back" cannot be stopped. */
+export type JobPhase = "checking" | "writing" | "written" | "putting-back";
+export type JobKind = "review" | "write" | "undo" | "clear" | "recover";
+export interface RunningJob {
+  kind: JobKind;
+  phase: JobPhase;
+  /** Cancel was pressed and is waiting for the next step boundary. */
+  cancelling: boolean;
+  /** False while the saved copy is going back: stopping half way would leave the module in between. */
+  canCancel: boolean;
+  /** Plain words about what stopping now means. Empty before anything has been sent. The screen asks the owner first when this is not empty. */
+  cancelWarning: string;
+}
+export interface CancelReply {
+  ok: true;
+  /** True when the job will stop at its next step. False when nothing is running or it cannot be stopped now. */
+  stopping: boolean;
+  message: string;
+}
 
 /** Opens the real adapter. Tests pass their own. Never reconnects by itself in the middle of a job. */
 export type OpenCar = (host: string, port?: number) => DiagTransport;
@@ -66,6 +86,8 @@ export class ProSession {
   private locks = new Map<string, CarLock>();
   /** Cancels the running job. Read live by the runner between steps. */
   private abort: AbortController | undefined;
+  /** What the running job is doing. Fed by the job's own journal lines, so it cannot drift from what the runner does. */
+  private current: { kind: JobKind; phase: JobPhase; cancelling: boolean; inWrite: boolean } | undefined;
   /** The lock the running job holds. Read live by the step guard. */
   private active: CarLock | undefined;
 
@@ -84,7 +106,12 @@ export class ProSession {
     this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
     const jobs = new Journal(join(dir, "jobs.ndjson"), this.now);
-    this.jobLog = { append: (job, event, data) => void jobs.append(job, event, data) };
+    this.jobLog = {
+      append: (job, event, data) => {
+        this.track(event, data);
+        void jobs.append(job, event, data);
+      },
+    };
   }
 
   private get isCar(): boolean {
@@ -149,18 +176,77 @@ export class ProSession {
       lock.release();
     }
   }
-  /** Owner pressed Cancel. Before the first write nothing changes. After it, the saved copy is put back. */
-  cancel(): void {
+  /** Moves the running job's phase when the runner journals a step. Nothing else changes it. */
+  private track(event: string, data?: Record<string, unknown>): void {
+    const c = this.current;
+    if (!c) return;
+    if (event === "step_start" && data?.kind === "write") {
+      c.inWrite = true;
+      c.phase = c.kind === "undo" ? "putting-back" : "writing";
+    } else if (event === "step_ok" && c.inWrite) {
+      c.inWrite = false;
+      if (c.kind !== "undo") c.phase = "written";
+    } else if (event === "undo_start") c.phase = "putting-back";
+  }
+
+  /** Put-backs that were stopped on purpose, with the module named for the screen. Reads the journal only. */
+  private stoppedView(): { id: string; address: number; module: string; reason: string; at: string }[] {
+    return stoppedWrites(this.journalPath).map((w) => ({ id: w.txn, address: w.address, module: nameOf(w.address, this.rows, this.sims), reason: w.reason, at: w.at }));
+  }
+
+  /** The write step puts the saved copy back by itself when the module stores a wrong value. That is a put-back too. */
+  private syncPhase(): void {
+    const c = this.current;
+    if (c && c.phase === "writing" && rollingBack(this.journalPath)) c.phase = "putting-back";
+  }
+
+  /** The running job as the screen sees it, or null. */
+  private jobView(): RunningJob | null {
+    this.syncPhase();
+    const c = this.current;
+    if (!c) return null;
+    const canCancel = c.phase !== "putting-back";
+    const cancelWarning =
+      c.phase === "checking" || c.phase === "putting-back"
+        ? ""
+        : c.kind === "clear"
+          ? "Codes already cleared stay cleared. A clear cannot be put back. Stopping only skips the modules that are left."
+          : "A change is being written or has been written. Stopping now puts the saved copy back, so your change will be undone.";
+    return { kind: c.kind, phase: c.phase, cancelling: c.cancelling, canCancel, cancelWarning };
+  }
+
+  /**
+   * Owner pressed Cancel. Honoured between steps. Before the first write nothing changes. After it, the
+   * saved copy is put back. A clear cannot be put back. While the saved copy is going back it cannot be
+   * stopped, and the reply says so instead of pretending.
+   */
+  cancel(): CancelReply {
+    this.syncPhase();
+    const c = this.current;
+    if (!c) return { ok: true, stopping: false, message: "Nothing is running." };
+    if (c.phase === "putting-back") return { ok: true, stopping: false, message: "The saved copy is going back. That cannot be stopped half way, so it will finish and be checked first." };
+    if (c.cancelling) return { ok: true, stopping: true, message: "Already stopping." };
+    c.cancelling = true;
     this.abort?.abort();
+    const message =
+      c.phase === "checking"
+        ? "Stopping at the next step. Nothing has been sent to the car yet."
+        : c.kind === "clear"
+          ? "Stopping after the module being cleared now. Codes already cleared stay cleared."
+          : "Stopping after the step in progress. The saved copy will be put back and checked.";
+    return { ok: true, stopping: true, message };
   }
   /** Runs one job with a fresh Cancel switch. */
-  private async cancellable<T>(fn: () => Promise<T>): Promise<T> {
+  private async cancellable<T>(kind: JobKind, fn: () => Promise<T>): Promise<T> {
     const prev = this.abort;
+    const prevCurrent = this.current;
     this.abort = new AbortController();
+    this.current = { kind, phase: "checking", cancelling: false, inWrite: false };
     try {
       return await fn();
     } finally {
       this.abort = prev;
+      this.current = prevCurrent;
     }
   }
   /** Plain state of the car's lock, for read-only screens. Never takes it. */
@@ -249,6 +335,8 @@ export class ProSession {
       writesEnabled: !isCar || this.realCar,
       stageMessage: STAGE_MESSAGE,
       unfinishedWrites: openWrites(this.journalPath),
+      stoppedWrites: this.stoppedView(),
+      job: this.jobView(),
       busy: this.runner.isBusy,
       carLock: this.lockView(),
       sim: { ...this.pc.state },
@@ -361,7 +449,7 @@ export class ProSession {
   async clearRun(planId: string, reason: Reason) {
     const plan = this.plans.get(planId);
     if (!plan) throw new IpcRejected("clear-run: review the plan first");
-    return this.withLease(() => this.cancellable(async () => {
+    return this.withLease(() => this.cancellable("clear", async () => {
       this.plans.delete(planId);
       await this.requireFem();
       return runClear(this.clearDeps(), this.runner, plan, { reason });
@@ -387,7 +475,7 @@ export class ProSession {
 
   async codingPlan(feature: string, value: number, ack = false) {
     await this.requireFem();
-    const r = await this.cancellable(() => planCoding(this.codingDeps(ack), this.runner, feature, value));
+    const r = await this.cancellable("review", () => planCoding(this.codingDeps(ack), this.runner, feature, value));
     if (r.proposal && r.backup) this.proposals.set(r.proposal.id, { proposal: r.proposal, backup: r.backup });
     return { job: r.job, proposal: r.proposal };
   }
@@ -395,7 +483,7 @@ export class ProSession {
   async codingApply(proposalId: string, name: string, ack = false) {
     const p = this.proposals.get(proposalId);
     if (!p) throw new IpcRejected("coding-apply: review the change first");
-    return this.withLease(() => this.cancellable(async () => {
+    return this.withLease(() => this.cancellable("write", async () => {
       this.proposals.delete(proposalId);
       await this.requireFem();
       return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name);
@@ -405,7 +493,7 @@ export class ProSession {
   async codingUndo(backupId: string, feature: string, ack = false) {
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
-    return this.withLease(() => this.cancellable(async () => {
+    return this.withLease(() => this.cancellable("undo", async () => {
       await this.requireFem();
       return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup);
     }));
@@ -424,9 +512,40 @@ export class ProSession {
     return (await this.checklists.load(id)).payload;
   }
 
-  /** After the owner checked the car by hand: close the writes whose put-back was stopped. Sends nothing. */
-  async leaveStopped(): Promise<{ left: number }> {
-    return this.withLease(async () => ({ left: leaveStoppedWrites(this.journalPath, this.sessionId) }));
+  /**
+   * The owner's way out of a stopped put-back. It sends nothing to the car. Both answers are needed:
+   * `confirm` (close it) and `understood` (the module may hold a value this app did not write, and the
+   * owner checked the car). On a real car it also switches Real car mode off, so the next write has to
+   * pass the F-series answer, the body module answer and every checklist again from the start.
+   */
+  async leaveStopped(c: { confirm: true; understood: true }): Promise<{ left: number; skipped: number; realCarModeOff: boolean; message: string }> {
+    if (c.confirm !== true || c.understood !== true) throw new IpcRejected("leave-stopped: needs an explicit yes");
+    if (this.runner.isBusy) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.isCar && !this.carLink) throw new IpcRejected("Connect to the car first. Closing a stopped put-back is done on the car it belongs to.");
+    return this.withLease(async () => {
+      // A stopped put-back belongs to one car. Its saved copy says which. One for another car is left alone here.
+      const mine = new Set<string>();
+      const known = new Set<string>();
+      for (const m of await this.vault.list()) {
+        if (m.kind !== "coding-backup" || !m.ok) continue;
+        const e = await this.vault.load(m.id);
+        const sha = (e.payload as Backup).sha256;
+        known.add(sha);
+        if (e.vin === null || e.vin === this.vin) mine.add(sha);
+      }
+      const closed = leaveStoppedWrites(this.journalPath, this.sessionId, (w) => !known.has(w.backupSha256) || mine.has(w.backupSha256));
+      const skipped = stoppedWrites(this.journalPath).length;
+      const wasOn = this.isCar && this.realCar;
+      if (this.isCar) {
+        this.realCar = false;
+        this.fSeriesConfirmed = false;
+      }
+      this.jobLog.append("stopped-put-back", "closed_by_owner", { session: this.sessionId, car: this.vin, adapter: this.adapter.id, writes: closed.map((w) => ({ txn: w.txn, module: w.address, reason: w.reason })), still_stopped: skipped, real_car_mode_was_on: wasOn, sent_to_car: 0 });
+      const message = closed.length === 0
+        ? "There was no stopped put-back for this car to close."
+        : `Closed ${closed.length === 1 ? "one stopped put-back" : `${closed.length} stopped put-backs`}. Nothing was sent to the car.${skipped > 0 ? ` ${skipped} stopped for another car ${skipped === 1 ? "was" : "were"} left open.` : ""}${this.isCar ? " Real car mode is now off. Switch it on again to write: every check runs again from the start." : ""}`;
+      return { left: closed.length, skipped, realCarModeOff: wasOn, message };
+    });
   }
 
   async recover() {
@@ -435,7 +554,14 @@ export class ProSession {
       if (openWrites(this.journalPath) === 0) return [];
       return await this.withLease(async () => {
         await this.requireFem();
-        return recoverCoding(this.codingDeps(true));
+        // Recovery puts saved copies back. It has no Cancel: stopping half way would leave the module in between.
+        const prev = this.current;
+        this.current = { kind: "recover", phase: "putting-back", cancelling: false, inWrite: false };
+        try {
+          return await recoverCoding(this.codingDeps(true));
+        } finally {
+          this.current = prev;
+        }
       });
     } catch (e) {
       throw new IpcRejected(plainRefusal(e));

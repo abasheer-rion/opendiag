@@ -5,8 +5,9 @@ Design and research note, 2026-12-18. Clean-room: everything here is in our own 
 ## Status (read this first)
 
 - **Built:** a checklist engine (`packages/core/src/pro/checklist.ts`), the checks themselves (`checks-lib.ts`), the list builders (`lists.ts`), a guarded link that applies the negative-response rules and matches every reply to its request (`nrc.ts`), and a screen that shows each list green, yellow or red. Every clear and every coding job runs the three lists. A blocking fail before the first write stops the job with nothing sent.
-- **Tested on the simulator only.** Unit tests in `packages/core/test/pro-checks.test.ts`, 12 scenarios in `packages/sim/src/check-scenarios.ts` (one case per check, per negative-response class, per after-the-write problem, plus cancel and frame sweeps). **No real car has been tried.** Every number below is a starting guess taken from public descriptions, not a measurement on a BMW.
-- **Not built:** a charger-required feature (no feature is high-risk yet, so the charger check only warns today), a Cancel button in the window (the cancel works in the session and over the channel, there is no button), reading the module's active session directly (we infer it from the last answer), battery state while the car is charging from the alternator (engine must be off, so not needed), and any programming or flashing. Flashing stays out of scope.
+- **Tested on the simulator only.** Unit tests in `packages/core/test/pro-checks.test.ts`, 17 scenarios in `packages/sim/src/check-scenarios.ts` (one case per check, per negative-response class, per after-the-write problem, plus cancel and frame sweeps, cancel while the saved copy goes back, closing a stopped put-back, and undo of an old saved copy). **No real car has been tried.** Every number below is a starting guess taken from public descriptions, not a measurement on a BMW.
+- **Cancel and stopped put-back (built, simulator only):** the window has a Cancel job button and a Close stopped put-back button. Details under "Cancel" and "Stopped put-back" below.
+- **Not built:** a charger-required feature (no feature is high-risk yet, so the charger check only warns today), reading the module's active session directly (we infer it from the last answer), battery state while the car is charging from the alternator (engine must be off, so not needed), and any programming or flashing. Flashing stays out of scope.
 - **Known gaps:** the car-number check looks at the engine computer, the module being changed and up to 10 others, not every module. A real car's modules may answer slowly or refuse "still here"; the checks warn or stop rather than guess, so a real car may stop jobs more often than the simulator does until the limits are tuned.
 
 ## What the public sources say, in our words
@@ -61,7 +62,31 @@ Each list is saved to a vault of its own (`vault/checklists`, same hashing, neve
 
 ## Cancel
 
-Cancel works between steps, for clears and for coding jobs. Before the first write nothing changes. After a coding write, the saved copy is put back. A clear cannot be put back, so a Cancel after it only stops the steps that follow. The simulator sweep presses Cancel at every request of a coding job and fails if it never produced both a stop before the write and a put-back after it.
+The window shows **Cancel job** while a clear or coding job runs, in the same place as the dialog's own Cancel, so nothing moves. It says what is happening in one sentence beside it, and the sentence is read out for screen readers. It works with the keyboard; the button is disabled with a reason when it cannot work.
+
+| When pressed | What happens | What the result says |
+|---|---|---|
+| Before anything is sent | The job stops at its next step. One click, no question | "Stopped by you. Nothing was written to the car." |
+| While the write is going, or after it | The window asks first, because stopping undoes the change. The write in flight finishes, then the saved copy is put back and checked | "...after the change was written. The saved copy was put back and checked." |
+| During a clear | Asks first. The modules left are skipped. Codes already cleared stay cleared | "What was already sent (...) stays on the car and cannot be put back by this job." |
+| While the saved copy is going back | Refused, with a reason. A put-back is never stopped half way. Applies to the engine's own put-back, Undo once its write started, and recovery | The put-back finishes and is checked first |
+| At the very end of a job | Too late. The job finishes | "Cancel was pressed too late to stop it." |
+
+States: ready, then "Stopping…" (disabled), then the stopped result. Cancel is a safety action, so the channel never needs a confirm. The question is the window's, and the safe answer ("Keep going") has focus; Escape means keep going. The dialog cannot be closed while a job runs.
+
+The simulator sweeps press Cancel at every request of a coding job and of a hard clear. They fail if the result claims more than the car shows: "nothing written" with a write sent, "put back" with the new value still on the module, or a stop that never produced both a stop before the write and a put-back after it.
+
+## Stopped put-back
+
+If the engine's own put-back stops on purpose (this window lost its hold on the car, or the module holds a value this window did not write), the write stays open and every later write is blocked. The Coding page shows the module and the engine's reason, with **Close stopped put-back**.
+
+Closing it is the owner's decision. The confirm says: nothing is sent, the module may hold a value this app did not write, check the car first; the owner ticks that sentence. Only then does it close. It sends nothing, takes the car's lock, closes only writes for this car, and writes a line in both journals. On a real car it also switches Real car mode off, so the next write needs the switch, the F-series answer, the body module answer and all three checklists again.
+
+This does not fix the module. It only lets the owner go on. What the module holds is the owner's to check, with another tool if needed.
+
+## Undo of an old saved copy
+
+Undo reads the module first and compares it with what that copy's change last left (the block read back after the write, saved with the change record). Same rule as the rollback: if the module holds something else, nothing is sent and the screen says so in plain words. It also refuses when the module already holds that copy, and when no change used it. Records from before this version are worked out again; if that fails, Undo is refused.
 
 ## Power loss and link drop
 
