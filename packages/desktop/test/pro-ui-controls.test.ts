@@ -168,3 +168,11 @@ test("the Electron bridge hands the two answers to the close call, so the channe
   assert.match(pre, /leaveStopped: \(a: unknown\) => call\("pro:leave-stopped", a\)/);
   assert.match(pre, /cancel: \(\) => call\("pro:cancel"\)/);
 });
+
+test("a stopped put-back is shown once, above every page, so it is never hidden on the page the owner is on", () => {
+  const app = src("App.tsx");
+  const screens = src("screens.tsx");
+  assert.match(app, /<StoppedPutBack /);
+  assert.ok(app.indexOf("<StoppedPutBack") < app.indexOf("<Faults "), "above the page switch");
+  assert.equal((screens.match(/<StoppedPutBack/g) ?? []).length, 0, "not drawn a second time inside a page");
+});

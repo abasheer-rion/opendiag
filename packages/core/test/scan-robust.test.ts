@@ -122,6 +122,17 @@ test("ELM327: a busy adapter on a read is retried, then gives up with the adapte
   assert.equal(bad.sim.log.filter((l) => l === "0902").length, 3);
 });
 
+test("ELM327: after the adapter resets itself (LV RESET) a read is not retried and the target module and wait are set again", async () => {
+  const { sim, t } = await open({ errorFirst: { count: 1, text: "LV RESET" } });
+  await assert.rejects(() => t.request(0x7e0, fromHex("09 02")), /adapter error: LV RESET/);
+  assert.equal(sim.log.filter((l) => l === "0902").length, 1, "not sent again into a module the adapter forgot");
+  const sh = sim.log.filter((l) => l.startsWith("ATSH")).length;
+  const st = sim.log.filter((l) => l.startsWith("ATST")).length;
+  await t.request(0x7e0, fromHex("09 02"));
+  assert.equal(sim.log.filter((l) => l.startsWith("ATSH")).length, sh + 1);
+  assert.equal(sim.log.filter((l) => l.startsWith("ATST")).length, st + 1);
+});
+
 test("ELM327: the adapter's own wait follows the request timeout and is only set when it changes", async () => {
   const { sim, t } = await open();
   await t.request(0x7e0, fromHex("3E 00"), 300);

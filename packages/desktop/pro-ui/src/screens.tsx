@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Animate, Badge, Button, Checkbox, Dialog, EmptyState, Icon, Input, KeyValues, PageHeader, Panel, Segmented, Stat, Tile, Toggle, staggerDelay, toast } from "@opendiag/ui";
 import type { ClearPlan, ClearRun, CheckTile, FaultRow, JobReport } from "../../../core/src/pro/index.ts";
 import type { Feature, ModuleFaultsReply, ModuleRow, ProApi, Proposal, Status, Vehicle, VaultMeta } from "./bridge.ts";
-import { CancelLate, CancelNote, CancelSlot, FootBar, CheckTiles, Checklist, Info, RiskBadge, StoppedPutBack, Timeline, jobWord, useJobControl } from "./bits.tsx";
+import { CancelLate, CancelNote, CancelSlot, FootBar, CheckTiles, Checklist, Info, RiskBadge, Timeline, jobWord, useJobControl } from "./bits.tsx";
 
 type Fail = (e: unknown) => void;
 const pad = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
@@ -343,7 +343,6 @@ export function Coding({ api, status, onChanged, onError }: { api: ProApi; statu
         <p>An unverified entry needs Real car mode and your agreement. If the car does not have the block we expect, the job stops at the saved copy and nothing is changed.</p>
       </Info>} />
       {real && !status?.realCarMode && <p className="pro-note warn"><Icon name="lock" size={16} />Real car mode is off, so this page is read only. Switch it on from the Car page.</p>}
-      <StoppedPutBack api={api} status={status} onChanged={() => { void load(); onChanged(); }} onError={onError} />
       {features?.map((f) => <FeatureCard key={f.id} api={api} f={f} status={status} onDone={() => { void load(); onChanged(); }} onError={onError} />)}
       {features && features.length === 0 && <EmptyState title="Nothing yet">No coding features are known yet.</EmptyState>}
     </div>

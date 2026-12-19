@@ -46,7 +46,7 @@ export function parseElmResponse(lines: string[]): Bytes {
 }
 
 /** Adapter errors that mean the request was not answered and can be tried again (reads only). */
-const TRANSIENT = /^(BUFFER FULL|BUS BUSY|CAN ERROR|FB ERROR|LV RESET)/;
+const TRANSIENT = /^(BUFFER FULL|BUS BUSY|CAN ERROR|FB ERROR)/;
 
 export interface AdapterProfile {
   family: "elm327" | "stn" | "unknown";
@@ -147,6 +147,11 @@ export class Elm327Transport implements DiagTransport {
       const bad = lines.find((l) => ERROR_LINES.test(l));
       if (bad) {
         if (bad.startsWith("NO DATA")) throw new TimeoutError("adapter: NO DATA");
+        // The adapter reset itself: it forgot the target module and the wait. Ask for both again next time, and never retry into the wrong module.
+        if (/^LV RESET/.test(bad)) {
+          this.header = undefined;
+          this.st = undefined;
+        }
         if (TRANSIENT.test(bad) && i + 1 < tries) {
           note = bad;
           continue;

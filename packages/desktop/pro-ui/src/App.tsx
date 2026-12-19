@@ -4,6 +4,7 @@ import type { NavGroup, NavNode } from "@opendiag/ui";
 import { getBridge } from "./bridge.ts";
 import type { ProApi, Status as ProStatus, Vehicle } from "./bridge.ts";
 import { Backups, Car, Coding, Faults } from "./screens.tsx";
+import { StoppedPutBack } from "./bits.tsx";
 
 const NAV: NavGroup[] = [
   {
@@ -74,6 +75,8 @@ export function App() {
       >
         {error && <p className="pro-note warn">{error}</p>}
         {lockedOut && <p className="pro-note warn" role="status">{lockedOut}</p>}
+        {/* On every page: a stopped put-back blocks every write, so it must never be hidden on the page the owner happens to be on. */}
+        <StoppedPutBack api={api} status={status} onChanged={refresh} onError={fail} />
         {route === "faults" ? (
           <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
         ) : route === "coding" ? (
