@@ -9,10 +9,11 @@ import { join } from "node:path";
 import { DiagClient, SimTransport, TimeoutError, readOnly } from "../../core/src/index.ts";
 import type { DiagTransport, SimDtc } from "../../core/src/index.ts";
 import { encodeDtc } from "../../core/src/demo-car.ts";
-import { DRL_DID, FEATURES, sessionMargin, GuardedLink, SIM_LIGHT_MODULE, jobChecks, preList, proCar, runChecks } from "../../core/src/pro/index.ts";
+import { DRL_DID, FEATURES, sessionMargin, GuardedLink, GuardedReadLink, SIM_LIGHT_MODULE, jobChecks, preList, proCar, runChecks } from "../../core/src/pro/index.ts";
 import type { CarCtx, ChecklistReport, CheckResult, ListBase, Risk } from "../../core/src/pro/index.ts";
 import { carScenarios, FlakyLink, block, describeMap, eq, leaseFile, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
 import type { Rig, ScenarioResult } from "./car-faults.ts";
+import { mvpScenarios } from "./mvp-scenarios.ts";
 import type { ProSession } from "../../desktop/src/pro/session.ts";
 
 type Job = Awaited<ReturnType<ProSession["codingApply"]>>["job"];
@@ -453,7 +454,7 @@ function libraryCtx(over: { volts?: number; link?: GuardedLink; risk?: Risk; s3M
     risk: over.risk ?? "low",
     realCar: true,
     vault: over.vault ?? (undefined as never),
-    env: { link, sleep: async () => {}, ...(over.s3Ms ? { s3Ms: over.s3Ms } : {}) },
+    env: { link: new GuardedReadLink(link), sleep: async () => {}, ...(over.s3Ms ? { s3Ms: over.s3Ms } : {}) },
     name: () => "module",
   };
   return { pc, base, link };
@@ -846,4 +847,4 @@ export const checkScenarios = {
 void problemsFrom;
 
 /** Every car scenario: the fault sweeps and the checklist scenarios. */
-export const allScenarios = { ...carScenarios, ...checkScenarios };
+export const allScenarios = { ...carScenarios, ...checkScenarios, ...mvpScenarios };

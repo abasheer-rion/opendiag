@@ -24,6 +24,11 @@ export class WriteTransport implements DiagTransport {
     return new WriteTransport(inner);
   }
 
+  /** Is the car behind this door a made-up one? Decided by the link's type, never its name. */
+  get simulated(): boolean {
+    return this.inner.simulated;
+  }
+
   /** What this door may do, and how long it has. Read by the engine to decide whether to ask for a seed. */
   get armed(): ArmedLink {
     return this.inner;

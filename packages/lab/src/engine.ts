@@ -4,7 +4,7 @@ import type { ArmedLink } from "../../core/src/pro/index.ts";
 import { CHANGED_BY_OTHER, HardStop, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed } from "./errors.ts";
 import type { Gate } from "./errors.ts";
 import type { Journal } from "./journal.ts";
-import { buildPlan, consentProblem, DEFAULT_CONFIG, identityProblem, readVolts } from "./plan.ts";
+import { buildPlan, consentProblem, DEFAULT_CONFIG, identityProblem, PUT_BACK_RUNS_MAX, readVolts } from "./plan.ts";
 import type { ChangeRequest, Consent, DiffPreview, LabConfig, Plan } from "./plan.ts";
 import { WriteTransport } from "./write-transport.ts";
 
@@ -358,6 +358,14 @@ export class LabEngine {
    * and leaves the journal open if the backup cannot be restored.
    */
   private async rollback(txn: string, target: number, backup: Backup, dids: number[], allowed?: Map<number, Allowed>): Promise<number> {
+    // A cap across runs, not only inside one: a put-back that keeps being started is hammering a module
+    // that is not taking it. After the cap it stops, stays open and waits for the owner.
+    const started = this.journal.forTxn(txn).filter((r) => r.ev === "rollback_start").length;
+    if (started >= Math.min(this.cfg.putBackRuns, PUT_BACK_RUNS_MAX)) {
+      const why = `The put-back has been tried ${started} times and the module still does not hold the saved copy. It is stopped so the module is left alone. Check the car with a proper tool.`;
+      this.journal.append(txn, "rollback_stopped", { reason: why, cap: started });
+      throw new RestoreStopped(why);
+    }
     this.journal.append(txn, "rollback_start", { dids });
     let restores = 0;
     try {

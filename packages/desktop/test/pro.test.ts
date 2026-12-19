@@ -82,7 +82,7 @@ test("DRL dimming: read, backup, dry run, write, read back, verify, undo", async
   assert.equal(undone.restored, "Full brightness");
   assert.equal(await drlNow(call), "Full brightness");
   const kinds = (await call("pro:vault")).map((m: any) => m.kind);
-  assert.deepEqual(kinds, ["coding-backup", "coding-change", "coding-change"]);
+  assert.deepEqual(kinds, ["coding-backup", "adaptations", "coding-change", "coding-change"]);
 });
 
 test("a confirm is for one reviewed change only: it cannot be used twice", async () => {

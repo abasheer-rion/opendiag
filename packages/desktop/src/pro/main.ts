@@ -65,7 +65,8 @@ function openWindow(): void {
 }
 
 void app.whenReady().then(() => {
-  proSession = new ProSession(join(app.getPath("userData"), "pro"));
+  // A second copy of every saved copy goes to the Documents folder, outside the vault.
+  proSession = new ProSession(join(app.getPath("userData"), "pro"), { mirrorDir: join(app.getPath("documents"), "OpenDiag backup copies") });
   dispatcher = createProDispatcher(proSession);
   lockDownSession();
   registerIpc();

@@ -34,6 +34,8 @@ export interface LabConfig {
   maxWrites: number;
   /** Extra rewrite attempts while restoring a backup (spec 6.10 says 2). */
   rollbackAttempts: number;
+  /** How many times one write's put-back may be started in all (first try, a recovery, a retry). Never more than PUT_BACK_RUNS_MAX. */
+  putBackRuns: number;
   /** Which module to ask for the battery voltage. Default is the module being written. A real body module may not answer that question, the engine computer does. */
   voltsTarget?: number;
   /** Answers a security-access seed. Test double only in this build. */
@@ -47,7 +49,11 @@ export const DEFAULT_CONFIG: LabConfig = {
   maxBackupAgeMs: 60 * 60 * 1000,
   maxWrites: 4,
   rollbackAttempts: 2,
+  putBackRuns: 3,
 };
+
+/** The most put-back runs one write may ever have, whatever the config says. A guess: nobody has watched a module take a third. */
+export const PUT_BACK_RUNS_MAX = 3;
 
 export interface ChangeRequest {
   target: number;
@@ -226,7 +232,8 @@ export async function buildPlan(ctx: PlanContext, req: ChangeRequest): Promise<P
   };
 
   gate("module allowed", cfg.allowedModules.includes(target) && backup.module_addr === target, `module ${hex(target)} is not on the allowed list, or the backup is for another module`);
-  gate("adapter fits pack", !pack.simulator_only || ctx.transport.name.startsWith("simulator"), "a simulator-only pack cannot be used on a real adapter");
+  // By what the link is (its type), never by its name: an adapter can be called anything.
+  gate("adapter fits pack", !pack.simulator_only || (ctx.transport as { simulated?: boolean }).simulated === true, "a simulator-only pack cannot be used on a real adapter");
   gate("changes present", req.changes.length > 0, "nothing to change");
   const hashOk = backup.verified === true && Array.isArray(backup.dids) && backup.dids.length > 0 && (await verifyBackupHash(backup).catch(() => false));
   gate("verified backup", hashOk, "no verified backup with a matching hash");

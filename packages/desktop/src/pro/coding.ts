@@ -14,7 +14,7 @@ import {
   VerifyMismatch, assertWritesEnabled, checklistStep, codingPostList, nrcPolicy, featureNeedsAck, featureRefusal, featuresFor, inList, jobChecks, nameOf, packFor, preList, protectionOf,
   changeSpec, readChecks, restoreSpec,
 } from "../../../core/src/pro/index.ts";
-import type { ArmedLink, CheckTile, CodingInfo, GrantSpec, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Security, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
+import type { ArmedLink, BackupMirror, CheckTile, CodingInfo, GrantSpec, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Security, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal, LabEngine, LabPlanner, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, intendedFor, rehearse } from "../../../lab/src/index.ts";
 import type { LabConfig } from "../../../lab/src/index.ts";
 import { consentFor } from "../../../lab/src/index.ts";
@@ -53,6 +53,8 @@ export interface CodingDeps {
   /** Test only: makes the rehearsal copy misbehave, to show that a bad copy stops the job. */
   twinTweak?: (ecu: SimEcu) => void;
   vault: Vault;
+  /** A second copy of every saved copy, outside the vault. Missing means no second copy (tests of the engine alone). */
+  mirror?: BackupMirror;
   vin: string;
   rows: readonly ModuleRow[];
   journalPath: string;
@@ -281,9 +283,44 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
         const meta = await d.vault.save("coding-backup", `${f.name}, before`, d.vin, b);
         const back = (await d.vault.load(meta.id)).payload as Backup;
         if (back.sha256 !== b.sha256) throw new CheckFailed("The saved copy did not match. Stopping.");
+        // A second copy, outside the vault: if the vault folder is damaged or moved, this one is still there.
+        if (d.mirror) {
+          try {
+            await d.mirror.save("coding-backup", `${f.name}, before`, d.vin, back);
+          } catch (e) {
+            throw new CheckFailed(msg(e));
+          }
+        }
         backup = back;
         backupId = meta.id;
-        return "Saved";
+        return d.mirror ? "Saved, read back, and copied outside the vault" : "Saved";
+      },
+    },
+    {
+      id: "context",
+      label: "Save the car's module list, and its build list if this change needs it",
+      kind: "backup",
+      async run() {
+        const ctx: { backupSha256: string; modules: number[]; order?: { address: number; did: number; hex: string } } = { backupSha256: backup?.sha256 ?? "", modules: [...(d.addresses ?? [])].sort((a, b) => a - b) };
+        const need = f.needsOrder;
+        if (need) {
+          let block: Uint8Array;
+          try {
+            block = await d.reader.readDataByIdentifier(need.address, need.did);
+          } catch {
+            throw new CheckFailed("This change needs the car's build list saved first, and the module did not give it. Nothing was changed.");
+          }
+          ctx.order = { address: need.address, did: need.did, hex: [...block].map((x) => x.toString(16).padStart(2, "0")).join("") };
+        }
+        try {
+          const m = await d.vault.save("adaptations", `Car list${need ? " and build list" : ""} for ${f.name}`, d.vin, ctx);
+          const back = (await d.vault.load(m.id)).payload as typeof ctx;
+          if (JSON.stringify(back) !== JSON.stringify(ctx)) throw new CheckFailed("The saved car list did not match. Nothing was changed.");
+          if (d.mirror) await d.mirror.save("car-context", `Car list for ${f.name}`, d.vin, ctx);
+        } catch (e) {
+          throw e instanceof CheckFailed ? e : new CheckFailed(msg(e));
+        }
+        return need ? `${ctx.modules.length} modules and the build list saved` : `${ctx.modules.length} modules saved`;
       },
     },
     {

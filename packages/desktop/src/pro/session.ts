@@ -1,13 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { DiagClient, ClearingClient, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
+import { DiagClient, ENET_FULL_RANGE, EnetLink, SimTransport, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import {
-  ADAPTATIONS, CAR_FEM_ADDRESS, CarLock, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  ADAPTATIONS, BackupMirror, CAR_FEM_ADDRESS, CarLock, GuardedLink, GuardedReadLink, LIMITS, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armClear, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
 } from "../../../core/src/pro/index.ts";
-import type { ArmOptions, ArmedLink, ArmedStatus, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
+import type { ArmOptions, ArmedLink, ArmedStatus, ClearArmer, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import type { SimEcu } from "../../../core/src/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
 import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, rollingBack, stoppedWrites, undoCoding } from "./coding.ts";
@@ -60,7 +60,7 @@ export interface SafeModeView {
   /** Time left to write, in ms, at the moment of this reply. Zero unless armed. */
   remainingMs: number;
   /** What the armed link may do. Null unless armed or stopped by a disarm. */
-  scope: "change" | "restore" | null;
+  scope: "change" | "restore" | "clear" | null;
   /** Stop does something right now: writing is armed and the saved copy is not already going back. */
   canStop: boolean;
 }
@@ -88,6 +88,8 @@ export class ProSession {
   readonly vault: Vault;
   /** Check results. A vault of its own, so the backup list stays only backups. */
   readonly checklists: Vault;
+  /** A second copy of every saved copy, in a folder of its own outside the vault. */
+  readonly mirror: BackupMirror;
   readonly runner = new JobRunner();
   private link: DiagTransport;
   private readonly simLink: SimTransport;
@@ -123,7 +125,7 @@ export class ProSession {
   /** Saved copies in the vault that verified, by fingerprint. Refreshed by `statusFresh` and `leaveStopped`. */
   private copiesKnown: ReadonlySet<string> | undefined;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void } = {}) {
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; mirrorDir?: string } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -136,6 +138,7 @@ export class ProSession {
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
     this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
+    this.mirror = new BackupMirror(new DiskStorage(opts.mirrorDir ?? join(dir, "backup-copies")), this.now);
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
     this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
@@ -332,7 +335,7 @@ export class ProSession {
   }
 
   /** Makes the one armed link. Nothing else in the app can make one. */
-  private makeArmed(spec: GrantSpec, scope: "change" | "restore"): ArmedLink {
+  private makeArmed(spec: GrantSpec, scope: "change" | "restore" | "clear"): ArmedLink {
     // Only one at a time: a second arming ends the first.
     this.armedLink?.end();
     this.lastStop = undefined;
@@ -344,15 +347,21 @@ export class ProSession {
       // A simulated car needs no settling time and no keep-alive. A real one gets both.
       ...(this.isCar ? {} : { gapMs: 0, keepAliveMs: false as const }),
       drift: () => this.driftReason(inner, epoch),
+      // The simulator session must be on a made-up car, judged by what the link is and never by a name.
+      ...(this.isCar ? {} : { kind: "simulator" as const }),
+      // The battery is watched through the engine computer for as long as writing is armed.
+      volts: { target: PRO_ENGINE, minVolts: LIMITS.minVolts, sagVolts: LIMITS.sagVolts },
       ...(enet ? { health: () => enet.stats.strayReplies + enet.stats.lateReplies } : {}),
       onChange: (st) => this.armedChanged(st),
       log: (event, data) => void this.jobLog.append("safe-mode", event, data),
       ...this.armOverrides,
     };
-    const link = scope === "change" ? arm(this.wire, spec, o) : armRestore(this.wire, spec, o);
+    const link = scope === "change" ? arm(this.wire, spec, o) : scope === "clear" ? armClear(this.wire, spec, o) : armRestore(this.wire, spec, o);
     this.armedLink = link;
     return link;
   }
+
+  private readonly clearArmer: ClearArmer = { clear: (spec) => this.makeArmed(spec, "clear") };
 
   private readonly armer: Armer = {
     change: (spec) => this.makeArmed(spec, "change"),
@@ -420,7 +429,7 @@ export class ProSession {
   private readonly sleep = (ms: number): Promise<void> => (this.isCar ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
   private get env(): JobEnv {
     return {
-      link: this.wire,
+      link: new GuardedReadLink(this.wire),
       wall: () => this.now().getTime(),
       sleep: this.sleep,
       // Names the adapter, the car and this very connection. A swap or a reconnect mid-job changes it.
@@ -447,7 +456,8 @@ export class ProSession {
       simModules: this.sims,
       reader: this.reader,
       signal: this.abort?.signal,
-      clearer: new ClearingClient(readOnlyExcept(this.wire, [0x14])),
+      armer: this.clearArmer,
+      mirror: this.mirror,
       checklistVault: this.checklists,
       env: this.env,
       vault: this.vault,
@@ -460,7 +470,7 @@ export class ProSession {
     };
   }
   private codingDeps(ack = false): CodingDeps {
-    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
+    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, mirror: this.mirror, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
   }
 
   status() {
