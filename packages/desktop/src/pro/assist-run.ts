@@ -8,7 +8,7 @@
 import { verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup } from "../../../core/src/index.ts";
 import {
-  AssistRefusal, AssistTracker, PRO_CAR_VIN, PRO_ENGINE, STAGES, answerAssist, buildAssistReport, featureNeedsAck, featuresFor, packFor, runAssist,
+  AssistRefusal, AssistTracker, PRO_CAR_VIN, PRO_ENGINE, REPORT_TONE, STAGES, answerAssist, buildAssistReport, featureNeedsAck, featuresFor, packFor, runAssist,
 } from "../../../core/src/pro/index.ts";
 import type { AssistPorts, AssistRun, AssistView, CarHolds, ProFeature, ReviewResult } from "../../../core/src/pro/index.ts";
 export type { AssistView };
@@ -40,6 +40,8 @@ interface Ctx {
   backup?: Backup;
   originalHex?: string;
   intendedHex?: string;
+  /** Which car and adapter the job identified. Every later read must still be this one. */
+  carKey?: string;
 }
 
 interface Live {
@@ -171,18 +173,26 @@ export class AssistService {
     live.ports = ports;
     this.s.watch({ step: (phase, rec) => tracker.step(phase, rec), engine: (ev) => tracker.engine(ev) });
     this.s.note("assist_start", { feature: f.id, value: a.value, adapter: this.s.adapter.id });
+    this.s.holdForAssist(true);
     try {
       live.result = await runAssist(ports, tracker);
     } catch (e) {
       // A bug must still end with an honest report: read the module if possible, claim nothing else.
       const holds = await ports.holds().catch((): CarHolds => "unreadable");
+      try {
+        this.s.disarm();
+      } catch {
+        // Writing is already off.
+      }
+      const sent = tracker.writeStarted || tracker.sentFrames > 0;
       tracker.fail(tracker.failedStage() ?? tracker.current ?? "identify", e instanceof Error ? e.message : String(e));
       tracker.close();
-      const report = buildAssistReport({ module: f.module.role, from: ctx.from, to: ctx.to, holds: ctx.originalHex ? holds : "not-read", wroteToCar: tracker.writeStarted, stoppedByOwner: live.stop, canaryOnly: ctx.canaryOnly, ...(ctx.originalHex ? {} : { refusal: `The assisted job hit an unexpected error: ${e instanceof Error ? e.message : String(e)}` }), write: { jobId: "", title: "", state: "aborted", reason: `The assisted job hit an unexpected error: ${e instanceof Error ? e.message : String(e)}`, steps: [] } });
+      const report = buildAssistReport({ module: f.module.role, from: ctx.from, to: ctx.to, holds: ctx.originalHex ? holds : "not-read", wroteToCar: sent, stoppedByOwner: live.stop, canaryOnly: ctx.canaryOnly, openWrites: this.s.status().unfinishedWrites, ...(ctx.originalHex ? {} : { refusal: `The assisted job hit an unexpected error: ${e instanceof Error ? e.message : String(e)}` }), write: { jobId: "", title: "", state: "aborted", reason: `The assisted job hit an unexpected error: ${e instanceof Error ? e.message : String(e)}`, steps: [] } });
       tracker.reported("failed", report.headline);
       live.result = { report };
     } finally {
       this.s.watch();
+      this.s.holdForAssist(false);
       live.finished = true;
       live.busy = false;
     }
@@ -198,13 +208,15 @@ export class AssistService {
     if (end !== "needs-answer" && end !== "done") throw new IpcRejected("There is nothing to answer.");
     l.busy = true;
     l.stop = false;
+    this.s.holdForAssist(true);
     this.s.watch({ step: (phase, rec) => l.tracker.step(phase, rec) });
     try {
       this.current = undefined;
       l.result = await answerAssist(l.ports, l.result, choice);
-      l.tracker.reported(l.result.report.end === "needs-attention" ? "failed" : "ok", l.result.report.headline);
+      l.tracker.reported(REPORT_TONE[l.result.report.end], l.result.report.headline);
     } finally {
       this.s.watch();
+      this.s.holdForAssist(false);
       l.busy = false;
     }
     return this.view();
@@ -215,7 +227,11 @@ export class AssistService {
   private ports(c: Ctx, live: Live): AssistPorts {
     const s = this.s;
     const tracker = live.tracker;
-    const block = (): Promise<string> => s.readBlock(c.feature.id);
+    const block = async (): Promise<string> => {
+      // A read of a different car or adapter than the one identified is never taken as this car's answer.
+      if (c.carKey !== undefined && s.carKey !== c.carKey) throw new Error("The connection changed to another car or adapter. The module was not read.");
+      return s.readBlock(c.feature.id);
+    };
     return {
       mode: c.canaryOnly ? "canary" : "change",
       identify: async () => {
@@ -236,17 +252,29 @@ export class AssistService {
         if (!mod.answered) throw new AssistRefusal(`${f.module.role} did not answer, so it cannot be identified.`);
         const cur = (await s.codingList()).find((x) => x.id === f.id)?.current;
         c.from = cur && "label" in cur ? cur.label : "";
+        c.carKey = s.carKey;
         return { summary: `Car ending ${vin.slice(-6)}. ${f.module.role} and the engine computer answered.`, unfinished: st.unfinishedWrites, stopped: st.stoppedWrites.length };
       },
 
       recoverUnfinished: async () => {
-        const r = await s.recover();
+        const r = await s.asAssist(() => s.recover());
         const n = r.length;
-        return { ok: true, message: n === 0 ? "There was nothing to finish." : `Finished ${n} earlier ${n === 1 ? "write" : "writes"}: ${r.map((x) => x.state.toLowerCase().replace("_", " ")).join(", ")}. Read the car again before the next job.` };
+        if (n === 0) return { ok: true, message: "There was nothing to finish." };
+        // Say what the module holds now, from a read. Recovery can also find an earlier change complete and leave it on the car.
+        let now = "The module could not be read afterwards, so what it holds is not confirmed.";
+        try {
+          const cur = (await s.codingList()).find((x) => x.id === c.feature.id)?.current;
+          if (cur && "label" in cur) now = `The module now holds "${cur.label}", read just now.`;
+        } catch {
+          // The message above stands.
+        }
+        const states = r.map((x) => x.state.toLowerCase().replace("_", " "));
+        const kept = r.some((x) => /commit/i.test(x.state)) ? " An earlier change was found complete on the car, so it stays on." : "";
+        return { ok: true, message: `Finished ${n} earlier ${n === 1 ? "write" : "writes"}: ${states.join(", ")}.${kept} ${now} Read the car again before the next job.` };
       },
 
       review: async (): Promise<ReviewResult> => {
-        const r = await s.codingPlan(c.feature.id, c.value, c.ack);
+        const r = await s.asAssist(() => s.codingPlan(c.feature.id, c.value, c.ack));
         const ok = r.job.state === "done" && !!r.proposal;
         if (r.proposal) {
           c.proposal = r.proposal;
@@ -283,7 +311,7 @@ export class AssistService {
       write: async () => {
         const p = c.proposal;
         if (!p) throw new IpcRejected("There is nothing reviewed to write.");
-        const r = await s.codingApply(p.id, c.name, c.ack, c.canaryOnly);
+        const r = await s.asAssist(() => s.codingApply(p.id, c.name, c.ack, c.canaryOnly));
         return { job: r.job };
       },
 
@@ -296,7 +324,7 @@ export class AssistService {
       putBack: async () => {
         const p = c.proposal;
         if (!p || c.intendedHex === undefined) return { ok: false, message: "There is no saved copy to put back." };
-        const r = await s.codingUndo(p.backupId, c.feature.id, c.ack, c.intendedHex);
+        const r = await s.asAssist(() => s.codingUndo(p.backupId, c.feature.id, c.ack, c.intendedHex));
         return { ok: r.job.state === "done", message: r.job.reason ?? (r.job.state === "done" ? "Put back and checked." : "The put-back did not finish.") };
       },
 

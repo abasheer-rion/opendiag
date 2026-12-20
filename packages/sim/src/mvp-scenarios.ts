@@ -15,7 +15,26 @@ export async function clearStopSweep(maxRequest = 220): Promise<ScenarioResult> 
   const r = result("clear: Stop pressed at every request of a hard clear");
   const states = new Map<string, number>();
   let stopped = 0;
-  for (let k = 0; k <= maxRequest; k += 2) {
+  // One clean run to find where the clears are. The checks before the arm step take many requests, so a window
+  // that starts at zero and stops early never reaches the part where writing is armed.
+  let firstClear = 0;
+  let lastClear = 0;
+  {
+    const x = rig();
+    try {
+      const plan = await x.s.clearPlan({ kind: "car" });
+      const base = x.link.requests;
+      await x.s.clearRun(plan.id, "testing");
+      const ns = x.link.writes.filter((w) => w.sid === 0x14).map((w) => w.n - base);
+      firstClear = ns.length ? Math.min(...ns) : 0;
+      lastClear = ns.length ? Math.max(...ns) : 0;
+    } finally {
+      x.cleanup();
+    }
+  }
+  const from = Math.max(0, firstClear - 8);
+  const to = Math.min(lastClear + 4, from + maxRequest * 2);
+  for (let k = from; k <= to; k += 2) {
     const x = rig();
     try {
       const plan = await x.s.clearPlan({ kind: "car" });
@@ -46,7 +65,7 @@ export async function clearStopSweep(maxRequest = 220): Promise<ScenarioResult> 
   }
   // A sweep where Stop never landed in the clear step would pass every check above.
   if (stopped === 0) r.problems.push("Stop never landed while clearing was armed, so the sweep proved nothing");
-  r.notes.push(describeMap(states));
+  r.notes.push(`window ${from}..${to}, clears at ${firstClear}..${lastClear}: ${describeMap(states)}`);
   return r;
 }
 

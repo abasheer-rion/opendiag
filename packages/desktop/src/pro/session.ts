@@ -128,6 +128,10 @@ export class ProSession {
   private copiesKnown: ReadonlySet<string> | undefined;
   /** The assisted job watches each step of the jobs it starts. Watching only: it cannot change a job. */
   private watchers: { step?: (phase: "review" | "write" | "undo", rec: StepRecord) => void; engine?: (ev: string) => void } = {};
+  /** An assisted job is going on. Nothing else may change the car, the connection or the switches until it is over. */
+  private assistHold = false;
+  /** Set for the one synchronous moment in which the assisted job itself calls in. */
+  private assistCall = false;
 
   constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; mirrorDir?: string } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -474,6 +478,29 @@ export class ProSession {
       now: this.now,
     };
   }
+  /** The assisted job starts or ends. While it holds, the Coding page, a reconnect or a clear cannot slip a step in between its stages. */
+  holdForAssist(on: boolean): void {
+    this.assistHold = on;
+  }
+  /** Runs one call as the assisted job's own. The check at the top of each guarded method sees the flag in the same breath. */
+  asAssist<T>(fn: () => T): T {
+    this.assistCall = true;
+    try {
+      return fn();
+    } finally {
+      this.assistCall = false;
+    }
+  }
+  /** Turns away a call from anywhere but the assisted job while that job holds the car. */
+  private notHeldByAssist(): void {
+    const mine = this.assistCall;
+    this.assistCall = false;
+    if (this.assistHold && !mine) throw new IpcRejected("An assisted job is running. Stop it or wait for it to finish first.");
+  }
+  /** Which car this window is talking to, without the connection's count. Changes on a reconnect to another car or another adapter. */
+  get carKey(): string {
+    return `${this.adapter.id}|${this.vin}`;
+  }
   /** A line in the job journal from the assisted job. */
   note(event: string, data?: Record<string, unknown>): void {
     void this.jobLog.append("assist", event, data);
@@ -513,6 +540,7 @@ export class ProSession {
 
   /** Picks the simulator or a real car. Either way Real car mode goes back to off and open reviews are dropped. */
   async connect(adapter: "sim" | "enet", host?: string, port?: number) {
+    this.notHeldByAssist();
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
     this.realCar = false;
     this.fSeriesConfirmed = false;
@@ -563,6 +591,7 @@ export class ProSession {
    */
   setRealCar(on: boolean, fSeries = false) {
     if (on) {
+      this.notHeldByAssist();
       if (!this.isCar || !this.carLink) throw new IpcRejected("Real car mode needs a real car. Connect over ENET first.");
       if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
       if (fSeries !== true) throw new IpcRejected("Real car mode only works on F-series BMWs (F30, F10, ...). Tick that this car is one first.");
@@ -620,6 +649,7 @@ export class ProSession {
   }
 
   async clearRun(planId: string, reason: Reason) {
+    this.notHeldByAssist();
     const plan = this.plans.get(planId);
     if (!plan) throw new IpcRejected("clear-run: review the plan first");
     return this.withLease(() => this.cancellable("clear", async () => {
@@ -647,6 +677,7 @@ export class ProSession {
   }
 
   async codingPlan(feature: string, value: number, ack = false) {
+    this.notHeldByAssist();
     await this.requireFem();
     const w = this.watchers.step;
     const r = await this.cancellable("review", () => planCoding(this.codingDeps(ack), this.runner, feature, value, w ? { onStep: (rec) => w("review", rec) } : {}));
@@ -655,6 +686,7 @@ export class ProSession {
   }
 
   async codingApply(proposalId: string, name: string, ack = false, canaryOnly = false) {
+    this.notHeldByAssist();
     const p = this.proposals.get(proposalId);
     if (!p) throw new IpcRejected("coding-apply: review the change first");
     return this.withLease(() => this.cancellable("write", async () => {
@@ -666,6 +698,7 @@ export class ProSession {
   }
 
   async codingUndo(backupId: string, feature: string, ack = false, holds?: string) {
+    this.notHeldByAssist();
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
     return this.withLease(() => this.cancellable("undo", async () => {
@@ -712,6 +745,7 @@ export class ProSession {
    * checklist again from the start.
    */
   async leaveStopped(c: { confirm: true; understood: true; copyMissingUnderstood?: boolean }): Promise<{ left: number; skipped: number; realCarModeOff: boolean; copyMissing: number; message: string }> {
+    this.notHeldByAssist();
     if (c.confirm !== true || c.understood !== true) throw new IpcRejected("leave-stopped: needs an explicit yes");
     if (this.runner.isBusy || this.current) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.isCar && !this.carLink) throw new IpcRejected("Connect to the car first. Closing a stopped put-back is done on the car it belongs to.");
@@ -743,6 +777,7 @@ export class ProSession {
   }
 
   async recover() {
+    this.notHeldByAssist();
     try {
       // Nothing unfinished means nothing to write, so no lock is needed.
       if (openWrites(this.journalPath) === 0) return [];

@@ -330,6 +330,8 @@ export interface ReportFacts {
   /** The yellow result that asks, from the post-flight list. */
   postWarn?: string;
   canaryOnly?: boolean;
+  /** Open writes in the journal after everything else, counted from the journal. Any left means the car is not confirmed, whatever the reads said. */
+  openWrites?: number;
 }
 
 /** The post-flight result that asks the owner, if the write job had one. Only a new fault code in another module does. */
@@ -353,6 +355,23 @@ function stopLine(f: ReportFacts): string {
  * after the job ended. Nothing here says the car is "as it was" unless that read showed it.
  */
 export function buildAssistReport(f: ReportFacts): AssistReport {
+  const { question: _asked, ...r } = buildCore(f);
+  // A write the journal still shows as open is never "left as found", "done" or "passed", whatever a read said.
+  const open = f.openWrites ?? 0;
+  if (open > 0 && !f.refusal && !f.recovery && (r.end === "done" || r.end === "left-as-found" || r.end === "canary-passed" || r.end === "needs-answer")) {
+    return {
+      ...r,
+      end: "needs-attention",
+      headline: "Needs your attention. Do not drive or code until the car is checked.",
+      lines: [`A write is still open in the app's journal (${open}), so the app cannot call the car checked, even though the last read showed ${r.carHolds === "intended" ? f.to : r.carHolds === "original" ? f.from : "a value"}.`, "Reconnect and press Start again: the app finishes the open write from its saved copy before it does anything else.", ...(f.autoPutBack && !f.autoPutBack.ok ? [`The put-back did not work: ${f.autoPutBack.message}`] : []), ...r.lines.filter((l) => /saved copy is in the vault|second copy/i.test(l))],
+      verified: false,
+      canPutBack: false,
+    };
+  }
+  return { ...r, ...(_asked ? { question: _asked } : {}) };
+}
+
+function buildCore(f: ReportFacts): AssistReport {
   const base = { from: f.from, to: f.to, module: f.module, wroteToCar: f.wroteToCar, stoppedByOwner: f.stoppedByOwner, canaryOnly: f.canaryOnly === true, ...(f.copies ? { copies: f.copies } : {}), ...(f.failedStage ? { failedStage: f.failedStage } : {}) };
   const where = f.copies ? [`The saved copy is in the vault (reference ${f.copies.fingerprint}).`, f.copies.extraCopy ? `A second copy is in ${f.copies.extraCopy}.` : "No second copy was made."] : [];
 
@@ -394,15 +413,18 @@ export function buildAssistReport(f: ReportFacts): AssistReport {
   }
 
   if (f.answered === "put-back" && f.holds === "intended") {
+    // The change is still on the car and the owner asked for it to go. This is yellow and asks again, never green.
+    const why = f.autoPutBack?.message ?? "the module was not in the state the app expected";
     return {
       ...base,
-      end: "done",
+      end: "needs-answer",
       headline: `The put-back did not work. The car still holds "${f.to}".`,
-      lines: [`The module holds ${f.to}, confirmed by reading it again.`, `The put-back stopped: ${f.autoPutBack?.message ?? "the module was not in the state the app expected"}`, "Nothing was left half written. Check the car, then try again.", ...where],
+      lines: [`The module holds ${f.to}, confirmed by reading it again.`, `The put-back stopped: ${why}`, "Nothing was left half written. Check the car, then try again.", ...where],
       carHolds: "intended",
       verified: true,
       changed: true,
       canPutBack: !!f.copies,
+      question: { text: `The put-back stopped: ${why} Try it again, or keep the change?`, keep: "Keep the change", putBack: "Try the put-back again" },
     };
   }
 
@@ -492,7 +514,7 @@ export function buildAssistReport(f: ReportFacts): AssistReport {
       ? "The job said it finished, but the module holds its original value. The two do not agree."
       : jobDone && f.holds === "intended" && f.canaryOnly
         ? `This run was only meant to test the write path, but the module holds ${f.to}. Something sent the change.`
-      : f.holds === "unreadable"
+      : f.holds === "unreadable" || f.holds === "not-read"
         ? "The app could not read the module after the job, so it cannot say what the module holds."
         : f.holds === "intended"
           ? `The module holds ${f.to}, but the job did not finish its checks, so this is not confirmed as good.`
@@ -589,6 +611,14 @@ export interface AssistPorts {
 }
 
 const msgOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+/** Open writes right now. A journal that cannot be counted is treated as one open write: the app does not guess "none". */
+const openNow = (p: Pick<AssistPorts, "unfinished">): number => {
+  try {
+    return p.unfinished();
+  } catch {
+    return 1;
+  }
+};
 
 export interface AssistRun {
   report: AssistReport;
@@ -597,7 +627,8 @@ export interface AssistRun {
   postWarn?: string;
 }
 
-const REPORT_TONE: Record<AssistEnd, "ok" | "warn" | "failed"> = { refused: "failed", done: "ok", "canary-passed": "ok", "needs-answer": "warn", "left-as-found": "ok", recovered: "ok", "needs-attention": "failed" };
+/** The colour of the last stage for each ending. An earlier job that was finished is yellow: the car was not read by this run. */
+export const REPORT_TONE: Record<AssistEnd, "ok" | "warn" | "failed"> = { refused: "failed", done: "ok", "canary-passed": "ok", "needs-answer": "warn", "left-as-found": "ok", recovered: "warn", "needs-attention": "failed" };
 
 /**
  * Runs the nine stages in order. It cannot be told to skip one. Anything unexpected stops the run, puts
@@ -622,6 +653,7 @@ export async function runAssist(p: AssistPorts, t: AssistTracker): Promise<Assis
     } catch {
       // Writing is already off: the armed link ends with its job. This is only the second hand on the switch.
     }
+    facts.openWrites = openNow(p);
     const report = buildAssistReport(facts);
     t.reported(REPORT_TONE[report.end], report.headline);
     p.log("assist_end", { end: report.end, holds: report.carHolds, verified: report.verified, wrote: report.wroteToCar });
@@ -689,12 +721,15 @@ export async function runAssist(p: AssistPorts, t: AssistTracker): Promise<Assis
   try {
     wj = (await p.write()).job;
   } catch (e) {
-    // The write job could not even start (the car's lock is held, for example). It sent nothing.
+    // The write job threw. If no frame went out it sent nothing. If one did, the car is read and put right below like any other ending.
     const why = msgOf(e);
     t.fail(t.current ?? "dryrun", why);
-    facts.write = { jobId: "", title: "", state: "aborted", reason: why, steps: [] };
-    kept = { ...kept, write: facts.write };
-    return finish();
+    wj = { jobId: "", title: "", state: "aborted", reason: why, steps: [] };
+    if (!t.writeStarted && t.sentFrames === 0) {
+      facts.write = wj;
+      kept = { ...kept, write: wj };
+      return finish();
+    }
   }
   facts.write = wj;
   kept = { ...kept, write: wj };
@@ -760,5 +795,6 @@ export async function answerAssist(p: AssistPorts, prior: AssistRun, choice: "ke
   } else {
     facts.holds = await p.holds().catch((): CarHolds => "unreadable");
   }
+  facts.openWrites = openNow(p);
   return { report: buildAssistReport(facts), ...(prior.review ? { review: prior.review } : {}), ...(prior.write ? { write: prior.write } : {}), ...(prior.postWarn ? { postWarn: prior.postWarn } : {}) };
 }
