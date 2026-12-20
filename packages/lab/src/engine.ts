@@ -113,7 +113,7 @@ export class LabEngine {
   }
 
   /** Plan, check consent, write, verify. Undoes itself on any mismatch, error or disconnect. */
-  async apply(req: ChangeRequest, consent: Consent | undefined): Promise<Outcome> {
+  async apply(req: ChangeRequest, consent: Consent | undefined, opts: { canaryOnly?: boolean } = {}): Promise<Outcome> {
     let plan: Plan;
     try {
       plan = await this.plan(req);
@@ -169,6 +169,8 @@ export class LabEngine {
         this.journal.append(txn, "observed", { did, sha256: canaryHash });
         if (!same(canary, plan.original.get(did) as Bytes)) throw new Error(`canary: block ${"0x" + did.toString(16)} changed when the bytes it already held were written back`);
         this.journal.append(txn, "canary_ok", { did });
+        // A canary-only run proves the module takes a write and keeps its value. The change itself is never sent.
+        if (opts.canaryOnly) continue;
         this.holdCheck?.(); // the lock is checked again between the two writes
         await this.writeBlock(txn, target, did, plan.intended.get(did) as Bytes, "write");
         const back = await this.client.readDataByIdentifier(target, did);
@@ -178,14 +180,14 @@ export class LabEngine {
         if (!same(back, plan.intended.get(did) as Bytes)) throw new Error(`read-back of ${"0x" + did.toString(16)} differs from what was written`);
       }
       const after = await this.stateOf(target, req.backup);
-      if (after !== plan.preview.intendedSha256) throw new Error("final read-back does not match the agreed state");
+      if (after !== (opts.canaryOnly ? req.backup.sha256 : plan.preview.intendedSha256)) throw new Error("final read-back does not match the agreed state");
     } catch (e) {
       if (e instanceof HardStop) throw e;
       fault = msg(e);
     }
 
     if (fault === undefined) {
-      this.journal.append(txn, "terminal", { state: "COMMITTED", after_sha256: plan.preview.intendedSha256 });
+      this.journal.append(txn, "terminal", { state: "COMMITTED", after_sha256: opts.canaryOnly ? req.backup.sha256 : plan.preview.intendedSha256, ...(opts.canaryOnly ? { canary_only: true } : {}) });
       await this.endSession(target);
       return { txn, state: "COMMITTED", preview: plan.preview };
     }

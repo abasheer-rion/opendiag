@@ -14,3 +14,4 @@ export * from "./lists.ts";
 export * from "./ceiling.ts";
 export * from "./safe-link.ts";
 export * from "./mirror.ts";
+export * from "./assist.ts";

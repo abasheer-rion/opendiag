@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assistedSoak } from "./assist-soak.ts";
 import { allScenarios } from "./check-scenarios.ts";
 import { PROFILES, runLoad } from "./load.ts";
 import { migrationRehearsal } from "./migrate.ts";
@@ -31,6 +32,8 @@ export async function runProfile(name: string): Promise<SimRun> {
     else if (k === "frameChaos") car.push(await allScenarios.frameChaos(quick ? 45 : 160));
     else car.push(await (f as () => Promise<import("./car-faults.ts").ScenarioResult>)());
   }
+  // 200 assisted jobs with random trouble is about a minute. The smoke profile runs a short version.
+  car.push(await assistedSoak(quick ? 24 : 200));
   const migration = await migrationRehearsal(quick ? 120 : 400);
   return { profile: name, population: pop.stats, load, car, migration, seconds: (Date.now() - t0) / 1000 };
 }

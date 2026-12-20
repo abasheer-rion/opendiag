@@ -78,7 +78,7 @@ test("link type: every link built over a link knows whether it is a made-up car,
 test("link type: nobody builds a made-up car outside the places that are allowed to", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const allowed = new Set([
-    "app/src/data/session.ts", "cli/src/main.ts", "desktop/src/handlers.ts", "lab/src/twin.ts", "lab/src/cli.ts", "sim/src/check-scenarios.ts", "sim/src/car-faults.ts", "desktop/src/pro/session.ts",
+    "app/src/data/session.ts", "cli/src/main.ts", "desktop/src/handlers.ts", "lab/src/twin.ts", "lab/src/cli.ts", "sim/src/check-scenarios.ts", "sim/src/car-faults.ts", "sim/src/assist-soak.ts", "desktop/src/pro/session.ts",
   ]);
   const hits: string[] = [];
   const walk = (d: string): void => {

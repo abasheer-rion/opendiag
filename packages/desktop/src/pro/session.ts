@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DiagClient, ENET_FULL_RANGE, EnetLink, SimTransport, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
+import type { StepRecord } from "../../../core/src/pro/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import {
   ADAPTATIONS, BackupMirror, CAR_FEM_ADDRESS, CarLock, GuardedLink, GuardedReadLink, LIMITS, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armClear, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
@@ -90,6 +91,7 @@ export class ProSession {
   readonly checklists: Vault;
   /** A second copy of every saved copy, in a folder of its own outside the vault. */
   readonly mirror: BackupMirror;
+  private readonly mirrorLabel: string;
   readonly runner = new JobRunner();
   private link: DiagTransport;
   private readonly simLink: SimTransport;
@@ -124,6 +126,8 @@ export class ProSession {
   private readonly twinTweak: ((ecu: SimEcu) => void) | undefined;
   /** Saved copies in the vault that verified, by fingerprint. Refreshed by `statusFresh` and `leaveStopped`. */
   private copiesKnown: ReadonlySet<string> | undefined;
+  /** The assisted job watches each step of the jobs it starts. Watching only: it cannot change a job. */
+  private watchers: { step?: (phase: "review" | "write" | "undo", rec: StepRecord) => void; engine?: (ev: string) => void } = {};
 
   constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; mirrorDir?: string } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -138,7 +142,8 @@ export class ProSession {
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
     this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
-    this.mirror = new BackupMirror(new DiskStorage(opts.mirrorDir ?? join(dir, "backup-copies")), this.now);
+    this.mirrorLabel = opts.mirrorDir ?? join(dir, "backup-copies");
+    this.mirror = new BackupMirror(new DiskStorage(this.mirrorLabel), this.now);
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
     this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
@@ -469,8 +474,16 @@ export class ProSession {
       now: this.now,
     };
   }
+  /** A line in the job journal from the assisted job. */
+  note(event: string, data?: Record<string, unknown>): void {
+    void this.jobLog.append("assist", event, data);
+  }
+  /** Lets the assisted job see each step and each engine journal line of the jobs it starts. Pass nothing to stop watching. */
+  watch(w: ProSession["watchers"] = {}): void {
+    this.watchers = w;
+  }
   private codingDeps(ack = false): CodingDeps {
-    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, mirror: this.mirror, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
+    return { ...(this.watchers.engine ? { onEngine: this.watchers.engine } : {}), adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, mirror: this.mirror, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
   }
 
   status() {
@@ -635,28 +648,45 @@ export class ProSession {
 
   async codingPlan(feature: string, value: number, ack = false) {
     await this.requireFem();
-    const r = await this.cancellable("review", () => planCoding(this.codingDeps(ack), this.runner, feature, value));
+    const w = this.watchers.step;
+    const r = await this.cancellable("review", () => planCoding(this.codingDeps(ack), this.runner, feature, value, w ? { onStep: (rec) => w("review", rec) } : {}));
     if (r.proposal && r.backup) this.proposals.set(r.proposal.id, { proposal: r.proposal, backup: r.backup });
     return { job: r.job, proposal: r.proposal };
   }
 
-  async codingApply(proposalId: string, name: string, ack = false) {
+  async codingApply(proposalId: string, name: string, ack = false, canaryOnly = false) {
     const p = this.proposals.get(proposalId);
     if (!p) throw new IpcRejected("coding-apply: review the change first");
     return this.withLease(() => this.cancellable("write", async () => {
       this.proposals.delete(proposalId);
       await this.requireFem();
-      return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name);
+      const w = this.watchers.step;
+      return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name, { ...(w ? { onStep: (rec: StepRecord) => w("write", rec) } : {}), ...(canaryOnly ? { canaryOnly: true } : {}) });
     }));
   }
 
-  async codingUndo(backupId: string, feature: string, ack = false) {
+  async codingUndo(backupId: string, feature: string, ack = false, holds?: string) {
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
     return this.withLease(() => this.cancellable("undo", async () => {
       await this.requireFem();
-      return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup);
+      const w = this.watchers.step;
+      return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup, { ...(w ? { onStep: (rec: StepRecord) => w("undo", rec) } : {}), ...(holds !== undefined ? { holds } : {}) });
     }));
+  }
+
+  /** The whole block a feature changes, as the module holds it now, in hex. Read only. */
+  async readBlock(featureId: string): Promise<string> {
+    const f = featuresFor(this.adapter).find((x) => x.id === featureId);
+    const opt = f ? packFor(f).coding.find((o) => o.id === f.optionId) : undefined;
+    if (!f || !opt) throw new IpcRejected("No such feature for this adapter.");
+    const b = await this.reader.readDataByIdentifier(f.module.address, opt.block.did);
+    return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+
+  /** Where the second copy of the saved copies is kept, in words the owner can use. */
+  get extraCopyFolder(): string {
+    return this.mirrorLabel;
   }
 
   vaultList() {

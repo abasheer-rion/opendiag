@@ -53,6 +53,20 @@ export class BackupMirror {
     return name;
   }
 
+  /** Is there a file here for exactly this payload, and does it still read back whole? Reads only. */
+  async holds(kind: string, payload: unknown): Promise<boolean> {
+    const sha = await sha256Hex(new TextEncoder().encode(JSON.stringify(payload)));
+    for (const name of this.store.names().filter((n) => n.endsWith(".json") && n.includes(`-${safe(kind)}-${sha.slice(0, 12)}`))) {
+      try {
+        const f = JSON.parse(this.store.read(name) ?? "") as MirrorFile;
+        if (f.payloadSha256 === sha && (await sha256Hex(new TextEncoder().encode(JSON.stringify(f.payload)))) === sha) return true;
+      } catch {
+        // A damaged file does not count.
+      }
+    }
+    return false;
+  }
+
   /** Every copy this folder holds, with a flag for any whose contents no longer match their hash. */
   async list(): Promise<{ name: string; ok: boolean }[]> {
     const out: { name: string; ok: boolean }[] = [];
