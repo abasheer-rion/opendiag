@@ -72,7 +72,7 @@ export const HELP_KEYS: readonly (readonly [string, string])[] = [
   ["g 40", "jump to module 0x40"],
   ["/", "filter the tree  Enter keeps it  Esc drops it"],
   ["F4", "faults of the chosen module"],
-  ["F2 F3 F7", "link profile, module list, log pane"],
+  ["F2 F3 F7", "link screen, scan table, log pane"],
   ["Ctrl+1..9", "go to tab n"],
   ["Ctrl+W", "close tab"],
   ["Ctrl+J", "log pane on or off"],

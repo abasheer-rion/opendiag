@@ -6,6 +6,9 @@
  */
 import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
 import { IpcRejected, isLocalIpv4 } from "../contract.ts";
+// The connection rules are plain TypeScript with no imports, shared with the window on purpose: the window warns, this side refuses.
+import { NAME_RE, MAX_PROFILES, TIMING_DEFAULT, gatewayReason, profileProblems, testerReason, timingRefusal } from "../../pro-ui/src/expert/link-rules.ts";
+import type { Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
 
 export { IpcRejected };
 
@@ -31,6 +34,16 @@ export const PRO_CHANNELS = {
   checkResults: "pro:check-results",
   /** Look only: frames the guarded link already carried. It cannot send anything. */
   logRead: "pro:log-read",
+  /** Look only: counters and state of the open link. */
+  linkRead: "pro:link-read",
+  /** Asks the local network who answers an identify. Sends nothing to a module. */
+  findAdapters: "pro:find-adapters",
+  /** Saved connection profiles: host, port, addresses, timing. No secrets. */
+  profileList: "pro:profile-list",
+  profileSave: "pro:profile-save",
+  profileDrop: "pro:profile-drop",
+  /** Look only: pings the known addresses with tester present and reads software and hardware text. */
+  scanRead: "pro:scan-read",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -63,17 +76,89 @@ export const noArgs = (v: unknown, what: string): void => {
   if (v !== undefined && v !== null) throw new IpcRejected(`${what} takes no arguments`);
 };
 
-export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number } {
+export interface ConnectOpts {
+  tester: number;
+  gateway: number;
+  timing: Timing;
+}
+
+const TIMING_KEYS = ["testerPresentMs", "s3Ms", "p2Ms", "p2StarMs", "pendingLimit", "deadlineMs", "connectTimeoutMs", "backoffMs"];
+
+/** A timing object from the window. Missing values are the defaults. Anything outside the clamp is refused here, not trimmed. */
+export function parseTiming(v: unknown, what = "timing"): Timing {
+  const o = plain(v, what);
+  only(o, TIMING_KEYS, what);
+  const t: Timing = { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] };
+  for (const k of TIMING_KEYS) {
+    const x = o[k];
+    if (x === undefined) continue;
+    if (k === "backoffMs") {
+      if (!Array.isArray(x) || x.length > 8 || x.some((n) => typeof n !== "number" || !Number.isFinite(n))) throw new IpcRejected(`${what}: backoffMs must be a short list of numbers`);
+      t.backoffMs = x as number[];
+    } else {
+      if (typeof x !== "number" || !Number.isFinite(x)) throw new IpcRejected(`${what}: ${k} must be a number`);
+      (t as unknown as Record<string, number>)[k] = x;
+    }
+  }
+  const bad = timingRefusal(t);
+  if (bad) throw new IpcRejected(`${what}: ${bad}`);
+  return t;
+}
+
+export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number; opts?: Partial<ConnectOpts> } {
   const o = plain(v, "connect");
-  only(o, ["adapter", "host", "port"], "connect");
+  only(o, ["adapter", "host", "port", "tester", "gateway", "timing"], "connect");
   if (o.adapter === "sim") {
-    if (o.host !== undefined || o.port !== undefined) throw new IpcRejected("connect: the simulator takes no address");
+    if (o.host !== undefined || o.port !== undefined || o.tester !== undefined || o.gateway !== undefined || o.timing !== undefined) throw new IpcRejected("connect: the simulator takes no address");
     return { adapter: "sim" };
   }
   if (o.adapter !== "enet") throw new IpcRejected("connect: unknown adapter");
   if (typeof o.host !== "string" || !isLocalIpv4(o.host)) throw new IpcRejected("connect: ENET needs a local network address such as 169.254.1.1 or 192.168.0.10");
-  if (o.port === undefined) return { adapter: "enet", host: o.host };
-  return { adapter: "enet", host: o.host, port: int(o.port, "port", 1, 65535) };
+  const opts: Partial<ConnectOpts> = {};
+  if (o.tester !== undefined) {
+    opts.tester = int(o.tester, "tester", 0, 255);
+    const r = testerReason(opts.tester);
+    if (r) throw new IpcRejected(`connect: ${r}`);
+  }
+  if (o.gateway !== undefined) {
+    opts.gateway = int(o.gateway, "gateway", 0, 255);
+    const r = gatewayReason(opts.gateway);
+    if (r) throw new IpcRejected(`connect: ${r}`);
+  }
+  if (o.timing !== undefined) opts.timing = parseTiming(o.timing);
+  const out: { adapter: "enet"; host: string; port?: number; opts?: Partial<ConnectOpts> } = { adapter: "enet", host: o.host };
+  if (o.port !== undefined) out.port = int(o.port, "port", 1, 65535);
+  if (Object.keys(opts).length) out.opts = opts;
+  return out;
+}
+
+/** A saved profile. Same checks the window makes, so a hand-edited file cannot get in. */
+export function parseProfile(v: unknown): Profile {
+  const o = plain(v, "profile");
+  only(o, ["name", "host", "port", "tester", "gateway", "timing"], "profile");
+  if (typeof o.name !== "string" || typeof o.host !== "string") throw new IpcRejected("profile: name and host must be text");
+  const p: Profile = { name: o.name.trim(), host: o.host.trim(), port: int(o.port, "port", 1, 65535), tester: int(o.tester, "tester", 0, 255), gateway: int(o.gateway, "gateway", 0, 255), timing: parseTiming(o.timing ?? {}, "profile timing") };
+  const bad = profileProblems(p);
+  if (bad.length) throw new IpcRejected(`profile: ${bad[0]}`);
+  return p;
+}
+
+export function parseProfileDrop(v: unknown): { name: string } {
+  const o = plain(v, "profile-drop");
+  only(o, ["name"], "profile-drop");
+  if (typeof o.name !== "string" || !NAME_RE.test(o.name.trim())) throw new IpcRejected("profile-drop: not a profile name");
+  return { name: o.name.trim() };
+}
+
+export const PROFILE_LIMIT = MAX_PROFILES;
+
+export function parseFindAdapters(v: unknown): { host?: string } {
+  if (v === undefined || v === null) return {};
+  const o = plain(v, "find-adapters");
+  only(o, ["host"], "find-adapters");
+  if (o.host === undefined) return {};
+  if (typeof o.host !== "string" || !isLocalIpv4(o.host)) throw new IpcRejected("find-adapters: give a local network address");
+  return { host: o.host };
 }
 
 /** Real car mode. Turning it on needs an explicit yes. Turning it off needs nothing. */

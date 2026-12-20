@@ -173,7 +173,7 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
       // The footer keys. Each one only chooses where to look.
       const mod = pathTo(tree, s.sel).find((id) => addressOfId(id) !== undefined && !id.includes(":", 4));
       if (a.n === 2) return openTab({ ...s, open: reveal(s, tree, "link:profile") }, "link:profile");
-      if (a.n === 3) return { ...s, open: uniq([...s.open, "modules"]), sel: "modules" };
+      if (a.n === 3) return openTab({ ...s, open: reveal(s, tree, "modules:scan") }, "modules:scan");
       if (a.n === 4) {
         if (!mod) return { ...s, msg: "F4: choose a module first  g then its address" };
         const id = `${mod}:faults`;

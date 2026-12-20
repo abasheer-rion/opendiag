@@ -2,11 +2,14 @@
 // Look only: nothing here calls anything that changes the car.
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import type { LogReply, ModuleFaultsReply, ProApi, Status, VaultMeta, Vehicle } from "../bridge.ts";
+import type { LogEntry, LogReply, ModuleFaultsReply, ProApi, Status, VaultMeta, Vehicle } from "../bridge.ts";
 import { addressOfId, findNode, label } from "./model.ts";
 import type { Lang, TNode } from "./model.ts";
 import { ageWord } from "./strip.ts";
 import { chainLine } from "./log.ts";
+import { LinkScreen } from "./link-screen.tsx";
+import { ScanPane } from "./scan-pane.tsx";
+import type { ScanState } from "./scan-pane.tsx";
 
 export interface PaneCtx {
   api: ProApi;
@@ -17,6 +20,11 @@ export interface PaneCtx {
   vehicleAt: number;
   now: number;
   log?: LogReply;
+  /** The frames the log pane holds, for the reply-time chart. */
+  entries: readonly LogEntry[];
+  scan: ScanState;
+  onChanged: () => void;
+  onConnected: () => void;
   tree: readonly TNode[];
   lang: Lang;
   onOpenSimple: (route: string) => void;
@@ -193,25 +201,9 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
   const mod = address === undefined ? undefined : v?.modules.find((m) => m.address === address);
   const sub = id.split(":")[2];
 
-  if (id === "link:profile")
-    return (
-      <>
-        <KV
-          rows={[
-            ["adapter", s ? `${s.adapter.id.toUpperCase()}  ${s.adapter.label}` : "-"],
-            ["state", s ? (s.connected ? "connected" : "not connected") : "-", s?.connected ? "ok" : "alert"],
-            ["stage", s?.stage ?? "-"],
-            ["real car mode", s ? (s.realCarMode ? "on" : "off") : "-", s?.realCarMode ? "alert" : undefined],
-            ["writes", s ? (s.writesEnabled ? "possible after arming" : "off") : "-"],
-            ["safe mode", s?.safeMode.label ?? "-"],
-            ["car lock", s ? `${s.carLock.state}${s.carLock.message ? `  ${s.carLock.message}` : ""}` : "-"],
-            ["unfinished writes", s ? String(s.unfinishedWrites) : "-", s && s.unfinishedWrites > 0 ? "warn" : undefined],
-            ["stopped put-backs", s ? String(s.stoppedWrites.length) : "-", s && s.stoppedWrites.length > 0 ? "alert" : undefined],
-          ]}
-        />
-        <Src src="pro:status" at={ctx.statusAt} now={ctx.now} />
-      </>
-    );
+  if (id === "link:profile") return <LinkScreen api={ctx.api} {...(s ? { status: s } : {})} entries={ctx.entries} now={ctx.now} onChanged={ctx.onConnected} />;
+
+  if (id === "modules:scan") return <ScanPane scan={ctx.scan} now={ctx.now} />;
 
   if (id === "link:trace")
     return (
@@ -265,7 +257,27 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
 
   if (id === "work:backups") return <Backups ctx={ctx} />;
 
-  if (address !== undefined && !mod) return <p className="ex-line ex-dim">gone  0x{address.toString(16).toUpperCase().padStart(2, "0")} is not on this car</p>;
+  if (address !== undefined && !mod) {
+    const row = ctx.scan.rows.find((r) => r.address === address);
+    if (!row) return <p className="ex-line ex-dim">gone  0x{address.toString(16).toUpperCase().padStart(2, "0")} is not on this car</p>;
+    return (
+      <>
+        <KV
+          rows={[
+            ["address", <span key="a" className="ex-hex">{row.hex}</span>],
+            ["name", row.short],
+            ["function", row.long],
+            ["status", row.status, row.status === "FAIL" ? "alert" : undefined],
+            ["why", row.reason || "-"],
+            ["answer time", row.ms === null ? "-" : `${row.ms.toFixed(1)} ms`],
+            ["access", row.protected ? "[X] protected, read only" : "[R] look only here"],
+          ]}
+        />
+        <p className="ex-line ex-dim">Silence is not a clean bill. Nothing can be read from a module that does not answer, and a check counts it as unknown.</p>
+        <Src src="pro:scan-read" at={ctx.scan.reply?.at ?? 0} now={ctx.now} />
+      </>
+    );
+  }
 
   if (mod && sub === undefined)
     return (

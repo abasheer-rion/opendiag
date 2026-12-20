@@ -397,3 +397,39 @@ test("slow reply: the default wait is a little over the 5 s response-pending tim
   const { DRAIN_MS } = await import("../src/transport.ts");
   assert.ok(DRAIN_MS >= 5000 && DRAIN_MS <= 10_000);
 });
+
+test("counters for the Expert Link screen: bytes both ways, the last gateway error word, the time of the last state change", async () => {
+  await rig({}, async (l) => {
+    const before = Date.now();
+    assert.ok(l.stateSince <= before && l.stateSince > before - 5000, "ready since a moment ago");
+    assert.equal(l.stats.txBytes, 0);
+    await l.request(0x12, readDid(0xf190));
+    // One diagnostic request is a 6 byte header, 2 address bytes and 3 data bytes: 11 bytes. The answer is longer than the request.
+    assert.equal(l.stats.txBytes, 6 + 2 + 3);
+    assert.ok(l.stats.rxBytes > l.stats.txBytes, `rx ${l.stats.rxBytes}`);
+    assert.equal(l.stats.lastGatewayCode, 0);
+  });
+  const server = net.createServer((s) => s.on("data", () => s.write(encodeHsfz(0x0043, new Uint8Array(0)))));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const l = new EnetLink({ host: "127.0.0.1", port: (server.address() as net.AddressInfo).port, reconnect: false });
+  try {
+    await l.open();
+    await l.request(0x77, readDid(0xf190), 100).catch(() => undefined);
+    assert.equal(l.stats.lastGatewayCode, 0x43);
+    assert.equal(l.stats.gatewayErrors, 1);
+  } finally {
+    await l.close();
+    server.close();
+  }
+});
+
+test("link timing options: the numbers a caller passes are the ones the link holds and uses", async () => {
+  const dflt = new EnetLink({ host: "127.0.0.1" });
+  assert.deepEqual(dflt.timing, { testerPresentMs: 2000, pendingWaitMs: 5000, maxPending: 100, deadlineMs: 30_000, connectTimeoutMs: 5000, backoffMs: [250, 500, 1000, 2000, 4000] });
+  // A gateway that says "wait" more often than the limit is given up on at the limit, and counted.
+  await rig({ fault: () => ({ pending: 10 }) }, async (l) => {
+    assert.equal(l.timing.maxPending, 3);
+    await assert.rejects(() => l.request(0x12, readDid(0xf190), 200), (e: unknown) => e instanceof TimeoutError && /gave up after 3 response-pending/.test(e.message));
+    assert.ok(l.stats.pendingFrames >= 4);
+  }, { maxPending: 3, pendingWaitMs: 50, reconnect: false });
+});

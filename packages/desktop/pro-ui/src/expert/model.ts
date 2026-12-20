@@ -1,6 +1,7 @@
 // The Expert tree: four roots, modules under Modules, and what each leaf shows. Plain TypeScript, no React,
 // so the same rules run on plain Node in the tests. It reads what the Pro bridge already returned and nothing else.
 import type { Status, Vehicle } from "../bridge.ts";
+import type { ScanRow } from "./scan-rules.ts";
 
 /** `R` look only, `W` a stored option can be changed (through a job), `B` needs a saved copy first, `X` refused here. */
 export type Risk = "R" | "W" | "B" | "X";
@@ -57,8 +58,19 @@ function moduleNode(m: Vehicle["modules"][number]): TNode {
   };
 }
 
-/** The whole tree for what the window knows now. Before the first reply the Modules root is empty and says so. */
-export function buildTree(vehicle?: Vehicle): TNode[] {
+/** A module the table knows that did not answer: a node with no children, so `g` and Enter still reach it and say why it is silent. */
+function silentNode(r: ScanRow): TNode {
+  return { id: moduleId(r.address), de: r.short, en: r.long, hex: r.hex, risk: r.protected ? "X" : "R", built: true, note: r.status === "FAIL" ? "expected, silent" : "silent" };
+}
+
+/**
+ * The whole tree for what the window knows now. Before the first reply the Modules root is empty and says so.
+ * `scan` is the Verbau table when one was made: modules that did not answer then sit in a group of their own, so the
+ * known F-series modules are all in the tree and none of them is made to look present.
+ */
+export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[]): TNode[] {
+  const answered = new Set((vehicle?.modules ?? []).map((m) => m.address));
+  const silent = (scan ?? []).filter((r) => (r.status === "SILENT" || r.status === "FAIL") && !answered.has(r.address));
   return [
     {
       id: "link",
@@ -74,7 +86,11 @@ export function buildTree(vehicle?: Vehicle): TNode[] {
       en: "Modules",
       built: true,
       ...(vehicle ? {} : { note: "no scan yet" }),
-      children: (vehicle?.modules ?? []).map(moduleNode),
+      children: [
+        { id: "modules:scan", de: "Verbau", en: "Scan table", risk: "R", built: true, ...(scan ? { note: `${scan.filter((r) => r.status === "OK" || r.status === "WARN").length} answered` } : { note: "F3 to scan" }) },
+        ...(vehicle?.modules ?? []).map(moduleNode),
+        ...(silent.length ? [{ id: "modules:silent", de: "Keine Antwort", en: "No answer", built: true, note: `${silent.length}`, children: silent.map(silentNode) } satisfies TNode] : []),
+      ],
     },
     {
       id: "work",

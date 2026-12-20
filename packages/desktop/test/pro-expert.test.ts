@@ -54,13 +54,13 @@ test("tree: a protected module is [X] all the way down for coding, actuators are
   assert.equal(findNode(t, "mod:63")!.risk, "X");
   assert.equal(findNode(t, "mod:63:coding")!.risk, "X");
   assert.equal(findNode(t, "mod:40:coding")!.risk, "W");
-  for (const m of t[2]!.children!) assert.equal(findNode(t, `${m.id}:actuators`)!.risk, "X");
+  for (const m of t[2]!.children!.filter((c) => c.id.startsWith("mod:"))) assert.equal(findNode(t, `${m.id}:actuators`)!.risk, "X");
   assert.equal(findNode(t, "mod:40:raw")!.built, false);
 });
 
 test("tree: before the first scan Modules is empty and says so; there is no module to open", () => {
   const t = buildTree(undefined);
-  assert.equal(t[2]!.children!.length, 0);
+  assert.deepEqual(t[2]!.children!.map((c) => c.id), ["modules:scan"], "only the scan table: no module until one answers");
   assert.equal(t[2]!.note, "no scan yet");
 });
 
@@ -100,7 +100,9 @@ test("keys: arrows move, Right opens then steps in, Left closes then steps out",
   let s = initial();
   assert.equal(s.sel, "modules");
   s = run(s, { t: "down" });
-  assert.equal(s.sel, "mod:12", "Modules starts open");
+  assert.equal(s.sel, "modules:scan", "Modules starts open, the scan table first");
+  s = run(s, { t: "down" });
+  assert.equal(s.sel, "mod:12");
   s = run(s, { t: "down" }, { t: "down" });
   assert.equal(s.sel, "mod:63");
   s = run(s, { t: "up" }, { t: "right" });
@@ -120,7 +122,7 @@ test("keys: arrows move, Right opens then steps in, Left closes then steps out",
 });
 
 test("keys: Enter opens a node, then steps into it; on a leaf it opens one tab, and again only goes to that tab", () => {
-  let s = run(initial(), { t: "down" }, { t: "down" }); // mod:40
+  let s = run(initial(), { t: "down" }, { t: "down" }, { t: "down" }); // mod:40
   assert.equal(s.sel, "mod:40");
   s = run(s, { t: "enter" });
   assert.ok(s.open.includes("mod:40"));
@@ -136,7 +138,7 @@ test("keys: Enter opens a node, then steps into it; on a leaf it opens one tab, 
 });
 
 test("keys: Esc goes up one level, clears a filter first, and closes help before anything else", () => {
-  let s = run(initial(), { t: "down" }, { t: "right" });
+  let s = run(initial(), { t: "down" }, { t: "down" }, { t: "right" });
   s = run(s, { t: "right" });
   assert.equal(s.sel, "mod:12:identity");
   assert.equal(run(s, { t: "escape" }).sel, "mod:12");
@@ -229,7 +231,7 @@ test("F keys only choose where to look: F4 opens the faults of the chosen module
   assert.deepEqual(s.tabs, ["mod:40:faults"], "g 40, F4: two keys to the first useful screen");
   assert.equal(s.sel, "mod:40:faults");
   assert.equal(run(s, { t: "fn", n: 4 }).tabs.length, 1);
-  assert.equal(run(s, { t: "fn", n: 3 }).sel, "modules");
+  assert.deepEqual(run(s, { t: "fn", n: 3 }).tabs.at(-1), "modules:scan", "F3 opens the scan table");
   assert.deepEqual(run(initial(), { t: "fn", n: 2 }).tabs, ["link:profile"]);
   assert.equal(run(initial(), { t: "fn", n: 7 }).log, false);
   assert.equal(run(initial(), { t: "fn", n: 9 }).tabs.length, 0);
@@ -512,7 +514,7 @@ test("import boundary: Expert files may reach the car only through the Pro bridg
       seen.push(spec);
       const ok = allowedBare.has(spec) || allowedUp.has(spec) || /^\.\/[a-z-]+\.(ts|tsx|css)$/i.test(spec);
       assert.ok(ok, `${f} imports ${spec}`);
-      assert.doesNotMatch(spec, /core|desktop\/src|\/link|jobs|vault|session|contract|handlers|node:/i, `${f} imports ${spec}`);
+      assert.doesNotMatch(spec, /core|desktop\/src|\/link\.ts|jobs|vault|session|contract|handlers|node:/i, `${f} imports ${spec}`);
     }
   }
   assert.ok(seen.includes("../bridge.ts"), "the check sees the real imports");
@@ -526,17 +528,19 @@ test("import boundary: the check catches what it should", () => {
   assert.deepEqual(imports(`import { a } from "../../../core/src/pro/jobs.ts";\nimport type { B } from "x";\nexport * from "./y.ts";\nconst z = await import("../vault.ts");\nimport "./c.css";`), ["../../../core/src/pro/jobs.ts", "x", "./y.ts", "./c.css", "../vault.ts"]);
 });
 
-test("look only: no Expert file calls anything that changes the car or names a write", () => {
-  const banned = /\.(codingApply|codingPlan|codingUndo|clearRun|clearPlan|realCar|connect|sim|recover|leaveStopped)\s*\(/;
+test("look only: no Expert file calls anything that changes the car or names a write; connect lives in the Link screen alone", () => {
+  const banned = /\.(codingApply|codingPlan|codingUndo|clearRun|clearPlan|realCar|sim|recover|leaveStopped)\s*\(/;
   for (const f of expertFiles()) {
     const code = src(`expert/${f}`);
     assert.doesNotMatch(code, banned, f);
     assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|WebSocket|ipcRenderer|opendiagPro/, f);
+    // Opening a connection is not a write, but it is the one new action here, so it has one home.
+    if (f !== "link-screen.tsx") assert.doesNotMatch(code, /\.connect\s*\(/, f);
   }
-  // The only call that acts is Stop writing, which turns writing off.
+  // The calls that act: Stop writing (turns writing off), connect (Link screen only), saving and deleting the owner's own profiles. Everything else reads.
   const calls = new Set<string>();
   for (const f of expertFiles()) for (const m of src(`expert/${f}`).matchAll(/\bapi\.([a-zA-Z]+)\(/g)) calls.add(m[1]!);
-  assert.deepEqual([...calls].sort(), ["disarm", "faults", "logRead", "vault"]);
+  assert.deepEqual([...calls].sort(), ["connect", "disarm", "faults", "findAdapters", "linkRead", "logRead", "profileDrop", "profileList", "profileSave", "scanRead", "vault"]);
 });
 
 test("repo rules: Expert source has no inline style, no hex colour, no 'linear', no animation, and motion only on transform and opacity", () => {
@@ -556,7 +560,7 @@ test("repo rules: the words the public site bans are not in the Expert text eith
 
 test("every built leaf in the tree has its own pane, and the rest say so in one line", () => {
   const p = src("expert/panes.tsx");
-  for (const id of ["link:profile", "link:trace", "car:identity", "work:jobs", "work:backups"]) assert.match(p, new RegExp(`"${id}"`), id);
+  for (const id of ["link:profile", "link:trace", "modules:scan", "car:identity", "work:jobs", "work:backups"]) assert.match(p, new RegExp(`"${id}"`), id);
   assert.match(p, /sub === "identity"/);
   assert.match(p, /sub === "faults"/);
   // Everything marked as not built goes to the one empty pane, which says so in one line.

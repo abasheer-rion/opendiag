@@ -1,5 +1,7 @@
 // The Pro window's only way to the car code: a fixed set of named jobs. In the desktop app the page gets
 // window.opendiagPro. In a browser (development) the same calls go to a local helper on this computer.
+import type { DiscoverReply, LinkInfo, Profile, Timing } from "./expert/link-rules.ts";
+import type { ScanReply } from "./expert/scan-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
 
 export interface ModuleRow {
@@ -122,7 +124,7 @@ export interface Proposal {
 export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
 export type SimArgs = { battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
 
-export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number };
+export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing };
 
 export interface ProApi {
   status(): Promise<Status>;
@@ -148,6 +150,15 @@ export interface ProApi {
   checkResults(): Promise<VaultMeta[]>;
   /** Look only: frames the guarded link carried after `since`. Unlock data is already hidden. */
   logRead(a?: { since?: number }): Promise<LogReply>;
+  /** Look only: state, counters and settings of the open link. */
+  linkRead(): Promise<LinkInfo>;
+  /** Asks the local network who answers an identify. Sends nothing to a module. */
+  findAdapters(a?: { host?: string }): Promise<DiscoverReply>;
+  profileList(): Promise<Profile[]>;
+  profileSave(a: Profile): Promise<Profile[]>;
+  profileDrop(a: { name: string }): Promise<Profile[]>;
+  /** Look only: tester present to every known address, software and hardware text from the ones that answer. */
+  scanRead(): Promise<ScanReply>;
 }
 
 declare global {
@@ -157,6 +168,7 @@ declare global {
 const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
+  linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

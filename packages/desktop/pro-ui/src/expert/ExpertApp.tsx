@@ -11,6 +11,7 @@ import { chainLine, clock, DIR, rowTone, targetHex } from "./log.ts";
 import { findNode, label, RISK_WORD, tabTitle, visibleRows } from "./model.ts";
 import type { TNode } from "./model.ts";
 import { Pane } from "./panes.tsx";
+import type { ScanState } from "./scan-pane.tsx";
 import { filterOf } from "./state.ts";
 import type { Action, ExState } from "./state.ts";
 import { stripFields } from "./strip.ts";
@@ -31,6 +32,9 @@ export interface ExpertProps {
   onChanged: () => void;
   /** Anything that must stay on screen in both modes, such as a stopped put-back. Drawn above the panes. */
   notices?: ReactNode;
+  scan: ScanState;
+  /** A connection was made or changed from the Link screen. */
+  onConnected: () => void;
 }
 
 /** Writing off, from the strip. The same call as the Simple strip's button. */
@@ -130,7 +134,7 @@ function LogPane({ entries, meta, error, open, onToggle }: { entries: LogEntry[]
   );
 }
 
-export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tree, state, dispatch, onSimple, onChanged, notices }: ExpertProps) {
+export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tree, state, dispatch, onSimple, onChanged, notices, scan, onConnected }: ExpertProps) {
   const now = useNow(2000);
   const log = useFrameLog(api, true);
   const rows = visibleRows(tree, state.open, filterOf(state));
@@ -236,7 +240,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
                 <p className="ex-dim">Esc or ? closes this</p>
               </section>
             ) : activeId ? (
-              <Pane node={findNode(tree, activeId)} ctx={{ api, ...(status ? { status } : {}), ...(vehicle ? { vehicle } : {}), statusAt, vehicleAt, now, ...(log.meta ? { log: log.meta } : {}), tree, lang: state.lang, onOpenSimple: (r) => onSimple(r) }} />
+              <Pane node={findNode(tree, activeId)} ctx={{ api, ...(status ? { status } : {}), ...(vehicle ? { vehicle } : {}), statusAt, vehicleAt, now, ...(log.meta ? { log: log.meta } : {}), entries: log.entries, scan, onChanged, onConnected, tree, lang: state.lang, onOpenSimple: (r) => onSimple(r) }} />
             ) : (
               <p className="ex-line ex-dim">{vehicle ? `${vehicle.modules.length} modules  g then an address, or Down and Enter` : "no scan yet"}</p>
             )}

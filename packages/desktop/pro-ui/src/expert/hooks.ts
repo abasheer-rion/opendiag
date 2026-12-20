@@ -2,13 +2,48 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogEntry, LogReply, ProApi, Vehicle } from "../bridge.ts";
 import { buildTree } from "./model.ts";
+import { buildScanRows } from "./scan-rules.ts";
+import type { ScanReply, ScanRow } from "./scan-rules.ts";
+import type { ScanState } from "./scan-pane.tsx";
 import type { TNode } from "./model.ts";
 import { initial, reconcile, reduce } from "./state.ts";
 import type { Action, ExState } from "./state.ts";
 import { join } from "./log.ts";
 
-export function useExpertState(vehicle: Vehicle | undefined): { tree: TNode[]; state: ExState; dispatch: (a: Action) => void } {
-  const tree = useMemo(() => buildTree(vehicle), [vehicle]);
+/**
+ * The Verbau scan, kept above the mode switch so a trip to Simple does not lose it. It runs only when asked, and starts
+ * over when the car or the connection changes: a table from another car must never stay on screen.
+ */
+export function useScan(api: ProApi, resetKey: string): ScanState {
+  const [reply, setReply] = useState<ScanReply>();
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState("");
+  const busy = useRef(false);
+  useEffect(() => {
+    setReply(undefined);
+    setError("");
+  }, [resetKey]);
+  const run = useCallback(() => {
+    if (busy.current) return;
+    busy.current = true;
+    setRunning(true);
+    api.scanRead().then(
+      (r) => {
+        setReply(r);
+        setError("");
+      },
+      (e: unknown) => setError(e instanceof Error ? e.message : "scan failed"),
+    ).finally(() => {
+      busy.current = false;
+      setRunning(false);
+    });
+  }, [api]);
+  const rows = useMemo<ScanRow[]>(() => (reply ? buildScanRows(reply.known, reply.results, reply.excluded) : []), [reply]);
+  return { reply, rows, running, error, run };
+}
+
+export function useExpertState(vehicle: Vehicle | undefined, scan?: readonly ScanRow[]): { tree: TNode[]; state: ExState; dispatch: (a: Action) => void } {
+  const tree = useMemo(() => buildTree(vehicle, scan && scan.length ? scan : undefined), [vehicle, scan]);
   const treeRef = useRef(tree);
   treeRef.current = tree;
   const [state, setState] = useState<ExState>(initial);

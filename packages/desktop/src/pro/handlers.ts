@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseLeaveStopped, parseLogRead, parseRealCar, parseSim } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseProfile, parseProfileDrop, parseRealCar, parseSim } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
 
@@ -17,7 +17,7 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.statusFresh();
         case PRO_CHANNELS.connect: {
           const a = parseConnect(args);
-          return s.connect(a.adapter, a.host, a.port);
+          return s.connect(a.adapter, a.host, a.port, a.opts);
         }
         case PRO_CHANNELS.realCar:
           return (() => { const r = parseRealCar(args); return s.setRealCar(r.on, r.fSeries); })();
@@ -69,6 +69,21 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.checklistList();
         case PRO_CHANNELS.logRead:
           return s.logRead(parseLogRead(args).since);
+        case PRO_CHANNELS.linkRead:
+          noArgs(args, "link-read");
+          return s.linkInfo();
+        case PRO_CHANNELS.findAdapters:
+          return s.discover(parseFindAdapters(args).host);
+        case PRO_CHANNELS.profileList:
+          noArgs(args, "profile-list");
+          return s.profileList();
+        case PRO_CHANNELS.profileSave:
+          return s.profileSave(parseProfile(args));
+        case PRO_CHANNELS.profileDrop:
+          return s.profileDrop(parseProfileDrop(args).name);
+        case PRO_CHANNELS.scanRead:
+          noArgs(args, "scan-read");
+          return s.scanRead();
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
       }

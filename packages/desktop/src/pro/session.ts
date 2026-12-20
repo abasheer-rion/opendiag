@@ -1,8 +1,16 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DiagClient, ClearingClient, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
+import { DiagClient, ClearingClient, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
+import { discoverAdapters, localInterfaces } from "../../../core/src/discovery.ts";
+import type { FoundAdapter } from "../../../core/src/discovery.ts";
+import { GATEWAY_ERRORS } from "../../../core/src/link.ts";
+import { NRC_NAMES } from "../../../core/src/uds.ts";
+import { ascii } from "../../../core/src/util.ts";
+import { DEFAULT_GATEWAY, DEFAULT_PORT, DEFAULT_TESTER, TIMING_DEFAULT, classifyHost, diagFactFrom, linkTiming, readOnlyReasons } from "../../pro-ui/src/expert/link-rules.ts";
+import type { DiscoverReply, LinkInfo, Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
+import type { KnownModule, ScanReply, ScanResult } from "../../pro-ui/src/expert/scan-rules.ts";
 import {
   ADAPTATIONS, CAR_FEM_ADDRESS, CarLock, FrameLog, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
@@ -14,7 +22,7 @@ import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, 
 import type { Armer, CodingDeps, CodingProposal } from "./coding.ts";
 import { uptime } from "node:os";
 import { DiskLeaseStorage, DiskStorage, pidAlive } from "./disk.ts";
-import { IpcRejected } from "./contract.ts";
+import { IpcRejected, parseProfile } from "./contract.ts";
 import type { Reason, SimArgs } from "./contract.ts";
 
 const loadRows = () => loadModules();
@@ -73,8 +81,19 @@ export interface DisarmReply {
 }
 
 /** Opens the real adapter. Tests pass their own. Never reconnects by itself in the middle of a job. */
-export type OpenCar = (host: string, port?: number) => DiagTransport;
-const defaultOpenCar: OpenCar = (host, port) => new EnetLink({ host, ...(port === undefined ? {} : { port }) });
+export type OpenCar = (host: string, port?: number, opts?: { tester: number; link: ReturnType<typeof linkTiming> }) => DiagTransport;
+const defaultOpenCar: OpenCar = (host, port, o) => new EnetLink({ host, ...(port === undefined ? {} : { port }), ...(o ? { tester: o.tester, ...o.link } : {}) });
+
+/** How the connection was opened, for the Link screen and for the per-connection read-only rule. Reset on every connect. */
+interface Conn {
+  host: string;
+  port: number;
+  tester: number;
+  gateway: number;
+  timing: Timing;
+  handshake: boolean;
+  readOnly: string[];
+}
 
 /**
  * One Pro session. It starts on the simulated car. Connecting to a real car over ENET reads the
@@ -124,8 +143,14 @@ export class ProSession {
   private readonly twinTweak: ((ecu: SimEcu) => void) | undefined;
   /** Saved copies in the vault that verified, by fingerprint. Refreshed by `statusFresh` and `leaveStopped`. */
   private copiesKnown: ReadonlySet<string> | undefined;
+  /** How the open real car connection was made. Undefined on the simulator and when nothing is open. */
+  private conn: Conn | undefined;
+  /** A look-only scan of the known addresses is under way. Jobs and connects wait for it. */
+  private scanning = false;
+  private readonly discoverFn: (host?: string) => Promise<FoundAdapter[]>;
+  private readonly profilesPath: string;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void } = {}) {
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]> } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -133,6 +158,8 @@ export class ProSession {
     this.twinTweak = opts.twinTweak;
     this.adapter = opts.adapter ?? (PRO_ADAPTERS[0] as ProAdapter);
     this.openCar = opts.openCar ?? defaultOpenCar;
+    this.discoverFn = opts.discover ?? ((host) => discoverAdapters(host ? { host } : {}));
+    this.profilesPath = join(dir, "profiles.json");
     this.pc = proCar();
     this.simLink = new SimTransport(this.pc.car);
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
@@ -173,6 +200,7 @@ export class ProSession {
   private readonly guard = (): void => {
     this.active?.assertHeld();
     if (!this.isCar) return;
+    if (this.conn && this.conn.readOnly.length) throw new IpcRejected(`This connection is read only: ${this.conn.readOnly.join("; ")}.`);
     if (!this.realCar) throw new IpcRejected(STAGE_MESSAGE);
     if (!this.fSeriesOk()) throw new IpcRejected(NOT_F_SERIES_MESSAGE);
   };
@@ -198,6 +226,7 @@ export class ProSession {
     // One write-capable operation at a time in this window. The car's lock lets the same window in twice,
     // so without this a second call (recovery, an undo) could end the first one's armed link half way.
     if (this.active || this.current) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
     const lock = this.carLock();
     try {
       lock.acquire();
@@ -481,6 +510,138 @@ export class ProSession {
     };
   }
 
+  /* ------------------------------------------------------------------ the connection screen: look only */
+
+  /** The link as the Link screen shows it. Reads counters and the frame log. Sends nothing. */
+  linkInfo(): LinkInfo {
+    const locked = Boolean(this.runner.isBusy || this.current || this.active || this.scanning);
+    const answered = new Set<number>(this.addresses);
+    const diag = diagFactFrom(this.frames.all().slice(-400), answered, (n) => NRC_NAMES[n] ?? "unknown");
+    if (!this.isCar) return { kind: "sim", state: "sim", since: 0, host: "", port: DEFAULT_PORT, tester: DEFAULT_TESTER, gateway: DEFAULT_GATEWAY, timing: { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] }, handshake: true, readOnly: [], locked, stats: null, diag };
+    const c = this.carLink;
+    const k = this.conn;
+    if (!c || !k) return { kind: "none", state: "none", since: 0, host: "", port: DEFAULT_PORT, tester: DEFAULT_TESTER, gateway: DEFAULT_GATEWAY, timing: { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] }, handshake: false, readOnly: [], locked, stats: null, diag: { kind: "none" } };
+    const e = c instanceof EnetLink ? c : undefined;
+    const st = e?.stats;
+    return {
+      kind: "enet",
+      state: e ? e.state : "ready",
+      since: e ? e.stateSince : 0,
+      host: k.host,
+      port: k.port,
+      tester: k.tester,
+      gateway: k.gateway,
+      timing: k.timing,
+      handshake: k.handshake,
+      readOnly: [...k.readOnly],
+      locked,
+      stats: st
+        ? { requests: st.requests, responses: st.responses, timeouts: st.timeouts, pendingFrames: st.pendingFrames, acks: st.acks, aliveChecks: st.aliveChecks, gatewayErrors: st.gatewayErrors, linkDrops: st.linkDrops, reconnects: st.reconnects, retries: st.retries, lateReplies: st.lateReplies, strayReplies: st.strayReplies, lastGatewayCode: st.lastGatewayCode, lastGatewayName: GATEWAY_ERRORS[st.lastGatewayCode] ?? "", txBytes: st.txBytes, rxBytes: st.rxBytes, lastMs: st.lastMs, minMs: st.minMs, maxMs: st.maxMs, totalMs: st.totalMs }
+        : null,
+      diag,
+    };
+  }
+
+  /** Who answers an identify on the local network. Interfaces first, then the answers. Never reads a car number and never sends to a module. */
+  async discover(host?: string): Promise<DiscoverReply> {
+    if (this.runner.isBusy || this.current || this.active || this.scanning) throw new IpcRejected("A job is running. Wait for it to finish.");
+    const interfaces = localInterfaces().map((i) => ({ name: i.name, address: i.address, netmask: i.netmask, linkLocal: i.linkLocal }));
+    const found = (await this.discoverFn(host)).filter((f) => classifyHost(f.host) !== "invalid" && classifyHost(f.host) !== "public");
+    this.frames.note(`discover: ${found.length} answered`);
+    const at = Date.now();
+    return { interfaces, found: found.map((f) => ({ host: f.host, source: host ? "typed" : "broadcast", ...(f.diagAddress === undefined ? {} : { diagAddress: f.diagAddress }), mac: "-", seenAt: at })) };
+  }
+
+  /** Only profiles that pass the same checks as a new one. A hand-edited file cannot put a value past them. */
+  private readProfiles(): Profile[] {
+    try {
+      const j = JSON.parse(readFileSync(this.profilesPath, "utf8")) as unknown;
+      if (!Array.isArray(j)) return [];
+      const out: Profile[] = [];
+      for (const x of j) {
+        try {
+          out.push(parseProfile(x));
+        } catch {
+          // a bad entry is dropped, not repaired
+        }
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
+  private writeProfiles(list: Profile[]): void {
+    const tmp = `${this.profilesPath}.tmp`;
+    writeFileSync(tmp, JSON.stringify(list, null, 1), { mode: 0o600 });
+    renameSync(tmp, this.profilesPath);
+    chmodSync(this.profilesPath, 0o600);
+  }
+  profileList(): Profile[] {
+    return existsSync(this.profilesPath) ? this.readProfiles() : [];
+  }
+  /** Saves a profile that already passed the checks. Same name replaces. The profile holds no secret. */
+  profileSave(p: Profile): Profile[] {
+    const list = this.profileList().filter((x) => x.name !== p.name);
+    if (list.length >= 24) throw new IpcRejected("profile: 24 profiles is the most. Delete one first.");
+    list.push(p);
+    this.writeProfiles(list);
+    return list;
+  }
+  profileDrop(name: string): Profile[] {
+    const list = this.profileList().filter((x) => x.name !== name);
+    this.writeProfiles(list);
+    return list;
+  }
+
+  /**
+   * Looks at every address our own table knows for the F-series, plus every address that answered at connect, with a
+   * tester present each. Answers are read for software and hardware text. Look only: nothing here can write, and it
+   * refuses while a job holds the car. Addresses the scan never sends to are listed as skipped and are not touched.
+   */
+  async scanRead(): Promise<ScanReply> {
+    if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. The scan waits for it to finish.");
+    if (this.scanning) throw new IpcRejected("A scan is already running.");
+    if (this.isCar && !this.carLink) throw new IpcRejected("Not connected to a car. Connect first.");
+    this.scanning = true;
+    try {
+      const sims = this.sims;
+      const known: KnownModule[] = [];
+      for (const r of this.rows) {
+        if (!r.families.includes("F")) continue;
+        const address = parseInt(r.address, 16);
+        if (known.some((k) => k.address === address) || ENET_EXCLUDED.has(address)) continue;
+        known.push({ address, short: r.short, long: r.function, safety: r.safety, confidence: r.confidence, protected: protectionOf(address, this.rows, sims).protected });
+      }
+      const asked = [...new Set([...known.map((k) => k.address), ...this.addresses])].filter((a) => !ENET_EXCLUDED.has(a)).sort((a, b) => a - b);
+      const reader = this.reader;
+      const results: ScanResult[] = [];
+      for (const address of asked) {
+        const t0 = performance.now();
+        const answered = (await reader.scanUds([address], 300)).length > 0;
+        const ms = Math.round((performance.now() - t0) * 10) / 10;
+        let sw = "";
+        let hw = "";
+        if (answered) {
+          const text = async (did: number): Promise<string> => {
+            try {
+              const b = await reader.readDataByIdentifier(address, did);
+              return ascii(b).replace(/[^\x20-\x7e]/g, "").trim().slice(0, 32);
+            } catch {
+              return "";
+            }
+          };
+          sw = await text(0xf195);
+          hw = await text(0xf191);
+        }
+        results.push({ address, answered, ms, sw, hw });
+      }
+      this.frames.note(`scan: ${results.filter((r) => r.answered).length} of ${results.length} answered`);
+      return { at: Date.now(), known, results, excluded: [...ENET_EXCLUDED].sort((a, b) => a - b), orderRead: false };
+    } finally {
+      this.scanning = false;
+    }
+  }
+
   status() {
     const isCar = this.isCar;
     return {
@@ -507,8 +668,9 @@ export class ProSession {
   }
 
   /** Picks the simulator or a real car. Either way Real car mode goes back to off and open reviews are dropped. */
-  async connect(adapter: "sim" | "enet", host?: string, port?: number) {
+  async connect(adapter: "sim" | "enet", host?: string, port?: number, extra: { tester?: number; gateway?: number; timing?: Timing } = {}) {
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
     this.realCar = false;
     this.fSeriesConfirmed = false;
     this.plans.clear();
@@ -524,7 +686,8 @@ export class ProSession {
       return this.status();
     }
     if (host === undefined) throw new IpcRejected("connect: an ENET address is needed");
-    const raw = this.openCar(host, port);
+    const how: Conn = { host, port: port ?? DEFAULT_PORT, tester: extra.tester ?? DEFAULT_TESTER, gateway: extra.gateway ?? DEFAULT_GATEWAY, timing: extra.timing ?? { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] }, handshake: false, readOnly: [] };
+    const raw = this.openCar(host, port, { tester: how.tester, link: linkTiming(how.timing) });
     try {
       await raw.open();
       const link = raw instanceof EnetLink ? raw.noReconnect() : raw;
@@ -536,6 +699,10 @@ export class ProSession {
       this.link = link;
       this.carVin = vin;
       this.carModules = found.alive;
+      // The car answered a real read through the gateway: that is the handshake here. Anything but the default way in keeps this connection read only.
+      how.handshake = true;
+      how.readOnly = readOnlyReasons(how);
+      this.conn = how;
       this.adapter = PRO_ADAPTERS.find((a) => a.id === "enet") as ProAdapter;
       // The first read of the car number and the module scan went out before the guarded link existed, so they are not in the log.
       this.frames.note("link: ENET connected (first scan not logged)");
@@ -551,6 +718,7 @@ export class ProSession {
     this.carLink = undefined;
     this.carVin = "";
     this.carModules = [];
+    this.conn = undefined;
     this.link = this.isCar ? NOT_CONNECTED : this.simLink;
     if (c) await c.close().catch(() => undefined);
   }
@@ -563,6 +731,7 @@ export class ProSession {
     if (on) {
       if (!this.isCar || !this.carLink) throw new IpcRejected("Real car mode needs a real car. Connect over ENET first.");
       if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
+      if (this.conn && this.conn.readOnly.length) throw new IpcRejected(`This connection is read only: ${this.conn.readOnly.join("; ")}. Connect with the default settings to write.`);
       if (fSeries !== true) throw new IpcRejected("Real car mode only works on F-series BMWs (F30, F10, ...). Tick that this car is one first.");
       if (!this.carModules.includes(CAR_FEM_ADDRESS)) throw new IpcRejected("The body module (FEM) did not answer the scan, so this may not be an F-series car. Real car mode stays off.");
       this.fSeriesConfirmed = true;

@@ -26,7 +26,7 @@ const drlNow = async (call: ReturnType<typeof rig>["call"]) => (await call("pro:
 test("the channel list is fixed, named jobs only, with no raw action in any name", () => {
   assert.deepEqual([...PRO_ALLOWED].sort(), [
     "pro:cancel", "pro:check-results", "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
-    "pro:connect", "pro:disarm", "pro:faults", "pro:leave-stopped", "pro:log-read", "pro:real-car", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
+    "pro:connect", "pro:disarm", "pro:faults", "pro:find-adapters", "pro:leave-stopped", "pro:link-read", "pro:log-read", "pro:profile-drop", "pro:profile-list", "pro:profile-save", "pro:real-car", "pro:recover", "pro:scan-read", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
   ]);
   for (const c of PRO_ALLOWED) assert.doesNotMatch(c, PRO_FORBIDDEN_WORDS, c);
   assert.ok(Object.isFrozen(PRO_ALLOWED));
