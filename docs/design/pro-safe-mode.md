@@ -299,14 +299,22 @@ Differences from the design above:
 - A real-car grant uses `security: "none"`: no unlock frame is ever sent, not even the seed. A module that wants an unlock stops the write. Only the simulator may send keys.
 - Crash recovery puts the saved copy back under a restore-only permission and skips the dry run.
 
+Closed on the `pro-mvp` branch (all still guesses until a real car runs them):
+
+- **Clearing codes goes through the same gate as writes.** Service 0x14 is built only by `armClear()`, under its own allowlist (`clearSpec`): never a module that is read only or unknown, never a safety module, never emissions-hidden. A saved list of the faults is read twice, compared, saved, loaded back, compared again, and copied outside the vault before anything is cleared. The plain words "This cannot be undone" are in the plan and in the arm step. The permission has a time limit, one clear per module, and ends with the job. The old read-only-except-clear link is gone.
+- **Checklists hold a guarded read-only link** (`GuardedReadLink`), enforced by the types. A plain guarded link is a compile error where the job environment asks for the read-only one.
+- **Sim-key arming is decided by what the link is**, not its name. A real adapter can never be armed with a simulator key, and a simulator link can never be armed as a real one. A test names a real adapter "simulator" and it is still refused.
+- **Live battery watch while armed.** Read before every write and on every tick between writes. A battery under the floor or sagging switches writing off, and the saved copy can still go back. Two misses in a row stop writing; one does not.
+- **Copy outside the vault** (`BackupMirror`): written whole, read back, never overwritten. A bad copy is a plain refusal before the write. Stored in "OpenDiag backup copies" in Documents.
+- **Cap on put-back attempts**, counted across runs. After the cap it stops, stays open, and waits for the owner.
+- **Car order and module list saved** with the backup when the feature needs the order.
+- **Screen reader countdown** speaks only at 60, 30 and 10 seconds, on arming and when writing goes off. The drawn countdown still moves every second but is not read out.
+
 Not built:
 
-- Live battery watching during the write (`supervisor.ts`). Voltage is checked between steps only.
-- A copy of the saved copy outside the vault.
-- A cap on put-back attempts.
-- Saving the order and module list before a write.
-- The clear path (service 0x14) still uses its own read-only-except-clear link, not the armed link.
-- Any real-car timing. 6 s drain, 2 s keep-alive, 300 ms gap, 120 s limit are all guesses.
+- Any real-car timing. 6 s drain, 2 s keep-alive, 300 ms gap, 120 s limit, battery floor and sag figures are all guesses.
+- The copy outside the vault is on the same disk. It protects against a vault problem, not a dead disk.
+- The strip and countdown have not been checked in a browser.
 
 ## 9. Adversarial review (second pass)
 
@@ -324,8 +332,5 @@ Tests added: write fuzz (random service bytes, targets and lengths through the r
 
 Still open:
 
-- The clear path (service 0x14) uses its own link and is not under the ceiling or the arming time limit. It is a separate consented job and cannot be undone.
-- `JobEnv.link` hands the unguarded wrapper to the checklists. They only read (a source scan pins which files call `request`), but nothing in the types stops a future one writing.
-- Sim-key arming is allowed by link name starting with "simulator". A stricter check (the link is a simulator object) is not done.
-- The strip's countdown is inside a polite live region and may be read out every second by a screen reader.
+- The first four items that were open here (clear path, checklist link type, sim-key by name, countdown read out every second) are closed in section 8.
 - The strip was not checked in a browser or at narrow width. No real car or adapter has run any of this.

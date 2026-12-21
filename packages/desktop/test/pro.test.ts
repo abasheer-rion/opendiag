@@ -25,7 +25,7 @@ const drlNow = async (call: ReturnType<typeof rig>["call"]) => (await call("pro:
 
 test("the channel list is fixed, named jobs only, with no raw action in any name", () => {
   assert.deepEqual([...PRO_ALLOWED].sort(), [
-    "pro:cancel", "pro:check-results", "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
+    "pro:assist-answer", "pro:assist-start", "pro:assist-stop", "pro:assist-view", "pro:cancel", "pro:check-results", "pro:checks", "pro:clear-plan", "pro:clear-run", "pro:coding-apply", "pro:coding-list", "pro:coding-plan", "pro:coding-undo",
     "pro:connect", "pro:disarm", "pro:faults", "pro:leave-stopped", "pro:real-car", "pro:recover", "pro:sim", "pro:status", "pro:vault", "pro:vehicle",
   ]);
   for (const c of PRO_ALLOWED) assert.doesNotMatch(c, PRO_FORBIDDEN_WORDS, c);
@@ -82,7 +82,7 @@ test("DRL dimming: read, backup, dry run, write, read back, verify, undo", async
   assert.equal(undone.restored, "Full brightness");
   assert.equal(await drlNow(call), "Full brightness");
   const kinds = (await call("pro:vault")).map((m: any) => m.kind);
-  assert.deepEqual(kinds, ["coding-backup", "coding-change", "coding-change"]);
+  assert.deepEqual(kinds, ["coding-backup", "adaptations", "coding-change", "coding-change"]);
 });
 
 test("a confirm is for one reviewed change only: it cannot be used twice", async () => {

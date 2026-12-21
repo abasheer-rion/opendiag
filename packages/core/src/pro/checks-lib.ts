@@ -9,7 +9,8 @@ import { fail, outcomeOfError, pass, unknown, warn } from "./checklist.ts";
 import type { Check, Env, Outcome, Phase } from "./checklist.ts";
 import { readModuleFaults } from "./faults.ts";
 import type { Dependency } from "./features.ts";
-import type { GuardedLink, LinkStats } from "./nrc.ts";
+import type { LinkStats } from "./nrc.ts";
+import type { GuardedReadLink } from "./safe-link.ts";
 import { nrcPolicy } from "./nrc.ts";
 import type { Vault } from "./vault.ts";
 
@@ -65,8 +66,8 @@ export const newFacts = (): Facts => ({ faultsBefore: new Map(), versions: new M
 
 export interface CarCtx {
   reader: DiagClient;
-  /** The guarded link, for loss and timing counts. Missing in tests of a bare transport. */
-  link?: GuardedLink | undefined;
+  /** The guarded read-only link, for loss and timing counts. It cannot write, by its type. Missing in tests of a bare transport. */
+  link?: GuardedReadLink | undefined;
   engine: number;
   vin: string;
   /** Every module worth asking for the car's number, engine first. */

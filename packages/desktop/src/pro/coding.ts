@@ -14,7 +14,7 @@ import {
   VerifyMismatch, assertWritesEnabled, checklistStep, codingPostList, nrcPolicy, featureNeedsAck, featureRefusal, featuresFor, inList, jobChecks, nameOf, packFor, preList, protectionOf,
   changeSpec, readChecks, restoreSpec,
 } from "../../../core/src/pro/index.ts";
-import type { ArmedLink, CheckTile, CodingInfo, GrantSpec, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Security, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
+import type { ArmedLink, BackupMirror, CheckTile, CodingInfo, GrantSpec, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Security, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal, LabEngine, LabPlanner, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, intendedFor, rehearse } from "../../../lab/src/index.ts";
 import type { LabConfig } from "../../../lab/src/index.ts";
 import { consentFor } from "../../../lab/src/index.ts";
@@ -53,6 +53,8 @@ export interface CodingDeps {
   /** Test only: makes the rehearsal copy misbehave, to show that a bad copy stops the job. */
   twinTweak?: (ecu: SimEcu) => void;
   vault: Vault;
+  /** A second copy of every saved copy, outside the vault. Missing means no second copy (tests of the engine alone). */
+  mirror?: BackupMirror;
   vin: string;
   rows: readonly ModuleRow[];
   journalPath: string;
@@ -68,6 +70,26 @@ export interface CodingDeps {
   lock?: { assertHeld(): void };
   log?: JobLog;
   now?: () => Date;
+  /** Told about each line the write engine journals (for example "canary_ok"), after it is on disk. Only watches. */
+  onEngine?: (ev: string) => void;
+}
+
+/** The engine's journal, with a watcher called after each line is safely written. The watcher cannot change what is written. */
+class WatchedJournal extends Journal {
+  private readonly watch: (ev: string) => void;
+  constructor(path: string, now: (() => Date) | undefined, watch: (ev: string) => void) {
+    super(path, now);
+    this.watch = watch;
+  }
+  override append(txn: string, ev: string, data: Record<string, unknown> = {}) {
+    const rec = super.append(txn, ev, data);
+    try {
+      this.watch(ev);
+    } catch {
+      // A watcher that fails must never stop a write or a put-back.
+    }
+    return rec;
+  }
 }
 
 export interface CodingProposal {
@@ -141,7 +163,7 @@ function plannerFor(d: CodingDeps, address: number, pack: Pack): LabPlanner {
 
 /** The write engine, over the armed link made for this one job. */
 function engineFor(d: CodingDeps, address: number, pack: Pack, armed: ArmedLink): { engine: LabEngine; journal: Journal } {
-  const journal = new Journal(d.journalPath, d.now);
+  const journal = d.onEngine ? new WatchedJournal(d.journalPath, d.now, d.onEngine) : new Journal(d.journalPath, d.now);
   const engine = new LabEngine({
     transport: armed,
     pack,
@@ -281,9 +303,44 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
         const meta = await d.vault.save("coding-backup", `${f.name}, before`, d.vin, b);
         const back = (await d.vault.load(meta.id)).payload as Backup;
         if (back.sha256 !== b.sha256) throw new CheckFailed("The saved copy did not match. Stopping.");
+        // A second copy, outside the vault: if the vault folder is damaged or moved, this one is still there.
+        if (d.mirror) {
+          try {
+            await d.mirror.save("coding-backup", `${f.name}, before`, d.vin, back);
+          } catch (e) {
+            throw new CheckFailed(msg(e));
+          }
+        }
         backup = back;
         backupId = meta.id;
-        return "Saved";
+        return d.mirror ? "Saved, read back, and copied outside the vault" : "Saved";
+      },
+    },
+    {
+      id: "context",
+      label: "Save the car's module list, and its build list if this change needs it",
+      kind: "backup",
+      async run() {
+        const ctx: { backupSha256: string; modules: number[]; order?: { address: number; did: number; hex: string } } = { backupSha256: backup?.sha256 ?? "", modules: [...(d.addresses ?? [])].sort((a, b) => a - b) };
+        const need = f.needsOrder;
+        if (need) {
+          let block: Uint8Array;
+          try {
+            block = await d.reader.readDataByIdentifier(need.address, need.did);
+          } catch {
+            throw new CheckFailed("This change needs the car's build list saved first, and the module did not give it. Nothing was changed.");
+          }
+          ctx.order = { address: need.address, did: need.did, hex: [...block].map((x) => x.toString(16).padStart(2, "0")).join("") };
+        }
+        try {
+          const m = await d.vault.save("adaptations", `Car list${need ? " and build list" : ""} for ${f.name}`, d.vin, ctx);
+          const back = (await d.vault.load(m.id)).payload as typeof ctx;
+          if (JSON.stringify(back) !== JSON.stringify(ctx)) throw new CheckFailed("The saved car list did not match. Nothing was changed.");
+          if (d.mirror) await d.mirror.save("car-context", `Car list for ${f.name}`, d.vin, ctx);
+        } catch (e) {
+          throw e instanceof CheckFailed ? e : new CheckFailed(msg(e));
+        }
+        return need ? `${ctx.modules.length} modules and the build list saved` : `${ctx.modules.length} modules saved`;
       },
     },
     {
@@ -323,7 +380,8 @@ export async function planCoding(d: CodingDeps, runner: JobRunner, featureId: st
 }
 
 /** Writes the reviewed change. Any mismatch puts the saved copy back. */
-export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: CodingProposal, backup: Backup, name: string, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; done?: CodingDone }> {
+export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: CodingProposal, backup: Backup, name: string, opts: Pick<RunOptions, "onStep"> & { canaryOnly?: boolean } = {}): Promise<{ job: JobReport; done?: CodingDone }> {
+  const canaryOnly = opts.canaryOnly === true;
   const f = proposal.feature;
   const address = proposal.address;
   let done: CodingDone | undefined;
@@ -398,7 +456,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         if (intended) mine.add((intendedHex = hex(intended)));
         let out;
         try {
-          out = await engine.apply(change, consent);
+          out = await engine.apply(change, consent, canaryOnly ? { canaryOnly: true } : {});
         } catch (e) {
           // A refusal comes before any byte is sent, so there is nothing to undo.
           if (e instanceof LabRefusal) throw new AlreadyRolledBack(plainRefusal(e));
@@ -408,7 +466,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
         // What this window last wrote, as read back. A later put-back is only allowed while the module still holds it.
         wroteHex = hex(await d.reader.readDataByIdentifier(address, did));
         mine.add(wroteHex);
-        return "Written";
+        return canaryOnly ? "Wrote back its own value. Nothing changed." : "Written";
       },
       async undo() {
         // Compare and restore: we still hold the car, and the module still holds a value we wrote.
@@ -426,7 +484,8 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       kind: "verify",
       async run() {
         const cur = await readValue(d, f);
-        if (cur.raw !== proposal.to.raw) throw new VerifyMismatch(`The module reports ${labelOf(f, cur.raw)}, not ${proposal.to.label}.`);
+        const want = canaryOnly ? proposal.from : proposal.to;
+        if (cur.raw !== want.raw) throw new VerifyMismatch(`The module reports ${labelOf(f, cur.raw)}, not ${want.label}.`);
         return labelOf(f, cur.raw);
       },
     },
@@ -435,8 +494,9 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       label: "Record the change",
       kind: "report",
       async run() {
-        const meta = await d.vault.save("coding-change", `${f.name}: ${proposal.from.label} to ${proposal.to.label}`, d.vin, { feature: f.id, from: proposal.from, to: proposal.to, by: name, backupSha256: backup.sha256, address, did, wroteHex });
-        done = { from: proposal.from.label, to: proposal.to.label, backupId: proposal.backupId, changeId: meta.id };
+        const to = canaryOnly ? proposal.from : proposal.to;
+        const meta = await d.vault.save("coding-change", canaryOnly ? `${f.name}: canary only, nothing changed` : `${f.name}: ${proposal.from.label} to ${proposal.to.label}`, d.vin, { feature: f.id, from: proposal.from, to, by: name, backupSha256: backup.sha256, address, did, wroteHex, ...(canaryOnly ? { canaryOnly: true } : {}) });
+        done = { from: proposal.from.label, to: to.label, backupId: proposal.backupId, changeId: meta.id };
         return "Recorded";
       },
     },
@@ -486,7 +546,7 @@ export async function expectedHolding(d: CodingDeps, f: ProFeature, backup: Back
 }
 
 /** Puts a saved copy back, then reads it back and compares. Only while the module still holds what that copy's change wrote. */
-export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: string, backup: Backup, opts: Pick<RunOptions, "onStep"> = {}): Promise<{ job: JobReport; restored?: string }> {
+export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: string, backup: Backup, opts: Pick<RunOptions, "onStep"> & { holds?: string } = {}): Promise<{ job: JobReport; restored?: string }> {
   const f = featureFor(featureId);
   const address = f.module.address;
   let spec: GrantSpec | undefined;
@@ -514,7 +574,9 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
       label: "Module still holds what that change wrote",
       kind: "check",
       async run() {
-        const e = await expectedHolding(d, f, backup);
+        // The assisted job knows what it wrote: the block it read back and matched to its own intended value a moment ago.
+        // Without that, the change record in the vault says what the module should hold.
+        const e = opts.holds !== undefined ? { hex: opts.holds.toLowerCase(), undoneAlready: false } : await expectedHolding(d, f, backup);
         if ("problem" in e) throw new CheckFailed(e.problem);
         holds = e.hex;
         await mustHold();

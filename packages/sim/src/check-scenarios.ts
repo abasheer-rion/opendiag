@@ -9,10 +9,11 @@ import { join } from "node:path";
 import { DiagClient, SimTransport, TimeoutError, readOnly } from "../../core/src/index.ts";
 import type { DiagTransport, SimDtc } from "../../core/src/index.ts";
 import { encodeDtc } from "../../core/src/demo-car.ts";
-import { DRL_DID, FEATURES, sessionMargin, GuardedLink, SIM_LIGHT_MODULE, jobChecks, preList, proCar, runChecks } from "../../core/src/pro/index.ts";
+import { DRL_DID, FEATURES, sessionMargin, GuardedLink, GuardedReadLink, SIM_LIGHT_MODULE, jobChecks, preList, proCar, runChecks } from "../../core/src/pro/index.ts";
 import type { CarCtx, ChecklistReport, CheckResult, ListBase, Risk } from "../../core/src/pro/index.ts";
 import { carScenarios, FlakyLink, block, describeMap, eq, leaseFile, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
 import type { Rig, ScenarioResult } from "./car-faults.ts";
+import { mvpScenarios } from "./mvp-scenarios.ts";
 import type { ProSession } from "../../desktop/src/pro/session.ts";
 
 type Job = Awaited<ReturnType<ProSession["codingApply"]>>["job"];
@@ -244,8 +245,9 @@ export async function clearIsGuarded(): Promise<ScenarioResult> {
 
 interface After {
   name: string;
-  /** Runs right after the module stores the new value. */
+  /** Runs right after the nth write the module accepts (default 1). The first write of a job is the test write of the bytes the module already holds, the second is the real change. */
   after(x: Rig): void;
+  nth?: number;
   state: "done" | "rolled-back" | "rollback-failed";
   /** Check that must show it. */
   id: string;
@@ -271,7 +273,10 @@ const AFTER: After[] = [
   { name: "the module dies after the write", after: (x) => void (light(x.s).faults.offline = true), state: "rollback-failed", id: "-", verdict: "fail", holds: "any" },
   { name: "the module's software version changes", after: (x) => void ((light(x.s).cfg.dids as Record<number, number[]>)[0xf195] = [...new TextEncoder().encode("SW-LIGHT-0.2.0")]), state: "rollback-failed", id: "version-post", verdict: "fail", holds: "any" },
   { name: "the car's number changes", after: (x) => void (engineOf(x.s).cfg.vin = "WBA00000000000099"), state: "rolled-back", id: "vin-after", verdict: "fail", holds: "old" },
-  { name: "the battery is low afterwards", after: (x) => void (x.s.pc.state.volts = 11.0), state: "done", id: "battery-after", verdict: "warn", holds: "new" },
+  // The battery falls after the real change has landed: nothing more is written, the checks run and warn.
+  { name: "the battery is low afterwards", nth: 2, after: (x) => void (x.s.pc.state.volts = 11.0), state: "done", id: "battery-after", verdict: "warn", holds: "new" },
+  // The battery falls after the test write and before the real change: the live battery watch refuses the real change, the car is put back.
+  { name: "the battery falls before the real change goes out", after: (x) => void (x.s.pc.state.volts = 11.0), state: "rolled-back", id: "-", verdict: "fail", holds: "old" },
 ];
 
 /** What happens when the car misbehaves after the write: roll back when the change is suspect, warn when it may be unrelated, never say done falsely. */
@@ -283,14 +288,16 @@ export async function afterTheWrite(): Promise<ScenarioResult> {
       const plan = await x.s.codingPlan("drl-night-dim", 2);
       if (!plan.proposal) throw new Error("setup");
       let fired = false;
+      let writes = 0;
       light(x.s).onWrite = () => {
-        if (fired) return;
+        if (fired || ++writes < (c.nth ?? 1)) return;
         fired = true;
         c.after(x);
       };
       const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
       r.runs++;
       r.notes.push(`${c.name}: ${done.job.state}`);
+      if (!fired) r.problems.push(`${c.name}: the fault never fired, so nothing was proven`);
       if (done.job.state !== c.state) r.problems.push(`${c.name}: ended ${done.job.state}, wanted ${c.state}`);
       const got = c.id === "-" ? undefined : found(done.job, c.id);
       if (c.id !== "-" && !got) r.problems.push(`${c.name}: no "${c.id}" result`);
@@ -453,7 +460,7 @@ function libraryCtx(over: { volts?: number; link?: GuardedLink; risk?: Risk; s3M
     risk: over.risk ?? "low",
     realCar: true,
     vault: over.vault ?? (undefined as never),
-    env: { link, sleep: async () => {}, ...(over.s3Ms ? { s3Ms: over.s3Ms } : {}) },
+    env: { link: new GuardedReadLink(link), sleep: async () => {}, ...(over.s3Ms ? { s3Ms: over.s3Ms } : {}) },
     name: () => "module",
   };
   return { pc, base, link };
@@ -846,4 +853,4 @@ export const checkScenarios = {
 void problemsFrom;
 
 /** Every car scenario: the fault sweeps and the checklist scenarios. */
-export const allScenarios = { ...carScenarios, ...checkScenarios };
+export const allScenarios = { ...carScenarios, ...checkScenarios, ...mvpScenarios };

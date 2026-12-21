@@ -2,28 +2,42 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ClearingClient } from "../src/client-clear.ts";
 import { DiagClient } from "../src/client.ts";
-import { SimTransport, readOnly, readOnlyExcept } from "../src/index.ts";
+import { SimTransport, readOnly } from "../src/index.ts";
 import { loadModules } from "../src/vehicles.ts";
-import { ADAPTATIONS, JobRunner, MemoryStorage, PRO_ADAPTERS, PRO_CAR_VIN, STAGE_MESSAGE, Vault, planClear, proCar, readChecks, runClear } from "../src/pro/index.ts";
+import { ADAPTATIONS, JobRunner, armClear, MemoryStorage, PRO_ADAPTERS, PRO_CAR_VIN, STAGE_MESSAGE, Vault, planClear, proCar, readChecks, runClear } from "../src/pro/index.ts";
 import type { ClearDeps, ProAdapter } from "../src/pro/index.ts";
 
 const ADDRS = [0x01, 0x0d, 0x10, 0x12, 0x18, 0x29, 0x2a, 0x30, 0x40, 0x56, 0x60, 0x63, 0x64, 0x67, 0x78, 0x6b];
 const rows = loadModules();
 
+/** A made-up car that notes every clear it is sent. A subclass, so it is a simulator by what it is. */
+class Spy extends SimTransport {
+  clears: number[] = [];
+  onClear: ((target: number) => void) | undefined;
+  override async request(target: number, data: Uint8Array): Promise<Uint8Array> {
+    const r = await super.request(target, data);
+    if (data[0] === 0x14) {
+      this.clears.push(target);
+      this.onClear?.(target);
+    }
+    return r;
+  }
+}
+
 function setup(adapter: ProAdapter = PRO_ADAPTERS[0]!) {
   const pc = proCar();
-  const t = new SimTransport(pc.car);
+  const t = new Spy(pc.car);
   const deps: ClearDeps = {
     adapter,
     reader: new DiagClient(readOnly(t)),
-    clearer: new ClearingClient(readOnlyExcept(t, [0x14])),
+    armer: { clear: (spec) => armClear(t, spec, { gapMs: 0, keepAliveMs: false }) },
     vault: new Vault(new MemoryStorage()),
     vin: PRO_CAR_VIN,
     rows,
     addresses: ADDRS,
     engine: 0x12,
   };
-  return { pc, deps, runner: new JobRunner() };
+  return { pc, deps, runner: new JobRunner(), spy: t };
 }
 
 test("single clear of the engine: what cleared, what came back, what is permanent", async () => {
@@ -175,16 +189,13 @@ test("a plan that names a read-only module is stopped before anything is sent", 
 });
 
 test("Cancel during a clear stops the modules that are left, and says what stays cleared", async () => {
-  const { pc, deps, runner } = setup();
+  const { deps, runner, spy } = setup();
   const plan = await planClear(deps, { kind: "car" });
   const ac = new AbortController();
   // Cancel is pressed right after the first module has been cleared.
-  const t = deps.clearer as unknown as { clearUdsDtcs(a: number): Promise<void> };
-  const orig = t.clearUdsDtcs.bind(t);
-  let cleared = 0;
-  t.clearUdsDtcs = async (a) => { cleared++; await orig(a); ac.abort(); };
+  spy.onClear = () => ac.abort();
   const run = await runClear({ ...deps, signal: ac.signal } as ClearDeps, runner, plan, { reason: "x" });
-  assert.equal(cleared, 1, "only the first module was sent a clear");
+  assert.equal(spy.clears.length, 1, "only the first module was sent a clear");
   assert.equal(run.job.state, "changed");
   assert.equal(run.job.cancelled, true);
   assert.match(run.job.reason ?? "", /^Stopped by you\. What was already sent \(clear, one module at a time\) stays on the car/);
@@ -193,18 +204,14 @@ test("Cancel during a clear stops the modules that are left, and says what stays
 });
 
 test("Cancel pressed before the first module of a clear sends nothing and reports a stop with nothing changed", async () => {
-  const { deps, runner } = setup();
+  const { deps, runner, spy } = setup();
   const plan = await planClear(deps, { kind: "car" });
   const ac = new AbortController();
   let inClear = false;
   const log = { append: (_j: string, ev: string, d?: Record<string, unknown>) => { if (ev === "step_start" && d?.step === "clear") { inClear = true; ac.abort(); } } };
-  let cleared = 0;
-  const t = deps.clearer as unknown as { clearUdsDtcs(a: number): Promise<void> };
-  const orig = t.clearUdsDtcs.bind(t);
-  t.clearUdsDtcs = async (a) => { cleared++; return orig(a); };
   const run = await runClear({ ...deps, signal: ac.signal, log } as ClearDeps, runner, plan, { reason: "x" });
   assert.equal(inClear, true);
-  assert.equal(cleared, 0);
+  assert.equal(spy.clears.length, 0);
   assert.equal(run.job.state, "aborted");
   assert.equal(run.job.reason, "Stopped by you. Nothing was written to the car.");
 });

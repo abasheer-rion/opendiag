@@ -1,5 +1,10 @@
 import { createBackup } from "../backup.ts";
 import { ClearingClient } from "../client-clear.ts";
+import { clearSpec } from "./ceiling.ts";
+import type { GrantSpec } from "./ceiling.ts";
+import type { BackupMirror } from "./mirror.ts";
+import { Disarmed } from "./safe-link.ts";
+import type { ArmedLink } from "./safe-link.ts";
 import { DiagClient } from "../client.ts";
 import { sha256Hex } from "../backup.ts";
 import { NegativeResponse } from "../uds.ts";
@@ -19,6 +24,15 @@ import { ADAPTATIONS, SIM_MODULES } from "./sim-car.ts";
 import type { Adaptation } from "./sim-car.ts";
 import type { Vault } from "./vault.ts";
 
+/** Shown when clearing is armed, and in the plan. Plain on purpose. */
+export const CLEAR_CANNOT_UNDO =
+  "This cannot be undone. The codes are erased from the module. A verified list of what was there is saved first, but nothing can put the codes back.";
+
+/** Where an armed link for clearing comes from. The session owns it, so Stop and Cancel can switch it off. */
+export interface ClearArmer {
+  clear(spec: GrantSpec): ArmedLink;
+}
+
 export type ClearScope = { kind: "module"; address: number } | { kind: "car" };
 
 export interface ClearDeps {
@@ -33,8 +47,10 @@ export interface ClearDeps {
   simModules?: ReadonlySet<number>;
   /** Read-only link: used for every look at the car. */
   reader: DiagClient;
-  /** Link that may send only the clear request. */
-  clearer: ClearingClient;
+  /** The only source of a link that may send a clear. It passes the hard ceiling and has a time limit. */
+  armer: ClearArmer;
+  /** A second copy of the fault snapshot, outside the vault. Missing means no second copy (tests of the plan alone). */
+  mirror?: BackupMirror;
   vault: Vault;
   vin: string;
   rows: readonly ModuleRow[];
@@ -70,6 +86,8 @@ export interface ClearPlan {
   /** Plain lines for the confirm screen. */
   lines: string[];
   warning?: string;
+  /** Plain "cannot be undone" wording. Shown when clearing is armed, so it is never missed. */
+  cannotUndo?: string;
   /** Set when nothing can be done. Shown instead of a confirm button. */
   refused?: string;
 }
@@ -115,6 +133,15 @@ export const nameOf = (a: number, rows: readonly ModuleRow[], sims: ReadonlySet<
   return p.name === moduleLabel(a) ? `Module ${hex2(a)}` : p.name;
 };
 
+/** Why a module may never be cleared, or undefined. The one rule behind both the plan and the permission. */
+export function clearBlockedReason(address: number, rows: readonly ModuleRow[], sims: ReadonlySet<number>): string | undefined {
+  const p = protectionOf(address, rows, sims);
+  return p.protected ? (p.reason ?? "Read only.") : undefined;
+}
+
+/** The codes of a snapshot, for comparing two reads: which codes, not the moving status bits. */
+const codeKey = (m: ModuleFaults[]): string => JSON.stringify(m.map((x) => [x.address, x.answered, x.faults.map((f) => `${f.code}${f.permanent ? "!" : ""}`).sort()]));
+
 async function readAll(c: DiagClient, addrs: readonly number[], records: boolean): Promise<ModuleFaults[]> {
   const out: ModuleFaults[] = [];
   for (const a of addrs) out.push(await readModuleFaults(c, a, { records }));
@@ -157,7 +184,8 @@ export async function planClear(d: ClearDeps, scope: ClearScope): Promise<ClearP
     if (left.length > 0) lines.push(`Left alone, read only: ${left.map((m) => m.name).join(", ")}.`);
     const silent = modules.filter((m) => m.skip === "Did not answer");
     if (silent.length > 0) lines.push(`Did not answer: ${silent.map((m) => m.name).join(", ")}.`);
-    lines.push("A saved copy of every code and learned value is made first.");
+    lines.push("A saved copy of every code and learned value is made first, and checked.");
+    lines.push(CLEAR_CANNOT_UNDO);
     if (mode === "hard-clear") lines.push("Also erases the history saved with each code, and the readiness tests start again.");
   }
   const plan: ClearPlan = {
@@ -169,6 +197,7 @@ export async function planClear(d: ClearDeps, scope: ClearScope): Promise<ClearP
     lines,
   };
   if (refused) plan.refused = refused;
+  else plan.cannotUndo = CLEAR_CANNOT_UNDO;
   const now = (d.now ?? (() => new Date()))().getTime();
   const recent = (await d.vault.list()).filter((m) => m.kind === "clear-report" && now - Date.parse(m.created) < 86_400_000).length;
   if (recent >= 3) plan.warning = `You cleared ${recent} times in the last day. Clearing again and again restarts the readiness tests each time.`;
@@ -214,6 +243,8 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
   let adaptSame = true;
   let adaptUnknown = false;
   let report: ClearReport | undefined;
+  let armed: ArmedLink | undefined;
+  let clearer: ClearingClient | undefined;
   const adaptHashes = new Map<string, string>();
 
   const readAdapt = async (a: (typeof ADAPTATIONS)[number]): Promise<string | undefined> => {
@@ -289,18 +320,47 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
           const b = await createBackup(d.reader, { target: a.address, blocks: [{ did: a.did }] });
           await d.vault.save("adaptations", a.name, d.vin, b);
         }
+        // Verified: read a second time and compared, saved, loaded back from the vault and compared again,
+        // then copied outside the vault. Any mismatch stops the job before anything is cleared.
+        const again = await readAll(d.reader, addrs, true);
+        if (codeKey(again) !== codeKey(before)) throw new CheckFailed("The codes changed between two reads, so the saved list cannot be trusted. Nothing was cleared.");
         const m = await d.vault.save("fault-snapshot", plan.title, d.vin, before);
+        const back = (await d.vault.load(m.id)).payload as ModuleFaults[];
+        if (JSON.stringify(back) !== JSON.stringify(before)) throw new CheckFailed("The saved list of codes did not match what was read. Nothing was cleared.");
         savedBefore = m.id;
-        return "Saved and read back";
+        if (d.mirror) {
+          try {
+            await d.mirror.save("fault-snapshot", plan.title, d.vin, before);
+          } catch (e) {
+            throw new CheckFailed(e instanceof Error ? e.message : String(e));
+          }
+        }
+        return d.mirror ? "Read twice, saved, read back, and copied outside the vault" : "Read twice, saved and read back";
       },
     },
     checklistStep({ id: "inflight", label: "In-flight checklist, just before clearing", phase: "in", checks: inList(base), ctx: jc.ctx, sink: jc.sink }),
+    {
+      id: "arm",
+      label: "Arm clearing. This cannot be undone",
+      kind: "check",
+      async run() {
+        // The permission has its own list. A module that is read only, or unknown, makes this throw: it is never armed.
+        const spec = clearSpec(addrs, (a) => clearBlockedReason(a, d.rows, sims));
+        armed = d.armer.clear(spec);
+        clearer = new ClearingClient(armed);
+        d.log?.append(jobId, "clear_armed", { modules: addrs, cannot_undo: true });
+        return `${CLEAR_CANNOT_UNDO} Armed for ${Math.round(armed.status().remainingMs / 1000)} seconds, ${plural(addrs.length, "module")}, once each.`;
+      },
+    },
     {
       id: "clear",
       label: "Clear, one module at a time",
       kind: "write",
       async run() {
+        if (!clearer || !armed) throw new NothingSent("Clearing was not armed, so nothing was sent.");
         let sent = 0;
+        let off: string | undefined;
+        const tried = new Set<number>();
         for (const a of addrs) {
           // Before each module, not only before the step: a lost lock or a switched-off Real car mode stops the rest.
           d.guard?.();
@@ -309,13 +369,29 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
             if (sent === 0 && clearErrors.size === 0) throw new NothingSent("Stopped before the first module was cleared. Nothing was sent.");
             break;
           }
+          if (!armed.armed) {
+            off = armed.status().plain ?? "Clearing was switched off.";
+            break;
+          }
+          tried.add(a);
           try {
-            await d.clearer.clearUdsDtcs(a);
+            await clearer.clearUdsDtcs(a);
             sent++;
           } catch (e) {
+            if (e instanceof Disarmed) {
+              // Clearing went off (time, Stop, battery, a refused frame). The modules that are left are not touched.
+              off = e.plain;
+              tried.delete(a);
+              break;
+            }
             // One try per module. A refusal on one does not stop the others.
             clearErrors.set(a, e instanceof NegativeResponse ? "The module refused the clear." : e instanceof TimeoutError ? "The module did not answer." : "The clear failed.");
           }
+        }
+        if (off !== undefined) {
+          if (sent === 0 && clearErrors.size === 0) throw new NothingSent(`${off} Nothing was sent.`);
+          // The modules that were never reached are reported as not cleared, in the words of why.
+          for (const a of addrs) if (!clearErrors.has(a) && !tried.has(a)) clearErrors.set(a, `${off} This module was not cleared.`);
         }
         if (sent === 0) throw new Error("No module accepted the clear.");
         return d.signal?.aborted && sent + clearErrors.size < addrs.length ? `${sent} of ${addrs.length} accepted, then stopped by you` : `${sent} of ${addrs.length} accepted`;
@@ -386,7 +462,13 @@ export async function runClear(d: ClearDeps, runner: JobRunner, plan: ClearPlan,
     },
   ];
 
-  const job = await runner.run({ id: jobId, title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  let job: JobReport;
+  try {
+    job = await runner.run({ id: jobId, title: plan.title, steps }, { ...(d.log ? { log: d.log } : {}), ...(d.guard ? { guard: d.guard } : {}), ...(d.signal ? { signal: d.signal } : {}), ...(opts.onStep ? { onStep: opts.onStep } : {}) });
+  } finally {
+    // The job is over, whatever happened: the armed link stops existing.
+    (armed as ArmedLink | undefined)?.end();
+  }
   job.checklist = jc.sink.reports;
   return report ? { job, report } : { job };
 }

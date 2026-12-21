@@ -294,7 +294,9 @@ test("restore: refuses on a wrong module or an unverified backup, sends no write
   assert.equal(r.nonReads().length, 0);
 });
 
-test("round trip: 100 write-then-restore cycles end with identical hashes (KPI G4)", async () => {
+// Every journal line is fsynced (that is the safety rule), so 100 cycles are disk-bound: ~16 s on a quiet
+// disk, minutes on a busy one. The timeout is explicit so a slow disk fails loudly instead of hanging the run.
+test("round trip: 100 write-then-restore cycles end with identical hashes (KPI G4)", { timeout: 300_000 }, async () => {
   let ok = 0;
   const r = makeRig();
   for (let i = 0; i < 100; i++) {

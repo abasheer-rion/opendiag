@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { DiagClient, SimTransport, createBackup, hashDids, readOnly, simTestKey, toHex } from "../../core/src/index.ts";
 import type { Backup, Bytes, DiagTransport, Pack, SimEcu } from "../../core/src/index.ts";
 import { arm } from "../../core/src/pro/index.ts";
+import { WRAPS } from "../../core/src/index.ts";
 import type { ArmedLink, GrantSpec } from "../../core/src/pro/index.ts";
 import { Journal, LAB_MODULE, LAB_PACK, LabEngine, labVehicle } from "../src/index.ts";
 import type { LabConfig } from "../src/index.ts";
@@ -51,8 +52,9 @@ export function makeRig(o: { cfg?: Partial<LabConfig>; now?: () => Date; pack?: 
   const sim = new SimTransport(vehicle);
   const sent: Bytes[] = [];
   const hooks: Rig["hooks"] = {};
-  const spy: DiagTransport = {
+  const spy: DiagTransport & { readonly [WRAPS]: DiagTransport } = {
     name: sim.name,
+    [WRAPS]: sim,
     open: () => sim.open(),
     close: () => sim.close(),
     async request(target, data) {

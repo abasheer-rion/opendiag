@@ -15,6 +15,18 @@ export interface DiagTransport {
 export const DEFAULT_TIMEOUT_MS = 2000;
 
 /**
+ * A link that forwards to another link says so under this key. It lets code ask what a link really
+ * is (a made-up car or an adapter) by looking down the chain, never by reading a name.
+ */
+export const WRAPS: unique symbol = Symbol("opendiag.wraps");
+export type Wrapping = DiagTransport & { readonly [WRAPS]: DiagTransport };
+
+/** The link underneath, if this one wraps another. */
+export function wrappedBy(t: DiagTransport): DiagTransport | undefined {
+  return (t as Partial<Wrapping>)[WRAPS];
+}
+
+/**
  * After a request to a module times out, how long that module must stay quiet before the next
  * request goes to it (a little over the 5 s "response pending" wait of ISO 14229). Only then is a
  * late reply certain to belong to the old request. A guess: nobody has measured it on a car.

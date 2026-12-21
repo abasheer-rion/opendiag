@@ -8,11 +8,12 @@ import {
 } from "./checks-lib.ts";
 import type { CarCtx, CodingCtx, Facts, Risk } from "./checks-lib.ts";
 import type { JobLog } from "./jobs.ts";
-import type { GuardedLink } from "./nrc.ts";
+import type { GuardedReadLink } from "./safe-link.ts";
 
-/** What a session gives the checks besides the car: the guarded link, the clocks, and who the adapter is. */
+/** What a session gives the checks besides the car: the guarded read-only link, the clocks, and who the adapter is. */
 export interface JobEnv {
-  link?: GuardedLink;
+  /** Read-only by its type: a checklist can never be handed a link that could write. */
+  link?: GuardedReadLink;
   mono?: () => number;
   wall?: () => number;
   sleep?: (ms: number) => Promise<void>;

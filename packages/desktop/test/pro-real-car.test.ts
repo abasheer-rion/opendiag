@@ -207,7 +207,7 @@ test("an unverified entry works end to end on a real car: backup, review, write,
   const undone = await s.codingUndo(p.backupId, FEATURE, true);
   assert.equal(undone.job.state, "done", reasonOf(undone.job));
   assert.equal(level(), 0);
-  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup", "coding-change", "coding-change"]);
+  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup", "adaptations", "coding-change", "coding-change"]);
 });
 
 test("the saved copy is on disk and checked before the write is allowed", async () => {

@@ -1,5 +1,6 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseLeaveStopped, parseRealCar, parseSim } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseLeaveStopped, parseRealCar, parseSim } from "./contract.ts";
 import type { ProSession } from "./session.ts";
+import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
 
 export interface ProDispatcher {
@@ -69,6 +70,16 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.checklistList();
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
+        case PRO_CHANNELS.assistStart:
+          return assistFor(s).start(parseAssistStart(args));
+        case PRO_CHANNELS.assistView:
+          noArgs(args, "assist-view");
+          return assistFor(s).view();
+        case PRO_CHANNELS.assistStop:
+          noArgs(args, "assist-stop");
+          return assistFor(s).stop();
+        case PRO_CHANNELS.assistAnswer:
+          return assistFor(s).answer(parseAssistAnswer(args).choice);
       }
     },
   };

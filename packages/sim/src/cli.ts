@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assistedSoak } from "./assist-soak.ts";
 import { allScenarios } from "./check-scenarios.ts";
 import { PROFILES, runLoad } from "./load.ts";
 import { migrationRehearsal } from "./migrate.ts";
@@ -23,15 +24,27 @@ export async function runProfile(name: string): Promise<SimRun> {
   const profile = PROFILES[name];
   if (!profile) throw new Error(`unknown profile ${name}`);
   const pop = generatePopulation({ seed: profile.seed, users: profile.users });
+  // Progress goes to stderr so a slow step is visible while it runs, never silent for minutes.
+  const step = (label: string, since: number): void => void process.stderr.write(`  [${((Date.now() - since) / 1000).toFixed(1)} s] ${label}\n`);
+  let t = Date.now();
   const load = await runLoad(profile, pop);
+  step("load", t);
   const quick = name === "smoke";
   const car = [];
   for (const [k, f] of Object.entries(allScenarios)) {
+    t = Date.now();
     if (k.endsWith("Sweep")) car.push(await (f as (n: number) => Promise<import("./car-faults.ts").ScenarioResult>)(quick ? 45 : k.startsWith("clear") ? 220 : 140));
     else if (k === "frameChaos") car.push(await allScenarios.frameChaos(quick ? 45 : 160));
     else car.push(await (f as () => Promise<import("./car-faults.ts").ScenarioResult>)());
+    step(k, t);
   }
+  // 200 assisted jobs with random trouble is about a minute. The smoke profile runs a short version.
+  t = Date.now();
+  car.push(await assistedSoak(quick ? 24 : 200));
+  step("assistedSoak", t);
+  t = Date.now();
   const migration = await migrationRehearsal(quick ? 120 : 400);
+  step("migration", t);
   return { profile: name, population: pop.stats, load, car, migration, seconds: (Date.now() - t0) / 1000 };
 }
 
