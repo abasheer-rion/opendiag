@@ -187,7 +187,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
     <div className="ex" data-mode="expert">
       <header className="ex-top">
         <span className="ex-brand">OpenDiag Pro</span>
-        <ModeSwitch mode="expert" onChange={(m) => m === "simple" && onSimple()} off={switchOff(status?.job)} />
+        <ModeSwitch mode="expert" onChange={(m) => m === "simple" && onSimple()} off={switchOff(status)} />
         <SafeSeg api={api} {...(status ? { status } : {})} statusAt={statusAt} onChanged={onChanged} />
         <button type="button" className="ex-link ex-help" onClick={() => dispatch({ t: "help" })} aria-keyshortcuts="?">
           ? keys

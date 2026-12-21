@@ -88,8 +88,10 @@ export function App() {
   };
   const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong.");
 
+  // An assisted job holds the car: only the Simple screens carry its Stop button, so Expert is not shown until it ends.
+  const shownMode: Mode = status?.assistHeld ? "simple" : mode;
   const stopped = <StoppedPutBack api={api} status={status} onChanged={refresh} onError={fail} />;
-  if (mode === "expert") {
+  if (shownMode === "expert") {
     return (
       <>
         <ExpertApp
@@ -111,7 +113,7 @@ export function App() {
           onChanged={refresh}
           onSimple={(route) => {
             // The palette's route goes through the same door as the switch: not while a job runs.
-            if (switchOff(status?.job)) return toast(switchOff(status?.job));
+            if (switchOff(status)) return toast(switchOff(status));
             setMode("simple");
             location.hash = `#/${route ?? "car"}`;
           }}
@@ -137,7 +139,7 @@ export function App() {
         onNavigate={go}
         topRight={
           <>
-            <ModeSwitch mode={mode} onChange={setMode} off={switchOff(status?.job)} />
+            <ModeSwitch mode={shownMode} onChange={setMode} off={switchOff(status)} />
             <Status value={error ? "No answer" : status ? (status.stage === "car" ? "Real car" : "Simulator") : "Connecting"} tone={error ? "alert" : status ? (status.stage === "car" ? "ok" : "info") : "neutral"} />
             {status?.realCarMode ? <Badge tone="alert" icon="alert">Real car mode on</Badge> : <Badge tone="warn" icon="flask">{status?.stage === "car" ? "Read only" : "Practice only"}</Badge>}
           </>

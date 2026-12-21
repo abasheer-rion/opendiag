@@ -1,7 +1,7 @@
 import type { Mode } from "./mode.ts";
 
 /**
- * Simple or Expert. Two buttons, one pressed. Changes what is shown, nothing the app may do. It stays put while a job runs:
+ * Simple or Expert. Two buttons, one pressed. Changes what is shown, nothing the app may do. It stays put while a job runs (a Coding job or the Assisted job):
  * the Simple screens hold the job's progress and its Cancel button, and a switch in the middle would take them away.
  */
 export function ModeSwitch({ mode, onChange, off = "" }: { mode: Mode; onChange: (m: Mode) => void; off?: string }) {
@@ -17,4 +17,4 @@ export function ModeSwitch({ mode, onChange, off = "" }: { mode: Mode; onChange:
 }
 
 /** Why the switch is off right now, or an empty string. */
-export const switchOff = (job: unknown): string => (job ? "A job is running. Switch when it has finished." : "");
+export const switchOff = (s: { job?: unknown; assistHeld?: boolean } | undefined): string => (s?.job || s?.assistHeld ? "A job is running. Switch when it has finished." : "");

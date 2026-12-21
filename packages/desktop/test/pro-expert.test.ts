@@ -422,8 +422,8 @@ test("the switch only changes what is shown: it calls no bridge method", () => {
   const app = src("App.tsx");
   const m = /const setMode = useCallback\(([\s\S]*?)\n  \}, \[\]\);/.exec(app)![1]!;
   assert.doesNotMatch(m, /api\./);
-  assert.match(app, /mode === "expert"/);
-  assert.match(app, /<ModeSwitch mode=\{mode\} onChange=\{setMode\} off=\{switchOff\(status\?\.job\)\} \/>/, "the Simple screens carry the switch too");
+  assert.match(app, /shownMode === "expert"/);
+  assert.match(app, /<ModeSwitch mode=\{shownMode\} onChange=\{setMode\} off=\{switchOff\(status\)\} \/>/, "the Simple screens carry the switch too");
   assert.match(app, /\{stopped\}/);
   assert.equal((app.match(/<StoppedPutBack /g) ?? []).length, 1, "one definition, drawn in both modes");
   assert.match(app, /notices=\{[\s\S]*\{stopped\}/, "a stopped put-back stays on screen in Expert");

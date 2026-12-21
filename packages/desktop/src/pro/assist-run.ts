@@ -161,6 +161,7 @@ export class AssistService {
   async start(a: AssistStartArgs): Promise<AssistView> {
     if (this.live && (!this.live.finished || this.live.busy)) throw new IpcRejected("An assisted job is running. Stop it or wait for it to finish.");
     if (this.live?.result?.report.end === "needs-answer") throw new IpcRejected("The last job asked a question that is still open. Answer it (keep the change or put the saved copy back) before starting another job.");
+    this.s.assistGate();
     const f = featuresFor(this.s.adapter)[0];
     if (!f) throw new IpcRejected("No feature is available for this adapter.");
     const opt = packFor(f).coding.find((o) => o.id === f.optionId);
@@ -208,6 +209,7 @@ export class AssistService {
     if (l.busy) throw new IpcRejected("An answer is already being carried out.");
     const end = l.result.report.end;
     if (end !== "needs-answer" && end !== "done") throw new IpcRejected("There is nothing to answer.");
+    this.s.assistGate();
     l.busy = true;
     l.stop = false;
     this.s.holdForAssist(true);

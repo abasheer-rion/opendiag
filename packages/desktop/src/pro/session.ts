@@ -538,6 +538,17 @@ export class ProSession {
   holdForAssist(on: boolean): void {
     this.assistHold = on;
   }
+  /**
+   * Called before an assisted job starts or an answer is carried out. The job reads and writes through the same link as every
+   * look, so it must not begin while a scan, a read, a probe or another job is under way here, or while another window holds the car.
+   */
+  assistGate(): void {
+    if (this.assistHold) throw new IpcRejected("An assisted job is running. Stop it or wait for it to finish.");
+    if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
+    if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
+    this.otherWindowGate("The assisted job");
+  }
   /** Runs one call as the assisted job's own. The check at the top of each guarded method sees the flag in the same breath. */
   asAssist<T>(fn: () => T): T {
     this.assistCall = true;
@@ -619,6 +630,7 @@ export class ProSession {
 
   /** Who answers an identify on the local network. Interfaces first, then the answers. Never reads a car number and never sends to a module. */
   async discover(host?: string): Promise<DiscoverReply> {
+    this.notHeldByAssist();
     if (this.runner.isBusy || this.current || this.active || this.scanning || this.looking) throw new IpcRejected("A job is running. Wait for it to finish.");
     const interfaces = localInterfaces().map((i) => ({ name: i.name, address: i.address, netmask: i.netmask, linkLocal: i.linkLocal }));
     const found = (await this.discoverFn(host)).filter((f) => classifyHost(f.host) !== "invalid" && classifyHost(f.host) !== "public");
@@ -937,6 +949,8 @@ export class ProSession {
       job: this.jobView(),
       safeMode: this.safeModeView(),
       busy: this.runner.isBusy,
+      /** An assisted job holds the car. The Simple and Expert styles cannot be switched while it does. */
+      assistHeld: this.assistHold,
       carLock: this.lockView(),
       sim: { ...this.pc.state },
     };

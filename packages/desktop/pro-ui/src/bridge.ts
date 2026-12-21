@@ -103,6 +103,8 @@ export interface Status {
   /** Read-only safe mode (green), armed for one job (yellow, with a countdown) or stopped (red). */
   safeMode: SafeMode;
   busy: boolean;
+  /** An assisted job holds the car. Simple and Expert cannot be switched while it does. */
+  assistHeld?: boolean;
   /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
   carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
   sim: { volts: number; rpm: number; speed: number; ignition: boolean };

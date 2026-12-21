@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { DiagTransport } from "../../core/src/index.ts";
 import { SimTransport } from "../../core/src/index.ts";
 import { proCar } from "../../core/src/pro/index.ts";
+import { block, eq, level } from "../../sim/src/car-faults.ts";
 import { PRO_CHANNELS } from "../src/pro/contract.ts";
 import { createProDispatcher, handleProIpc } from "../src/pro/handlers.ts";
 import { ProSession } from "../src/pro/session.ts";
@@ -114,6 +115,9 @@ function hostileObject(r: () => number, depth = 0): Record<string, unknown> {
   return o;
 }
 
+/** When set, the assisted-job channels get arguments of the right shape too (a real start, a real answer). Off for runs that must write nothing at all. */
+let assistShaped = false;
+
 /** Arguments that are the right shape most of the time, with one hostile field. So the call gets past the first check. */
 function nearlyRight(r: () => number, channel: string): unknown {
   const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length)] as T;
@@ -128,6 +132,12 @@ function nearlyRight(r: () => number, channel: string): unknown {
     [PRO_CHANNELS.connect]: { adapter: "enet", host: pick(["169.254.1.1", "127.0.0.1", "192.168.1.50", "10.0.0.7"]), port: pick([6801, 6802, 13400]), tester: pick([0xf4, 0xf5]), gateway: pick([0x10, 0x12]) },
     [PRO_CHANNELS.rulesSave]: { rules: [{ kind: pick(["hide", "skip"]), what: pick(["module", "did", "fault"]), module: tgt, did: 0xf190, code: "480A01" }] },
     [PRO_CHANNELS.realCar]: { on: true, fSeries: true },
+    ...(assistShaped
+      ? {
+          [PRO_CHANNELS.assistStart]: { value: pick([0, 1, 2, 3]), name: pick(["Fuzz Tester", "A", "x".repeat(41)]), ack: pick([true, false]), canaryOnly: pick([true, false]), confirm: true },
+          [PRO_CHANNELS.assistAnswer]: { choice: pick(["keep", "put-back"]), confirm: true },
+        }
+      : {}),
   };
   const o = { ...(base[channel] ?? {}) };
   const keys = Object.keys(o);
@@ -138,14 +148,14 @@ function nearlyRight(r: () => number, channel: string): unknown {
 /** Channels that, by design, change the car once a plan exists and the owner confirmed. Garbage cannot name a plan. */
 const ALL = Object.values(PRO_CHANNELS);
 
-async function drive(s: ProSession, r: () => number, steps: number): Promise<void> {
+async function drive(s: ProSession, r: () => number, steps: number, channels: readonly string[] = ALL): Promise<void> {
   const d = createProDispatcher(s);
   for (let i = 0; i < steps; i++) {
-    const ch = ALL[Math.floor(r() * ALL.length)] as string;
+    const ch = channels[Math.floor(r() * channels.length)] as string;
     const arg = r() < 0.55 ? nearlyRight(r, ch) : r() < 0.5 ? hostileValue(r) : hostileObject(r);
     // Some calls go in at the same time, as two panes or two windows would do it.
     if (r() < 0.25) {
-      const ch2 = ALL[Math.floor(r() * ALL.length)] as string;
+      const ch2 = channels[Math.floor(r() * channels.length)] as string;
       await Promise.all([handleProIpc(d, ch, arg), handleProIpc(d, ch2, nearlyRight(r, ch2))]);
     } else {
       const reply = await handleProIpc(d, ch, arg);
@@ -193,6 +203,47 @@ test("fuzz: with Real car mode switched on and a body module that answers, garba
     await drive(s, rng(seed), 300);
     assertWire(rec, `seed ${seed}`);
     assert.deepEqual(counters(pc), before);
+  }
+});
+
+test("fuzz: the merged channel set includes every assisted-job channel, and none was left out of the fuzz", () => {
+  for (const c of ["assistStart", "assistView", "assistStop", "assistAnswer"] as const) assert.ok(ALL.includes(PRO_CHANNELS[c]), c);
+  assert.ok(ALL.length >= 39, `the fuzz covers ${ALL.length} channels`);
+});
+
+test("fuzz: assisted-job channels with correctly shaped arguments, mixed with every look, over a read-only ENET connection: nothing but reads on the wire", async () => {
+  assistShaped = true;
+  try {
+    const noReal = ALL.filter((c) => c !== PRO_CHANNELS.realCar);
+    for (const seed of [51, 52, 53, 54]) {
+      const { s, rec, pc } = rig();
+      await s.connect("enet", "169.254.1.1");
+      const before = counters(pc);
+      await drive(s, rng(seed), 300, noReal);
+      assertWire(rec, `seed ${seed}`);
+      assert.deepEqual(counters(pc), before, `seed ${seed}: the car's own counters did not move`);
+      assert.equal(s.status().assistHeld, false, "no job is left holding the car");
+      assert.equal(s.status().writesEnabled, false);
+    }
+  } finally {
+    assistShaped = false;
+  }
+});
+
+test("fuzz: on the pretend car, assisted jobs started and answered in hostile order always leave writing off, the car holding one of its own values, and no hold behind", async () => {
+  assistShaped = true;
+  try {
+    for (const seed of [61, 62, 63, 64]) {
+      const { s, pc } = rig();
+      await drive(s, rng(seed), 160, ALL.filter((c) => c !== PRO_CHANNELS.connect && c !== PRO_CHANNELS.clearRun));
+      const st = s.status();
+      assert.equal(st.assistHeld, false, `seed ${seed}: no hold left behind`);
+      assert.notEqual(st.safeMode.state, "armed", `seed ${seed}: writing is off`);
+      void pc;
+      assert.ok([0, 1, 2, 3].some((n) => eq(block(s), level(n))), `seed ${seed}: the light module holds one of its own values, never a half write`);
+    }
+  } finally {
+    assistShaped = false;
   }
 });
 
@@ -402,13 +453,13 @@ test("window fuzz: the palette never throws, offers at most eight, and every com
 
 test("mode switch: off while a job runs, from the button and from the palette's Simple route, so a job's progress and Cancel never vanish", () => {
   const sw0 = readFileSync(join(import.meta.dirname, "..", "pro-ui", "src", "expert", "mode-switch.tsx"), "utf8");
-  assert.match(sw0, /switchOff = \(job: unknown\): string => \(job \? "A job is running\./);
+  assert.match(sw0, /switchOff = \(s: \{ job\?: unknown; assistHeld\?: boolean \} \| undefined\): string => \(s\?\.job \|\| s\?\.assistHeld \? "A job is running\./);
   const ui = join(import.meta.dirname, "..", "pro-ui", "src");
   const sw = readFileSync(join(ui, "expert", "mode-switch.tsx"), "utf8");
   assert.match(sw, /disabled=\{Boolean\(off\) && mode !== m\}/);
   assert.match(sw, /!off && onChange\(m\)/);
   const app = readFileSync(join(ui, "App.tsx"), "utf8");
-  assert.match(app, /off=\{switchOff\(status\?\.job\)\}/);
-  assert.match(app, /if \(switchOff\(status\?\.job\)\) return toast\(/);
-  assert.match(readFileSync(join(ui, "expert", "ExpertApp.tsx"), "utf8"), /off=\{switchOff\(status\?\.job\)\}/);
+  assert.match(app, /off=\{switchOff\(status\)\}/);
+  assert.match(app, /if \(switchOff\(status\)\) return toast\(/);
+  assert.match(readFileSync(join(ui, "expert", "ExpertApp.tsx"), "utf8"), /off=\{switchOff\(status\)\}/);
 });
