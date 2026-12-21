@@ -3,7 +3,8 @@ import { Animate, Badge, Button, Checkbox, Dialog, Icon, Panel, staggerDelay, to
 import type { StatusTone } from "@opendiag/ui";
 import type { CheckResult, CheckTile, ChecklistReport, JobReport, StepRecord } from "../../../core/src/pro/index.ts";
 import type { ProApi, RunningJob, SafeMode, Status } from "./bridge.ts";
-import { isStopKey, safeModeStrip, STOP_KEYS } from "./safe-mode.ts";
+import { announceNext, newAnnouncer } from "./countdown-announce.ts";
+import { isStopKey, remainingNow, safeModeStrip, STOP_KEYS } from "./safe-mode.ts";
 import { canClose, cancelView, needsAsking, stoppedText, stoppedWord } from "./job-controls.ts";
 import type { CancelView } from "./job-controls.ts";
 
@@ -363,6 +364,19 @@ export function SafeModeStrip({ api, safeMode, receivedAt, onChanged, onError }:
     if (!armed) setStopping(false);
   }, [armed]);
   const v = safeModeStrip(safeMode, receivedAt, now, stopping);
+  // The countdown moves every second for the eyes. A screen reader hears the time limit only at a few
+  // thresholds, plus a change of state, through the one quiet region below.
+  const announcer = useRef(newAnnouncer());
+  const lastState = useRef<string | undefined>(undefined);
+  const [said, setSaid] = useState("");
+  useEffect(() => {
+    const m = announceNext(announcer.current, armed, safeMode ? remainingNow(safeMode, receivedAt, now) : 0);
+    const first = lastState.current === undefined;
+    const changed = lastState.current !== v.state;
+    lastState.current = v.state;
+    if (!armed && changed && !first) setSaid(`${m ? `${m} ` : ""}${v.label}. ${v.line}`);
+    else if (m) setSaid(m);
+  }, [armed, now, v.state, v.label, v.line, safeMode, receivedAt]);
   const stop = useCallback(async () => {
     setStopping(true);
     try {
@@ -386,9 +400,10 @@ export function SafeModeStrip({ api, safeMode, receivedAt, onChanged, onError }:
     return () => window.removeEventListener("keydown", on);
   }, [armed, stop]);
   return (
-    <div className={`pro-safe ${v.tone}`} role="status" aria-live="polite">
+    <div className={`pro-safe ${v.tone}`}>
       <Icon name={v.icon} size={16} />
       <span className="pro-safe-label">{v.label}</span>
+      <span className="sr-only" role="status" aria-live="polite">{said}</span>
       {v.button && (
         <button type="button" className="pro-safe-stop" disabled={v.button.disabled} aria-keyshortcuts={STOP_KEYS} title={`Stop writing now (${STOP_KEYS})`} onClick={() => void stop()}>
           <Icon name="stop" size={14} />

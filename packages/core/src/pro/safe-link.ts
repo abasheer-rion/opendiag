@@ -1,10 +1,12 @@
 import type { Bytes } from "../util.ts";
-import { WriteBlockedError } from "../transport.ts";
+import { WriteBlockedError, wrappedBy } from "../transport.ts";
 import type { DiagTransport } from "../transport.ts";
+import { SimTransport } from "../sim.ts";
 import { answers } from "../uds.ts";
 import { checkFrame, restoreSpec } from "./ceiling.ts";
-import type { DidGrant, Grant, GrantSpec } from "./ceiling.ts";
+import type { ClearGrant, DidGrant, Grant, GrantSpec } from "./ceiling.ts";
 import { ReplyMismatch } from "./nrc.ts";
+import type { GuardedLink, LinkStats } from "./nrc.ts";
 
 /**
  * Safe mode and armed writing, as two separate objects.
@@ -37,7 +39,21 @@ export const WRITE_GAP_MS = 300;
 /** Keep-alive to the module being written, while armed. */
 export const KEEP_ALIVE_MS = 2000;
 
-export type DisarmCause = "expired" | "refused" | "owner" | "cancelled" | "drift" | "keepalive" | "health" | "ended";
+export type DisarmCause = "expired" | "refused" | "owner" | "cancelled" | "drift" | "keepalive" | "health" | "battery" | "ended";
+
+/**
+ * Is this link a made-up car, judged by what it IS and never by what it is called? A link is a
+ * simulator only if it is a `SimTransport` or forwards (through `WRAPS`) to one. A real adapter can
+ * never pass: nothing in the app makes a `SimTransport` from an adapter, and a name proves nothing.
+ */
+export function isSimulatorLink(t: DiagTransport): boolean {
+  let cur: DiagTransport | undefined = t;
+  for (let i = 0; cur && i < 8; i++) {
+    if (cur instanceof SimTransport) return true;
+    cur = wrappedBy(cur);
+  }
+  return false;
+}
 
 const CAUSE_WORDS: Record<DisarmCause, string> = {
   expired: "The time allowed for writing ran out, so writing was switched off.",
@@ -47,6 +63,7 @@ const CAUSE_WORDS: Record<DisarmCause, string> = {
   drift: "Something changed on the car or the connection, so writing was switched off.",
   keepalive: "The module stopped answering the keep-alive, so writing was switched off.",
   health: "The adapter is answering out of step, so writing was switched off.",
+  battery: "The car's battery is not steady enough, so writing was switched off.",
   ended: "The job ended.",
 };
 
@@ -69,9 +86,12 @@ export class SafeLink implements DiagTransport {
   readonly #inner: DiagTransport;
   /** Frames refused here. A bug that tries to write shows up as a count, not a silent drop. */
   refused = 0;
+  /** Is the link underneath a made-up car? Decided by what it is, once, here. Never by a name. */
+  readonly simulated: boolean;
 
   constructor(inner: DiagTransport) {
     this.#inner = inner;
+    this.simulated = isSimulatorLink(inner);
     this.name = `${inner.name} (read-only)`;
   }
 
@@ -93,10 +113,33 @@ export class SafeLink implements DiagTransport {
   }
 }
 
+/**
+ * The link the checklists hold: read-only like `SafeLink`, with the link's own counts (loss, timing,
+ * when each module last answered) to look at. It is a class with a private field, so the compiler
+ * will not take a plain `GuardedLink` where this is asked for: a check can never be handed a link
+ * that could write.
+ */
+export class GuardedReadLink extends SafeLink {
+  readonly #guard: GuardedLink;
+  constructor(guard: GuardedLink) {
+    super(guard);
+    this.#guard = guard;
+  }
+  snapshot(): LinkStats {
+    return this.#guard.snapshot();
+  }
+  clock(): number {
+    return this.#guard.clock();
+  }
+  get lastSeen(): ReadonlyMap<number, number> {
+    return this.#guard.lastSeen;
+  }
+}
+
 export interface ArmedStatus {
   state: "armed" | "disarmed" | "ended";
-  /** `change` may write the listed bits. `restore` may only put the saved copy back. */
-  scope: "change" | "restore";
+  /** `change` may write the listed bits. `restore` may only put the saved copy back. `clear` may only clear codes, once per module. */
+  scope: "change" | "restore" | "clear";
   target: number;
   /** Time left to write, ms. Zero once disarmed. */
   remainingMs: number;
@@ -120,6 +163,15 @@ export interface ArmOptions {
   schedule?: (fn: () => void, ms: number) => () => void;
   /** Read on every frame and every keep-alive. A string means something drifted: disarm with that reason. */
   drift?: () => string | undefined;
+  /**
+   * Watch the battery through the engine computer while armed. It is read through this link's own
+   * queue, so it can never overlap a write: before every frame that changes the car, and on every
+   * tick. Under `minVolts`, a drop of more than `sagVolts` from the first reading, or a reading that
+   * cannot be had, switches writing off (the saved copy can still go back). A guess, never tried.
+   */
+  volts?: { target: number; minVolts: number; sagVolts: number };
+  /** What the link must be: `simulator` refuses anything that is not a made-up car, `adapter` refuses a made-up car. Default: not checked. */
+  kind?: "simulator" | "adapter";
   /** A running count of replies the adapter could not match. More than one since arming disarms. */
   health?: () => number;
   onChange?: (s: ArmedStatus) => void;
@@ -129,7 +181,8 @@ export interface ArmOptions {
 function copySpec(spec: GrantSpec): GrantSpec {
   const dids = new Map<number, DidGrant>();
   for (const [did, g] of spec.dids) dids.set(did, { len: g.len, mask: Uint8Array.from(g.mask), saved: Uint8Array.from(g.saved) });
-  return { target: spec.target, dids, security: spec.security };
+  const clear: ClearGrant | undefined = spec.clear ? { targets: new Set(spec.clear.targets) } : undefined;
+  return { target: spec.target, dids, security: spec.security, ...(clear ? { clear } : {}) };
 }
 
 const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -144,13 +197,15 @@ const BUILD = Symbol("armed-link");
 
 export class ArmedLink implements DiagTransport {
   readonly name: string;
+  /** Is the link underneath a made-up car? Decided by what it is, never by a name. */
+  readonly simulated: boolean;
   private readonly raw: DiagTransport;
   private readonly clock: () => number;
   private readonly o: Required<Pick<ArmOptions, "gapMs" | "restoreTtlMs">> & ArmOptions;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly grant: Grant;
   private readonly restoreGrant: Grant;
-  private readonly scope: "change" | "restore";
+  private readonly scope: "change" | "restore" | "clear";
   private state: ArmedStatus["state"] = "armed";
   private cause: DisarmCause | undefined;
   private plain: string | undefined;
@@ -162,16 +217,32 @@ export class ArmedLink implements DiagTransport {
   private lastWriteEnd: number | undefined;
   private inSession = false;
   private inFlight = false;
+  /** Modules a clear has been sent to in this arming. A second clear to one of them is never sent. */
+  private readonly cleared = new Set<number>();
+  /** The first battery reading, and the run of readings that could not be had. */
+  private voltsBase: number | undefined;
+  private voltsMisses = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private stopTimer: (() => void) | undefined;
   private readonly healthBase: number;
   private readonly savedOf: (did: number) => { saved: Uint8Array } | undefined;
 
-  constructor(token: symbol, raw: DiagTransport, spec: GrantSpec, scope: "change" | "restore", o: ArmOptions) {
-    if (token !== BUILD) throw new TypeError("An armed link can only be made by arm() or armRestore().");
-    if (spec.security === "sim-key" && !raw.name.startsWith("simulator")) throw new Error("Only a simulator link may be armed to send unlock keys.");
-    if (spec.dids.size === 0) throw new Error("Nothing to write: the permission names no block.");
+  constructor(token: symbol, raw: DiagTransport, spec: GrantSpec, scope: "change" | "restore" | "clear", o: ArmOptions) {
+    if (token !== BUILD) throw new TypeError("An armed link can only be made by arm(), armRestore() or armClear().");
+    // By what the link is, never by its name: an adapter can be called anything.
+    const simulated = isSimulatorLink(raw);
+    if (spec.security === "sim-key" && !simulated) throw new Error("Only a simulator link may be armed to send unlock keys.");
+    if (o.kind === "simulator" && !simulated) throw new Error("This permission is for the simulator, and the link is not one.");
+    if (o.kind === "adapter" && simulated) throw new Error("This permission is for a real adapter, and the link is a simulator.");
+    if (scope === "clear") {
+      if (!spec.clear || spec.clear.targets.size === 0) throw new Error("Nothing to clear: the permission names no module.");
+      if (spec.dids.size > 0) throw new Error("A clear permission cannot also write blocks.");
+    } else {
+      if (spec.clear) throw new Error("A write permission cannot also clear codes. Use armClear.");
+      if (spec.dids.size === 0) throw new Error("Nothing to write: the permission names no block.");
+    }
     this.raw = raw;
+    this.simulated = simulated;
     this.name = `${raw.name} (armed)`;
     this.clock = o.now ?? (() => performance.now());
     this.sleep = o.sleep ?? realSleep;
@@ -295,11 +366,56 @@ export class ArmedLink implements DiagTransport {
   private async tick(): Promise<void> {
     if (this.state === "ended") return;
     this.watch();
-    if (this.inFlight || !this.inSession) return;
+    if (this.inFlight) return;
     // The module keeps its extended session only while it hears from us. A miss is a warning sign: stop writing.
-    const run = this.queue.then(() => this.keepAlive());
-    this.queue = run.catch(() => undefined);
-    await run.catch(() => undefined);
+    if (this.inSession) {
+      const run = this.queue.then(() => this.keepAlive());
+      this.queue = run.catch(() => undefined);
+      await run.catch(() => undefined);
+    }
+    if (this.state === "armed" && this.o.volts) {
+      const run = this.queue.then(() => this.checkVolts(false));
+      this.queue = run.catch(() => undefined);
+      await run.catch(() => undefined);
+    }
+  }
+
+  /**
+   * One battery reading, through this link's own queue so it never overlaps a write. `must` is true
+   * right before a frame that changes the car: then a reading that cannot be had counts as a stop.
+   * Between frames one miss is a warning and two in a row stop writing.
+   */
+  private async checkVolts(must: boolean): Promise<void> {
+    const w = this.o.volts;
+    if (!w || this.state !== "armed") return;
+    this.inFlight = true;
+    let v: number | undefined;
+    try {
+      const req = Uint8Array.of(0x01, 0x42);
+      const resp = await this.raw.request(w.target, req);
+      if (resp.length >= 4 && resp[0] === 0x41 && resp[1] === 0x42) v = (((resp[2] as number) << 8) | (resp[3] as number)) / 1000;
+    } catch {
+      v = undefined;
+    } finally {
+      this.inFlight = false;
+    }
+    if (this.state !== "armed") return;
+    if (v === undefined || !Number.isFinite(v)) {
+      this.voltsMisses++;
+      this.log("battery_unreadable", { misses: this.voltsMisses });
+      if (must || this.voltsMisses >= 2) this.disarm("battery", "The car's battery could not be read, so writing was switched off.");
+      return;
+    }
+    this.voltsMisses = 0;
+    if (this.voltsBase === undefined) this.voltsBase = v;
+    if (v < w.minVolts) {
+      this.log("battery_low", { volts: v });
+      return this.disarm("battery", `The battery fell to ${v.toFixed(1)} V, so writing was switched off.`);
+    }
+    if (this.voltsBase - v > w.sagVolts) {
+      this.log("battery_sag", { volts: v, from: this.voltsBase });
+      this.disarm("battery", `The battery dropped from ${this.voltsBase.toFixed(1)} V to ${v.toFixed(1)} V, so writing was switched off.`);
+    }
   }
 
   private async keepAlive(): Promise<void> {
@@ -327,6 +443,12 @@ export class ArmedLink implements DiagTransport {
       if (wait > 0) await this.sleep(wait);
       if (this.isEnded()) throw new Disarmed("ended", "The job is over, so nothing more may be sent.");
     }
+    // The battery is read before every frame that changes the car, in this same queue. Only while armed:
+    // a put-back after a disarm is the way out and is never held back by a low reading.
+    if ((data[0] === 0x2e || data[0] === 0x14) && this.state === "armed" && this.o.volts) {
+      await this.checkVolts(true);
+      if (this.isEnded()) throw new Disarmed("ended", "The job is over, so nothing more may be sent.");
+    }
     this.watch();
     const live = this.state === "armed";
     const grant = live ? this.grant : this.restoreGrant;
@@ -338,10 +460,21 @@ export class ArmedLink implements DiagTransport {
       // A frame that is never allowed means something upstream is wrong. Writing goes off.
       this.disarm(v.reason === "expired" ? "expired" : "refused", v.plain);
       // After a disarm, a change that is not the saved copy is refused because writing is off. Say that.
-      const plain = !live && v.reason === "outside-range" ? (this.plain ?? v.plain) : v.plain;
+      const plain = !live && (v.reason === "outside-range" || v.reason === "clear") ? (this.plain ?? v.plain) : v.plain;
       throw new Disarmed(this.cause ?? "refused", plain);
     }
     const isWrite = data[0] === 0x2e;
+    const isClear = data[0] === 0x14;
+    if (isClear) {
+      // One try per module, ever, in one arming. Nothing here can ask a module twice.
+      if (this.cleared.has(target)) {
+        this.refusedCount++;
+        const plain = `Module 0x${target.toString(16)} was already sent a clear, and a clear is never sent twice.`;
+        this.log("refused", { reason: "clear-twice", service: 0x14, module: target });
+        this.disarm("refused", plain);
+        throw new Disarmed("refused", plain);
+      }
+    }
     const did = isWrite ? (((data[1] as number) << 8) | (data[2] as number)) : undefined;
     // The saved copy going back is always allowed to follow an unverified write: it is the way out of one.
     const putBack = isWrite && did !== undefined && this.isSavedCopy(did, data);
@@ -358,12 +491,17 @@ export class ArmedLink implements DiagTransport {
         this.writes++;
         this.needsReadBack = did;
       }
+      if (isClear) {
+        // Counted before the send: a lost reply must still count as a clear that may have happened.
+        this.writes++;
+        this.cleared.add(target);
+      }
       const resp = await this.raw.request(target, data, timeoutMs);
       if (!answers(data, resp)) throw new ReplyMismatch(`The reply from 0x${target.toString(16)} did not match the request, so it was not trusted.`);
       this.learn(target, data, resp);
       return resp;
     } finally {
-      if (isWrite) this.lastWriteEnd = this.clock();
+      if (isWrite || isClear) this.lastWriteEnd = this.clock();
       this.inFlight = false;
     }
   }
@@ -390,6 +528,15 @@ export class ArmedLink implements DiagTransport {
 /** Arms writing for one job: one module, the listed blocks and bits, a time limit. Builds the only thing that can write. */
 export function arm(raw: DiagTransport, spec: GrantSpec, o: ArmOptions = {}): ArmedLink {
   return new ArmedLink(BUILD, raw, spec, "change", o);
+}
+
+/**
+ * Arms clearing for one job: the listed modules only, the all-codes group only, each module once,
+ * a time limit. A clear cannot be put back, so nothing is allowed after the disarm: the put-back
+ * permission this builds names no block at all. Built from `clearSpec`.
+ */
+export function armClear(raw: DiagTransport, spec: GrantSpec, o: ArmOptions = {}): ArmedLink {
+  return new ArmedLink(BUILD, raw, spec, "clear", o);
 }
 
 /**

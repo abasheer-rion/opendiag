@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DiagClient, SimTransport, createBackup, fromHex, readOnly, simTestKey, toHex } from "../../core/src/index.ts";
 import type { Bytes, DiagTransport } from "../../core/src/index.ts";
-import { arm, changeSpec } from "../../core/src/pro/index.ts";
+import { SafeLink, arm, changeSpec } from "../../core/src/pro/index.ts";
 import { LabEngine, LabPlanner } from "./engine.ts";
 import { LabRefusal, RecoveryRequired } from "./errors.ts";
 import { Journal } from "./journal.ts";
@@ -107,7 +107,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
   if (a.cmd === "apply" && !a.journal) return fail(io, "apply needs --journal FILE");
   const config = { allowedModules: [LAB_MODULE], keyProvider: simTestKey };
   // The preview only reads, so it holds a read-only link. Writing needs an armed link, made below for this one change.
-  const planner = new LabPlanner({ link: readOnly(transport), pack: LAB_PACK, journal, config });
+  const planner = new LabPlanner({ link: new SafeLink(transport), pack: LAB_PACK, journal, config });
   try {
     const backup = await createBackup(new DiagClient(readOnly(transport)), {
       target: LAB_MODULE,

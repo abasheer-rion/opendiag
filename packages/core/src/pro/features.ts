@@ -32,6 +32,11 @@ export interface ProFeature {
   undo: string;
   /** Other settings in the same block this one needs or cannot sit next to. Empty when none are known. */
   dependencies?: readonly Dependency[];
+  /**
+   * Set when the change depends on the car's build list (its "order"). The list is read and saved,
+   * in the vault and outside it, before anything is written, and a module that will not give it stops the job.
+   */
+  needsOrder?: { address: number; did: number };
 }
 
 /** One rule between coding options. `when` limits it to a new value; without it the rule always applies. */

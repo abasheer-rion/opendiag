@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SimTransport, SimVehicle, asciiBytes, fromHex, simTestKey } from "../../core/src/index.ts";
+import { SimTransport, SimVehicle, WRAPS, asciiBytes, fromHex, simTestKey } from "../../core/src/index.ts";
 import type { Backup, Bytes, DiagTransport, Pack, SimEcu } from "../../core/src/index.ts";
 import { arm, armRestore } from "../../core/src/pro/index.ts";
 import type { GrantSpec } from "../../core/src/pro/index.ts";
@@ -74,8 +74,9 @@ export async function rehearse(i: RehearsalInput): Promise<Rehearsal> {
 
   let frames = 0;
   const sim = new SimTransport(vehicle);
-  const counted: DiagTransport = {
+  const counted: DiagTransport & { readonly [WRAPS]: DiagTransport } = {
     name: sim.name,
+    [WRAPS]: sim,
     open: () => sim.open(),
     close: () => sim.close(),
     request(t, d) {

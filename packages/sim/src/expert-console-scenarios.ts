@@ -3,6 +3,7 @@
  * Negative answers, a module that keeps saying "still working" (0x78), a job that is running (the console is off, even
  * for a default session request) and a console that refuses every frame that could change the car.
  */
+import { WRAPS } from "../../core/src/index.ts";
 import type { DiagTransport } from "../../core/src/index.ts";
 import { result, rig } from "./car-faults.ts";
 import type { ScenarioResult } from "./car-faults.ts";
@@ -20,12 +21,14 @@ export async function expertConsoleNegatives(): Promise<ScenarioResult> {
     // The simulated modules only say "still working" for a write, so the link is made to do it for a read: it answers
     // 7F 22 78 where a real link would have run out of patience. The console shows that as a refusal with its name.
     const inner = (x.s as unknown as { link: DiagTransport }).link;
-    (x.s as unknown as { link: DiagTransport }).link = {
+    const slow: DiagTransport & { readonly [WRAPS]: DiagTransport } = {
       name: inner.name,
+      [WRAPS]: inner,
       open: () => inner.open(),
       close: () => inner.close(),
       request: async (t, d, ms) => (d[0] === 0x22 && d[1] === 0xf1 && d[2] === 0x91 ? Uint8Array.of(0x7f, 0x22, 0x78) : inner.request(t, d, ms)),
     };
+    (x.s as unknown as { link: DiagTransport }).link = slow;
     const storm = await x.s.lookFrame(0x12, "22 F1 91");
     r.runs++;
     if (storm.kind !== "nrc" || storm.nrc !== 0x78) r.problems.push(`a module that never finishes: ${storm.kind} ${storm.nrc}, wanted nrc 0x78`);
@@ -56,8 +59,9 @@ export async function expertConsoleOffDuringJob(): Promise<ScenarioResult> {
     const inner = (x.s as unknown as { link: DiagTransport }).link;
     const seen: string[] = [];
     let probes = 0;
-    const tap: DiagTransport = {
+    const tap: DiagTransport & { readonly [WRAPS]: DiagTransport } = {
       name: inner.name,
+      [WRAPS]: inner,
       open: () => inner.open(),
       close: () => inner.close(),
       request: async (t, d, ms) => {

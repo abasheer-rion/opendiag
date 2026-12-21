@@ -1,7 +1,7 @@
 import { NRC_NAMES, answers } from "../uds.ts";
 import { TimeoutError } from "../util.ts";
 import type { Bytes } from "../util.ts";
-import { DRAIN_MS } from "../transport.ts";
+import { DRAIN_MS, WRAPS } from "../transport.ts";
 import type { DiagTransport } from "../transport.ts";
 import type { FrameLog } from "./frame-log.ts";
 
@@ -114,6 +114,9 @@ export class GuardedLink implements DiagTransport {
   readonly inner: DiagTransport;
   get name(): string {
     return this.inner.name;
+  }
+  get [WRAPS](): DiagTransport {
+    return this.inner;
   }
   readonly stats: LinkStats = { sent: 0, replies: 0, timeouts: 0, retries: 0, mismatches: 0, busy: 0, negatives: 0, quarantined: 0, worstMs: 0, totalMs: 0 };
   /** When each module last answered, by the link's clock. */

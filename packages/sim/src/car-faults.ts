@@ -7,7 +7,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SimTransport, TimeoutError } from "../../core/src/index.ts";
+import { SimTransport, TimeoutError, WRAPS } from "../../core/src/index.ts";
 import type { DiagTransport } from "../../core/src/index.ts";
 import { DRL_DID, PRO_CAR_VIN, SIM_LIGHT_MODULE, drlBlock } from "../../core/src/pro/index.ts";
 import { ProSession } from "../../desktop/src/pro/session.ts";
@@ -44,6 +44,10 @@ export class FlakyLink implements DiagTransport {
   }
   open = () => this.inner.open();
   close = () => this.inner.close();
+  /** Says what this link forwards to, so "is it a made-up car" is answered by looking down the chain, not at the name. */
+  get [WRAPS](): DiagTransport {
+    return this.inner;
+  }
 
   async request(target: number, data: Bytes, timeoutMs?: number): Promise<Bytes> {
     const n = this.requests++;

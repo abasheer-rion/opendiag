@@ -50,6 +50,10 @@ const api = Object.freeze({
   codingView: (a: unknown) => call("pro:coding-view", a),
   rulesRead: () => call("pro:rules-read"),
   rulesSave: (a: unknown) => call("pro:rules-save", a),
+  assistStart: (a: unknown) => call("pro:assist-start", a),
+  assistView: () => call("pro:assist-view"),
+  assistStop: () => call("pro:assist-stop"),
+  assistAnswer: (a: unknown) => call("pro:assist-answer", a),
 });
 
 contextBridge.exposeInMainWorld("opendiagPro", api);

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { Disarmed, SafeLink, arm, armRestore, changeSpec } from "../src/pro/index.ts";
 import type { ArmedLink } from "../src/pro/index.ts";
 import type { DiagTransport } from "../src/transport.ts";
+import { SimTransport } from "../src/sim.ts";
 
 const T = 0x40;
 const DID = 0x3000;
@@ -17,12 +18,13 @@ const rd = Uint8Array.of(0x22, DID >> 8, DID & 0xff);
 
 function car(name = "simulator") {
   const sent: number[][] = [];
-  const t: DiagTransport & { sent: number[][] } = {
-    name,
+  // "simulator" is a made-up car by what it is (a SimTransport), not by its name. Any other name is an adapter.
+  const base: DiagTransport = name === "simulator" ? new SimTransport() : { name, open: async () => {}, close: async () => {}, request: async () => new Uint8Array() };
+  const t: DiagTransport & { sent: number[][] } = Object.assign(base, {
     sent,
     open: async () => {},
     close: async () => {},
-    request: async (_t, d) => {
+    request: async (_t: number, d: Uint8Array) => {
       sent.push([...d]);
       switch (d[0]) {
         case 0x22: return Uint8Array.of(0x62, d[1]!, d[2]!, ...saved);
@@ -31,7 +33,7 @@ function car(name = "simulator") {
         default: return Uint8Array.of(d[0]! + 0x40, d[1] ?? 0);
       }
     },
-  };
+  });
   return t;
 }
 const clock = () => {

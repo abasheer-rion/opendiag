@@ -67,6 +67,10 @@ export const PRO_CHANNELS = {
   rulesRead: "pro:rules-read",
   /** Saves the whole list of rules for this car. Each rule is checked again here. Changes nothing on the car. */
   rulesSave: "pro:rules-save",
+  assistStart: "pro:assist-start",
+  assistView: "pro:assist-view",
+  assistStop: "pro:assist-stop",
+  assistAnswer: "pro:assist-answer",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -380,4 +384,28 @@ export function parseSim(v: unknown): SimArgs {
     out.fault = o.fault;
   }
   return out;
+}
+
+/**
+ * The assisted job has one button and almost no arguments. The window cannot pick a feature, a module or
+ * a step: the session decides those. It gives the value (from the feature's own list), the owner's name
+ * for the record, the agreement for an unverified entry, and an explicit yes.
+ */
+export function parseAssistStart(v: unknown): { value: number; name: string; ack: boolean; canaryOnly: boolean } {
+  const o = plain(v, "assist-start");
+  only(o, ["value", "name", "ack", "confirm", "canaryOnly"], "assist-start");
+  if (o.canaryOnly !== undefined && typeof o.canaryOnly !== "boolean") throw new IpcRejected("assist-start: canaryOnly must be true or false");
+  const value = int(o.value, "value", 0, 3);
+  if (typeof o.name !== "string" || !/^[\p{L}\p{N} .'-]{1,40}$/u.test(o.name.trim()) || !o.name.trim()) throw new IpcRejected("assist-start: give your name, up to 40 letters");
+  if (o.confirm !== true) throw new IpcRejected("assist-start: needs an explicit yes");
+  return { value, name: o.name.trim(), ack: ackOf(o, "assist-start"), canaryOnly: o.canaryOnly === true };
+}
+
+/** Keep the change, or put the saved copy back. Putting it back writes, so it needs an explicit yes. */
+export function parseAssistAnswer(v: unknown): { choice: "keep" | "put-back" } {
+  const o = plain(v, "assist-answer");
+  only(o, ["choice", "confirm"], "assist-answer");
+  if (o.choice !== "keep" && o.choice !== "put-back") throw new IpcRejected("assist-answer: choice must be keep or put-back");
+  if (o.confirm !== true) throw new IpcRejected("assist-answer: needs an explicit yes");
+  return { choice: o.choice };
 }

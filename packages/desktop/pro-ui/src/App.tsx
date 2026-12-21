@@ -4,6 +4,7 @@ import type { NavGroup, NavNode } from "@opendiag/ui";
 import { getBridge } from "./bridge.ts";
 import type { ProApi, Status as ProStatus, Vehicle } from "./bridge.ts";
 import { Backups, Car, Coding, Faults } from "./screens.tsx";
+import { AssistedJob } from "./AssistedJob.tsx";
 import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
 import { safeModeStrip } from "./safe-mode.ts";
 import { ExpertApp } from "./expert/ExpertApp.tsx";
@@ -18,6 +19,7 @@ const NAV: NavGroup[] = [
     items: [
       { id: "car", label: "Car", icon: "car", href: "#/car" },
       { id: "faults", label: "Faults", icon: "alert", href: "#/faults" },
+      { id: "assist", label: "Assisted job", icon: "play", href: "#/assist" },
       { id: "coding", label: "Coding", icon: "sliders", href: "#/coding" },
       { id: "backups", label: "Backups", icon: "backup", href: "#/backups" },
     ],
@@ -149,6 +151,8 @@ export function App() {
         {stopped}
         {route === "faults" ? (
           <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
+        ) : route === "assist" ? (
+          <AssistedJob onChanged={refresh} onError={fail} />
         ) : route === "coding" ? (
           <Coding api={api} status={status} onChanged={refresh} onError={fail} />
         ) : route === "backups" ? (

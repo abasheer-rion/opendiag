@@ -38,8 +38,20 @@ export interface Grant {
   target: number;
   dids: ReadonlyMap<number, DidGrant>;
   security: Security;
+  /** Permission to clear fault codes, with its own list of modules. Only `clearSpec` builds one. */
+  clear?: ClearGrant;
   /** On the link's clock, in ms. Read on every frame. */
   expiresAt: number;
+}
+
+/** The only group a clear may name: every stored code of one module. Anything narrower or wider is refused. */
+export const CLEAR_ALL_CODES = 0xffffff;
+/** The group the standard sets aside for emissions-related codes. Never sent by this app. */
+export const CLEAR_EMISSIONS_GROUP = 0xffff33;
+
+/** The modules a grant lets one clear request reach. Each at most once per arming. */
+export interface ClearGrant {
+  targets: ReadonlySet<number>;
 }
 
 export type GrantSpec = Omit<Grant, "expiresAt">;
@@ -57,6 +69,9 @@ export type CeilingReason =
   | "memory"
   | "io-control"
   | "clear"
+  | "clear-group"
+  | "emissions-hidden"
+  | "clear-twice"
   | "session-type"
   | "programming-session"
   | "security-key"
@@ -86,7 +101,6 @@ const NAMED: ReadonlyMap<number, [CeilingReason, string]> = new Map([
   [0x23, ["memory", "Reading a module's memory by address is not on the list, so it is refused."]],
   [0x31, ["routine", "Routines (erase, checksum, tests) are not possible in this app, by design."]],
   [0x11, ["reset", "Resetting a module is not possible in this app, by design."]],
-  [0x14, ["clear", "Clearing codes does not go through this link."]],
   [0x28, ["comms-control", "Switching other modules off the bus is not possible in this app, by design."]],
   [0x83, ["comms-control", "Changing module timing is not possible in this app, by design."]],
   [0x85, ["comms-control", "Switching fault recording off is not possible in this app, by design."]],
@@ -109,6 +123,7 @@ export const CEILING_SERVICES: ReadonlyMap<number, string> = new Map([
   [0x10, "default session without a grant; extended session with a grant for that module"],
   [0x27, "seed request only, and only if the grant says so; the key only on a simulator"],
   [0x2e, "only a listed block on the granted module, same length, only the allowed bits changed"],
+  [0x14, "only with a clear grant: a listed module, the all-codes group, nothing narrower, never the emissions group"],
 ]);
 
 const hexOf = (n: number): string => "0x" + n.toString(16).padStart(2, "0");
@@ -148,6 +163,8 @@ export function checkFrame(target: number, data: Bytes, grant: Grant | undefined
     }
     case 0x2e:
       return checkWrite(target, data, grant, now);
+    case 0x14:
+      return checkClear(target, data, grant, now);
     default:
       return refuse("service-not-listed", `Service ${hexOf(sid)} is not on the list of allowed requests.`);
   }
@@ -155,9 +172,23 @@ export function checkFrame(target: number, data: Bytes, grant: Grant | undefined
 
 function needGrant(target: number, grant: Grant | undefined, now: number, none: string): FrameVerdict {
   if (!grant) return refuse("no-grant", none);
+  // A permission to clear codes is for clearing only: it opens no session and writes nothing.
+  if (grant.clear) return refuse("no-grant", "This permission is for clearing codes only. It opens no session and writes nothing.");
   if (target !== grant.target) return refuse("wrong-module", `Permission to write covers module ${hexOf(grant.target)}, not ${hexOf(target)}.`);
   // Written so that a clock that is not a number counts as run out, never as no limit.
   if (!(now < grant.expiresAt)) return refuse("expired", "The time allowed for writing has run out.");
+  return OK;
+}
+
+function checkClear(target: number, data: Bytes, grant: Grant | undefined, now: number): FrameVerdict {
+  const c = grant?.clear;
+  if (!grant || !c) return refuse("clear", "Clearing codes needs its own permission, and there is none.");
+  if (!(now < grant.expiresAt)) return refuse("expired", "The time allowed for clearing has run out.");
+  if (!c.targets.has(target)) return refuse("wrong-module", `Permission to clear does not cover module ${hexOf(target)}.`);
+  if (data.length !== 4) return refuse("malformed", "A clear request names one group of codes and nothing else.");
+  const group = ((data[1] as number) << 16) | ((data[2] as number) << 8) | (data[3] as number);
+  if (group === CLEAR_EMISSIONS_GROUP) return refuse("emissions-hidden", "Clearing the emissions group is never done by this app. It would hide emissions codes.");
+  if (group !== CLEAR_ALL_CODES) return refuse("clear-group", "Only a clear of every stored code of one module is allowed.");
   return OK;
 }
 
@@ -201,7 +232,23 @@ export function changeSpec(target: number, saved: ReadonlyMap<number, Bytes>, in
   return { target, dids, security };
 }
 
-/** The same blocks with no bit allowed to change: only the saved copy itself may be written. */
+/**
+ * Permission to clear codes, with a list of its own. `blocked` says, per module, why it may never be
+ * cleared (safety systems, unknown modules); a listed module that is blocked makes the whole request
+ * fail, so a plan that slipped one in cannot be armed. No block may be written under this permission.
+ */
+export function clearSpec(targets: readonly number[], blocked: (address: number) => string | undefined): GrantSpec {
+  const list = [...new Set(targets)];
+  if (list.length === 0) throw new RangeError("Nothing to clear: the permission names no module.");
+  for (const a of list) {
+    if (!Number.isInteger(a) || a < 0 || a > 0xffff) throw new RangeError("A module address that does not exist cannot be cleared.");
+    const why = blocked(a);
+    if (why !== undefined) throw new RangeError(`Module ${hexOf(a)} may never be cleared: ${why}`);
+  }
+  return { target: list[0] as number, dids: new Map(), security: "none", clear: { targets: new Set(list) } };
+}
+
+/** The same blocks with no bit allowed to change: only the saved copy itself may be written. Clearing is dropped: it cannot be put back. */
 export function restoreSpec(spec: GrantSpec): GrantSpec {
   const dids = new Map<number, DidGrant>();
   for (const [did, g] of spec.dids) dids.set(did, { len: g.len, saved: g.saved, mask: new Uint8Array(g.len) });

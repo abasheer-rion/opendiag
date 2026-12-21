@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { join } from "node:path";
 import { DiagClient, ClearingClient, NegativeResponse, TimeoutError, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan, verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
+import type { StepRecord } from "../../../core/src/pro/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import { discoverAdapters, localInterfaces } from "../../../core/src/discovery.ts";
 import type { FoundAdapter } from "../../../core/src/discovery.ts";
@@ -26,10 +27,10 @@ import type { PackDidRow, SourcesReply } from "../../pro-ui/src/expert/source-ru
 import { runLooks } from "./probe.ts";
 import type { Answer } from "./probe.ts";
 import {
-  ADAPTATIONS, CAR_FEM_ADDRESS, FEATURES, PRO_CAR_PACK, PRO_SIM_PACK, readFaultContext, CarLock, FrameLog, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  ADAPTATIONS, BackupMirror, CAR_FEM_ADDRESS, FEATURES, PRO_CAR_PACK, PRO_SIM_PACK, readFaultContext, CarLock, FrameLog, GuardedLink, GuardedReadLink, LIMITS, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armClear, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   decodeFrame, featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear, shapeFrame,
 } from "../../../core/src/pro/index.ts";
-import type { ArmOptions, ArmedLink, ArmedStatus, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
+import type { ArmOptions, ArmedLink, ArmedStatus, ClearArmer, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import type { SimEcu } from "../../../core/src/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
 import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, rollingBack, stoppedWrites, undoCoding } from "./coding.ts";
@@ -82,7 +83,7 @@ export interface SafeModeView {
   /** Time left to write, in ms, at the moment of this reply. Zero unless armed. */
   remainingMs: number;
   /** What the armed link may do. Null unless armed or stopped by a disarm. */
-  scope: "change" | "restore" | null;
+  scope: "change" | "restore" | "clear" | null;
   /** Stop does something right now: writing is armed and the saved copy is not already going back. */
   canStop: boolean;
 }
@@ -121,6 +122,9 @@ export class ProSession {
   readonly vault: Vault;
   /** Check results. A vault of its own, so the backup list stays only backups. */
   readonly checklists: Vault;
+  /** A second copy of every saved copy, in a folder of its own outside the vault. */
+  readonly mirror: BackupMirror;
+  private readonly mirrorLabel: string;
   readonly runner = new JobRunner();
   private link: DiagTransport;
   private readonly simLink: SimTransport;
@@ -170,7 +174,14 @@ export class ProSession {
   private readonly discoverFn: (host?: string) => Promise<FoundAdapter[]>;
   private readonly profilesPath: string;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number } } = {}) {
+  /** The assisted job watches each step of the jobs it starts. Watching only: it cannot change a job. */
+  private watchers: { step?: (phase: "review" | "write" | "undo", rec: StepRecord) => void; engine?: (ev: string) => void } = {};
+  /** An assisted job is going on. Nothing else may change the car, the connection or the switches until it is over. */
+  private assistHold = false;
+  /** Set for the one synchronous moment in which the assisted job itself calls in. */
+  private assistCall = false;
+
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -188,6 +199,8 @@ export class ProSession {
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
     this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
+    this.mirrorLabel = opts.mirrorDir ?? join(dir, "backup-copies");
+    this.mirror = new BackupMirror(new DiskStorage(this.mirrorLabel), this.now);
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
     this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
@@ -387,7 +400,7 @@ export class ProSession {
   }
 
   /** Makes the one armed link. Nothing else in the app can make one. */
-  private makeArmed(spec: GrantSpec, scope: "change" | "restore"): ArmedLink {
+  private makeArmed(spec: GrantSpec, scope: "change" | "restore" | "clear"): ArmedLink {
     // Only one at a time: a second arming ends the first.
     this.armedLink?.end();
     this.lastStop = undefined;
@@ -399,15 +412,21 @@ export class ProSession {
       // A simulated car needs no settling time and no keep-alive. A real one gets both.
       ...(this.isCar ? {} : { gapMs: 0, keepAliveMs: false as const }),
       drift: () => this.driftReason(inner, epoch),
+      // The simulator session must be on a made-up car, judged by what the link is and never by a name.
+      ...(this.isCar ? {} : { kind: "simulator" as const }),
+      // The battery is watched through the engine computer for as long as writing is armed.
+      volts: { target: PRO_ENGINE, minVolts: LIMITS.minVolts, sagVolts: LIMITS.sagVolts },
       ...(enet ? { health: () => enet.stats.strayReplies + enet.stats.lateReplies } : {}),
       onChange: (st) => this.armedChanged(st),
       log: (event, data) => void this.jobLog.append("safe-mode", event, data),
       ...this.armOverrides,
     };
-    const link = scope === "change" ? arm(this.wire, spec, o) : armRestore(this.wire, spec, o);
+    const link = scope === "change" ? arm(this.wire, spec, o) : scope === "clear" ? armClear(this.wire, spec, o) : armRestore(this.wire, spec, o);
     this.armedLink = link;
     return link;
   }
+
+  private readonly clearArmer: ClearArmer = { clear: (spec) => this.makeArmed(spec, "clear") };
 
   private readonly armer: Armer = {
     change: (spec) => this.makeArmed(spec, "change"),
@@ -475,7 +494,7 @@ export class ProSession {
   private readonly sleep = (ms: number): Promise<void> => (this.isCar ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
   private get env(): JobEnv {
     return {
-      link: this.wire,
+      link: new GuardedReadLink(this.wire),
       wall: () => this.now().getTime(),
       sleep: this.sleep,
       // Names the adapter, the car and this very connection. A swap or a reconnect mid-job changes it.
@@ -502,7 +521,8 @@ export class ProSession {
       simModules: this.sims,
       reader: this.reader,
       signal: this.abort?.signal,
-      clearer: new ClearingClient(readOnlyExcept(this.wire, [0x14])),
+      armer: this.clearArmer,
+      mirror: this.mirror,
       checklistVault: this.checklists,
       env: this.env,
       vault: this.vault,
@@ -514,8 +534,39 @@ export class ProSession {
       now: this.now,
     };
   }
+  /** The assisted job starts or ends. While it holds, the Coding page, a reconnect or a clear cannot slip a step in between its stages. */
+  holdForAssist(on: boolean): void {
+    this.assistHold = on;
+  }
+  /** Runs one call as the assisted job's own. The check at the top of each guarded method sees the flag in the same breath. */
+  asAssist<T>(fn: () => T): T {
+    this.assistCall = true;
+    try {
+      return fn();
+    } finally {
+      this.assistCall = false;
+    }
+  }
+  /** Turns away a call from anywhere but the assisted job while that job holds the car. */
+  private notHeldByAssist(): void {
+    const mine = this.assistCall;
+    this.assistCall = false;
+    if (this.assistHold && !mine) throw new IpcRejected("An assisted job is running. Stop it or wait for it to finish first.");
+  }
+  /** Which car this window is talking to, without the connection's count. Changes on a reconnect to another car or another adapter. */
+  get carKey(): string {
+    return `${this.adapter.id}|${this.vin}`;
+  }
+  /** A line in the job journal from the assisted job. */
+  note(event: string, data?: Record<string, unknown>): void {
+    void this.jobLog.append("assist", event, data);
+  }
+  /** Lets the assisted job see each step and each engine journal line of the jobs it starts. Pass nothing to stop watching. */
+  watch(w: ProSession["watchers"] = {}): void {
+    this.watchers = w;
+  }
   private codingDeps(ack = false): CodingDeps {
-    return { adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
+    return { ...(this.watchers.engine ? { onEngine: this.watchers.engine } : {}), adapter: this.adapter, mode: this.mode, guard: this.guard, ack, engine: PRO_ENGINE, simModules: this.sims, reader: this.reader, safeLink: this.safe, armer: this.armer, mirror: this.mirror, ...(this.twinTweak ? { twinTweak: this.twinTweak } : {}), vault: this.vault, checklistVault: this.checklists, env: this.env, addresses: this.addresses, vin: this.vin, rows: this.rows, journalPath: this.journalPath, ...(this.abort ? { signal: this.abort.signal } : {}), ...(this.active ? { lock: this.active } : {}), log: this.jobLog, now: this.now };
   }
 
   /** Frames after `since`, with the state of the hash chain. Nothing here can send. */
@@ -659,6 +710,7 @@ export class ProSession {
    * refuses while a job holds the car. Addresses the scan never sends to are listed as skipped and are not touched.
    */
   async scanRead(): Promise<ScanReply> {
+    this.notHeldByAssist();
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. The scan waits for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is already running.");
     if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
@@ -714,6 +766,7 @@ export class ProSession {
    * another read is under way. They all go through the same guarded link as a job does, one after the other.
    */
   private lookGate(what: string): void {
+    this.notHeldByAssist();
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected(`A job is running. ${what} waits for it to finish.`);
     if (this.scanning) throw new IpcRejected(`A scan is running. ${what} waits for it to finish.`);
     if (this.looking) throw new IpcRejected("A read of data identifiers is already running. Wait for it to finish, or stop it.");
@@ -937,6 +990,7 @@ export class ProSession {
 
   /** Picks the simulator or a real car. Either way Real car mode goes back to off and open reviews are dropped. */
   async connect(adapter: "sim" | "enet", host?: string, port?: number, extra: { tester?: number; gateway?: number; timing?: Timing } = {}) {
+    this.notHeldByAssist();
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
     if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
@@ -998,6 +1052,7 @@ export class ProSession {
    */
   setRealCar(on: boolean, fSeries = false) {
     if (on) {
+      this.notHeldByAssist();
       if (!this.isCar || !this.carLink) throw new IpcRejected("Real car mode needs a real car. Connect over ENET first.");
       if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
       if (this.conn && this.conn.readOnly.length) throw new IpcRejected(`This connection is read only: ${this.conn.readOnly.join("; ")}. Connect with the default settings to write.`);
@@ -1056,6 +1111,7 @@ export class ProSession {
   }
 
   async clearRun(planId: string, reason: Reason) {
+    this.notHeldByAssist();
     const plan = this.plans.get(planId);
     if (!plan) throw new IpcRejected("clear-run: review the plan first");
     return this.withLease(() => this.cancellable("clear", async () => {
@@ -1154,29 +1210,49 @@ export class ProSession {
   }
 
   async codingPlan(feature: string, value: number, ack = false) {
+    this.notHeldByAssist();
     await this.requireFem();
-    const r = await this.cancellable("review", () => planCoding(this.codingDeps(ack), this.runner, feature, value));
+    const w = this.watchers.step;
+    const r = await this.cancellable("review", () => planCoding(this.codingDeps(ack), this.runner, feature, value, w ? { onStep: (rec) => w("review", rec) } : {}));
     if (r.proposal && r.backup) this.proposals.set(r.proposal.id, { proposal: r.proposal, backup: r.backup });
     return { job: r.job, proposal: r.proposal };
   }
 
-  async codingApply(proposalId: string, name: string, ack = false) {
+  async codingApply(proposalId: string, name: string, ack = false, canaryOnly = false) {
+    this.notHeldByAssist();
     const p = this.proposals.get(proposalId);
     if (!p) throw new IpcRejected("coding-apply: review the change first");
     return this.withLease(() => this.cancellable("write", async () => {
       this.proposals.delete(proposalId);
       await this.requireFem();
-      return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name);
+      const w = this.watchers.step;
+      return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name, { ...(w ? { onStep: (rec: StepRecord) => w("write", rec) } : {}), ...(canaryOnly ? { canaryOnly: true } : {}) });
     }));
   }
 
-  async codingUndo(backupId: string, feature: string, ack = false) {
+  async codingUndo(backupId: string, feature: string, ack = false, holds?: string) {
+    this.notHeldByAssist();
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
     return this.withLease(() => this.cancellable("undo", async () => {
       await this.requireFem();
-      return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup);
+      const w = this.watchers.step;
+      return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup, { ...(w ? { onStep: (rec: StepRecord) => w("undo", rec) } : {}), ...(holds !== undefined ? { holds } : {}) });
     }));
+  }
+
+  /** The whole block a feature changes, as the module holds it now, in hex. Read only. */
+  async readBlock(featureId: string): Promise<string> {
+    const f = featuresFor(this.adapter).find((x) => x.id === featureId);
+    const opt = f ? packFor(f).coding.find((o) => o.id === f.optionId) : undefined;
+    if (!f || !opt) throw new IpcRejected("No such feature for this adapter.");
+    const b = await this.reader.readDataByIdentifier(f.module.address, opt.block.did);
+    return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+
+  /** Where the second copy of the saved copies is kept, in words the owner can use. */
+  get extraCopyFolder(): string {
+    return this.mirrorLabel;
   }
 
   vaultList() {
@@ -1202,6 +1278,7 @@ export class ProSession {
    * checklist again from the start.
    */
   async leaveStopped(c: { confirm: true; understood: true; copyMissingUnderstood?: boolean }): Promise<{ left: number; skipped: number; realCarModeOff: boolean; copyMissing: number; message: string }> {
+    this.notHeldByAssist();
     if (c.confirm !== true || c.understood !== true) throw new IpcRejected("leave-stopped: needs an explicit yes");
     if (this.runner.isBusy || this.current) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.isCar && !this.carLink) throw new IpcRejected("Connect to the car first. Closing a stopped put-back is done on the car it belongs to.");
@@ -1233,6 +1310,7 @@ export class ProSession {
   }
 
   async recover() {
+    this.notHeldByAssist();
     try {
       // Nothing unfinished means nothing to write, so no lock is needed.
       if (openWrites(this.journalPath) === 0) return [];

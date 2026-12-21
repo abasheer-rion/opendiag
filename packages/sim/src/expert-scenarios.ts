@@ -4,6 +4,7 @@
  * data is in it, it never grows past its cap, and a dying link leaves error lines and not a crash.
  * Everything runs on the simulated car. Nothing here has touched a real one.
  */
+import { WRAPS } from "../../core/src/index.ts";
 import type { DiagTransport } from "../../core/src/index.ts";
 import { DEFAULT_CAP, SIM_LIGHT_MODULE, verifyChain } from "../../core/src/pro/index.ts";
 import { buildTree, findNode } from "../../desktop/pro-ui/src/expert/model.ts";
@@ -50,8 +51,9 @@ export async function expertUnlockRedacted(): Promise<ScenarioResult> {
   try {
     const secrets: string[] = [];
     const inner = (x.s as unknown as { link: DiagTransport }).link;
-    const tap: DiagTransport = {
+    const tap: DiagTransport & { readonly [WRAPS]: DiagTransport } = {
       name: inner.name,
+      [WRAPS]: inner,
       open: () => inner.open(),
       close: () => inner.close(),
       request: async (t, d, ms) => {

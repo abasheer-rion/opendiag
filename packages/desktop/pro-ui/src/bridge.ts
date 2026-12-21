@@ -41,7 +41,7 @@ export interface SafeMode {
   line: string;
   /** Time left to write when this reply was made, in ms. Zero unless armed. */
   remainingMs: number;
-  scope: "change" | "restore" | null;
+  scope: "change" | "restore" | "clear" | null;
   /** Stop does something right now. */
   canStop: boolean;
 }

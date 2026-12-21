@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SimTransport, fromHex, readOnly } from "../../core/src/index.ts";
-import type { Backup } from "../../core/src/index.ts";
+import { SimTransport, WRAPS, fromHex, readOnly } from "../../core/src/index.ts";
+import type { Backup, DiagTransport } from "../../core/src/index.ts";
 import { SafeLink, arm, changeSpec } from "../../core/src/pro/index.ts";
 import { LAB_MODULE, LAB_PACK, LabEngine, LabPlanner, WriteTransport, consentFor, intendedFor, rehearse } from "../src/index.ts";
 import { Journal } from "../src/index.ts";
@@ -44,7 +44,7 @@ test("the planner works on a read-only link and sends no write, no session and n
   const backup = await r.backup();
   const sim = new SimTransport(labVehicle({ unlock: true }));
   const sent: number[] = [];
-  const spy = { name: sim.name, open: () => sim.open(), close: () => sim.close(), request: (t: number, d: Uint8Array) => (sent.push(d[0]!), sim.request(t, d)) };
+  const spy = { name: sim.name, [WRAPS]: sim as DiagTransport, open: () => sim.open(), close: () => sim.close(), request: (t: number, d: Uint8Array) => (sent.push(d[0]!), sim.request(t, d)) };
   const planner = new LabPlanner({ link: new SafeLink(spy), pack: LAB_PACK, journal: r.journal, config: { allowedModules: [T] } });
   const plan = await planner.plan({ target: T, backup, changes: [AMBIENT] });
   assert.equal(plan.preview.changes[0]?.after, "Extended");
