@@ -37,7 +37,7 @@ export function RulesPane({ rules }: { rules: RulesState }) {
       setNote("");
     }
   };
-  const fieldHint = what === "module" ? "code or id" : what === "fault" ? "fault code, e.g. 480A01" : "identifier, e.g. F190";
+  const fieldHint = what === "module" ? "code or id" : what === "fault" ? "fault code, e.g. 480A01 (made up)" : "identifier, e.g. F190";
 
   return (
     <div className="ru">

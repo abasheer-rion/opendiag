@@ -107,6 +107,12 @@ export function ConsolePane({ api, address, title, status, entries, meta, protec
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [rows.length]);
 
+  // While the owner is composing, the line that says yes or no and the answer stay on screen, whatever the table above holds.
+  const replyEl = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (document.activeElement === input.current) replyEl.current?.scrollIntoView({ block: "nearest" });
+  }, [text, reply]);
+
   const off = status
     ? consoleOff({ connected: status.connected, jobPhase: status.job ? `${status.job.kind} ${status.job.phase}` : null, busy: status.busy, lock: status.carLock.state, lockMessage: status.carLock.message })
     : "no answer from the app yet";
@@ -122,7 +128,7 @@ export function ConsolePane({ api, address, title, status, entries, meta, protec
     try {
       const r: LookFrameReply = await api.lookFrame({ target: address, frame: text });
       const line = r.kind === "ok" ? `OK  ${r.response || "-"}  ${r.ms.toFixed(1)} ms  ${r.reading}` : r.kind === "nrc" ? `NRC ${hex2(r.nrc ?? 0)}  ${r.name}  ${r.ms.toFixed(1)} ms  ${r.reading}` : `no answer in time  ${r.ms.toFixed(1)} ms`;
-      setReply({ tone: r.kind === "ok" ? "ok" : r.kind === "nrc" ? "warn" : "alert", line });
+      setReply({ tone: r.kind === "ok" ? "ok" : r.kind === "nrc" ? "warn" : /^3E 80$/i.test(r.request) ? "dim" : "alert", line });
     } catch (e) {
       setReply({ tone: "alert", line: `refused  ${e instanceof Error ? e.message : "not asked"}` });
     } finally {
@@ -266,7 +272,7 @@ export function ConsolePane({ api, address, title, status, entries, meta, protec
       <p className={`ex-line co-why ${off ? "t-warn" : typed ? "ex-dim" : !parsed.ok ? "t-warn" : verdict?.allowed ? "ex-dim" : "t-alert"}`} role="status">
         {off ? `console off: ${off}` : typed ? `one frame, at most ${MAX_FRAME} bytes, one every ${COMPOSE_GAP_MS} ms. Reads only: 19  22  3E  10 01  OBD 01 02 03 07 09 0A` : !parsed.ok ? parsed.why : verdict?.allowed ? `reads: ${verdict.reads}` : `refused: ${verdict?.why}`}
       </p>
-      <p className={`ex-line co-reply ${reply.tone === "dim" ? "ex-dim" : `t-${reply.tone}`}`} role="status">
+      <p ref={replyEl} className={`ex-line co-reply ${reply.tone === "dim" ? "ex-dim" : `t-${reply.tone}`}`} role="status">
         {reply.line || "\u00a0"}
       </p>
       {exp && (

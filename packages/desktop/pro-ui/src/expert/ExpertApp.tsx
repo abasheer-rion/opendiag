@@ -261,7 +261,17 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
             ) : activeId ? (
               <Pane node={findNode(tree, activeId)} ctx={{ api, rules, ...(state.hint ? { hint: state.hint } : {}), ...(status ? { status } : {}), ...(vehicle ? { vehicle } : {}), statusAt, vehicleAt, now, ...(log.meta ? { log: log.meta } : {}), entries: log.entries, scan, onChanged, onConnected, tree, lang: state.lang, onOpenSimple: (r) => onSimple(r) }} />
             ) : (
-              <p className="ex-line ex-dim">{vehicle ? `${vehicle.modules.length} modules  g then an address, or Down and Enter` : "no scan yet"}</p>
+              <section className="ex-empty" aria-label="Start">
+                <h2>start</h2>
+                <p className="ex-line">{vehicle ? `${vehicle.modules.length} modules on this car. Nothing is open yet.` : "no scan yet. Nothing to open."}</p>
+                {vehicle && (
+                  <>
+                    <p className="ex-line ex-dim">g 40  jump to a module by its address</p>
+                    <p className="ex-line ex-dim">F4 F5 F6 F9  faults, live values, coding bytes, frame console of the chosen module</p>
+                    <p className="ex-line ex-dim">F3  scan table   F2  link   F8  rules   Ctrl+K  palette   ?  every key</p>
+                  </>
+                )}
+              </section>
             )}
           </div>
         </section>

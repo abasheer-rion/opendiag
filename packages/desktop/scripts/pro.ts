@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { MIME } from "../src/security.ts";
 import { createProDispatcher, handleProIpc } from "../src/pro/handlers.ts";
 import { ProSession } from "../src/pro/session.ts";
+import { webRequestAllowed } from "../src/pro/web-guard.ts";
 
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(desktop, "..", "..");
@@ -49,7 +50,8 @@ function serve(port: number): void {
   const host = `127.0.0.1:${port}`;
   createServer(async (req, res) => {
     // Loopback only, and only our own page may call the helper.
-    if (req.headers.host !== host) return void res.writeHead(403).end();
+    const h = req.headers;
+    if (!webRequestAllowed(h.host, h.origin, h["sec-fetch-site"] as string | undefined, host)) return void res.writeHead(403).end();
     if (req.method === "POST" && req.url === "/pro-ipc") {
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c as Buffer);

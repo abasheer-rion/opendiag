@@ -68,8 +68,8 @@ const needModule = (f: PaletteFacts, what: string): string => (f.chosen === unde
 export function verbHelp(v: Verb): string {
   switch (v) {
     case "open": return "open 40";
-    case "read": return "read F190  or  read 480A01";
-    case "ignore": return "ignore  or  ignore code 480A01  or  ignore did F190";
+    case "read": return "read F190  or  read 480A01 (made-up code)";
+    case "ignore": return "ignore  or  ignore code 480A01 (made-up)  or  ignore did F190";
     case "filter": return "filter text";
     default: return v;
   }

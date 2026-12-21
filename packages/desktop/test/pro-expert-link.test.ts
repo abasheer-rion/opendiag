@@ -319,6 +319,10 @@ test("verdict: tone is the worst layer, and green only when every layer is", () 
   assert.equal(tone({ diag: { kind: "no-answer", target: 0x10 } }), "alert");
   assert.equal(tone({ diag: { kind: "negative", target: 0x40, nrc: 0x22, nrcName: "conditions not correct" } }), "warn");
   assert.equal(tone({ acks: 0, responses: 0, diag: { kind: "none" } }), "alert");
+  // A routine "I do not have that" (unknown identifier) is a working link, not a warning. Busy and the like are still amber.
+  assert.equal(tone({ diag: { kind: "negative", target: 0x12, nrc: 0x31, nrcName: "request out of range" } }), "ok");
+  assert.equal(tone({ diag: { kind: "negative", target: 0x12, nrc: 0x21, nrcName: "busy" } }), "warn");
+  assert.equal(tone({ diag: { kind: "negative", target: 0x12, nrc: 0x31, nrcName: "request out of range" }, state: "degraded" }), "warn");
 });
 
 test("verdict: made from what main reports, an unconnected link reads as dashes", () => {

@@ -331,8 +331,14 @@ function diagWord(d: DiagFact): Word {
   if (d.kind === "ok") return W("OK", "ok");
   const at = d.target === undefined ? "" : ` ${hexByte(d.target)}`;
   if (d.kind === "no-answer") return W(`NO-ANSWER${at}`, "alert");
-  return W(`NEG${at} ${d.nrc === undefined ? "" : hexByte(d.nrc)} ${d.nrcName ?? ""}`.replace(/\s+/g, " ").trim(), "warn");
+  // A module saying "not supported" or "out of range" to a question it has no answer to is the normal reply to a look at an unknown
+  // identifier. The diagnostic layer works; it is not a fault, so it is not amber. Busy, conditions and the like still are.
+  const routine = d.nrc !== undefined && ROUTINE_NRCS.has(d.nrc);
+  return W(`NEG${at} ${d.nrc === undefined ? "" : hexByte(d.nrc)} ${d.nrcName ?? ""}`.replace(/\s+/g, " ").trim(), routine ? "info" : "warn");
 }
+
+/** Refusals that mean "I do not have that": service, sub-function, length, out of range, and the two session ones. */
+export const ROUTINE_NRCS: ReadonlySet<number> = new Set([0x11, 0x12, 0x13, 0x31, 0x7e, 0x7f]);
 
 /** One line in codes that pins a failure to the layer it happened in. Never a sentence. */
 export function linkVerdict(v: VerdictIn): Verdict {

@@ -663,6 +663,7 @@ export class ProSession {
     if (this.scanning) throw new IpcRejected("A scan is already running.");
     if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
     if (this.isCar && !this.carLink) throw new IpcRejected("Not connected to a car. Connect first.");
+    this.otherWindowGate("The scan");
     this.scanning = true;
     try {
       const sims = this.sims;
@@ -717,6 +718,13 @@ export class ProSession {
     if (this.scanning) throw new IpcRejected(`A scan is running. ${what} waits for it to finish.`);
     if (this.looking) throw new IpcRejected("A read of data identifiers is already running. Wait for it to finish, or stop it.");
     if (this.isCar && !this.carLink) throw new IpcRejected("Not connected to a car. Connect first.");
+    this.otherWindowGate(what);
+  }
+
+  /** A look waits while another Pro window holds this car: its job may be in an extended session that any frame of ours could disturb. */
+  private otherWindowGate(what: string): void {
+    const lv = this.lockView();
+    if (lv.state === "other" || lv.state === "waiting") throw new IpcRejected(lv.message || `Another Pro window holds this car. ${what} waits for it.`);
   }
 
   /** The snapshot and extended records of one stored code. Two 0x19 reads, shown as bytes. */
@@ -892,8 +900,6 @@ export class ProSession {
   private lastCompose: number | undefined;
   async lookFrame(target: number, frame: string): Promise<LookFrameReply> {
     this.lookGate("The console");
-    const lv = this.lockView();
-    if (lv.state === "other" || lv.state === "waiting") throw new IpcRejected(lv.message || "Another Pro window holds this car. The console waits for it.");
     if (!this.addresses.includes(target)) throw new IpcRejected("look-frame: no such module on this car");
     if (skippedModules(this.rulesNow()).has(target)) throw new IpcRejected("look-frame: a read-skip rule covers this module. Remove it on the Rules screen first.");
     const p = parseFrameText(frame);
@@ -919,7 +925,8 @@ export class ProSession {
         }
         return { ...base, response: shown.hex, kind: "ok", ms: took(), reading };
       } catch (e) {
-        if (e instanceof TimeoutError) return { ...base, response: "", kind: "timeout", ms: took(), reading: "no answer in time" };
+        // 3E 80 asks the module not to answer. Silence is the expected result, and the reading says so rather than calling it a failure.
+        if (e instanceof TimeoutError) return { ...base, response: "", kind: "timeout", ms: took(), reading: p.bytes[0] === 0x3e && p.bytes[1] === 0x80 ? "no answer, as asked: 80 tells the module not to reply" : "no answer in time" };
         if (e instanceof WriteBlockedError) throw new IpcRejected(`look-frame: ${e.message}`);
         throw e;
       }

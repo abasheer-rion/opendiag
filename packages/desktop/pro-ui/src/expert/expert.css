@@ -1,5 +1,6 @@
 /* Expert mode: dense, terse, hex first. Same dark family as the rest. Tokens only, no inline styles, no animation. */
-.ex { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto 28px; background: var(--bg); color: var(--text-body); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 22px; }
+.ex { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto 28px; background: var(--bg); color: var(--text-body); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 22px; white-space: pre-wrap; }
+/* Two spaces in the text are a visible gap (a key hint after a label, a field after a field), so spaces are kept. */
 .ex * { box-sizing: border-box; }
 .ex button { font: inherit; color: inherit; }
 .ex :focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
