@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DiagClient, ClearingClient, NegativeResponse, TimeoutError, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
+import { DiagClient, ClearingClient, NegativeResponse, TimeoutError, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan, verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import { discoverAdapters, localInterfaces } from "../../../core/src/discovery.ts";
@@ -16,6 +16,8 @@ import type { KnownModule, ScanReply, ScanResult } from "../../pro-ui/src/expert
 import { STANDARD_DIDS, STOP_WORDS, gapWait, probeAllowed, readAllowed } from "../../pro-ui/src/expert/did-rules.ts";
 import { COMPOSE_GAP_MS, composeCheck, hexOfBytes, parseFrameText } from "../../pro-ui/src/expert/console-rules.ts";
 import type { LookFrameReply } from "../../pro-ui/src/expert/console-rules.ts";
+import { fieldValue } from "../../pro-ui/src/expert/coding-rules.ts";
+import type { BackupView, BlockView, CodingViewReply } from "../../pro-ui/src/expert/coding-rules.ts";
 import type { PackDid, ProbeReply, StopReason, ValueReadReply } from "../../pro-ui/src/expert/did-rules.ts";
 import { tally } from "../../pro-ui/src/expert/source-rules.ts";
 import type { PackDidRow, SourcesReply } from "../../pro-ui/src/expert/source-rules.ts";
@@ -1025,6 +1027,76 @@ export class ProSession {
       out.push({ ...f, values: opt?.values ?? [], warnings: opt?.warnings ?? [], current, needsAck: featureNeedsAck(f), confidenceWord: CONFIDENCE_WORDS[f.confidence].word, confidenceLine: CONFIDENCE_WORDS[f.confidence].line });
     }
     return out;
+  }
+
+  /**
+   * The coding blocks of one module as bytes, for the Expert window. Look only: it reads each block our packs name for this
+   * module with 0x22, lists the saved copies of the module from the vault, and works out the pack default and the checksum
+   * check. It goes through the same door as every look, and it asks for nothing that changes a module.
+   */
+  async codingView(target: number): Promise<CodingViewReply> {
+    this.lookGate("Reading coding blocks");
+    if (!this.addresses.includes(target)) throw new IpcRejected("coding-view: no such module on this car");
+    const prot = protectionOf(target, this.rows, this.sims);
+    const vin = this.vin;
+    this.looking = true;
+    try {
+      const blocks: BlockView[] = [];
+      for (const f of featuresFor(this.adapter).filter((x) => x.module.address === target)) {
+        const pack = packFor(f);
+        const opt = pack.coding.find((o) => o.id === f.optionId);
+        if (!opt) continue;
+        // A block is protected by the same rule a coding job uses: the body module counts as open for lighting features only.
+        const blockProt = protectionOf(target, this.rows, this.sims, { kind: "code", category: f.category }).protected;
+        const c = opt.integrity?.checksum;
+        const checksum = c ? { kind: c.kind, from: c.covers[0], to: c.covers[1], at: c.store_at, len: c.store_len } : undefined;
+        const field = { byte: opt.field.byte_offset, bit: opt.field.bit_offset, bits: opt.field.bit_length, label: opt.label, values: (opt.values ?? []).map((v) => ({ raw: v.raw, label: v.label })) };
+        const base = { featureId: f.id, did: opt.block.did, length: opt.block.length, label: opt.label, module: target, confidence: f.confidence, simulatorOnly: pack.simulator_only === true, field, ...(checksum ? { checksum } : {}), defaultRaw: opt.default_raw ?? null, hasEntry: true };
+        const a = readAllowed({ did: opt.block.did, protectedModule: blockProt, realCar: this.isCar });
+        if (!a.allowed) {
+          blocks.push({ ...base, hex: "", error: a.why, fieldRaw: null });
+          continue;
+        }
+        try {
+          const b = await this.reader.readDataByIdentifier(target, opt.block.did, 600);
+          const fresh = Array.from(b);
+          blocks.push({ ...base, hex: toHex(b), fieldRaw: fieldValue(fresh, field) ?? null, ...(fresh.length !== opt.block.length ? { error: `the module gave ${fresh.length} bytes, the pack says ${opt.block.length}` } : {}) });
+        } catch (e) {
+          blocks.push({ ...base, hex: "", fieldRaw: null, error: e instanceof NegativeResponse ? `the module refused: 0x${e.nrc.toString(16).toUpperCase()} ${NRC_NAMES[e.nrc] ?? "unknown"}` : e instanceof TimeoutError ? "the module did not answer" : "the module did not give this block" });
+        }
+      }
+      const backups: BackupView[] = [];
+      let badFiles = 0;
+      for (const m of await this.vault.list()) {
+        if (!m.ok) {
+          badFiles++;
+          continue;
+        }
+        if (m.kind !== "coding-backup") continue;
+        try {
+          const b = (await this.vault.load(m.id)).payload as Backup;
+          if (b.module_addr !== target) continue;
+          backups.push({
+            id: m.id,
+            seq: m.seq,
+            label: m.label,
+            created: m.created,
+            vin: b.vin ?? "",
+            vinMatch: (b.vin ?? "") === vin,
+            real: b.pack === PRO_CAR_PACK.pack_id,
+            verified: b.verified,
+            hashOk: await verifyBackupHash(b),
+            blocks: b.dids.map((x) => ({ did: x.did, len: x.len, hex: x.hex.toUpperCase().replace(/(..)(?=.)/g, "$1 ") })),
+          });
+        } catch {
+          badFiles++;
+        }
+      }
+      this.frames.note(`coding view 0x${target.toString(16).toUpperCase()}: ${blocks.length} blocks, ${backups.length} copies`);
+      return { at: Date.now(), target, vin, protectedModule: prot.protected, protectedWhy: prot.reason ?? "", blocks, backups: backups.slice(-12), badFiles };
+    } finally {
+      this.looking = false;
+    }
   }
 
   async codingPlan(feature: string, value: number, ack = false) {

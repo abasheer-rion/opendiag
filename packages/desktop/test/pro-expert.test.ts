@@ -541,7 +541,7 @@ test("look only: no Expert file calls anything that changes the car or names a w
   // The calls that act: Stop writing (turns writing off), connect (Link screen only), saving and deleting the owner's own profiles. Everything else reads.
   const calls = new Set<string>();
   for (const f of expertFiles()) for (const m of src(`expert/${f}`).matchAll(/\bapi\.([a-zA-Z]+)\(/g)) calls.add(m[1]!);
-  assert.deepEqual([...calls].sort(), ["connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "scanRead", "sourcesRead", "valueProbe", "valueRead", "valueStop", "vault"]);
+  assert.deepEqual([...calls].sort(), ["codingView", "connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "scanRead", "sourcesRead", "valueProbe", "valueRead", "valueStop", "vault"]);
 });
 
 test("repo rules: Expert source has no inline style, no hex colour, no 'linear', no animation, and motion only on transform and opacity", () => {

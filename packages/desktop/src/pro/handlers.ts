@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultRecord, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseSim, parseValueProbe, parseValueRead } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseSim, parseValueProbe, parseValueRead } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
 
@@ -102,6 +102,8 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.sourcesRead:
           noArgs(args, "sources-read");
           return s.sourcesRead();
+        case PRO_CHANNELS.codingView:
+          return s.codingView(parseCodingView(args).target);
         case PRO_CHANNELS.lookFrame: {
           const a = parseLookFrame(args);
           return s.lookFrame(a.target, a.frame);

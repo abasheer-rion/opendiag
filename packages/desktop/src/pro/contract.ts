@@ -59,6 +59,8 @@ export const PRO_CHANNELS = {
   sourcesRead: "pro:sources-read",
   /** Look only: one frame from a short list of reads, composed by the owner. Everything that could change the car is refused in main. */
   lookFrame: "pro:look-frame",
+  /** Look only: the coding blocks of one module as bytes, the saved copies of them, and a checksum check. It changes nothing. */
+  codingView: "pro:coding-view",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -228,6 +230,13 @@ export function parseLookFrame(v: unknown): { target: number; frame: string } {
   const p = parseFrameText(o.frame);
   if (!p.ok) throw new IpcRejected(`look-frame: ${p.why}`);
   return { target: target0(o.target, "look-frame"), frame: o.frame };
+}
+
+/** One module whose coding blocks are to be looked at. Nothing else can be named: the blocks come from our own packs. */
+export function parseCodingView(v: unknown): { target: number } {
+  const o = plain(v, "coding-view");
+  only(o, ["target"], "coding-view");
+  return { target: target0(o.target, "coding-view") };
 }
 
 /** A short list of identifiers to read. There is no way to name a service here: the call is a read of data and nothing else. */
