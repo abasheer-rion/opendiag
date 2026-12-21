@@ -20,6 +20,8 @@ export function AssistedJob({ onChanged, onError }: { onChanged: () => void; onE
   const [starting, setStarting] = useState(false);
   const [asking, setAsking] = useState(false);
   const live = useRef(false);
+  // A second click in the same moment is turned away here, before it can reach the app and show an error next to a good result.
+  const sending = useRef(false);
 
   const look = useCallback(() => api.view().then((v) => (live.current = true, setView(v)), onError), [api, onError]);
   useEffect(() => void look(), [look]);
@@ -33,7 +35,8 @@ export function AssistedJob({ onChanged, onError }: { onChanged: () => void; onE
   }, [view, value]);
 
   const start = async () => {
-    if (value === null) return;
+    if (value === null || sending.current) return;
+    sending.current = true;
     setStarting(true);
     const poll = setInterval(() => void look(), 400);
     try {
@@ -42,18 +45,22 @@ export function AssistedJob({ onChanged, onError }: { onChanged: () => void; onE
       onError(e);
     } finally {
       clearInterval(poll);
+      sending.current = false;
       setStarting(false);
       onChanged();
     }
   };
   const stop = () => api.stop().then((r) => toast(r.message), onError).finally(() => void look());
   const answer = async (choice: "keep" | "put-back") => {
+    if (sending.current) return;
+    sending.current = true;
     setAsking(true);
     try {
       setView(await api.answer({ choice, confirm: true }));
     } catch (e) {
       onError(e);
     } finally {
+      sending.current = false;
       setAsking(false);
       onChanged();
     }
