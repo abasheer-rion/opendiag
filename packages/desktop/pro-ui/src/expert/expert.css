@@ -249,7 +249,8 @@
 .co-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); height: 176px; overflow: auto; padding: var(--space-2) var(--space-3); margin-top: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
 .co-pc { display: grid; grid-template-columns: 3ch 9ch minmax(0, 1fr); gap: var(--space-2); margin: 0; }
 .co-in { width: min(48ch, 100%); }
-.co-why, .co-reply { min-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-reply { min-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-why { min-height: 22px; overflow-wrap: anywhere; }
 .co-exp { height: 12em; }
 @media (max-width: 720px) { .co-detail { grid-template-columns: minmax(0, 1fr); } }
 
@@ -271,7 +272,8 @@
 .cd-blocks { display: flex; gap: 6px; flex-wrap: wrap; }
 .cd-blk.is-on, .cd-c.is-on { border-color: var(--focus); }
 .cd-cmp { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.cd-grid { display: grid; gap: 0; }
+.cd { min-width: 0; }
+.cd-grid { display: grid; gap: 0; overflow-x: auto; }
 .cd-row { display: grid; grid-template-columns: 4ch auto 16ch; gap: 12px; align-items: center; }
 .cd-bytes { display: grid; grid-template-columns: repeat(16, 3ch); gap: 2px; }
 .cd-b { all: unset; box-sizing: border-box; width: 3ch; height: 22px; text-align: center; line-height: 22px; border-radius: var(--radius-sm); cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -307,6 +309,7 @@
 .ex-fk.is-off { color: var(--muted); }
 .ex-fhint { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 900px) { .ex-fhint { display: none; } }
+@media (max-width: 760px) { .ex-fw { display: none; } }
 
 /* The palette: one box over the workspace. A plain div, so the window's own key handler keeps working. */
 .ex-pal { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-md); padding: var(--space-2); z-index: 20; }

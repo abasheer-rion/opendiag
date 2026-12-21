@@ -149,12 +149,15 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
       const t = e.target instanceof HTMLElement ? e.target : null;
       if (t && ignoreTarget({ tag: t.tagName, editable: t.isContentEditable, inDialog: t.closest?.('[role="dialog"]') != null || document.querySelector('[role="dialog"][aria-modal="true"]') != null, ownsArrows: t.closest?.("[data-own-arrows]") != null }, e.key)) return;
       const a = mapKey(e, state.input);
+      // While a prompt or the palette is open every key belongs to it. The panes have their own single-letter keys (r, d, f, c);
+      // this listener runs first and keeps them from also firing on a letter that is being typed into the prompt.
+      if (state.input.kind !== "none" && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopImmediatePropagation();
       if (!a) return;
       e.preventDefault();
       dispatch(a);
     };
-    window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
+    window.addEventListener("keydown", on, true);
+    return () => window.removeEventListener("keydown", on, true);
   }, [dispatch, state.input]);
 
   // What the reducer cannot do itself. A route in Simple, or a new hide rule. Done once, then cleared.
@@ -290,7 +293,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
             return (
               <button key={k.key} type="button" className={`ex-fk${off ? " is-off" : ""}`} aria-disabled={off} aria-keyshortcuts={k.key} title={off ? "choose a module first" : undefined} onClick={() => dispatch(k.key === "F1" ? { t: "help" } : { t: "fn", n: footerKey(k.key) })}>
                 <b>{k.key}</b>
-                {k.word}
+                <span className="ex-fw">{k.word}</span>
               </button>
             );
           })}

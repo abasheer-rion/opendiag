@@ -199,7 +199,7 @@ export const FKEYS: readonly FKey[] = [
 /** Keys that work inside the pane that is open. Short on purpose: the pane itself shows the rest. */
 export function paneHints(id: string | undefined): string {
   if (!id) return "g address  / filter  Enter open";
-  if (id === "work:rules") return "Tab field  Enter add  x remove row";
+  if (id === "work:rules") return "Tab field  Enter add rule";
   if (id === "modules:scan") return "r scan again  Up Down row";
   switch (id.split(":")[2]) {
     case "faults": return "Up Down row  Enter record  f filter  a active  r read";
