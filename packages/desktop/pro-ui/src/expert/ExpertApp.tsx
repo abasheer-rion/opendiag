@@ -144,7 +144,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target instanceof HTMLElement ? e.target : null;
-      if (t && ignoreTarget({ tag: t.tagName, editable: t.isContentEditable, inDialog: t.closest?.('[role="dialog"]') != null || document.querySelector('[role="dialog"][aria-modal="true"]') != null }, e.key)) return;
+      if (t && ignoreTarget({ tag: t.tagName, editable: t.isContentEditable, inDialog: t.closest?.('[role="dialog"]') != null || document.querySelector('[role="dialog"][aria-modal="true"]') != null, ownsArrows: t.closest?.("[data-own-arrows]") != null }, e.key)) return;
       const a = mapKey(e, state.input);
       if (!a) return;
       e.preventDefault();

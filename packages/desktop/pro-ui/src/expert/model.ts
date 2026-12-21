@@ -49,7 +49,7 @@ function moduleNode(m: Vehicle["modules"][number]): TNode {
     children: [
       leaf(`${id}:identity`, "Identifikation", "Identity", "R", true),
       leaf(`${id}:faults`, "Fehlerspeicher", "Faults", "R", true),
-      leaf(`${id}:live`, "Istwerte", "Live values", "R", false, "not in this build"),
+      leaf(`${id}:live`, "Istwerte", "Live values", "R", true),
       leaf(`${id}:actuators`, "Stellglieder", "Actuators", "X", false, "catalogue only, nothing can be sent"),
       leaf(`${id}:coding`, "Codierung", "Coding", prot ? "X" : "W", false, prot ? "protected module, read only" : "not in this build"),
       leaf(`${id}:services`, "Dienste", "Services", "R", false, "not in this build"),
@@ -97,7 +97,7 @@ export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[]): TNode[]
       de: "Arbeit",
       en: "Work",
       built: true,
-      children: [leaf("work:jobs", "Aufträge", "Jobs", "R", true), leaf("work:backups", "Sicherung", "Backups", "R", true), leaf("work:journal", "Diagnoseprotokoll", "Diagnosis log", "R", false, "not in this build")],
+      children: [leaf("work:jobs", "Aufträge", "Jobs", "R", true), leaf("work:backups", "Sicherung", "Backups", "R", true), leaf("work:sources", "Datenquellen", "Data sources", "R", true), leaf("work:journal", "Diagnoseprotokoll", "Diagnosis log", "R", false, "not in this build")],
     },
   ];
 }

@@ -41,6 +41,11 @@ const api = Object.freeze({
   profileSave: (a: unknown) => call("pro:profile-save", a),
   profileDrop: (a: unknown) => call("pro:profile-drop", a),
   scanRead: () => call("pro:scan-read"),
+  faultRecord: (a: unknown) => call("pro:fault-record", a),
+  valueRead: (a: unknown) => call("pro:value-read", a),
+  valueProbe: (a: unknown) => call("pro:value-probe", a),
+  valueStop: () => call("pro:value-stop"),
+  sourcesRead: () => call("pro:sources-read"),
 });
 
 contextBridge.exposeInMainWorld("opendiagPro", api);

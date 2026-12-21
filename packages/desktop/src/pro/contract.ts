@@ -9,6 +9,7 @@ import { IpcRejected, isLocalIpv4 } from "../contract.ts";
 // The connection rules are plain TypeScript with no imports, shared with the window on purpose: the window warns, this side refuses.
 import { NAME_RE, MAX_PROFILES, TIMING_DEFAULT, gatewayReason, profileProblems, testerReason, timingRefusal } from "../../pro-ui/src/expert/link-rules.ts";
 import type { Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
+import { PROBE, READ_MAX as VALUE_READ_MAX } from "../../pro-ui/src/expert/did-rules.ts";
 
 export { IpcRejected };
 
@@ -44,6 +45,16 @@ export const PRO_CHANNELS = {
   profileDrop: "pro:profile-drop",
   /** Look only: pings the known addresses with tester present and reads software and hardware text. */
   scanRead: "pro:scan-read",
+  /** Look only: the two extra records of one stored code, read with 0x19. */
+  faultRecord: "pro:fault-record",
+  /** Look only: reads a short list of data identifiers with 0x22. It cannot name another service. */
+  valueRead: "pro:value-read",
+  /** Look only: a rate-limited sweep of a range of identifiers with 0x22. Stops on the first sign of trouble. */
+  valueProbe: "pro:value-probe",
+  /** Ends a running read or probe at its next identifier. */
+  valueStop: "pro:value-stop",
+  /** Look only: where every name and layout here comes from. */
+  sourcesRead: "pro:sources-read",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -185,6 +196,40 @@ export function parseFaultsArgs(v: unknown): { target: number } {
   const t = int(o.target, "target", 0, 0xef);
   if (t === 0xdf) throw new IpcRejected("target must not be 223");
   return { target: t };
+}
+
+const target0 = (v: unknown, what: string): number => {
+  const t = int(v, "target", 0, 0xef);
+  if (t === 0xdf) throw new IpcRejected(`${what}: target must not be 223`);
+  return t;
+};
+
+/** One stored code, as six hex digits (the three bytes the module sent). */
+export function parseFaultRecord(v: unknown): { target: number; code: string } {
+  const o = plain(v, "fault-record");
+  only(o, ["target", "code"], "fault-record");
+  if (typeof o.code !== "string" || !/^[0-9A-F]{6}$/.test(o.code)) throw new IpcRejected("fault-record: code must be six upper-case hex digits");
+  return { target: target0(o.target, "fault-record"), code: o.code };
+}
+
+/** A short list of identifiers to read. There is no way to name a service here: the call is a read of data and nothing else. */
+export function parseValueRead(v: unknown): { target: number; dids: number[] } {
+  const o = plain(v, "value-read");
+  only(o, ["target", "dids"], "value-read");
+  if (!Array.isArray(o.dids) || o.dids.length < 1 || o.dids.length > VALUE_READ_MAX) throw new IpcRejected(`value-read: give 1 to ${VALUE_READ_MAX} identifiers`);
+  const dids = o.dids.map((x) => int(x, "identifier", 0, 0xffff));
+  if (new Set(dids).size !== dids.length) throw new IpcRejected("value-read: an identifier is listed twice");
+  return { target: target0(o.target, "value-read"), dids };
+}
+
+export function parseValueProbe(v: unknown): { target: number; from: number; to: number } {
+  const o = plain(v, "value-probe");
+  only(o, ["target", "from", "to"], "value-probe");
+  const from = int(o.from, "from", 0, 0xffff);
+  const to = int(o.to, "to", 0, 0xffff);
+  if (to < from) throw new IpcRejected("value-probe: the range runs backwards");
+  if (to - from + 1 > PROBE.maxDids) throw new IpcRejected(`value-probe: at most ${PROBE.maxDids} identifiers in one run`);
+  return { target: target0(o.target, "value-probe"), from, to };
 }
 
 export type ScopeArg = { kind: "module"; address: number } | { kind: "car" };

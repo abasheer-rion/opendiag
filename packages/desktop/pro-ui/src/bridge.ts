@@ -2,6 +2,8 @@
 // window.opendiagPro. In a browser (development) the same calls go to a local helper on this computer.
 import type { DiscoverReply, LinkInfo, Profile, Timing } from "./expert/link-rules.ts";
 import type { ScanReply } from "./expert/scan-rules.ts";
+import type { ProbeReply, ValueReadReply } from "./expert/did-rules.ts";
+import type { SourcesReply } from "./expert/source-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
 
 export interface ModuleRow {
@@ -17,7 +19,8 @@ export interface ModuleRow {
   reason?: string;
 }
 export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string }
-export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string }
+export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string; rawHex?: string; availability?: number }
+export interface FaultRecordReply { raw: string; snapshotHex?: string; extendedHex?: string }
 /** What the running job is doing, as the session reports it. Only `putting-back` cannot be stopped. */
 export interface RunningJob {
   kind: "review" | "write" | "undo" | "clear" | "recover";
@@ -159,6 +162,16 @@ export interface ProApi {
   profileDrop(a: { name: string }): Promise<Profile[]>;
   /** Look only: tester present to every known address, software and hardware text from the ones that answer. */
   scanRead(): Promise<ScanReply>;
+  /** Look only: the snapshot and extended records of one stored code. Shown as bytes. */
+  faultRecord(a: { target: number; code: string }): Promise<FaultRecordReply>;
+  /** Look only: reads up to 32 data identifiers of one module. Cannot name any other service. */
+  valueRead(a: { target: number; dids: number[] }): Promise<ValueReadReply>;
+  /** Look only: a rate-limited sweep of up to 256 identifiers. Stops on busy, pending storms, silence and slowing replies. */
+  valueProbe(a: { target: number; from: number; to: number }): Promise<ProbeReply>;
+  /** Ends a running read or sweep at its next identifier. */
+  valueStop(): Promise<{ stopping: boolean }>;
+  /** Look only: where every name and layout comes from. */
+  sourcesRead(): Promise<SourcesReply>;
 }
 
 declare global {
@@ -169,6 +182,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
+  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

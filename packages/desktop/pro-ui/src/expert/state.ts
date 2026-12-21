@@ -179,6 +179,11 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
         const id = `${mod}:faults`;
         return openTab({ ...s, open: reveal(s, tree, id) }, id);
       }
+      if (a.n === 5) {
+        if (!mod) return { ...s, msg: "F5: choose a module first  g then its address" };
+        const id = `${mod}:live`;
+        return openTab({ ...s, open: reveal(s, tree, id) }, id);
+      }
       if (a.n === 7) return { ...s, log: !s.log };
       return s;
     }

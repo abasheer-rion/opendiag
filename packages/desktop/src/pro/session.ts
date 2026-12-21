@@ -1,18 +1,25 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DiagClient, ClearingClient, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
+import { DiagClient, ClearingClient, NegativeResponse, TimeoutError, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import { discoverAdapters, localInterfaces } from "../../../core/src/discovery.ts";
 import type { FoundAdapter } from "../../../core/src/discovery.ts";
 import { GATEWAY_ERRORS } from "../../../core/src/link.ts";
 import { NRC_NAMES } from "../../../core/src/uds.ts";
-import { ascii } from "../../../core/src/util.ts";
+import { ascii, toHex } from "../../../core/src/util.ts";
+import { loadDtcEntries } from "../../../core/src/dtc-text.ts";
 import { DEFAULT_GATEWAY, DEFAULT_PORT, DEFAULT_TESTER, TIMING_DEFAULT, classifyHost, diagFactFrom, linkTiming, readOnlyReasons } from "../../pro-ui/src/expert/link-rules.ts";
 import type { DiscoverReply, LinkInfo, Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
 import type { KnownModule, ScanReply, ScanResult } from "../../pro-ui/src/expert/scan-rules.ts";
+import { STANDARD_DIDS, STOP_WORDS, probeAllowed, readAllowed } from "../../pro-ui/src/expert/did-rules.ts";
+import type { PackDid, ProbeReply, StopReason, ValueReadReply } from "../../pro-ui/src/expert/did-rules.ts";
+import { tally } from "../../pro-ui/src/expert/source-rules.ts";
+import type { PackDidRow, SourcesReply } from "../../pro-ui/src/expert/source-rules.ts";
+import { runLooks } from "./probe.ts";
+import type { Answer } from "./probe.ts";
 import {
-  ADAPTATIONS, CAR_FEM_ADDRESS, CarLock, FrameLog, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  ADAPTATIONS, CAR_FEM_ADDRESS, FEATURES, PRO_CAR_PACK, PRO_SIM_PACK, readFaultContext, CarLock, FrameLog, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
   featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
 } from "../../../core/src/pro/index.ts";
 import type { ArmOptions, ArmedLink, ArmedStatus, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
@@ -147,10 +154,16 @@ export class ProSession {
   private conn: Conn | undefined;
   /** A look-only scan of the known addresses is under way. Jobs and connects wait for it. */
   private scanning = false;
+  /** A look-only read or probe of data identifiers is under way. Jobs, scans and connects wait for it. */
+  private looking = false;
+  /** Set by `valueStop`. Read between two identifiers. */
+  private lookStop: StopReason | undefined;
+  private readonly lookSleep: (ms: number) => Promise<void>;
+  private readonly lookClock: () => number;
   private readonly discoverFn: (host?: string) => Promise<FoundAdapter[]>;
   private readonly profilesPath: string;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]> } = {}) {
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number } } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -160,6 +173,9 @@ export class ProSession {
     this.openCar = opts.openCar ?? defaultOpenCar;
     this.discoverFn = opts.discover ?? ((host) => discoverAdapters(host ? { host } : {}));
     this.profilesPath = join(dir, "profiles.json");
+    // The rate limit of the data browser. A pretend car has no wire to protect, so it waits for nothing unless a test hands in its own clock.
+    this.lookSleep = opts.look?.sleep ?? ((ms) => (this.isCar ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve()));
+    this.lookClock = opts.look?.clock ?? (() => performance.now());
     this.pc = proCar();
     this.simLink = new SimTransport(this.pc.car);
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
@@ -227,6 +243,7 @@ export class ProSession {
     // so without this a second call (recovery, an undo) could end the first one's armed link half way.
     if (this.active || this.current) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
+    if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
     const lock = this.carLock();
     try {
       lock.acquire();
@@ -514,7 +531,7 @@ export class ProSession {
 
   /** The link as the Link screen shows it. Reads counters and the frame log. Sends nothing. */
   linkInfo(): LinkInfo {
-    const locked = Boolean(this.runner.isBusy || this.current || this.active || this.scanning);
+    const locked = Boolean(this.runner.isBusy || this.current || this.active || this.scanning || this.looking);
     const answered = new Set<number>(this.addresses);
     const diag = diagFactFrom(this.frames.all().slice(-400), answered, (n) => NRC_NAMES[n] ?? "unknown");
     if (!this.isCar) return { kind: "sim", state: "sim", since: 0, host: "", port: DEFAULT_PORT, tester: DEFAULT_TESTER, gateway: DEFAULT_GATEWAY, timing: { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] }, handshake: true, readOnly: [], locked, stats: null, diag };
@@ -544,7 +561,7 @@ export class ProSession {
 
   /** Who answers an identify on the local network. Interfaces first, then the answers. Never reads a car number and never sends to a module. */
   async discover(host?: string): Promise<DiscoverReply> {
-    if (this.runner.isBusy || this.current || this.active || this.scanning) throw new IpcRejected("A job is running. Wait for it to finish.");
+    if (this.runner.isBusy || this.current || this.active || this.scanning || this.looking) throw new IpcRejected("A job is running. Wait for it to finish.");
     const interfaces = localInterfaces().map((i) => ({ name: i.name, address: i.address, netmask: i.netmask, linkLocal: i.linkLocal }));
     const found = (await this.discoverFn(host)).filter((f) => classifyHost(f.host) !== "invalid" && classifyHost(f.host) !== "public");
     this.frames.note(`discover: ${found.length} answered`);
@@ -601,6 +618,7 @@ export class ProSession {
   async scanRead(): Promise<ScanReply> {
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. The scan waits for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is already running.");
+    if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
     if (this.isCar && !this.carLink) throw new IpcRejected("Not connected to a car. Connect first.");
     this.scanning = true;
     try {
@@ -642,6 +660,152 @@ export class ProSession {
     }
   }
 
+
+  /* ------------------------------------------------------------------ the fault table and the data browser: look only */
+
+  /**
+   * One door for every look-only read the Expert window asks for: nothing runs while a job holds the car, a scan runs, or
+   * another read is under way. They all go through the same guarded link as a job does, one after the other.
+   */
+  private lookGate(what: string): void {
+    if (this.runner.isBusy || this.current || this.active) throw new IpcRejected(`A job is running. ${what} waits for it to finish.`);
+    if (this.scanning) throw new IpcRejected(`A scan is running. ${what} waits for it to finish.`);
+    if (this.looking) throw new IpcRejected("A read of data identifiers is already running. Wait for it to finish, or stop it.");
+    if (this.isCar && !this.carLink) throw new IpcRejected("Not connected to a car. Connect first.");
+  }
+
+  /** The snapshot and extended records of one stored code. Two 0x19 reads, shown as bytes. */
+  async faultRecord(target: number, code: string) {
+    this.lookGate("Reading the fault records");
+    if (!this.addresses.includes(target)) throw new IpcRejected("fault-record: no such module on this car");
+    this.looking = true;
+    try {
+      return await readFaultContext(this.reader, target, code);
+    } finally {
+      this.looking = false;
+    }
+  }
+
+  /** Our own packs' data identifiers: which module, what we call it, how long the block is, how far it is checked. */
+  private packDids(): PackDidRow[] {
+    const out: PackDidRow[] = [];
+    for (const f of FEATURES) {
+      const pack = packFor(f);
+      const opt = pack.coding.find((c) => c.id === f.optionId);
+      if (!opt) continue;
+      out.push({ address: f.module.address, did: opt.block.did, length: opt.block.length, label: opt.label, pack: pack.pack_id, confidence: f.confidence, simulatorOnly: pack.simulator_only === true });
+    }
+    return out;
+  }
+  private packDidOf(address: number, did: number): PackDid | undefined {
+    const r = this.packDids().find((p) => p.address === address && p.did === did);
+    return r ? { label: r.label, length: r.length, pack: r.pack, confidence: r.confidence, simulatorOnly: r.simulatorOnly } : undefined;
+  }
+
+  /** One data identifier, one 0x22 read, by what came back. The loop and the rate limit are in probe.ts. */
+  private async lookAsk(target: number, did: number): Promise<Answer> {
+    const t0 = this.lookClock();
+    const took = () => Math.max(0, this.lookClock() - t0);
+    try {
+      const b = await this.reader.readDataByIdentifier(target, did, 600);
+      return { kind: "ok", ms: took(), hex: toHex(b) };
+    } catch (e) {
+      if (e instanceof NegativeResponse) return { kind: "nrc", nrc: e.nrc, ms: took(), name: NRC_NAMES[e.nrc] ?? "unknown" };
+      if (e instanceof TimeoutError) return { kind: "timeout", ms: took() };
+      // Anything else (a reply for another identifier, a stray frame) is not a normal "no": it ends the run.
+      return { kind: "nrc", nrc: 0, ms: took(), name: "bad reply" };
+    }
+  }
+
+  private async looks(target: number, dids: readonly number[], skip?: (did: number) => string | undefined) {
+    this.looking = true;
+    this.lookStop = undefined;
+    try {
+      const enet = this.carLink instanceof EnetLink ? this.carLink : undefined;
+      return await runLooks(
+        {
+          ask: (did) => this.lookAsk(target, did),
+          pending: () => enet?.stats.pendingFrames ?? 0,
+          clock: this.lookClock,
+          sleep: this.lookSleep,
+          // The owner's stop, or a job that wants the car. A job cannot start while this runs, so the second is a seatbelt.
+          interrupt: () => this.lookStop ?? (this.runner.isBusy || this.current || this.active ? "job" : undefined),
+          ...(skip ? { skip } : {}),
+          packOf: (did) => this.packDidOf(target, did),
+        },
+        dids,
+      );
+    } finally {
+      this.looking = false;
+      this.lookStop = undefined;
+    }
+  }
+
+  /** Reads up to 32 data identifiers of one module, with 0x22 and nothing else. */
+  async valueRead(target: number, dids: number[]): Promise<ValueReadReply> {
+    this.lookGate("Reading data");
+    if (!this.addresses.includes(target)) throw new IpcRejected("value-read: no such module on this car");
+    const prot = protectionOf(target, this.rows, this.sims).protected;
+    // A real car, whatever Real car mode says: reading something we cannot name on a protected module waits for a bench result.
+    const r = await this.looks(target, dids, (did) => {
+      const a = readAllowed({ did, protectedModule: prot, realCar: this.isCar });
+      return a.allowed ? undefined : a.why;
+    });
+    this.frames.note(`values 0x${target.toString(16).toUpperCase()}: ${r.asked} asked, ${r.stopped}`);
+    return { at: Date.now(), target, reads: r.reads, stopped: r.stopped, stopWhy: r.stopped === "done" ? "" : STOP_WORDS[r.stopped] };
+  }
+
+  /** A rate-limited sweep of a range of identifiers. Refused on a protected module of a real car. Stops at the first sign of trouble. */
+  async valueProbe(target: number, from: number, to: number): Promise<ProbeReply> {
+    this.lookGate("The probe");
+    if (!this.addresses.includes(target)) throw new IpcRejected("value-probe: no such module on this car");
+    const prot = protectionOf(target, this.rows, this.sims).protected;
+    const ok = probeAllowed({ from, to, protectedModule: prot, realCar: this.isCar, busy: false });
+    if (!ok.allowed) throw new IpcRejected(`value-probe: ${ok.why}`);
+    const dids: number[] = [];
+    for (let d = from; d <= to; d++) dids.push(d);
+    const r = await this.looks(target, dids);
+    this.frames.note(`probe 0x${target.toString(16).toUpperCase()} ${from.toString(16).toUpperCase()}-${to.toString(16).toUpperCase()}: ${r.asked} asked, ${r.stopped}`);
+    return { at: Date.now(), target, reads: r.reads, stopped: r.stopped, stopWhy: r.stopped === "done" ? "" : STOP_WORDS[r.stopped], from, to, asked: r.asked, ms: r.ms };
+  }
+
+  /** Ends a running read or probe before its next identifier. Sends nothing. */
+  valueStop(): { stopping: boolean } {
+    if (!this.looking) return { stopping: false };
+    this.lookStop = "stopped";
+    return { stopping: true };
+  }
+
+  /** Where our names and layouts come from. Counts only: nothing here loads or switches anything. */
+  sourcesRead(): SourcesReply {
+    const dtc = loadDtcEntries();
+    const packs = [PRO_SIM_PACK, PRO_CAR_PACK].map((p) => {
+      const feats = FEATURES.filter((f) => packFor(f).pack_id === p.pack_id);
+      return {
+        id: p.pack_id,
+        version: p.version,
+        licence: p.license ?? "none stated",
+        simulatorOnly: p.simulator_only === true,
+        options: p.coding.length,
+        confidence: feats[0]?.confidence ?? "none",
+        module: feats.map((f) => `0x${f.module.address.toString(16).toUpperCase().padStart(2, "0")}`).join(" ") || "-",
+      };
+    });
+    return {
+      at: Date.now(),
+      packs,
+      dtcText: { entries: dtc.length, reviewed: dtc.filter((e) => e.reviewed).length, bySource: tally(dtc.map((e) => e.source)), byConfidence: tally(dtc.map((e) => e.confidence)) },
+      modules: {
+        entries: this.rows.length,
+        byConfidence: tally(this.rows.map((r) => r.confidence)),
+        licences: tally(this.rows.flatMap((r) => [...new Set(r.sources.map((x) => x.licence))])),
+        singleSource: this.rows.filter((r) => r.single_source).length,
+      },
+      standardDids: STANDARD_DIDS.length,
+      packDids: this.packDids(),
+    };
+  }
+
   status() {
     const isCar = this.isCar;
     return {
@@ -671,6 +835,7 @@ export class ProSession {
   async connect(adapter: "sim" | "enet", host?: string, port?: number, extra: { tester?: number; gateway?: number; timing?: Timing } = {}) {
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
+    if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
     this.realCar = false;
     this.fSeriesConfirmed = false;
     this.plans.clear();

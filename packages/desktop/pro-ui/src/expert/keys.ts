@@ -43,6 +43,7 @@ export function mapKey(k: KeyFacts, input: Input): Action | undefined {
     case "F2": return { t: "fn", n: 2 };
     case "F3": return { t: "fn", n: 3 };
     case "F4": return { t: "fn", n: 4 };
+    case "F5": return { t: "fn", n: 5 };
     case "F7": return { t: "fn", n: 7 };
     default: return undefined;
   }
@@ -53,11 +54,14 @@ export interface TargetFacts {
   editable: boolean;
   /** Inside an open dialog. */
   inDialog: boolean;
+  /** Inside a table that moves with the arrow keys itself. */
+  ownsArrows?: boolean;
 }
 
 /** Keys that belong to something else: a text field, a dialog, or (for Enter) a focused button that will act on it. */
 export function ignoreTarget(t: TargetFacts, key: string): boolean {
   if (t.inDialog || t.editable) return true;
+  if (t.ownsArrows && (key === "ArrowUp" || key === "ArrowDown")) return true;
   const tag = t.tag.toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   if ((tag === "BUTTON" || tag === "A") && (key === "Enter" || key === " ")) return true;
@@ -72,6 +76,8 @@ export const HELP_KEYS: readonly (readonly [string, string])[] = [
   ["g 40", "jump to module 0x40"],
   ["/", "filter the tree  Enter keeps it  Esc drops it"],
   ["F4", "faults of the chosen module"],
+  ["F5", "data identifiers of the chosen module"],
+  ["Up Down", "in a table: move between rows. Enter opens a row"],
   ["F2 F3 F7", "link screen, scan table, log pane"],
   ["Ctrl+1..9", "go to tab n"],
   ["Ctrl+W", "close tab"],

@@ -166,9 +166,69 @@
 .sc-skip td { color: var(--muted); }
 .sc-silent td:not(:nth-child(4)) { color: var(--text-2); }
 
+/* fault table and data browser: dense rows, fixed cell widths so a value changing never moves a column */
+.fl-head { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); min-height: 24px; }
+.fl-head > span:first-child { color: var(--text); font-weight: var(--fw-medium); }
+.fl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: 30px; }
+.fl-find { display: inline-flex; align-items: center; gap: var(--space-2); }
+.fl-find .lk-in { width: 18ch; }
+.fl-find .lk-in-s { width: 8ch; }
+.fl-chk { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
+.fl-chk input { accent-color: var(--focus); }
+.fl-chk input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.fl-table, .dd-table { table-layout: fixed; }
+.fl-table { min-width: 110ch; }
+.dd-table { min-width: 118ch; }
+.fl-table td, .fl-table th, .dd-table td, .dd-table th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-table th:nth-child(1) { width: 12ch; }
+.fl-table th:nth-child(2) { width: 7ch; }
+.fl-table th:nth-child(3) { width: 4ch; }
+.fl-table th:nth-child(4) { width: 18ch; }
+.fl-table th:nth-child(5) { width: 32ch; }
+.fl-table th:nth-child(6) { width: 7ch; }
+.fl-code, .dd-id { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; line-height: 22px; border-radius: var(--radius-sm); }
+.fl-code:hover, .dd-id:hover:not(:disabled) { background: var(--hover); }
+.dd-id:disabled { cursor: default; color: var(--muted); }
+.fl-code:focus-visible, .dd-id:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.fl-row.is-open td, .dd-row.is-open td { background: var(--surface); }
+.fl-bits { display: inline-flex; gap: 2px; vertical-align: middle; }
+.fl-bit { display: inline-block; width: 2ch; font-style: normal; line-height: 18px; text-align: center; border: 1px solid var(--border-2); border-radius: var(--radius-sm); color: var(--muted); }
+.fl-bit.is-set { color: var(--text); border-color: currentColor; }
+.fl-bit.is-set.t-alert { color: var(--alert); }
+.fl-bit.is-set.t-warn { color: var(--warn); }
+.fl-emis { color: var(--info); }
+.ex-table .fl-open > td { padding: 0; background: var(--surface); }
+.fl-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); padding: var(--space-2) var(--space-3); }
+.fl-bl { display: grid; grid-template-columns: 11ch 2ch 5ch minmax(0, 1fr); gap: var(--space-2); margin: 0; }
+.ex .fl-h2 { margin: var(--space-3) 0 var(--space-1); }
+.fl-raw { margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: auto; white-space: pre; min-height: 22px; font-family: var(--font-mono); font-size: inherit; line-height: 22px; }
+.dd-table th:nth-child(1) { width: 9ch; }
+.dd-table th:nth-child(2) { width: 24ch; }
+.dd-table th:nth-child(3) { width: 4ch; }
+.dd-table th:nth-child(4) { width: 36ch; }
+.dd-table th:nth-child(6) { width: 9ch; }
+.dd-table th:nth-child(7) { width: 7ch; }
+.dd-table th:nth-child(8) { width: 6ch; }
+.dd-detail { padding: var(--space-2) var(--space-3); }
+.dd-dr { display: grid; grid-template-columns: 5ch minmax(0, 49ch) minmax(0, 1fr); gap: var(--space-3); margin: 0; }
+.dd-bytes { display: inline-flex; flex-wrap: wrap; gap: 0 2px; }
+.dd-b { all: unset; box-sizing: border-box; cursor: pointer; width: 2.4ch; text-align: center; line-height: 22px; border-radius: var(--radius-sm); }
+.dd-b:hover { background: var(--hover); }
+.dd-b.is-on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--focus); }
+.dd-b:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.dd-cells { display: flex; gap: 2px; }
+.dd-cell { display: inline-flex; flex-direction: column; align-items: center; width: 4ch; line-height: 18px; border: 1px solid var(--border-2); border-radius: var(--radius-sm); color: var(--muted); }
+.dd-cell i { font-style: normal; font-size: var(--fs-xs); }
+.dd-cell.is-set { color: var(--text); border-color: var(--focus); }
+.dd-probe .lk-in { width: 8ch; }
+.dd-msg { min-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-table { table-layout: auto; }
+.so-tally { display: inline-flex; gap: var(--space-3); flex-wrap: wrap; }
+@media (max-width: 720px) { .fl-detail { grid-template-columns: minmax(0, 1fr); } }
+
 /* The Link screen has three columns of its own and nothing for the inspector, so it takes that width. */
-.ex-main:has(.lk) { grid-template-columns: 240px minmax(0, 1fr); }
-.ex-main:has(.lk) .ex-insp { display: none; }
+.ex-main:has(.lk), .ex-main:has(.fl-table), .ex-main:has(.dd-table) { grid-template-columns: 240px minmax(0, 1fr); }
+.ex-main:has(.lk) .ex-insp, .ex-main:has(.fl-table) .ex-insp, .ex-main:has(.dd-table) .ex-insp { display: none; }
 
 /* narrower windows: the inspector goes first, then the tree narrows */
 @media (max-width: 1000px) { .ex-main { grid-template-columns: 240px minmax(0, 1fr); } .ex-insp { display: none; } }

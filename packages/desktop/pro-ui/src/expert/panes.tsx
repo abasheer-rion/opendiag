@@ -9,6 +9,9 @@ import { ageWord } from "./strip.ts";
 import { chainLine } from "./log.ts";
 import { LinkScreen } from "./link-screen.tsx";
 import { ScanPane } from "./scan-pane.tsx";
+import { FaultPane } from "./fault-pane.tsx";
+import { DidPane } from "./did-pane.tsx";
+import { SourcesPane } from "./sources-pane.tsx";
 import type { ScanState } from "./scan-pane.tsx";
 
 export interface PaneCtx {
@@ -70,66 +73,6 @@ function NotBuilt({ node, lang }: { node: TNode; lang: Lang }) {
       </p>
       <p className="ex-dim">{node.note ?? "not in this build"}</p>
     </div>
-  );
-}
-
-function ModuleFaults({ ctx, address }: { ctx: PaneCtx; address: number }) {
-  const [r, setR] = useState<ModuleFaultsReply>();
-  const [err, setErr] = useState("");
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setR(undefined);
-    setErr("");
-    ctx.api.faults({ target: address }).then(
-      (x) => {
-        if (!live) return;
-        setR(x);
-        setAt(Date.now());
-      },
-      (e: unknown) => live && setErr(e instanceof Error ? e.message : "read failed"),
-    );
-    return () => {
-      live = false;
-    };
-    // Re-read when the car or the module changes, not on every status tick.
-  }, [ctx.api, address, ctx.vehicleAt]);
-  if (err) return <p className="ex-line t-alert">FAIL  {err}</p>;
-  if (!r) return <p className="ex-line ex-dim">WAIT  reading 0x{address.toString(16).toUpperCase().padStart(2, "0")}</p>;
-  if (!r.answered) return <p className="ex-line t-alert">FAIL  no answer from this module. That is not the same as no faults.</p>;
-  return (
-    <>
-      <p className="ex-line">
-        {r.faults.length} code{r.faults.length === 1 ? "" : "s"}  {r.faults.filter((f) => f.active).length} active  {r.faults.filter((f) => f.permanent).length} permanent
-      </p>
-      {r.faults.length === 0 ? (
-        <p className="ex-line ex-dim">none stored  (a module that never ran its tests also shows none)</p>
-      ) : (
-        <table className="ex-table">
-          <thead>
-            <tr>
-              <th>code</th>
-              <th>raw</th>
-              <th>st</th>
-              <th>flags</th>
-              <th>text</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.faults.map((f) => (
-              <tr key={f.raw + f.code}>
-                <td className="ex-hex">{f.code}</td>
-                <td className="ex-hex">{f.raw}</td>
-                <td className="ex-hex">{f.status.toString(16).toUpperCase().padStart(2, "0")}</td>
-                <td>{f.flags.join(" ") || "-"}</td>
-                <td className={f.textKnown ? undefined : "ex-dim"}>{f.textKnown ? f.text : "no text"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <Src src="pro:faults" at={at} now={ctx.now} />
-    </>
   );
 }
 
@@ -257,6 +200,8 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
 
   if (id === "work:backups") return <Backups ctx={ctx} />;
 
+  if (id === "work:sources") return <SourcesPane api={ctx.api} now={ctx.now} resetKey={ctx.vehicleAt} />;
+
   if (address !== undefined && !mod) {
     const row = ctx.scan.rows.find((r) => r.address === address);
     if (!row) return <p className="ex-line ex-dim">gone  0x{address.toString(16).toUpperCase().padStart(2, "0")} is not on this car</p>;
@@ -300,7 +245,8 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
         <Src src="pro:vehicle" at={ctx.vehicleAt} now={ctx.now} />
       </>
     );
-  if (mod && sub === "faults") return <ModuleFaults ctx={ctx} address={mod.address} />;
+  if (mod && sub === "faults") return <FaultPane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} lang={ctx.lang} now={ctx.now} resetKey={ctx.vehicleAt} vin={ctx.vehicle?.vin ?? ""} />;
+  if (mod && sub === "live") return <DidPane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} protectedModule={mod.protected} realCar={ctx.status?.stage === "car"} vin={ctx.vehicle?.vin ?? ""} lang={ctx.lang} now={ctx.now} />;
 
   return <NotBuilt node={node} lang={ctx.lang} />;
 }
