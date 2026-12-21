@@ -1,5 +1,7 @@
 // The bare fault table (Fehlerspeicher) of one module: hex first, the status byte as eight cells, the module's own reply as
 // it came. Look only: it reads the list and two extra records per code, and offers no way to clear anything.
+import { hidesFault } from "./rules-rules.ts";
+import type { Rule, Subjects } from "./rules-rules.ts";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { FaultRecordReply, ModuleFaultsReply, ProApi } from "../bridge.ts";
@@ -90,7 +92,7 @@ function Detail({ api, address, v, lang, seenLine }: { api: ProApi; address: num
   );
 }
 
-export function FaultPane({ api, address, title, lang, now, resetKey, vin }: { api: ProApi; address: number; title: string; lang: Lang; now: number; resetKey: number; vin: string }) {
+export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules = [], subjects, hint }: { api: ProApi; address: number; title: string; lang: Lang; now: number; resetKey: number; vin: string; rules?: readonly Rule[]; subjects?: Subjects; hint?: { code?: string; n: number } }) {
   const [reply, setReply] = useState<ModuleFaultsReply>();
   const [err, setErr] = useState("");
   const [at, setAt] = useState(0);
@@ -144,7 +146,16 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin }: { a
     return () => window.removeEventListener("keydown", on);
   }, [reload]);
 
-  const views = useMemo(() => (reply?.answered ? reply.faults.map((f) => faultView(address, f)) : []), [reply, address]);
+  const every = useMemo(() => (reply?.answered ? reply.faults.map((f) => faultView(address, f)) : []), [reply, address]);
+  // A hide rule leaves a code out of this table only, and never an emissions one. The line below counts what it left out.
+  const views = useMemo(() => every.filter((v) => !hidesFault(rules, address, v.hex, v.emissions)), [every, rules, address]);
+  const ruleHidden = every.length - views.length;
+  useEffect(() => {
+    subjects?.noteFaults(address, every.map((v) => v.hex));
+  }, [subjects, address, every]);
+  useEffect(() => {
+    if (hint?.code) setText(hint.code);
+  }, [hint?.n]);
   const f = useMemo(() => filterFaults(views, { text, onlyActive }), [views, text, onlyActive]);
   const away = Object.entries(book.codes).filter(([, s]) => s.away);
 
@@ -188,12 +199,13 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin }: { a
         </button>
         <span className="ex-dim">{pick(lang, "language L", "Sprache L")}</span>
       </p>
+      {ruleHidden > 0 && <p className="ex-line ex-dim">{ruleHidden} hidden by rules  F8 shows the list. Hidden codes are still read.</p>}
       {(f.hidden > 0 || f.pinned > 0) && (
         <p className="ex-line ex-dim">
           {f.hidden} hidden by the filter{f.pinned > 0 ? `  ${f.pinned} emissions row${f.pinned === 1 ? "" : "s"} kept: a filter never hides those` : ""}
         </p>
       )}
-      {views.length === 0 ? (
+      {every.length === 0 ? (
         <p className="ex-line ex-dim">none stored  (a module that never ran its tests also shows none: this is not a pass)</p>
       ) : (
         <table className="ex-table fl-table" aria-label={`Faults of ${title}`}>

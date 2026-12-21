@@ -2,8 +2,21 @@
 // small input modes (`g` jump, `/` filter). No React, no clock, no bridge, so every rule is tested on plain Node.
 import { addressOfId, findNode, moduleId, pathTo, visibleRows } from "./model.ts";
 import type { Lang, TNode } from "./model.ts";
+import { candidates } from "./palette-rules.ts";
+import type { Cmd } from "./palette-rules.ts";
+import type { Rule } from "./rules-rules.ts";
 
-export type Input = { kind: "none" } | { kind: "goto"; buf: string } | { kind: "filter"; buf: string };
+export type Input = { kind: "none" } | { kind: "goto"; buf: string } | { kind: "filter"; buf: string } | { kind: "palette"; buf: string; sel: number };
+
+/** Something the reducer cannot do itself because it lives outside this file: the window carries it out, then says it is done. */
+export type Effect = { t: "simple"; route: string } | { t: "rule"; rule: Rule };
+
+/** Tells the pane that opened a data identifier or a fault code to put it in its own find box. `n` counts, so the same one twice still lands. */
+export interface Hint {
+  n: number;
+  did?: number;
+  code?: string;
+}
 
 export interface ExState {
   /** Expanded node ids. */
@@ -21,6 +34,8 @@ export interface ExState {
   lang: Lang;
   /** One line of feedback, cleared by the next action. */
   msg: string;
+  effect?: Effect;
+  hint?: Hint;
 }
 
 export const initial = (): ExState => ({ open: ["modules"], sel: "modules", tabs: [], active: -1, input: { kind: "none" }, filter: "", help: false, log: true, lang: "both", msg: "" });
@@ -43,6 +58,11 @@ export type Action =
   | { t: "tab"; n: number }
   | { t: "closeTab"; n?: number }
   | { t: "fn"; n: number }
+  | { t: "palette" }
+  | { t: "palDown" }
+  | { t: "palUp" }
+  | { t: "palTab" }
+  | { t: "effectDone" }
   | { t: "select"; id: string; open?: boolean };
 
 /** The filter text in force now: what is being typed, else what was committed. */
@@ -74,6 +94,57 @@ function jump(s: ExState, tree: readonly TNode[], buf: string): ExState {
   return { ...s, input: { kind: "none" }, open: uniq([...reveal(s, tree, id), id]), sel: id, filter: "", msg: "" };
 }
 
+/** The module the chosen row is in or under, as a tree id such as `mod:40`. */
+export const chosenModule = (s: Pick<ExState, "sel">, tree: readonly TNode[]): string | undefined => pathTo(tree, s.sel).find((id) => addressOfId(id) !== undefined && !id.includes(":", 4));
+
+export function moduleAddresses(tree: readonly TNode[]): number[] {
+  const out: number[] = [];
+  const walk = (n: TNode) => {
+    const a = addressOfId(n.id);
+    if (a !== undefined && !n.id.includes(":", 4)) out.push(a);
+    n.children?.forEach(walk);
+  };
+  tree.forEach(walk);
+  return out;
+}
+
+/** What the palette would offer for this line, in this tree, with this row chosen. The window draws it, the reducer runs it. */
+export function paletteList(s: Pick<ExState, "sel">, tree: readonly TNode[], buf: string) {
+  const m = chosenModule(s, tree);
+  return candidates(buf, { modules: moduleAddresses(tree), chosen: m === undefined ? undefined : addressOfId(m) });
+}
+
+function runCmd(s: ExState, tree: readonly TNode[], cmd: Cmd): ExState {
+  const closed: ExState = { ...s, input: { kind: "none" } };
+  const mod = chosenModule(s, tree);
+  switch (cmd.c) {
+    case "module": {
+      const id = moduleId(cmd.address);
+      if (!findNode(tree, id)) return { ...closed, msg: `no module 0x${cmd.address.toString(16).toUpperCase().padStart(2, "0")} on this car` };
+      return { ...closed, open: uniq([...reveal(s, tree, id), id]), sel: id, filter: "" };
+    }
+    case "node":
+      return findNode(tree, cmd.id) ? openTab({ ...closed, open: reveal(s, tree, cmd.id) }, cmd.id) : { ...closed, msg: "not in this tree" };
+    case "sub": {
+      if (!mod) return { ...closed, msg: "choose a module first  g then its address" };
+      const id = `${mod}:${cmd.sub}`;
+      const n = (s.hint?.n ?? 0) + 1;
+      const opened = openTab({ ...closed, open: reveal(s, tree, id) }, id);
+      return cmd.did !== undefined || cmd.code ? { ...opened, hint: { n, ...(cmd.did !== undefined ? { did: cmd.did } : {}), ...(cmd.code ? { code: cmd.code } : {}) } } : opened;
+    }
+    case "fn":
+      return reduce(closed, { t: "fn", n: cmd.n }, tree);
+    case "filter":
+      return fixSel({ ...closed, filter: cmd.text }, tree);
+    case "simple":
+      return { ...closed, effect: { t: "simple", route: cmd.route } };
+    case "rule":
+      return { ...closed, effect: { t: "rule", rule: cmd.rule } };
+    default:
+      return closed;
+  }
+}
+
 export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExState {
   const s: ExState = prev.msg ? { ...prev, msg: "" } : prev;
   const editing = s.input.kind !== "none";
@@ -82,6 +153,37 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
     // The help screen swallows everything except the keys that close it.
     if (a.t === "escape" || a.t === "help") return { ...s, help: false };
     return s;
+  }
+  if (editing && s.input.kind === "palette") {
+    const p = s.input;
+    const list = paletteList(s, tree, p.buf);
+    switch (a.t) {
+      case "escape":
+      case "palette":
+        return { ...s, input: { kind: "none" } };
+      case "char":
+        return a.ch.length !== 1 || p.buf.length >= 60 ? s : { ...s, input: { kind: "palette", buf: p.buf + a.ch, sel: 0 } };
+      case "backspace":
+        return { ...s, input: { kind: "palette", buf: p.buf.slice(0, -1), sel: 0 } };
+      case "palDown":
+        return { ...s, input: { ...p, sel: Math.min(Math.max(0, list.length - 1), p.sel + 1) } };
+      case "palUp":
+        return { ...s, input: { ...p, sel: Math.max(0, p.sel - 1) } };
+      case "palTab": {
+        const c = list[p.sel];
+        return c ? { ...s, input: { kind: "palette", buf: c.complete, sel: 0 } } : s;
+      }
+      case "commit":
+      case "enter": {
+        const c = list[p.sel];
+        if (!c) return { ...s, input: { kind: "none" } };
+        if (c.why) return { ...s, msg: c.why };
+        if (c.cmd.c === "none") return { ...s, input: { kind: "palette", buf: c.complete, sel: 0 } };
+        return runCmd(s, tree, c.cmd);
+      }
+      default:
+        return s;
+    }
   }
   if (editing) {
     const input = s.input as Exclude<Input, { kind: "none" }>;
@@ -152,6 +254,13 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
       return { ...s, input: { kind: "filter", buf: s.filter } };
     case "help":
       return { ...s, help: true };
+    case "palette":
+      return { ...s, input: { kind: "palette", buf: "", sel: 0 } };
+    case "effectDone": {
+      const { effect: _done, ...rest } = s;
+      void _done;
+      return rest;
+    }
     case "log":
       return { ...s, log: !s.log };
     case "lang":
@@ -171,7 +280,7 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
     }
     case "fn": {
       // The footer keys. Each one only chooses where to look.
-      const mod = pathTo(tree, s.sel).find((id) => addressOfId(id) !== undefined && !id.includes(":", 4));
+      const mod = chosenModule(s, tree);
       if (a.n === 2) return openTab({ ...s, open: reveal(s, tree, "link:profile") }, "link:profile");
       if (a.n === 3) return openTab({ ...s, open: reveal(s, tree, "modules:scan") }, "modules:scan");
       if (a.n === 4) {
@@ -184,7 +293,15 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
         const id = `${mod}:live`;
         return openTab({ ...s, open: reveal(s, tree, id) }, id);
       }
+      if (a.n === 6 || a.n === 9) {
+        const sub = a.n === 6 ? "coding" : "raw";
+        if (!mod) return { ...s, msg: `F${a.n}: choose a module first  g then its address` };
+        const id = `${mod}:${sub}`;
+        return openTab({ ...s, open: reveal(s, tree, id) }, id);
+      }
       if (a.n === 7) return { ...s, log: !s.log };
+      if (a.n === 8) return openTab({ ...s, open: reveal(s, tree, "work:rules") }, "work:rules");
+      if (a.n === 10) return { ...s, input: { kind: "palette", buf: "", sel: 0 } };
       return s;
     }
     case "select": {

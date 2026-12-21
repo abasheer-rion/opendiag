@@ -6,6 +6,7 @@ import type { ProbeReply, ValueReadReply } from "./expert/did-rules.ts";
 import type { SourcesReply } from "./expert/source-rules.ts";
 import type { LookFrameReply } from "./expert/console-rules.ts";
 import type { CodingViewReply } from "./expert/coding-rules.ts";
+import type { Rule, RulesReply } from "./expert/rules-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
 
 export interface ModuleRow {
@@ -178,6 +179,10 @@ export interface ProApi {
   lookFrame(a: { target: number; frame: string }): Promise<LookFrameReply>;
   /** Look only: the coding blocks of one module as bytes, the saved copies of them, and what the packs say about each byte. */
   codingView(a: { target: number }): Promise<CodingViewReply>;
+  /** The view filters and read-skip rules saved for this car. */
+  rulesRead(): Promise<RulesReply>;
+  /** Saves the whole list. Main checks every rule again and refuses emissions. */
+  rulesSave(a: { rules: Rule[] }): Promise<RulesReply>;
 }
 
 declare global {
@@ -188,7 +193,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
-  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view",
+  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

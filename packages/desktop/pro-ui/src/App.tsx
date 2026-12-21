@@ -7,7 +7,7 @@ import { Backups, Car, Coding, Faults } from "./screens.tsx";
 import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
 import { safeModeStrip } from "./safe-mode.ts";
 import { ExpertApp } from "./expert/ExpertApp.tsx";
-import { useExpertState, useScan } from "./expert/hooks.ts";
+import { useExpertState, useRules, useScan } from "./expert/hooks.ts";
 import { ModeSwitch } from "./expert/mode-switch.tsx";
 import { readMode, writeMode } from "./expert/mode.ts";
 import type { Mode } from "./expert/mode.ts";
@@ -54,8 +54,10 @@ export function App() {
   }, []);
   // A new connection starts the scan table over: a table from another car must never stay on screen.
   const [connects, setConnects] = useState(0);
-  const scan = useScan(api, `${status?.adapter.id ?? ""}|${status?.vin ?? ""}|${connects}`);
-  const ex = useExpertState(vehicle, scan.rows);
+  const carKey = `${status?.adapter.id ?? ""}|${status?.vin ?? ""}|${connects}`;
+  const scan = useScan(api, carKey);
+  const rules = useRules(api, carKey);
+  const ex = useExpertState(vehicle, scan.rows, rules.hidden);
   const [error, setError] = useState<string>();
 
   const refresh = useCallback(async () => {
@@ -97,6 +99,7 @@ export function App() {
           vehicleAt={vehicleAt}
           tree={ex.tree}
           scan={scan}
+          rules={rules}
           onConnected={() => {
             setConnects((n) => n + 1);
             void refresh();

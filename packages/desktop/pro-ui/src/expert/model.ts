@@ -68,9 +68,13 @@ function silentNode(r: ScanRow): TNode {
  * `scan` is the Verbau table when one was made: modules that did not answer then sit in a group of their own, so the
  * known F-series modules are all in the tree and none of them is made to look present.
  */
-export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[]): TNode[] {
+export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[], hidden?: ReadonlySet<number>): TNode[] {
   const answered = new Set((vehicle?.modules ?? []).map((m) => m.address));
-  const silent = (scan ?? []).filter((r) => (r.status === "SILENT" || r.status === "FAIL") && !answered.has(r.address));
+  // A hide rule leaves a module out of this tree and nothing else. The Modules row says how many, and F8 lists the rules.
+  const drop = (a: number) => hidden?.has(a) ?? false;
+  const shownModules = (vehicle?.modules ?? []).filter((m) => !drop(m.address));
+  const silent = (scan ?? []).filter((r) => (r.status === "SILENT" || r.status === "FAIL") && !answered.has(r.address) && !drop(r.address));
+  const hiddenCount = (vehicle?.modules ?? []).filter((m) => drop(m.address)).length;
   return [
     {
       id: "link",
@@ -85,10 +89,10 @@ export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[]): TNode[]
       de: "Steuergeräte",
       en: "Modules",
       built: true,
-      ...(vehicle ? {} : { note: "no scan yet" }),
+      ...(vehicle ? (hiddenCount ? { note: `${hiddenCount} hidden by rules  F8` } : {}) : { note: "no scan yet" }),
       children: [
         { id: "modules:scan", de: "Verbau", en: "Scan table", risk: "R", built: true, ...(scan ? { note: `${scan.filter((r) => r.status === "OK" || r.status === "WARN").length} answered` } : { note: "F3 to scan" }) },
-        ...(vehicle?.modules ?? []).map(moduleNode),
+        ...shownModules.map(moduleNode),
         ...(silent.length ? [{ id: "modules:silent", de: "Keine Antwort", en: "No answer", built: true, note: `${silent.length}`, children: silent.map(silentNode) } satisfies TNode] : []),
       ],
     },
@@ -97,7 +101,7 @@ export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[]): TNode[]
       de: "Arbeit",
       en: "Work",
       built: true,
-      children: [leaf("work:jobs", "Aufträge", "Jobs", "R", true), leaf("work:backups", "Sicherung", "Backups", "R", true), leaf("work:sources", "Datenquellen", "Data sources", "R", true), leaf("work:journal", "Diagnoseprotokoll", "Diagnosis log", "R", false, "not in this build")],
+      children: [leaf("work:jobs", "Aufträge", "Jobs", "R", true), leaf("work:backups", "Sicherung", "Backups", "R", true), leaf("work:sources", "Datenquellen", "Data sources", "R", true), leaf("work:rules", "Ignorieren", "Rules", "R", true), leaf("work:journal", "Diagnoseprotokoll", "Diagnosis log", "R", false, "not in this build")],
     },
   ];
 }

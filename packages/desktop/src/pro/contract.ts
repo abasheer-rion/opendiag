@@ -12,6 +12,8 @@ import { NAME_RE, MAX_PROFILES, TIMING_DEFAULT, gatewayReason, profileProblems, 
 import type { Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
 import { PROBE, READ_MAX as VALUE_READ_MAX } from "../../pro-ui/src/expert/did-rules.ts";
 import { parseFrameText } from "../../pro-ui/src/expert/console-rules.ts";
+import { checkRules } from "../../pro-ui/src/expert/rules-rules.ts";
+import type { Rule } from "../../pro-ui/src/expert/rules-rules.ts";
 
 export { IpcRejected };
 
@@ -61,6 +63,10 @@ export const PRO_CHANNELS = {
   lookFrame: "pro:look-frame",
   /** Look only: the coding blocks of one module as bytes, the saved copies of them, and a checksum check. It changes nothing. */
   codingView: "pro:coding-view",
+  /** The view filters and read-skip rules for this car. Reads a small file of the owner's own words. Changes nothing on the car. */
+  rulesRead: "pro:rules-read",
+  /** Saves the whole list of rules for this car. Each rule is checked again here. Changes nothing on the car. */
+  rulesSave: "pro:rules-save",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -237,6 +243,15 @@ export function parseCodingView(v: unknown): { target: number } {
   const o = plain(v, "coding-view");
   only(o, ["target"], "coding-view");
   return { target: target0(o.target, "coding-view") };
+}
+
+/** The whole list of rules, as the Rules screen holds it. Nothing else can be sent. */
+export function parseRulesSave(v: unknown): { rules: Rule[] } {
+  const o = plain(v, "rules-save");
+  only(o, ["rules"], "rules-save");
+  const c = checkRules(o.rules);
+  if (!c.ok) throw new IpcRejected(`rules-save: ${c.why}`);
+  return { rules: c.rules };
 }
 
 /** A short list of identifiers to read. There is no way to name a service here: the call is a read of data and nothing else. */

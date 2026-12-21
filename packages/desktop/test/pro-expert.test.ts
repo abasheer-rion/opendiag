@@ -268,7 +268,7 @@ test("key map: the minimal set, and nothing else is bound", () => {
   assert.deepEqual(mapKey(key("/"), none), { t: "filter" });
   assert.deepEqual(mapKey(key("?", { shiftKey: true }), none), { t: "help" });
   assert.deepEqual(mapKey(key("4", { ctrlKey: true }), none), { t: "tab", n: 4 });
-  for (const k of ["a", "x", "d", "s", "Delete", "Tab", "F6", "F9", "F12", " "]) assert.equal(mapKey(key(k), none), undefined, k);
+  for (const k of ["a", "x", "d", "s", "Delete", "Tab", "F11", "F12", " "]) assert.equal(mapKey(key(k), none), undefined, k);
 });
 
 test("key map: while a prompt is open every letter belongs to the prompt, even g and l and ?", () => {
@@ -541,7 +541,7 @@ test("look only: no Expert file calls anything that changes the car or names a w
   // The calls that act: Stop writing (turns writing off), connect (Link screen only), saving and deleting the owner's own profiles. Everything else reads.
   const calls = new Set<string>();
   for (const f of expertFiles()) for (const m of src(`expert/${f}`).matchAll(/\bapi\.([a-zA-Z]+)\(/g)) calls.add(m[1]!);
-  assert.deepEqual([...calls].sort(), ["codingView", "connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "scanRead", "sourcesRead", "valueProbe", "valueRead", "valueStop", "vault"]);
+  assert.deepEqual([...calls].sort(), ["codingView", "connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "rulesRead", "rulesSave", "scanRead", "sourcesRead", "valueProbe", "valueRead", "valueStop", "vault"]);
 });
 
 test("repo rules: Expert source has no inline style, no hex colour, no 'linear', no animation, and motion only on transform and opacity", () => {

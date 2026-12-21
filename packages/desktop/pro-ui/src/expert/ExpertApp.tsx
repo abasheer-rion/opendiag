@@ -6,13 +6,15 @@ import { Icon, toast } from "@opendiag/ui";
 import type { LogEntry, LogReply, ProApi, Status, Vehicle } from "../bridge.ts";
 import { isStopKey, safeModeStrip, STOP_KEYS } from "../safe-mode.ts";
 import { ignoreTarget, HELP_KEYS, mapKey } from "./keys.ts";
+import { FKEYS, paneHints } from "./palette-rules.ts";
+import type { RulesState } from "./hooks.ts";
 import { useFrameLog, useNow } from "./hooks.ts";
 import { chainLine, clock, DIR, rowTone, targetHex } from "./log.ts";
 import { findNode, label, RISK_WORD, tabTitle, visibleRows } from "./model.ts";
 import type { TNode } from "./model.ts";
 import { Pane } from "./panes.tsx";
 import type { ScanState } from "./scan-pane.tsx";
-import { filterOf } from "./state.ts";
+import { chosenModule, filterOf, paletteList } from "./state.ts";
 import type { Action, ExState } from "./state.ts";
 import { stripFields } from "./strip.ts";
 import { ModeSwitch } from "./mode-switch.tsx";
@@ -35,6 +37,7 @@ export interface ExpertProps {
   scan: ScanState;
   /** A connection was made or changed from the Link screen. */
   onConnected: () => void;
+  rules: RulesState;
 }
 
 /** Writing off, from the strip. The same call as the Simple strip's button. */
@@ -134,7 +137,7 @@ function LogPane({ entries, meta, error, open, onToggle }: { entries: LogEntry[]
   );
 }
 
-export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tree, state, dispatch, onSimple, onChanged, notices, scan, onConnected }: ExpertProps) {
+export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tree, state, dispatch, onSimple, onChanged, notices, scan, onConnected, rules }: ExpertProps) {
   const now = useNow(2000);
   const log = useFrameLog(api, true);
   const rows = visibleRows(tree, state.open, filterOf(state));
@@ -154,6 +157,15 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
     return () => window.removeEventListener("keydown", on);
   }, [dispatch, state.input]);
 
+  // What the reducer cannot do itself. A route in Simple, or a new hide rule. Done once, then cleared.
+  const effect = state.effect;
+  useEffect(() => {
+    if (!effect) return;
+    if (effect.t === "simple") onSimple(effect.route);
+    else void rules.add(effect.rule).then((m) => toast(m));
+    dispatch({ t: "effectDone" });
+  }, [effect, onSimple, rules, dispatch]);
+
   useEffect(() => {
     treeEl.current?.querySelector(`[data-id="${CSS.escape(state.sel)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [state.sel]);
@@ -162,7 +174,11 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
   const activeId = state.active >= 0 ? state.tabs[state.active] : undefined;
   const fields = stripFields(status, vehicle, Boolean(error));
   const prompt =
-    state.input.kind === "goto" ? `g ${state.input.buf}_` : state.input.kind === "filter" ? `/ ${state.input.buf}_` : state.msg || (state.filter ? `/ ${state.filter}  Esc clears` : "g jump  / filter  ? keys");
+    state.input.kind === "palette" ? `: ${state.input.buf}_` : state.input.kind === "goto" ? `g ${state.input.buf}_` : state.input.kind === "filter" ? `/ ${state.input.buf}_` : state.msg || (state.filter ? `/ ${state.filter}  Esc clears` : "g jump  / filter  ? keys");
+
+  const hasModule = chosenModule(state, tree) !== undefined;
+  const pal = state.input.kind === "palette" ? { buf: state.input.buf, sel: state.input.sel, list: paletteList(state, tree, state.input.buf) } : undefined;
+  const footerKey = (k: string): number => Number(k.slice(1));
 
   return (
     <div className="ex" data-mode="expert">
@@ -240,7 +256,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
                 <p className="ex-dim">Esc or ? closes this</p>
               </section>
             ) : activeId ? (
-              <Pane node={findNode(tree, activeId)} ctx={{ api, ...(status ? { status } : {}), ...(vehicle ? { vehicle } : {}), statusAt, vehicleAt, now, ...(log.meta ? { log: log.meta } : {}), entries: log.entries, scan, onChanged, onConnected, tree, lang: state.lang, onOpenSimple: (r) => onSimple(r) }} />
+              <Pane node={findNode(tree, activeId)} ctx={{ api, rules, ...(state.hint ? { hint: state.hint } : {}), ...(status ? { status } : {}), ...(vehicle ? { vehicle } : {}), statusAt, vehicleAt, now, ...(log.meta ? { log: log.meta } : {}), entries: log.entries, scan, onChanged, onConnected, tree, lang: state.lang, onOpenSimple: (r) => onSimple(r) }} />
             ) : (
               <p className="ex-line ex-dim">{vehicle ? `${vehicle.modules.length} modules  g then an address, or Down and Enter` : "no scan yet"}</p>
             )}
@@ -266,6 +282,38 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
       </div>
 
       <LogPane entries={log.entries} meta={log.meta} error={log.error} open={state.log} onToggle={() => dispatch({ t: "log" })} />
+
+      <footer className="ex-foot" aria-label="Function keys">
+        <div className="ex-fkeys">
+          {FKEYS.map((k) => {
+            const off = k.needsModule && !hasModule;
+            return (
+              <button key={k.key} type="button" className={`ex-fk${off ? " is-off" : ""}`} aria-disabled={off} aria-keyshortcuts={k.key} title={off ? "choose a module first" : undefined} onClick={() => dispatch(k.key === "F1" ? { t: "help" } : { t: "fn", n: footerKey(k.key) })}>
+                <b>{k.key}</b>
+                {k.word}
+              </button>
+            );
+          })}
+        </div>
+        <span className="ex-fhint ex-dim">{paneHints(activeId)}</span>
+      </footer>
+
+      {pal && (
+        <div className="ex-pal" role="dialog" aria-label="Command palette" aria-modal="false">
+          <p className="ex-pal-in">
+            <span className="ex-dim">:</span> {pal.buf}
+            <i className="ex-caret" />
+          </p>
+          <ul className="ex-pal-l" role="listbox" aria-label="Matches">
+            {pal.list.map((c, i) => (
+              <li key={`${c.complete}-${i}`} role="option" aria-selected={i === pal.sel} className={`${i === pal.sel ? "is-sel" : ""}${c.why ? " is-off" : ""}`}>
+                {c.text}
+              </li>
+            ))}
+          </ul>
+          <p className="ex-pal-f ex-dim">{state.msg || pal.list[pal.sel]?.why || "Up Down choose  Tab complete  Enter run  Esc close"}</p>
+        </div>
+      )}
     </div>
   );
 }

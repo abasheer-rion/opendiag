@@ -13,6 +13,9 @@ import { FaultPane } from "./fault-pane.tsx";
 import { DidPane } from "./did-pane.tsx";
 import { SourcesPane } from "./sources-pane.tsx";
 import { CodingPane } from "./coding-pane.tsx";
+import { RulesPane } from "./rules-pane.tsx";
+import type { RulesState } from "./hooks.ts";
+import type { Hint } from "./state.ts";
 import { ConsolePane } from "./console-pane.tsx";
 import type { ScanState } from "./scan-pane.tsx";
 
@@ -33,6 +36,8 @@ export interface PaneCtx {
   tree: readonly TNode[];
   lang: Lang;
   onOpenSimple: (route: string) => void;
+  rules: RulesState;
+  hint?: Hint;
 }
 
 export function KV({ rows }: { rows: readonly (readonly [string, ReactNode, string?])[] }) {
@@ -202,6 +207,8 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
 
   if (id === "work:backups") return <Backups ctx={ctx} />;
 
+  if (id === "work:rules") return <RulesPane rules={ctx.rules} />;
+
   if (id === "work:sources") return <SourcesPane api={ctx.api} now={ctx.now} resetKey={ctx.vehicleAt} />;
 
   if (address !== undefined && !mod) {
@@ -247,8 +254,8 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
         <Src src="pro:vehicle" at={ctx.vehicleAt} now={ctx.now} />
       </>
     );
-  if (mod && sub === "faults") return <FaultPane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} lang={ctx.lang} now={ctx.now} resetKey={ctx.vehicleAt} vin={ctx.vehicle?.vin ?? ""} />;
-  if (mod && sub === "live") return <DidPane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} protectedModule={mod.protected} realCar={ctx.status?.stage === "car"} vin={ctx.vehicle?.vin ?? ""} lang={ctx.lang} now={ctx.now} />;
+  if (mod && sub === "faults") return <FaultPane api={ctx.api} rules={ctx.rules.list} subjects={ctx.rules.subjects} {...(ctx.hint ? { hint: ctx.hint } : {})} address={mod.address} title={`${mod.hex} ${mod.name}`} lang={ctx.lang} now={ctx.now} resetKey={ctx.vehicleAt} vin={ctx.vehicle?.vin ?? ""} />;
+  if (mod && sub === "live") return <DidPane api={ctx.api} rules={ctx.rules.list} subjects={ctx.rules.subjects} {...(ctx.hint ? { hint: ctx.hint } : {})} address={mod.address} title={`${mod.hex} ${mod.name}`} protectedModule={mod.protected} realCar={ctx.status?.stage === "car"} vin={ctx.vehicle?.vin ?? ""} lang={ctx.lang} now={ctx.now} />;
 
   if (mod && sub === "coding") return <CodingPane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} {...(ctx.status ? { status: ctx.status } : {})} now={ctx.now} vin={ctx.vehicle?.vin ?? ""} />;
   if (mod && sub === "raw") return <ConsolePane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} {...(ctx.status ? { status: ctx.status } : {})} entries={ctx.entries} {...(ctx.log ? { meta: ctx.log } : {})} protectedModule={mod.protected} now={ctx.now} />;

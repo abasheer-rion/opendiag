@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogEntry, LogReply, ProApi, Vehicle } from "../bridge.ts";
 import { buildTree } from "./model.ts";
 import { buildScanRows } from "./scan-rules.ts";
+import { MAX_RULES, Subjects, checkRules, hiddenModules, sameRule } from "./rules-rules.ts";
+import type { Rule } from "./rules-rules.ts";
 import type { ScanReply, ScanRow } from "./scan-rules.ts";
 import type { ScanState } from "./scan-pane.tsx";
 import type { TNode } from "./model.ts";
@@ -38,12 +40,12 @@ export function useScan(api: ProApi, resetKey: string): ScanState {
       setRunning(false);
     });
   }, [api]);
-  const rows = useMemo<ScanRow[]>(() => (reply ? buildScanRows(reply.known, reply.results, reply.excluded) : []), [reply]);
+  const rows = useMemo<ScanRow[]>(() => (reply ? buildScanRows(reply.known, reply.results, reply.excluded, { readSkip: new Set(reply.ruleSkipped ?? []) }) : []), [reply]);
   return { reply, rows, running, error, run };
 }
 
-export function useExpertState(vehicle: Vehicle | undefined, scan?: readonly ScanRow[]): { tree: TNode[]; state: ExState; dispatch: (a: Action) => void } {
-  const tree = useMemo(() => buildTree(vehicle, scan && scan.length ? scan : undefined), [vehicle, scan]);
+export function useExpertState(vehicle: Vehicle | undefined, scan?: readonly ScanRow[], hidden?: ReadonlySet<number>): { tree: TNode[]; state: ExState; dispatch: (a: Action) => void } {
+  const tree = useMemo(() => buildTree(vehicle, scan && scan.length ? scan : undefined, hidden), [vehicle, scan, hidden]);
   const treeRef = useRef(tree);
   treeRef.current = tree;
   const [state, setState] = useState<ExState>(initial);
@@ -102,4 +104,73 @@ export function useNow(ms = 2000): number {
     return () => clearInterval(t);
   }, [ms]);
   return n;
+}
+
+/** The rules of this car, as the Rules screen and the panes hold them. The file is main's; this keeps a copy to draw from. */
+export interface RulesState {
+  list: Rule[];
+  vin: string;
+  /** Entries of a damaged file that were dropped when it was read. */
+  dropped: number;
+  error: string;
+  hidden: ReadonlySet<number>;
+  subjects: Subjects;
+  /** Adds one rule. Resolves with a line to show: what happened, or why not. */
+  add: (r: Rule) => Promise<string>;
+  remove: (i: number) => Promise<string>;
+}
+
+export function useRules(api: ProApi, resetKey: string): RulesState {
+  const [list, setList] = useState<Rule[]>([]);
+  const [vin, setVin] = useState("");
+  const [dropped, setDropped] = useState(0);
+  const [error, setError] = useState("");
+  const subjects = useMemo(() => new Subjects(), []);
+  const ref = useRef<Rule[]>([]);
+  ref.current = list;
+  useEffect(() => {
+    let live = true;
+    subjects.clear();
+    api.rulesRead().then(
+      (r) => {
+        if (!live) return;
+        setList(r.rules);
+        setVin(r.vin);
+        setDropped(r.dropped);
+        setError("");
+      },
+      (e: unknown) => live && setError(e instanceof Error ? e.message : "could not read the rules"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, resetKey, subjects]);
+  const save = useCallback(
+    async (next: Rule[]): Promise<string> => {
+      const c = checkRules(next);
+      if (!c.ok) return c.why;
+      try {
+        const r = await api.rulesSave({ rules: c.rules });
+        setList(r.rules);
+        setVin(r.vin);
+        setDropped(r.dropped);
+        setError("");
+        return "";
+      } catch (e) {
+        return e instanceof Error ? e.message : "could not save the rules";
+      }
+    },
+    [api],
+  );
+  const add = useCallback(
+    async (r: Rule): Promise<string> => {
+      if (ref.current.some((x) => sameRule(x, r))) return "that rule is already there";
+      if (ref.current.length >= MAX_RULES) return `${MAX_RULES} rules is the most`;
+      return (await save([...ref.current, r])) || "rule added";
+    },
+    [save],
+  );
+  const remove = useCallback(async (i: number): Promise<string> => (await save(ref.current.filter((_, k) => k !== i))) || "rule removed", [save]);
+  const hidden = useMemo(() => hiddenModules(list), [list]);
+  return { list, vin, dropped, error, hidden, subjects, add, remove };
 }

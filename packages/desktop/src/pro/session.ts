@@ -17,6 +17,8 @@ import { STANDARD_DIDS, STOP_WORDS, gapWait, probeAllowed, readAllowed } from ".
 import { COMPOSE_GAP_MS, composeCheck, hexOfBytes, parseFrameText } from "../../pro-ui/src/expert/console-rules.ts";
 import type { LookFrameReply } from "../../pro-ui/src/expert/console-rules.ts";
 import { fieldValue } from "../../pro-ui/src/expert/coding-rules.ts";
+import { checkRules, sanitise, skippedModules, skipsDid } from "../../pro-ui/src/expert/rules-rules.ts";
+import type { Rule, RulesReply } from "../../pro-ui/src/expert/rules-rules.ts";
 import type { BackupView, BlockView, CodingViewReply } from "../../pro-ui/src/expert/coding-rules.ts";
 import type { PackDid, ProbeReply, StopReason, ValueReadReply } from "../../pro-ui/src/expert/did-rules.ts";
 import { tally } from "../../pro-ui/src/expert/source-rules.ts";
@@ -609,6 +611,42 @@ export class ProSession {
     this.writeProfiles(list);
     return list;
   }
+  /* ------------------------------------------------------------------ rules: view filters and read-skip, per car */
+
+  /** One file a car: the VIN is in its name, so a rule written for one car never applies to another. Empty until a car is chosen. */
+  private rulesFile(): string | undefined {
+    const v = this.vin;
+    return /^[A-Z0-9]{5,17}$/.test(v) ? join(this.dir, `rules-${v}.json`) : undefined;
+  }
+  /** The rules for this car, each checked again. A hand-edited file cannot put one past the checks. */
+  private rulesNow(): Rule[] {
+    return this.rulesLoad().rules;
+  }
+  private rulesLoad(): { rules: Rule[]; dropped: number } {
+    const f = this.rulesFile();
+    if (!f || !existsSync(f)) return { rules: [], dropped: 0 };
+    try {
+      return sanitise(JSON.parse(readFileSync(f, "utf8")));
+    } catch {
+      return { rules: [], dropped: 1 };
+    }
+  }
+  rulesRead(): RulesReply {
+    return { vin: this.vin, ...this.rulesLoad() };
+  }
+  /** Saves the whole list, already checked in the handler. Writes a small file only: nothing is sent to any module. */
+  rulesSave(rules: Rule[]): RulesReply {
+    const f = this.rulesFile();
+    if (!f) throw new IpcRejected("rules-save: connect to a car first, so the rules have a car to belong to.");
+    const c = checkRules(rules);
+    if (!c.ok) throw new IpcRejected(`rules-save: ${c.why}`);
+    const tmp = `${f}.tmp`;
+    writeFileSync(tmp, JSON.stringify(rules, null, 1), { mode: 0o600 });
+    renameSync(tmp, f);
+    chmodSync(f, 0o600);
+    return { vin: this.vin, ...this.rulesLoad() };
+  }
+
   profileDrop(name: string): Profile[] {
     const list = this.profileList().filter((x) => x.name !== name);
     this.writeProfiles(list);
@@ -635,7 +673,9 @@ export class ProSession {
         if (known.some((k) => k.address === address) || ENET_EXCLUDED.has(address)) continue;
         known.push({ address, short: r.short, long: r.function, safety: r.safety, confidence: r.confidence, protected: protectionOf(address, this.rows, sims).protected });
       }
-      const asked = [...new Set([...known.map((k) => k.address), ...this.addresses])].filter((a) => !ENET_EXCLUDED.has(a)).sort((a, b) => a - b);
+      const skippedByRule = skippedModules(this.rulesNow());
+      const candidates = [...new Set([...known.map((k) => k.address), ...this.addresses])].filter((a) => !ENET_EXCLUDED.has(a)).sort((a, b) => a - b);
+      const asked = candidates.filter((a) => !skippedByRule.has(a));
       const reader = this.reader;
       const results: ScanResult[] = [];
       for (const address of asked) {
@@ -659,7 +699,7 @@ export class ProSession {
         results.push({ address, answered, ms, sw, hw });
       }
       this.frames.note(`scan: ${results.filter((r) => r.answered).length} of ${results.length} answered`);
-      return { at: Date.now(), known, results, excluded: [...ENET_EXCLUDED].sort((a, b) => a - b), orderRead: false };
+      return { at: Date.now(), known, results, excluded: [...ENET_EXCLUDED].sort((a, b) => a - b), orderRead: false, ruleSkipped: candidates.filter((a) => skippedByRule.has(a)) };
     } finally {
       this.scanning = false;
     }
@@ -751,8 +791,11 @@ export class ProSession {
     this.lookGate("Reading data");
     if (!this.addresses.includes(target)) throw new IpcRejected("value-read: no such module on this car");
     const prot = protectionOf(target, this.rows, this.sims).protected;
+    const rules = this.rulesNow();
+    const skipM = skippedModules(rules).has(target);
     // A real car, whatever Real car mode says: reading something we cannot name on a protected module waits for a bench result.
     const r = await this.looks(target, dids, (did) => {
+      if (skipM || skipsDid(rules, target, did)) return "read-skip rule";
       const a = readAllowed({ did, protectedModule: prot, realCar: this.isCar });
       return a.allowed ? undefined : a.why;
     });
@@ -767,9 +810,11 @@ export class ProSession {
     const prot = protectionOf(target, this.rows, this.sims).protected;
     const ok = probeAllowed({ from, to, protectedModule: prot, realCar: this.isCar, busy: false });
     if (!ok.allowed) throw new IpcRejected(`value-probe: ${ok.why}`);
+    const rules = this.rulesNow();
+    if (skippedModules(rules).has(target)) throw new IpcRejected("value-probe: a read-skip rule covers this module. Remove it on the Rules screen first.");
     const dids: number[] = [];
     for (let d = from; d <= to; d++) dids.push(d);
-    const r = await this.looks(target, dids);
+    const r = await this.looks(target, dids, (did) => (skipsDid(rules, target, did) ? "read-skip rule" : undefined));
     this.frames.note(`probe 0x${target.toString(16).toUpperCase()} ${from.toString(16).toUpperCase()}-${to.toString(16).toUpperCase()}: ${r.asked} asked, ${r.stopped}`);
     return { at: Date.now(), target, reads: r.reads, stopped: r.stopped, stopWhy: r.stopped === "done" ? "" : STOP_WORDS[r.stopped], from, to, asked: r.asked, ms: r.ms };
   }
@@ -850,6 +895,7 @@ export class ProSession {
     const lv = this.lockView();
     if (lv.state === "other" || lv.state === "waiting") throw new IpcRejected(lv.message || "Another Pro window holds this car. The console waits for it.");
     if (!this.addresses.includes(target)) throw new IpcRejected("look-frame: no such module on this car");
+    if (skippedModules(this.rulesNow()).has(target)) throw new IpcRejected("look-frame: a read-skip rule covers this module. Remove it on the Rules screen first.");
     const p = parseFrameText(frame);
     if (!p.ok) throw new IpcRejected(`look-frame: ${p.why}`);
     const prot = protectionOf(target, this.rows, this.sims).protected;
@@ -1037,6 +1083,7 @@ export class ProSession {
   async codingView(target: number): Promise<CodingViewReply> {
     this.lookGate("Reading coding blocks");
     if (!this.addresses.includes(target)) throw new IpcRejected("coding-view: no such module on this car");
+    if (skippedModules(this.rulesNow()).has(target)) throw new IpcRejected("coding-view: a read-skip rule covers this module. Remove it on the Rules screen first.");
     const prot = protectionOf(target, this.rows, this.sims);
     const vin = this.vin;
     this.looking = true;

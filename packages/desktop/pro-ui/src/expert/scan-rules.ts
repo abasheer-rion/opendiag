@@ -39,6 +39,8 @@ export interface ScanReply {
   excluded: number[];
   /** True when the order was read from the car. It never is in this build: the expected column says `-`. */
   orderRead: boolean;
+  /** Addresses a read-skip rule kept out of this scan. They were not asked. */
+  ruleSkipped?: number[];
 }
 
 /** `OK` answered. `SILENT` did not, and nothing says it should. `FAIL` the order says it is fitted and it is silent. `WARN` answered, the order does not list it. `SKIP` not asked. */

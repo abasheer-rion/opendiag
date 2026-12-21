@@ -1,6 +1,8 @@
 // The data browser of one module (Istwerte): data identifiers read with 0x22 and nothing else, the reply as bytes first,
 // a reading beside it only where a rule allows one, and the rest left unknown. Look only: no control here can send anything
 // but a read of identifiers, and a probe runs only inside the limits in did-rules.ts.
+import { hidesDid } from "./rules-rules.ts";
+import type { Rule, Subjects } from "./rules-rules.ts";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { ProApi } from "../bridge.ts";
@@ -63,7 +65,7 @@ function Dump({ hex, did, pick, onPick }: { hex: string; did: number; pick: numb
   );
 }
 
-export function DidPane({ api, address, title, protectedModule, realCar, vin, lang, now }: { api: ProApi; address: number; title: string; protectedModule: boolean; realCar: boolean; vin: string; lang: Lang; now: number }) {
+export function DidPane({ api, address, title, protectedModule, realCar, vin, lang, now, rules = [], subjects, hint }: { api: ProApi; address: number; title: string; protectedModule: boolean; realCar: boolean; vin: string; lang: Lang; now: number; rules?: readonly Rule[]; subjects?: Subjects; hint?: { did?: number; n: number } }) {
   const store = `${vin}|${address}`;
   const [packDids, setPackDids] = useState<PackDidRow[]>([]);
   const [tick, setTick] = useState(0);
@@ -181,12 +183,21 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
     return () => window.removeEventListener("keydown", on);
   }, [readAll, probe, stop, busy]);
 
-  const rows = useMemo(() => {
+  const every = useMemo(() => {
     void tick;
     const m = held.get(store);
     const dids = new Set<number>([...listed, ...typed, ...(m ? m.keys() : [])]);
     return [...dids].sort((a, b) => a - b).map((did) => ({ did, h: m?.get(did) }));
   }, [store, tick, listed, typed]);
+  // A hide rule leaves a row out of this table only. The identifier is still read and still counted, and the line below says how many.
+  const rows = useMemo(() => every.filter((r) => !hidesDid(rules, address, r.did)), [every, rules, address]);
+  const ruleHidden = every.length - rows.length;
+  useEffect(() => {
+    subjects?.noteDids(address, every.map((r) => r.did));
+  }, [subjects, address, every]);
+  useEffect(() => {
+    if (hint?.did !== undefined) setOne(didHex(hint.did));
+  }, [hint?.n]);
 
   const move = (e: KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -251,6 +262,7 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
           {policy.allowed ? `at most ${PROBE.maxDids}, one every ${PROBE.minGapMs} ms, stops on busy, pending storms, silence, slowing replies` : policy.why}
         </span>
       </p>
+      {ruleHidden > 0 && <p className="ex-line ex-dim">{ruleHidden} hidden by rules  F8 shows the list. Hidden rows are still read.</p>}
       <table className="ex-table dd-table" aria-label={`Data identifiers of ${title}`}>
         <thead>
           <tr>
