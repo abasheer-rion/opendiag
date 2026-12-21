@@ -5,6 +5,7 @@ import type { Lang, TNode } from "./model.ts";
 import { candidates } from "./palette-rules.ts";
 import type { Cmd } from "./palette-rules.ts";
 import type { Rule } from "./rules-rules.ts";
+import { SECTIONS } from "./sections.ts";
 
 export type Input = { kind: "none" } | { kind: "goto"; buf: string } | { kind: "filter"; buf: string } | { kind: "palette"; buf: string; sel: number };
 
@@ -31,6 +32,8 @@ export interface ExState {
   filter: string;
   help: boolean;
   log: boolean;
+  /** The inspector column. Open by default, the owner can fold it away. */
+  insp: boolean;
   lang: Lang;
   /** One line of feedback, cleared by the next action. */
   msg: string;
@@ -38,7 +41,7 @@ export interface ExState {
   hint?: Hint;
 }
 
-export const initial = (): ExState => ({ open: ["modules"], sel: "modules", tabs: [], active: -1, input: { kind: "none" }, filter: "", help: false, log: true, lang: "both", msg: "" });
+export const initial = (): ExState => ({ open: ["modules"], sel: "modules", tabs: [], active: -1, input: { kind: "none" }, filter: "", help: false, log: true, insp: true, lang: "both", msg: "" });
 
 export type Action =
   | { t: "down" }
@@ -54,6 +57,8 @@ export type Action =
   | { t: "commit" }
   | { t: "help" }
   | { t: "log" }
+  | { t: "insp" }
+  | { t: "section"; n: number }
   | { t: "lang" }
   | { t: "tab"; n: number }
   | { t: "closeTab"; n?: number }
@@ -126,7 +131,7 @@ function runCmd(s: ExState, tree: readonly TNode[], cmd: Cmd): ExState {
     case "node":
       return findNode(tree, cmd.id) ? openTab({ ...closed, open: reveal(s, tree, cmd.id) }, cmd.id) : { ...closed, msg: "not in this tree" };
     case "sub": {
-      if (!mod) return { ...closed, msg: "choose a module first  g then its address" };
+      if (!mod) return { ...closed, msg: "choose a module first. Press g and its address, or click it in the tree." };
       const id = `${mod}:${cmd.sub}`;
       const n = (s.hint?.n ?? 0) + 1;
       const opened = openTab({ ...closed, open: reveal(s, tree, id) }, id);
@@ -263,6 +268,13 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
     }
     case "log":
       return { ...s, log: !s.log };
+    case "insp":
+      return { ...s, insp: !s.insp };
+    case "section": {
+      // Ctrl+1..7: the same seven tabs that are on screen, left to right.
+      const sec = SECTIONS[a.n - 1];
+      return sec ? reduce(s, { t: "fn", n: sec.fn }, tree) : s;
+    }
     case "lang":
       return { ...s, lang: LANGS[(LANGS.indexOf(s.lang) + 1) % LANGS.length] as Lang };
     case "tab": {
@@ -279,23 +291,23 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
       return { ...s, tabs, active, ...(id !== undefined && at === s.active ? { sel: id } : {}) };
     }
     case "fn": {
-      // The footer keys. Each one only chooses where to look.
+      // The tabs and their F keys. Each one only chooses where to look.
       const mod = chosenModule(s, tree);
       if (a.n === 2) return openTab({ ...s, open: reveal(s, tree, "link:profile") }, "link:profile");
       if (a.n === 3) return openTab({ ...s, open: reveal(s, tree, "modules:scan") }, "modules:scan");
       if (a.n === 4) {
-        if (!mod) return { ...s, msg: "F4: choose a module first  g then its address" };
+        if (!mod) return { ...s, msg: "Faults: choose a module first. Press g and its address, or click it in the tree." };
         const id = `${mod}:faults`;
         return openTab({ ...s, open: reveal(s, tree, id) }, id);
       }
       if (a.n === 5) {
-        if (!mod) return { ...s, msg: "F5: choose a module first  g then its address" };
+        if (!mod) return { ...s, msg: "Live values: choose a module first. Press g and its address, or click it in the tree." };
         const id = `${mod}:live`;
         return openTab({ ...s, open: reveal(s, tree, id) }, id);
       }
       if (a.n === 6 || a.n === 9) {
         const sub = a.n === 6 ? "coding" : "raw";
-        if (!mod) return { ...s, msg: `F${a.n}: choose a module first  g then its address` };
+        if (!mod) return { ...s, msg: `${a.n === 6 ? "Coding" : "Raw frames"}: choose a module first. Press g and its address, or click it in the tree.` };
         const id = `${mod}:${sub}`;
         return openTab({ ...s, open: reveal(s, tree, id) }, id);
       }

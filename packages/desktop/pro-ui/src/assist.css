@@ -1,7 +1,10 @@
 /* The assisted job screen. Only transform and opacity move. Colour comes from the shared tokens. */
 .as-top { display: grid; gap: var(--space-4); }
 .as-form { display: grid; gap: var(--space-3); max-width: 560px; }
-.as-values { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.as-values { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: 0; padding: 0; border: 0; min-width: 0; }
+.as-values legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+.as-value { cursor: pointer; }
+.as-value:hover { background: var(--hover); }
 .as-value { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; }
 .as-value input { accent-color: var(--accent); }
 .as-value:has(input:checked) { border-color: var(--accent); }

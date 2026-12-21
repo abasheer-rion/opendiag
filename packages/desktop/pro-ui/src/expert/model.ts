@@ -130,6 +130,13 @@ export function label(n: Pick<TNode, "de" | "en">, lang: Lang): string {
   return lang === "orig" ? n.de : lang === "en" ? n.en : n.de === n.en ? n.de : `${n.de}  ${n.en}`;
 }
 
+/** Plain name first, the other language second and small. Used by the tree and the tabs. `label` above keeps the old one line form. */
+export function labelParts(n: Pick<TNode, "de" | "en">, lang: Lang): { main: string; sub: string } {
+  if (lang === "orig") return { main: n.de, sub: "" };
+  if (lang === "en") return { main: n.en, sub: "" };
+  return { main: n.en, sub: n.de === n.en ? "" : n.de };
+}
+
 export const matches = (n: TNode, q: string): boolean => {
   const s = q.trim().toLowerCase();
   if (!s) return true;
@@ -171,6 +178,9 @@ export const RISK_WORD: Record<Risk, string> = {
   B: "needs a saved copy first",
   X: "refused: read only",
 };
+
+/** A short plain word for the access a node has, shown in the tree and the details. R says nothing in the tree: looking is the normal case. */
+export const RISK_SHORT: Record<Risk, string> = { R: "look only", W: "option", B: "copy first", X: "protected" };
 
 /** Short tab title: the module address and the leaf, e.g. `0x40 Faults`. */
 export function tabTitle(tree: readonly TNode[], id: string, lang: Lang): string {
