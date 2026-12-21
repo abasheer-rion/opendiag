@@ -4,6 +4,7 @@ import type { DiscoverReply, LinkInfo, Profile, Timing } from "./expert/link-rul
 import type { ScanReply } from "./expert/scan-rules.ts";
 import type { ProbeReply, ValueReadReply } from "./expert/did-rules.ts";
 import type { SourcesReply } from "./expert/source-rules.ts";
+import type { LookFrameReply } from "./expert/console-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
 
 export interface ModuleRow {
@@ -172,6 +173,8 @@ export interface ProApi {
   valueStop(): Promise<{ stopping: boolean }>;
   /** Look only: where every name and layout comes from. */
   sourcesRead(): Promise<SourcesReply>;
+  /** Look only: asks one module one frame from a short list of reads. Anything that could change the car is refused in main. */
+  lookFrame(a: { target: number; frame: string }): Promise<LookFrameReply>;
 }
 
 declare global {
@@ -182,7 +185,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
-  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read",
+  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

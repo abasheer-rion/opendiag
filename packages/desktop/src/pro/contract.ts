@@ -1,7 +1,8 @@
 /**
  * The whole surface between the Pro window and the car code. A short, fixed list of named jobs.
- * There is no "send bytes" call, no "write" call and no way to name a service: the window can only
- * ask for a job from the catalogue, and main turns it into bytes. Every argument is checked here.
+ * There is no "write" call and no free "send bytes" call: the window can only ask for a job from the catalogue, and main
+ * turns it into bytes. The one frame call, `lookFrame`, takes a single frame of a short list of reads and nothing else; main
+ * checks the frame against that list, and the hard ceiling under the link refuses everything that could change a car. Every argument is checked here.
  * No electron import, so the tests run on plain Node.
  */
 import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
@@ -10,6 +11,7 @@ import { IpcRejected, isLocalIpv4 } from "../contract.ts";
 import { NAME_RE, MAX_PROFILES, TIMING_DEFAULT, gatewayReason, profileProblems, testerReason, timingRefusal } from "../../pro-ui/src/expert/link-rules.ts";
 import type { Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
 import { PROBE, READ_MAX as VALUE_READ_MAX } from "../../pro-ui/src/expert/did-rules.ts";
+import { parseFrameText } from "../../pro-ui/src/expert/console-rules.ts";
 
 export { IpcRejected };
 
@@ -55,6 +57,8 @@ export const PRO_CHANNELS = {
   valueStop: "pro:value-stop",
   /** Look only: where every name and layout here comes from. */
   sourcesRead: "pro:sources-read",
+  /** Look only: one frame from a short list of reads, composed by the owner. Everything that could change the car is refused in main. */
+  lookFrame: "pro:look-frame",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -210,6 +214,20 @@ export function parseFaultRecord(v: unknown): { target: number; code: string } {
   only(o, ["target", "code"], "fault-record");
   if (typeof o.code !== "string" || !/^[0-9A-F]{6}$/.test(o.code)) throw new IpcRejected("fault-record: code must be six upper-case hex digits");
   return { target: target0(o.target, "fault-record"), code: o.code };
+}
+
+/**
+ * One frame the owner composed in the console. The text is checked here only for its shape (one line, hex, short). Whether
+ * the service is on the list of reads is decided in main with `composeCheck`, and the hard ceiling under the link refuses
+ * the rest. There is no way to name a list, a script or a repeat.
+ */
+export function parseLookFrame(v: unknown): { target: number; frame: string } {
+  const o = plain(v, "look-frame");
+  only(o, ["target", "frame"], "look-frame");
+  if (typeof o.frame !== "string" || o.frame.length > 120) throw new IpcRejected("look-frame: the frame is one short line of hex");
+  const p = parseFrameText(o.frame);
+  if (!p.ok) throw new IpcRejected(`look-frame: ${p.why}`);
+  return { target: target0(o.target, "look-frame"), frame: o.frame };
 }
 
 /** A short list of identifiers to read. There is no way to name a service here: the call is a read of data and nothing else. */

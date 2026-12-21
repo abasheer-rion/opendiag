@@ -8,11 +8,14 @@ import type { FoundAdapter } from "../../../core/src/discovery.ts";
 import { GATEWAY_ERRORS } from "../../../core/src/link.ts";
 import { NRC_NAMES } from "../../../core/src/uds.ts";
 import { ascii, toHex } from "../../../core/src/util.ts";
+import { WriteBlockedError } from "../../../core/src/transport.ts";
 import { loadDtcEntries } from "../../../core/src/dtc-text.ts";
 import { DEFAULT_GATEWAY, DEFAULT_PORT, DEFAULT_TESTER, TIMING_DEFAULT, classifyHost, diagFactFrom, linkTiming, readOnlyReasons } from "../../pro-ui/src/expert/link-rules.ts";
 import type { DiscoverReply, LinkInfo, Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
 import type { KnownModule, ScanReply, ScanResult } from "../../pro-ui/src/expert/scan-rules.ts";
-import { STANDARD_DIDS, STOP_WORDS, probeAllowed, readAllowed } from "../../pro-ui/src/expert/did-rules.ts";
+import { STANDARD_DIDS, STOP_WORDS, gapWait, probeAllowed, readAllowed } from "../../pro-ui/src/expert/did-rules.ts";
+import { COMPOSE_GAP_MS, composeCheck, hexOfBytes, parseFrameText } from "../../pro-ui/src/expert/console-rules.ts";
+import type { LookFrameReply } from "../../pro-ui/src/expert/console-rules.ts";
 import type { PackDid, ProbeReply, StopReason, ValueReadReply } from "../../pro-ui/src/expert/did-rules.ts";
 import { tally } from "../../pro-ui/src/expert/source-rules.ts";
 import type { PackDidRow, SourcesReply } from "../../pro-ui/src/expert/source-rules.ts";
@@ -20,7 +23,7 @@ import { runLooks } from "./probe.ts";
 import type { Answer } from "./probe.ts";
 import {
   ADAPTATIONS, CAR_FEM_ADDRESS, FEATURES, PRO_CAR_PACK, PRO_SIM_PACK, readFaultContext, CarLock, FrameLog, GuardedLink, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
-  featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear,
+  decodeFrame, featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear, shapeFrame,
 } from "../../../core/src/pro/index.ts";
 import type { ArmOptions, ArmedLink, ArmedStatus, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import type { SimEcu } from "../../../core/src/index.ts";
@@ -829,6 +832,52 @@ export class ProSession {
       carLock: this.lockView(),
       sim: { ...this.pc.state },
     };
+  }
+
+  /* ------------------------------------------------------------------ the console: one look-only frame */
+
+  /**
+   * The console: one frame the owner composed, asked of one module. It goes through the same door as every look: it waits
+   * for jobs (even a default session request would end a job's extended session), for scans and for other reads, and it
+   * is refused while another Pro window holds this car. The frame is checked against the console's list of reads here, and
+   * it travels on the read-only link, so the hard ceiling under it refuses everything that could change a car.
+   */
+  private lastCompose: number | undefined;
+  async lookFrame(target: number, frame: string): Promise<LookFrameReply> {
+    this.lookGate("The console");
+    const lv = this.lockView();
+    if (lv.state === "other" || lv.state === "waiting") throw new IpcRejected(lv.message || "Another Pro window holds this car. The console waits for it.");
+    if (!this.addresses.includes(target)) throw new IpcRejected("look-frame: no such module on this car");
+    const p = parseFrameText(frame);
+    if (!p.ok) throw new IpcRejected(`look-frame: ${p.why}`);
+    const prot = protectionOf(target, this.rows, this.sims).protected;
+    const v = composeCheck({ bytes: p.bytes, protectedModule: prot, realCar: this.isCar });
+    if (!v.allowed) throw new IpcRejected(`look-frame: ${v.why}`);
+    this.looking = true;
+    try {
+      const wait = gapWait(this.lastCompose, this.lookClock(), COMPOSE_GAP_MS);
+      if (wait > 0) await this.lookSleep(wait);
+      this.lastCompose = this.lookClock();
+      const t0 = this.lookClock();
+      const took = () => Math.round(Math.max(0, this.lookClock() - t0) * 10) / 10;
+      const base = { at: Date.now(), target, request: hexOfBytes(p.bytes), reads: v.reads };
+      try {
+        const resp = await this.safe.request(target, Uint8Array.from(p.bytes), 1500);
+        const shown = shapeFrame(resp);
+        const reading = decodeFrame("rx", resp);
+        if (resp[0] === 0x7f) {
+          const nrc = resp[2] ?? 0;
+          return { ...base, response: shown.hex, kind: "nrc", nrc, name: NRC_NAMES[nrc] ?? "unknown", ms: took(), reading };
+        }
+        return { ...base, response: shown.hex, kind: "ok", ms: took(), reading };
+      } catch (e) {
+        if (e instanceof TimeoutError) return { ...base, response: "", kind: "timeout", ms: took(), reading: "no answer in time" };
+        if (e instanceof WriteBlockedError) throw new IpcRejected(`look-frame: ${e.message}`);
+        throw e;
+      }
+    } finally {
+      this.looking = false;
+    }
   }
 
   /** Picks the simulator or a real car. Either way Real car mode goes back to off and open reviews are dropped. */

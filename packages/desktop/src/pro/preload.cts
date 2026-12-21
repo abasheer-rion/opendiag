@@ -46,6 +46,7 @@ const api = Object.freeze({
   valueProbe: (a: unknown) => call("pro:value-probe", a),
   valueStop: () => call("pro:value-stop"),
   sourcesRead: () => call("pro:sources-read"),
+  lookFrame: (a: unknown) => call("pro:look-frame", a),
 });
 
 contextBridge.exposeInMainWorld("opendiagPro", api);

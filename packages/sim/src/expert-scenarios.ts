@@ -11,6 +11,7 @@ import { result, rig } from "./car-faults.ts";
 import type { ScenarioResult } from "./car-faults.ts";
 import { expertLinkScenarios } from "./expert-link-scenarios.ts";
 import { expertDataScenarios } from "./expert-data-scenarios.ts";
+import { expertConsoleScenarios } from "./expert-console-scenarios.ts";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).toUpperCase().padStart(2, "0")).join(" ");
 
@@ -135,4 +136,4 @@ export async function expertRingCap(): Promise<ScenarioResult> {
   return r;
 }
 
-export const expertScenarios = { expertOpenSimCar, expertUnlockRedacted, expertBadLink, expertRingCap, ...expertLinkScenarios, ...expertDataScenarios };
+export const expertScenarios = { expertOpenSimCar, expertUnlockRedacted, expertBadLink, expertRingCap, ...expertLinkScenarios, ...expertDataScenarios, ...expertConsoleScenarios };

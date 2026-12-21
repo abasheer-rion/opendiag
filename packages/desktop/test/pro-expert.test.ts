@@ -55,7 +55,8 @@ test("tree: a protected module is [X] all the way down for coding, actuators are
   assert.equal(findNode(t, "mod:63:coding")!.risk, "X");
   assert.equal(findNode(t, "mod:40:coding")!.risk, "W");
   for (const m of t[2]!.children!.filter((c) => c.id.startsWith("mod:"))) assert.equal(findNode(t, `${m.id}:actuators`)!.risk, "X");
-  assert.equal(findNode(t, "mod:40:raw")!.built, false);
+  assert.equal(findNode(t, "mod:40:raw")!.built, true);
+  assert.equal(findNode(t, "mod:40:services")!.built, false);
 });
 
 test("tree: before the first scan Modules is empty and says so; there is no module to open", () => {
@@ -540,7 +541,7 @@ test("look only: no Expert file calls anything that changes the car or names a w
   // The calls that act: Stop writing (turns writing off), connect (Link screen only), saving and deleting the owner's own profiles. Everything else reads.
   const calls = new Set<string>();
   for (const f of expertFiles()) for (const m of src(`expert/${f}`).matchAll(/\bapi\.([a-zA-Z]+)\(/g)) calls.add(m[1]!);
-  assert.deepEqual([...calls].sort(), ["connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "profileDrop", "profileList", "profileSave", "scanRead", "sourcesRead", "valueProbe", "valueRead", "valueStop", "vault"]);
+  assert.deepEqual([...calls].sort(), ["connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "scanRead", "sourcesRead", "valueProbe", "valueRead", "valueStop", "vault"]);
 });
 
 test("repo rules: Expert source has no inline style, no hex colour, no 'linear', no animation, and motion only on transform and opacity", () => {
@@ -569,6 +570,6 @@ test("every built leaf in the tree has its own pane, and the rest say so in one 
   const unbuilt: string[] = [];
   const walk = (n: TNode) => { if (!n.built) unbuilt.push(n.id); n.children?.forEach(walk); };
   t.forEach(walk);
-  assert.ok(unbuilt.includes("mod:40:raw") && unbuilt.includes("work:journal"));
+  assert.ok(unbuilt.includes("mod:40:services") && unbuilt.includes("work:journal") && !unbuilt.includes("mod:40:raw"));
   assert.ok(pathTo(t, "work:journal").length === 2);
 });

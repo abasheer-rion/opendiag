@@ -226,6 +226,33 @@
 .so-tally { display: inline-flex; gap: var(--space-3); flex-wrap: wrap; }
 @media (max-width: 720px) { .fl-detail { grid-template-columns: minmax(0, 1fr); } }
 
+/* frame console: fixed heights for the table and the detail, so frames arriving never move the box under them */
+.co { min-width: 0; }
+.co-filter { row-gap: var(--space-1); }
+.co-box { height: 264px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.co-table { table-layout: fixed; min-width: 100ch; margin: 0; }
+.co-table th { top: 0; }
+.co-table td, .co-table th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-table th:nth-child(1) { width: 7ch; }
+.co-table th:nth-child(2) { width: 13ch; }
+.co-table th:nth-child(3) { width: 5ch; }
+.co-table th:nth-child(4) { width: 4ch; }
+.co-table th:nth-child(5) { width: 34ch; }
+.co-table th:nth-child(6) { width: 8ch; }
+.co-r.is-on td { background: var(--accent-soft); }
+.co-r.t-alert .co-hex, .co-r.t-alert .co-dec { color: var(--alert); }
+.co-r.t-warn .co-dec { color: var(--warn); }
+.co-r.d-evt td { color: var(--muted); }
+.co-id { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; line-height: 22px; border-radius: var(--radius-sm); }
+.co-id:hover { background: var(--hover); }
+.co-id:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.co-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); height: 176px; overflow: auto; padding: var(--space-2) var(--space-3); margin-top: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.co-pc { display: grid; grid-template-columns: 3ch 9ch minmax(0, 1fr); gap: var(--space-2); margin: 0; }
+.co-in { width: min(48ch, 100%); }
+.co-why, .co-reply { min-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-exp { height: 12em; }
+@media (max-width: 720px) { .co-detail { grid-template-columns: minmax(0, 1fr); } }
+
 /* The Link screen has three columns of its own and nothing for the inspector, so it takes that width. */
 .ex-main:has(.lk), .ex-main:has(.fl-table), .ex-main:has(.dd-table) { grid-template-columns: 240px minmax(0, 1fr); }
 .ex-main:has(.lk) .ex-insp, .ex-main:has(.fl-table) .ex-insp, .ex-main:has(.dd-table) .ex-insp { display: none; }

@@ -53,7 +53,7 @@ function moduleNode(m: Vehicle["modules"][number]): TNode {
       leaf(`${id}:actuators`, "Stellglieder", "Actuators", "X", false, "catalogue only, nothing can be sent"),
       leaf(`${id}:coding`, "Codierung", "Coding", prot ? "X" : "W", false, prot ? "protected module, read only" : "not in this build"),
       leaf(`${id}:services`, "Dienste", "Services", "R", false, "not in this build"),
-      leaf(`${id}:raw`, "Rohdaten", "Raw", "R", false, "not in this build"),
+      leaf(`${id}:raw`, "Rohdaten", "Raw", "R", true),
     ],
   };
 }
