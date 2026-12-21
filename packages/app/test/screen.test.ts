@@ -50,8 +50,8 @@ test("nav: ids open the right screen and the right item is lit", () => {
 
 test("status: the top bar always says a word", () => {
   assert.deepEqual(adapterStatus(undefined, null), { word: "Not connected", tone: "neutral" });
-  assert.deepEqual(adapterStatus("browser-sim", null), { word: "Simulator", tone: "info" });
-  assert.deepEqual(adapterStatus("bridge-sim", null), { word: "Simulator", tone: "info" });
+  assert.deepEqual(adapterStatus("browser-sim", null), { word: "SIMULATED", tone: "info" });
+  assert.deepEqual(adapterStatus("bridge-sim", null), { word: "SIMULATED", tone: "info" });
   assert.deepEqual(adapterStatus("enet", { word: "Linked", tone: "ok" }), { word: "Linked", tone: "ok" });
   assert.deepEqual(adapterStatus("enet", { word: "Lost", tone: "bad" }), { word: "Lost", tone: "alert" });
   assert.deepEqual(adapterStatus("enet", { word: "Weak", tone: "bad" }), { word: "Weak", tone: "warn" });

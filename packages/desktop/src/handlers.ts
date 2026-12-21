@@ -93,9 +93,10 @@ export class DesktopSession {
     return { t: this.transport, strict: this.strict, adapter: this.args.adapter };
   }
 
-  connect(a: ConnectArgs) {
+  connect(args: ConnectArgs) {
     return this.serial(async () => {
       await this.dropNow();
+      const a = await this.resolveConnect(args);
       const raw = this.make(a);
       const t = readOnly(raw);
       await t.open();
@@ -103,8 +104,35 @@ export class DesktopSession {
       this.link = raw instanceof EnetLink ? raw : undefined;
       this.strict = this.link ? readOnly(this.link.noReconnect()) : t;
       this.args = a;
-      return { connected: true as const, adapter: a.adapter, name: t.name, readOnly: true as const, orderHint: orderHint(a.adapter) };
+      return {
+        connected: true as const,
+        adapter: a.adapter,
+        ...(a.host === undefined ? {} : { host: a.host }),
+        name: t.name,
+        readOnly: true as const,
+        orderHint: orderHint(a.adapter),
+      };
     });
+  }
+
+  /**
+   * ENET with no typed address: one UDP discovery message per network interface, then
+   * connect to the single adapter that answers. This is the cable flow: plug the ENET
+   * cable between computer and car, ignition on, and the gateway's link-local address
+   * does not need to be known or typed. Never guesses between two adapters.
+   */
+  private async resolveConnect(args: ConnectArgs): Promise<ConnectArgs> {
+    if (args.adapter !== "enet" || args.host !== undefined) return args;
+    const found = localOnly(await this.net.find());
+    if (found.length === 0) {
+      throw new IpcRejected(
+        "No ENET adapter answered. Plug the ENET cable between this computer and the car (or join the adapter's WiFi), switch the ignition on, close other diagnostic apps, then try again. Or type the adapter's address.",
+      );
+    }
+    if (found.length > 1) {
+      throw new IpcRejected(`${found.length} ENET adapters answered (${found.map((f) => f.host).join(", ")}). Type the address of the one on your car.`);
+    }
+    return { ...args, host: (found[0] as FoundAdapter).host };
   }
 
   private async dropNow(): Promise<void> {

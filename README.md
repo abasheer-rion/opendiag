@@ -29,7 +29,8 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [open issues](https://gith
 git clone https://github.com/abasheer-rion/opendiag.git
 cd opendiag
 pnpm install
-pnpm desktop:dev      # Mac app, with a built-in practice car
+pnpm desktop:dev      # desktop app (Windows/Mac/Linux): ENET cable or WiFi, plus a SIMULATED practice car
+pnpm helper           # or ENET in the browser: local helper + pairing code (see docs/browser-enet-helper.md)
 ```
 
 More commands: [docs/usage.md](docs/usage.md).

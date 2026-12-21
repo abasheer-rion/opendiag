@@ -16,7 +16,7 @@ const OPTIONS = [["", "Choose your chassis"] as const, ...SORTED.map((c) => [c.c
 
 /** Adapters a web page cannot drive, and what can. */
 const ELSEWHERE = [
-  ["ENET (Ethernet) cable", "Mac app"],
+  ["ENET (Ethernet) cable", "Local helper or desktop app"],
   ["Wi-Fi ELM327", "Command-line tool"],
   ["bootmod3 and MHD wireless adapters", "Not supported yet"],
   ["K+DCAN cable", "Not supported yet"],
@@ -235,7 +235,7 @@ export function Connect({ cars, email, registered, onSave, onRegister, onDiscard
               <li><Icon name="bolt" size={20} /><span>Turn the ignition on. The engine can stay off.</span></li>
               <li><Icon name="module" size={20} /><span>USB cable: plug it into this computer. Older Bluetooth adapter: pair it in your computer's settings first.</span></li>
             </ul>
-            <p className="co-small">It only reads. Wi-Fi adapters and ENET cables cannot be used from a browser. Not yet tried on a real car.</p>
+            <p className="co-small">It only reads. ENET cables need the OpenDiag helper running on this computer (or the desktop app); a web page cannot open them directly. Not yet tried on a real car.</p>
             {foot(<><Button variant="tertiary" href="#overview">Cancel</Button><Button variant="primary" onClick={() => setScreen("pick")}>Ready</Button></>)}
           </>
         )}

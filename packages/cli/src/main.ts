@@ -52,6 +52,7 @@ import { backupsCommand, defaultStore, packCommand } from "./store-cmds.ts";
 import { vehicleCommand } from "./vehicle-cmd.ts";
 import { collectHealthReport, saveNewFile } from "./report-cmd.ts";
 import { orderReadCommand, orderTextCommand, saveOrderJson } from "./order-cmd.ts";
+import { runHelper } from "./helper.ts";
 
 const HELP = `opendiag - open-source vehicle diagnostics
 
@@ -62,6 +63,10 @@ commands
           [--adapter enet:HOST]  ask one address only
   doctor [--adapter enet:HOST]
                   check the connection step by step and say what to fix (reads only)
+  helper [--port N] [--origin URL]
+                  local helper so the browser app can use ENET on this PC:
+                  binds 127.0.0.1 only, prints a fresh pairing code, read-only.
+                  --origin adds one exact web origin (self-hosted copy)
   ble-scan        list nearby Bluetooth LE devices (reads nothing from any car)
   vin             read the VIN
   vehicle         identify the car from its VIN: reads the VIN (read-only), decodes it offline
@@ -175,13 +180,15 @@ interface Args {
   online: boolean;
   shareAlike: boolean;
   fromDiff?: string;
+  helperPort?: number;
+  origins: string[];
 }
 
 function parseArgs(argv: string[]): Args {
   const a: Args = {
     cmd: "", adapter: "sim", json: false, yes: false, count: 5, range: [0x10, 0x7f],
     rangeSet: false, quick: false, files: [], dids: [], suggest: false, ignore: [],
-    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, includeVin: false, shareAlike: false, online: false,
+    idle: 0, backup: false, clearTargets: [], yesClear: false, freeze: false, readiness: false, includeSerials: false, includeVin: false, shareAlike: false, online: false, origins: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i] as string;
@@ -222,6 +229,8 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--include-vin") a.includeVin = true;
     else if (t === "--share-alike") a.shareAlike = true;
     else if (t === "--from-diff") a.fromDiff = val();
+    else if (t === "--port") a.helperPort = Number(val());
+    else if (t === "--origin") a.origins.push(val());
     else if (t === "--suggest") a.suggest = true;
     else if (t === "--ignore") a.ignore = val().split(",").map(Number);
     else if (!a.cmd) a.cmd = t;
@@ -382,6 +391,16 @@ async function vehicle(args: Args, vin: string): Promise<void> {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (!args.cmd || args.cmd === "help") return void console.log(HELP);
+  if (args.cmd === "helper") {
+    if (args.helperPort !== undefined && (!Number.isInteger(args.helperPort) || args.helperPort < 1 || args.helperPort > 65535)) {
+      throw new Error("--port must be a whole number from 1 to 65535");
+    }
+    for (const o of args.origins) {
+      const u = new URL(o);
+      if (u.origin !== o) throw new Error(`--origin must be an origin only, like https://example.com (got ${o})`);
+    }
+    return void (await runHelper({ ...(args.helperPort === undefined ? {} : { port: args.helperPort }), origins: args.origins }));
+  }
   if (args.cmd === "inspect") return void (await inspect(args));
   if (args.cmd === "diff") return void (await diff(args));
   if (args.cmd === "session") return void (await sessionCmd(args));

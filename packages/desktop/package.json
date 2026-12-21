@@ -4,7 +4,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "OpenDiag Mac app: Electron shell around the plain React app. Read-only in this build.",
+  "description": "OpenDiag desktop app for Windows, macOS and Linux: Electron shell around the plain React app, with real ENET (HSFZ) access. Read-only in this build.",
   "main": "dist/desktop/src/main.js",
   "scripts": {
     "build": "node scripts/build.ts",
@@ -13,7 +13,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "pro": "node scripts/pro.ts --run",
     "pro:web": "node scripts/pro.ts --web",
-    "pro:compile": "node scripts/pro.ts --compile"
+    "pro:compile": "node scripts/pro.ts --compile",
+    "build:win": "node scripts/build.ts --platform=win32",
+    "build:mac": "node scripts/build.ts --platform=darwin"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

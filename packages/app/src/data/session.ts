@@ -206,7 +206,7 @@ export interface SessionOptions {
 
 /** Everything the screens need, over the built-in simulator. Every request goes through the read-only guard. */
 export class SimSession implements DiagSource {
-  readonly label = "Simulator";
+  readonly label = "SIMULATED: demo car";
   readonly scanned = "addresses 0x00 to 0x7F were tried";
   readonly kind = "browser-sim" as const;
   readonly caps = { live: true, readiness: true, settings: true, backups: true } as const;

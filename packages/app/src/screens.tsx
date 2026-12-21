@@ -8,8 +8,9 @@ import type { Backup } from "./data/core.ts";
 import type { AdapterInfo, DoctorResult, FoundAdapter, OpenDiagApi } from "./data/bridge.ts";
 import { connectDesktop, findAdapters, listAdapters, runDoctor } from "./data/desktop-source.ts";
 import { plainError } from "./data/errors.ts";
-import { backupLabel } from "./data/session.ts";
-import type { BackupCheck, Comparison, FaultRow, ModuleRow, ScanProgress, SimSession } from "./data/session.ts";
+import { createHelperApi } from "./data/helper-source.ts";
+import { SimSession, backupLabel } from "./data/session.ts";
+import type { BackupCheck, Comparison, FaultRow, ModuleRow, ScanProgress } from "./data/session.ts";
 import type { DiagSource } from "./data/source.ts";
 import { Load, Note, Page, ScanBar, useLoad } from "./bits.tsx";
 import type { Loaded } from "./bits.tsx";
@@ -75,7 +76,7 @@ export function Home({ s, scan, go }: { s: DiagSource; scan: Scan } & Pick<Nav, 
       title="Car"
       info={
         <>
-          <p>{s.kind === "enet" ? `Connected through ${s.label}.` : "A pretend car. No car is connected."}</p>
+          <p>{s.kind === "enet" ? `Connected through ${s.label}.` : "SIMULATED: a pretend car. No car is connected."}</p>
           <p>This build only reads. Press Cmd+K to search.</p>
         </>
       }
@@ -85,7 +86,7 @@ export function Home({ s, scan, go }: { s: DiagSource; scan: Scan } & Pick<Nav, 
       <Grid cols={3}>
         <Panel><Stat label={scanning && rows ? "Faults so far" : "Faults"} value={totalFaults ?? "..."} sub={rows ? (bad.length ? `in ${bad.length} ${bad.length === 1 ? "module" : "modules"}` : undefined) : undefined} /></Panel>
         <Panel><Stat label={scanning && rows ? "Modules so far" : "Modules"} value={rows?.length ?? "..."} /></Panel>
-        <Panel><Stat label="Adapter" value={s.kind === "enet" ? "ENET" : "Simulator"} /></Panel>
+        <Panel><Stat label="Adapter" value={s.kind === "enet" ? "ENET" : "SIMULATED"} /></Panel>
       </Grid>
       {rows && (!scanning || bad.length > 0) && (
         <Panel title="Faults" flush actions={bad.length ? <Button size="sm" variant="tertiary" iconRight="arrowRight" onClick={() => go({ name: "faults" })}>All faults</Button> : undefined}>
@@ -541,11 +542,54 @@ export function Compare({ s, a, b, back }: { s: SimSession; a: Backup; b: Backup
   );
 }
 
-// Mac app only: choosing an adapter and the connection check ------------------------------------
+// Browser ENET: pair with the local helper on this PC, then the normal connect flow.
+export function BrowserConnect({ onApi, onSource }: { go?: Nav["go"]; onApi: (api: OpenDiagApi) => void; onSource: (s: DiagSource) => void }) {
+  const [code, setCode] = useState("");
+  const [host, setHost] = useState("");
+  const [busy, setBusy] = useState<string>();
+  const [err, setErr] = useState<string>();
+  const connect = async (manual: boolean) => {
+    setErr(undefined); setBusy(manual ? "manual" : "auto");
+    try {
+      const api = createHelperApi({ token: code });
+      await listAdapters(api); // proves the pairing code before touching the car
+      const src = await connectDesktop(api, manual ? { adapter: "enet", host: host.trim(), port: 6801 } : { adapter: "enet", port: 6801 });
+      onApi(api); onSource(src);
+    } catch (e) { setErr(plainError(e, "connect")); } finally { setBusy(undefined); }
+  };
+  return (
+    <Page title="Connect" info={<>
+      <p>ENET in the browser needs the small OpenDiag helper running on this PC: browsers cannot open the cable's network sockets themselves.</p>
+      <p>Run <span className="ui-mono">opendiag helper</span>, keep that window open, and paste its pairing code here. The helper only listens on this computer and only reads.</p>
+    </>}>
+      <Grid cols={2}>
+        <Panel title="ENET cable or WiFi (real car)">
+          <form className="app-form" onSubmit={(ev) => { ev.preventDefault(); void connect(false); }}>
+            <label className="ui-field"><span className="ui-field-label">Pairing code from the helper</span>
+              <input className="ui-input" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Paste the code" /></label>
+            <Button variant="primary" type="submit" loading={busy === "auto"} disabled={busy !== undefined}>Pair and find ENET</Button>
+          </form>
+          <form className="app-form" onSubmit={(ev) => { ev.preventDefault(); void connect(true); }}>
+            <label className="ui-field"><span className="ui-field-label">Adapter address (only if you know it)</span>
+              <input className="ui-input" value={host} onChange={(e) => setHost(e.target.value)} placeholder="169.254.1.1 or 192.168.0.10" inputMode="decimal" autoComplete="off" spellCheck={false} /></label>
+            <Button type="submit" loading={busy === "manual"} disabled={busy !== undefined || host.trim() === ""}>Pair and connect to this address</Button>
+          </form>
+          {err && <Note tone="bad">{err}</Note>}
+        </Panel>
+        <Panel title="SIMULATED (no car)">
+          <SettingsRow label="Demo car"><Button size="sm" disabled={busy !== undefined} onClick={() => onSource(new SimSession())}>Connect</Button></SettingsRow>
+          <Text tone="secondary">Scan, faults and live data on a pretend car, for trying the screens without a car.</Text>
+        </Panel>
+      </Grid>
+    </Page>
+  );
+}
+
+// Desktop app only: choosing an adapter and the connection check -------------------------------
 
 export function DesktopConnect({ bridge, go, onSource }: { bridge: OpenDiagApi; go: Nav["go"]; onSource: (s: DiagSource) => void }) {
   const adapters = useLoad(() => listAdapters(bridge), [bridge]);
-  const [host, setHost] = useState("192.168.0.10");
+  const [host, setHost] = useState("");
   const [port, setPort] = useState("6801");
   const [busy, setBusy] = useState<string>();
   const [err, setErr] = useState<string>();
@@ -563,16 +607,30 @@ export function DesktopConnect({ bridge, go, onSource }: { bridge: OpenDiagApi; 
       setBusy(undefined);
     }
   };
-  const connect = async (id: "sim" | "demo" | "enet") => {
+  // "enet-auto": no address typed, the desktop app finds the adapter by discovery and
+  // connects to the one that answers. "enet": the typed address, for WiFi adapters and
+  // for choosing between two adapters.
+  const connect = async (id: "sim" | "demo" | "enet" | "enet-auto") => {
     setErr(undefined);
     const portNum = Number(port);
-    if (id === "enet" && (!/^\d{1,5}$/.test(port) || portNum < 1 || portNum > 65535)) {
+    if ((id === "enet" || id === "enet-auto") && (!/^\d{1,5}$/.test(port) || portNum < 1 || portNum > 65535)) {
       setErr("The port must be a number from 1 to 65535. ENET adapters normally use 6801.");
+      return;
+    }
+    if (id === "enet" && host.trim() === "") {
+      setErr("Type the adapter's address, or use Find and connect and let the app look for it.");
       return;
     }
     setBusy(id);
     try {
-      const src = await connectDesktop(bridge, id === "enet" ? { adapter: "enet", host: host.trim(), port: portNum } : { adapter: id });
+      const src = await connectDesktop(
+        bridge,
+        id === "enet-auto"
+          ? { adapter: "enet", port: portNum }
+          : id === "enet"
+            ? { adapter: "enet", host: host.trim(), port: portNum }
+            : { adapter: id },
+      );
       onSource(src);
     } catch (e) {
       setErr(plainError(e, "connect"));
@@ -586,26 +644,16 @@ export function DesktopConnect({ bridge, go, onSource }: { bridge: OpenDiagApi; 
       title="Connect"
       info={
         <>
-          <p>Use the adapter's address on your own network, for example 192.168.0.10. Internet addresses are refused.</p>
-          <p>Bluetooth and ELM327 are not in this build.</p>
+          <p>Real car: plug the ENET cable between this computer and the car, or join the ENET adapter's WiFi. Ignition on, engine off. Close other diagnostic apps first: most adapters take one connection.</p>
+          <p>Find and connect looks for the adapter on your own network; you do not need its address. Internet addresses are refused. Bluetooth and ELM327 are not in this build.</p>
         </>
       }
     >
       <Grid cols={2}>
-        <Panel title="Simulator">
-          <Load s={adapters}>
-            {() => (
-              <>
-                {sims.map((a) => (
-                  <SettingsRow key={a.id} label={a.label}>
-                    <Button size="sm" loading={busy === a.id} disabled={busy !== undefined} onClick={() => void connect(a.id as "sim" | "demo")}>Connect</Button>
-                  </SettingsRow>
-                ))}
-              </>
-            )}
-          </Load>
-        </Panel>
-        <Panel title="ENET">
+        <Panel title="ENET cable or WiFi (real car)">
+          <SettingsRow label="Find the adapter and connect">
+            <Button variant="primary" size="sm" icon="search" loading={busy === "enet-auto"} disabled={busy !== undefined} onClick={() => void connect("enet-auto")}>Find and connect</Button>
+          </SettingsRow>
           <form
             className="app-form"
             onSubmit={(ev) => {
@@ -614,27 +662,41 @@ export function DesktopConnect({ bridge, go, onSource }: { bridge: OpenDiagApi; 
             }}
           >
             <label className="ui-field">
-              <span className="ui-field-label">Address</span>
-              <input className="ui-input" value={host} onChange={(e) => setHost(e.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} />
+              <span className="ui-field-label">Address (only if you know it)</span>
+              <input className="ui-input" value={host} onChange={(e) => setHost(e.target.value)} placeholder="169.254.1.1 or 192.168.0.10" inputMode="decimal" autoComplete="off" spellCheck={false} />
             </label>
             <label className="ui-field">
               <span className="ui-field-label">Port</span>
               <input className="ui-input" value={port} onChange={(e) => setPort(e.target.value)} inputMode="numeric" autoComplete="off" spellCheck={false} />
             </label>
-            <Button variant="primary" type="submit" loading={busy === "enet"} disabled={busy !== undefined}>Connect</Button>
+            <Button type="submit" loading={busy === "enet"} disabled={busy !== undefined}>Connect to this address</Button>
           </form>
           {err && <Note tone="bad">{err}</Note>}
         </Panel>
+        <Panel title="SIMULATED (no car)">
+          <Load s={adapters}>
+            {() => (
+              <>
+                {sims.map((a) => (
+                  <SettingsRow key={a.id} label={a.label}>
+                    <Button size="sm" loading={busy === a.id} disabled={busy !== undefined} onClick={() => void connect(a.id as "sim" | "demo")}>Connect</Button>
+                  </SettingsRow>
+                ))}
+                <Text tone="secondary">Scan, faults and live data on a pretend car, for trying the screens without a car.</Text>
+              </>
+            )}
+          </Load>
+        </Panel>
       </Grid>
       <Panel title="Find an adapter" actions={<Button size="sm" icon="search" loading={busy === "find"} disabled={busy !== undefined} onClick={() => void find()}>Find</Button>}>
-        {found?.length === 0 && <Text tone="secondary">None found</Text>}
+        {found?.length === 0 && <Text tone="secondary">None found. Check the cable or WiFi and that the ignition is on.</Text>}
         {found?.map((f) => (
           <SettingsRow key={f.host} label={<span className="ui-mono">{f.host}</span>}>
             <Button size="sm" onClick={() => setHost(f.host)}>Use</Button>
           </SettingsRow>
         ))}
-        <SettingsRow label="Doctor">
-          <Button size="sm" disabled={busy !== undefined} onClick={() => go({ name: "doctor", host: err ? host.trim() : undefined })}>Open</Button>
+        <SettingsRow label="Doctor (connection check)">
+          <Button size="sm" disabled={busy !== undefined} onClick={() => go({ name: "doctor", host: host.trim() || undefined })}>Open</Button>
         </SettingsRow>
       </Panel>
     </Page>

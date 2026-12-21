@@ -22,7 +22,7 @@ export function Status({ car = "disconnected" }: { car?: "disconnected" | "conne
   const online = useOnline();
   const items = [
     ["internet", online ? "on" : "off", online ? "wifi" : "wifiOff", online ? "Online" : "Offline", `Internet: ${online ? "online" : "offline"}`],
-    ["cable", "off", "ethernetOff", "ENET cables cannot be used from a browser", "Cable: ENET cannot be used from a browser"],
+    ["cable", "off", "ethernetOff", "ENET needs the local helper on this computer", "Cable: ENET needs the local helper"],
     car === "connected" ? ["car", "on", "car", "Connected", "Car: connected"]
       : car === "connecting" ? ["car", "wait", "car", "Connecting", "Car: connecting"]
       : ["car", "off", "carOff", "Not connected", "Car: not connected"],

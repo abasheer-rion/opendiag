@@ -15,7 +15,7 @@ export function Support() {
         <li>Bluetooth LE: no pairing needed. Turn Bluetooth on and keep the adapter powered in the car.</li>
         <li>Older Bluetooth adapter: pair it in your computer's settings first, then choose Paired Bluetooth.</li>
         <li>Close other apps that are using the adapter.</li>
-        <li>Wi-Fi adapters and ENET cables cannot be used from a browser.</li>
+        <li>ENET cables need the OpenDiag helper running on the same computer, or the desktop app.</li>
       </ul>
 
       <h2>Car not replying</h2>

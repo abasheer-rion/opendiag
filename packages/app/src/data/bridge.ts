@@ -11,6 +11,8 @@ export type { AdapterInfo, ConnectArgs, DoctorArgs, DoctorResult, FoundAdapter, 
 export interface ConnectReply {
   connected: true;
   adapter: ConnectArgs["adapter"];
+  /** ENET only: the address actually connected to (found by discovery when none was typed). */
+  host?: string;
   name: string;
   readOnly: true;
   /** Where the pretend cars keep their made-up order. null for a real car: the real place is not known. */

@@ -111,7 +111,7 @@ export type Tone = "ok" | "warn" | "alert" | "info" | "neutral";
 /** The word in the top bar. Always a word, so colour is never the only signal. */
 export function adapterStatus(kind: "browser-sim" | "bridge-sim" | "enet" | undefined, link: { word: string; tone: "ok" | "bad" } | null): { word: string; tone: Tone } {
   if (!kind) return { word: "Not connected", tone: "neutral" };
-  if (kind !== "enet") return { word: "Simulator", tone: "info" };
+  if (kind !== "enet") return { word: "SIMULATED", tone: "info" };
   if (!link) return { word: "Connected", tone: "ok" };
   return { word: link.word, tone: link.tone === "ok" ? "ok" : link.word === "Lost" ? "alert" : "warn" };
 }

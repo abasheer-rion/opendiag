@@ -16,8 +16,10 @@
     "app:build": "pnpm --filter @opendiag/app build",
     "desktop:dev": "pnpm --filter @opendiag/desktop dev",
     "desktop:build": "pnpm --filter @opendiag/desktop build",
+    "desktop:build:win": "pnpm --filter @opendiag/desktop build:win",
     "site:dev": "pnpm --filter @opendiag/site dev",
-    "site:build": "pnpm --filter @opendiag/site build"
+    "site:build": "pnpm --filter @opendiag/site build",
+    "helper": "node packages/cli/src/main.ts helper"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
