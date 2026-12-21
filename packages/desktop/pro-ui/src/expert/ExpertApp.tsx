@@ -17,7 +17,7 @@ import type { ScanState } from "./scan-pane.tsx";
 import { chosenModule, filterOf, paletteList } from "./state.ts";
 import type { Action, ExState } from "./state.ts";
 import { stripFields } from "./strip.ts";
-import { ModeSwitch } from "./mode-switch.tsx";
+import { ModeSwitch, switchOff } from "./mode-switch.tsx";
 import "./expert.css";
 
 export interface ExpertProps {
@@ -187,7 +187,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
     <div className="ex" data-mode="expert">
       <header className="ex-top">
         <span className="ex-brand">OpenDiag Pro</span>
-        <ModeSwitch mode="expert" onChange={(m) => m === "simple" && onSimple()} />
+        <ModeSwitch mode="expert" onChange={(m) => m === "simple" && onSimple()} off={switchOff(status?.job)} />
         <SafeSeg api={api} {...(status ? { status } : {})} statusAt={statusAt} onChanged={onChanged} />
         <button type="button" className="ex-link ex-help" onClick={() => dispatch({ t: "help" })} aria-keyshortcuts="?">
           ? keys

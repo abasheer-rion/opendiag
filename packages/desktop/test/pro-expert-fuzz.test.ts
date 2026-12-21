@@ -399,3 +399,16 @@ test("window fuzz: the palette never throws, offers at most eight, and every com
     }
   }
 });
+
+test("mode switch: off while a job runs, from the button and from the palette's Simple route, so a job's progress and Cancel never vanish", () => {
+  const sw0 = readFileSync(join(import.meta.dirname, "..", "pro-ui", "src", "expert", "mode-switch.tsx"), "utf8");
+  assert.match(sw0, /switchOff = \(job: unknown\): string => \(job \? "A job is running\./);
+  const ui = join(import.meta.dirname, "..", "pro-ui", "src");
+  const sw = readFileSync(join(ui, "expert", "mode-switch.tsx"), "utf8");
+  assert.match(sw, /disabled=\{Boolean\(off\) && mode !== m\}/);
+  assert.match(sw, /!off && onChange\(m\)/);
+  const app = readFileSync(join(ui, "App.tsx"), "utf8");
+  assert.match(app, /off=\{switchOff\(status\?\.job\)\}/);
+  assert.match(app, /if \(switchOff\(status\?\.job\)\) return toast\(/);
+  assert.match(readFileSync(join(ui, "expert", "ExpertApp.tsx"), "utf8"), /off=\{switchOff\(status\?\.job\)\}/);
+});

@@ -8,7 +8,7 @@ import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
 import { safeModeStrip } from "./safe-mode.ts";
 import { ExpertApp } from "./expert/ExpertApp.tsx";
 import { useExpertState, useRules, useScan } from "./expert/hooks.ts";
-import { ModeSwitch } from "./expert/mode-switch.tsx";
+import { ModeSwitch, switchOff } from "./expert/mode-switch.tsx";
 import { readMode, writeMode } from "./expert/mode.ts";
 import type { Mode } from "./expert/mode.ts";
 
@@ -108,6 +108,8 @@ export function App() {
           dispatch={ex.dispatch}
           onChanged={refresh}
           onSimple={(route) => {
+            // The palette's route goes through the same door as the switch: not while a job runs.
+            if (switchOff(status?.job)) return toast(switchOff(status?.job));
             setMode("simple");
             location.hash = `#/${route ?? "car"}`;
           }}
@@ -133,7 +135,7 @@ export function App() {
         onNavigate={go}
         topRight={
           <>
-            <ModeSwitch mode={mode} onChange={setMode} />
+            <ModeSwitch mode={mode} onChange={setMode} off={switchOff(status?.job)} />
             <Status value={error ? "No answer" : status ? (status.stage === "car" ? "Real car" : "Simulator") : "Connecting"} tone={error ? "alert" : status ? (status.stage === "car" ? "ok" : "info") : "neutral"} />
             {status?.realCarMode ? <Badge tone="alert" icon="alert">Real car mode on</Badge> : <Badge tone="warn" icon="flask">{status?.stage === "car" ? "Read only" : "Practice only"}</Badge>}
           </>
