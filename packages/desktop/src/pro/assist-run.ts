@@ -83,7 +83,8 @@ export class AssistService {
       doing: active && cur ? (STAGES.find((x) => x.id === cur)?.doing ?? "") : "",
       stop: { requested: !!l?.stop, note: l?.stop && active ? "Stopping. Writing is off. A saved copy that is already going back finishes first, because stopping half way would leave the module in between." : "" },
       report: l?.result?.report ?? null,
-      ready: active ? this.emptyReady() : await this.ready(),
+      // While an answer or put-back is going on, the idle screen must not read the module alongside the write.
+      ready: active || l?.busy ? this.emptyReady() : await this.ready(),
     };
   }
 
@@ -159,6 +160,7 @@ export class AssistService {
 
   async start(a: AssistStartArgs): Promise<AssistView> {
     if (this.live && (!this.live.finished || this.live.busy)) throw new IpcRejected("An assisted job is running. Stop it or wait for it to finish.");
+    if (this.live?.result?.report.end === "needs-answer") throw new IpcRejected("The last job asked a question that is still open. Answer it (keep the change or put the saved copy back) before starting another job.");
     const f = featuresFor(this.s.adapter)[0];
     if (!f) throw new IpcRejected("No feature is available for this adapter.");
     const opt = packFor(f).coding.find((o) => o.id === f.optionId);
@@ -259,6 +261,9 @@ export class AssistService {
       recoverUnfinished: async () => {
         const r = await s.asAssist(() => s.recover());
         const n = r.length;
+        // Recovery can leave a write open (its saved copy is missing, or it is for another module). Only the journal says whether anything is still open.
+        const left = s.status().unfinishedWrites;
+        if (left > 0) return { ok: false, message: `${left} earlier ${left === 1 ? "write is" : "writes are"} still open and the app could not finish ${left === 1 ? "it" : "them"} (its saved copy may be missing). Nothing more was sent. Do not drive or code. Take the car to someone with a proper BMW tool and keep the app's folder.` };
         if (n === 0) return { ok: true, message: "There was nothing to finish." };
         // Say what the module holds now, from a read. Recovery can also find an earlier change complete and leave it on the car.
         let now = "The module could not be read afterwards, so what it holds is not confirmed.";
@@ -324,6 +329,7 @@ export class AssistService {
       putBack: async () => {
         const p = c.proposal;
         if (!p || c.intendedHex === undefined) return { ok: false, message: "There is no saved copy to put back." };
+        if (c.carKey !== undefined && s.carKey !== c.carKey) return { ok: false, message: "The connection changed to another car or adapter. Nothing was sent." };
         const r = await s.asAssist(() => s.codingUndo(p.backupId, c.feature.id, c.ack, c.intendedHex));
         return { ok: r.job.state === "done", message: r.job.reason ?? (r.job.state === "done" ? "Put back and checked." : "The put-back did not finish.") };
       },

@@ -125,6 +125,19 @@ The app saves the copy, rehearses, arms, writes the module's own value as a cana
 
 **Fail:** anything above is false. Press nothing. Follow "If it stops".
 
+## Added after the adversarial review
+
+Gaps a careful automotive engineer would close. All are guesses too.
+
+- **Stage 1b, before any write: compare with a proper tool.** Read the same block with a trusted BMW tool (a friend's or a garage's) and compare it byte for byte with what this app read. The layout guess (0x5a10) is the biggest unknown and the app cannot check it alone. **Stop** if they differ in length or in any byte.
+- **Voltage log.** Write down the battery reading at the start, in the middle of stage 5 and at the end. **Stop** and do not repeat if it dips below 12.8 V at any point, even if the app did not stop. The app's own 12.5 V floor is a guess.
+- **Wake-up test after stage 4 and stage 5.** With ignition off, wait ten minutes, open and close a door, lock and unlock, then ignition on. The FEM must answer, no communication codes may appear, and the lights must still work. **Stop** on any new code.
+- **One refusal ends the day.** If the module refuses any write, canary included, do not retry that day and do not try another value. Read the report first.
+- **Count the writes.** Stage 4 is one write, stage 5 is two, the optional restore is one more. Do not exceed that on the first day.
+- **Software number unchanged.** Read the FEM software number before stage 4 and after stage 5. **Stop** if it differs.
+- **Day-after check.** Read the block again the next day, cold. It must equal the intended value, and no new codes may exist.
+- **Do not clear codes as part of this protocol**, even if a new one appears. Photograph it first.
+
 ## If it stops
 
 First: **do not turn the ignition off, do not unplug anything, do not start the engine, and do not press Start again** until you have read the report. The report says in plain words what the car holds. Then:
