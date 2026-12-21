@@ -3,6 +3,7 @@ import { TimeoutError } from "../util.ts";
 import type { Bytes } from "../util.ts";
 import { DRAIN_MS, WRAPS } from "../transport.ts";
 import type { DiagTransport } from "../transport.ts";
+import type { FrameLog } from "./frame-log.ts";
 
 /**
  * How Pro treats every kind of "no" a module can give. The rule behind all of it:
@@ -96,6 +97,8 @@ export interface LinkOptions {
   retryBudget?: number;
   /** How long a module must be left alone after one of its requests timed out. Default DRAIN_MS. */
   drainMs?: number;
+  /** Where every frame is written down, as it goes out and comes back. Look only: the log cannot send. */
+  frames?: FrameLog;
 }
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -124,6 +127,8 @@ export class GuardedLink implements DiagTransport {
   private spent = 0;
   private readonly budget: number;
   private readonly drainMs: number;
+  /** Every frame through this link, redacted, in a hash chain. Undefined when nobody is watching. */
+  readonly frames: FrameLog | undefined;
   /** When each module's last request timed out. It is left alone until the drain window has passed. */
   private readonly tainted = new Map<number, number>();
 
@@ -133,6 +138,7 @@ export class GuardedLink implements DiagTransport {
     this.sleep = o.sleep ?? realSleep;
     this.budget = o.retryBudget ?? 12;
     this.drainMs = o.drainMs ?? DRAIN_MS;
+    this.frames = o.frames;
   }
 
   open = () => this.inner.open();
@@ -177,9 +183,11 @@ export class GuardedLink implements DiagTransport {
       s.sent++;
       const t0 = this.now();
       let resp: Bytes;
+      this.frames?.tx(target, data, changing);
       try {
         resp = await this.inner.request(target, data, timeoutMs);
       } catch (e) {
+        this.frames?.err(target, e instanceof TimeoutError ? "no answer in time" : `link error: ${e instanceof Error ? e.name : "unknown"}`, Math.max(0, this.now() - t0));
         if (!(e instanceof TimeoutError)) throw e;
         s.timeouts++;
         this.tainted.set(target, this.now());
@@ -196,8 +204,10 @@ export class GuardedLink implements DiagTransport {
       s.replies++;
       s.totalMs += ms;
       s.worstMs = Math.max(s.worstMs, ms);
+      this.frames?.rx(target, resp, ms);
       if (!answers(data, resp)) {
         s.mismatches++;
+        this.frames?.err(target, "reply does not match the request", null);
         if (!changing && strayTries < 2 && this.canRetry()) {
           strayTries++;
           this.spent++;

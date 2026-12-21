@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseConnect, parseFaultsArgs, parseLeaveStopped, parseRealCar, parseSim } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseValueProbe, parseValueRead } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
@@ -18,7 +18,7 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.statusFresh();
         case PRO_CHANNELS.connect: {
           const a = parseConnect(args);
-          return s.connect(a.adapter, a.host, a.port);
+          return s.connect(a.adapter, a.host, a.port, a.opts);
         }
         case PRO_CHANNELS.realCar:
           return (() => { const r = parseRealCar(args); return s.setRealCar(r.on, r.fSeries); })();
@@ -68,6 +68,52 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.checkResults:
           noArgs(args, "check-results");
           return s.checklistList();
+        case PRO_CHANNELS.logRead:
+          return s.logRead(parseLogRead(args).since);
+        case PRO_CHANNELS.linkRead:
+          noArgs(args, "link-read");
+          return s.linkInfo();
+        case PRO_CHANNELS.findAdapters:
+          return s.discover(parseFindAdapters(args).host);
+        case PRO_CHANNELS.profileList:
+          noArgs(args, "profile-list");
+          return s.profileList();
+        case PRO_CHANNELS.profileSave:
+          return s.profileSave(parseProfile(args));
+        case PRO_CHANNELS.profileDrop:
+          return s.profileDrop(parseProfileDrop(args).name);
+        case PRO_CHANNELS.scanRead:
+          noArgs(args, "scan-read");
+          return s.scanRead();
+        case PRO_CHANNELS.faultRecord: {
+          const a = parseFaultRecord(args);
+          return s.faultRecord(a.target, a.code);
+        }
+        case PRO_CHANNELS.valueRead: {
+          const a = parseValueRead(args);
+          return s.valueRead(a.target, a.dids);
+        }
+        case PRO_CHANNELS.valueProbe: {
+          const a = parseValueProbe(args);
+          return s.valueProbe(a.target, a.from, a.to);
+        }
+        case PRO_CHANNELS.valueStop:
+          noArgs(args, "value-stop");
+          return s.valueStop();
+        case PRO_CHANNELS.sourcesRead:
+          noArgs(args, "sources-read");
+          return s.sourcesRead();
+        case PRO_CHANNELS.rulesRead:
+          noArgs(args, "rules-read");
+          return s.rulesRead();
+        case PRO_CHANNELS.rulesSave:
+          return s.rulesSave(parseRulesSave(args).rules);
+        case PRO_CHANNELS.codingView:
+          return s.codingView(parseCodingView(args).target);
+        case PRO_CHANNELS.lookFrame: {
+          const a = parseLookFrame(args);
+          return s.lookFrame(a.target, a.frame);
+        }
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
         case PRO_CHANNELS.assistStart:

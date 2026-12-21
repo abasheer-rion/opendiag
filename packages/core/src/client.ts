@@ -68,8 +68,14 @@ export class DiagClient {
   }
 
   async readUdsDtcs(target: number, mask = 0xff): Promise<UdsDtc[]> {
+    return (await this.readUdsDtcsRaw(target, mask)).dtcs;
+  }
+
+  /** Same read, and the module's own reply too: the bytes after 0x59, as they came. */
+  async readUdsDtcsRaw(target: number, mask = 0xff): Promise<{ body: Bytes; availability: number; dtcs: UdsDtc[] }> {
     const body = await this.call(target, readDtcByStatusMask(mask));
-    return parseDtcByStatusMask(body).dtcs;
+    const p = parseDtcByStatusMask(body);
+    return { body, availability: p.statusAvailabilityMask, dtcs: p.dtcs };
   }
 
   async readPid(pid: number, target = 0x7e0): Promise<PidValue | undefined> {

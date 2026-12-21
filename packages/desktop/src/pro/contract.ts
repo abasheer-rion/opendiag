@@ -1,11 +1,19 @@
 /**
  * The whole surface between the Pro window and the car code. A short, fixed list of named jobs.
- * There is no "send bytes" call, no "write" call and no way to name a service: the window can only
- * ask for a job from the catalogue, and main turns it into bytes. Every argument is checked here.
+ * There is no "write" call and no free "send bytes" call: the window can only ask for a job from the catalogue, and main
+ * turns it into bytes. The one frame call, `lookFrame`, takes a single frame of a short list of reads and nothing else; main
+ * checks the frame against that list, and the hard ceiling under the link refuses everything that could change a car. Every argument is checked here.
  * No electron import, so the tests run on plain Node.
  */
 import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
 import { IpcRejected, isLocalIpv4 } from "../contract.ts";
+// The connection rules are plain TypeScript with no imports, shared with the window on purpose: the window warns, this side refuses.
+import { NAME_RE, MAX_PROFILES, TIMING_DEFAULT, gatewayReason, profileProblems, testerReason, timingRefusal } from "../../pro-ui/src/expert/link-rules.ts";
+import type { Profile, Timing } from "../../pro-ui/src/expert/link-rules.ts";
+import { PROBE, READ_MAX as VALUE_READ_MAX } from "../../pro-ui/src/expert/did-rules.ts";
+import { parseFrameText } from "../../pro-ui/src/expert/console-rules.ts";
+import { checkRules } from "../../pro-ui/src/expert/rules-rules.ts";
+import type { Rule } from "../../pro-ui/src/expert/rules-rules.ts";
 
 export { IpcRejected };
 
@@ -29,6 +37,36 @@ export const PRO_CHANNELS = {
   disarm: "pro:disarm",
   leaveStopped: "pro:leave-stopped",
   checkResults: "pro:check-results",
+  /** Look only: frames the guarded link already carried. It cannot send anything. */
+  logRead: "pro:log-read",
+  /** Look only: counters and state of the open link. */
+  linkRead: "pro:link-read",
+  /** Asks the local network who answers an identify. Sends nothing to a module. */
+  findAdapters: "pro:find-adapters",
+  /** Saved connection profiles: host, port, addresses, timing. No secrets. */
+  profileList: "pro:profile-list",
+  profileSave: "pro:profile-save",
+  profileDrop: "pro:profile-drop",
+  /** Look only: pings the known addresses with tester present and reads software and hardware text. */
+  scanRead: "pro:scan-read",
+  /** Look only: the two extra records of one stored code, read with 0x19. */
+  faultRecord: "pro:fault-record",
+  /** Look only: reads a short list of data identifiers with 0x22. It cannot name another service. */
+  valueRead: "pro:value-read",
+  /** Look only: a rate-limited sweep of a range of identifiers with 0x22. Stops on the first sign of trouble. */
+  valueProbe: "pro:value-probe",
+  /** Ends a running read or probe at its next identifier. */
+  valueStop: "pro:value-stop",
+  /** Look only: where every name and layout here comes from. */
+  sourcesRead: "pro:sources-read",
+  /** Look only: one frame from a short list of reads, composed by the owner. Everything that could change the car is refused in main. */
+  lookFrame: "pro:look-frame",
+  /** Look only: the coding blocks of one module as bytes, the saved copies of them, and a checksum check. It changes nothing. */
+  codingView: "pro:coding-view",
+  /** The view filters and read-skip rules for this car. Reads a small file of the owner's own words. Changes nothing on the car. */
+  rulesRead: "pro:rules-read",
+  /** Saves the whole list of rules for this car. Each rule is checked again here. Changes nothing on the car. */
+  rulesSave: "pro:rules-save",
   assistStart: "pro:assist-start",
   assistView: "pro:assist-view",
   assistStop: "pro:assist-stop",
@@ -65,17 +103,89 @@ export const noArgs = (v: unknown, what: string): void => {
   if (v !== undefined && v !== null) throw new IpcRejected(`${what} takes no arguments`);
 };
 
-export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number } {
+export interface ConnectOpts {
+  tester: number;
+  gateway: number;
+  timing: Timing;
+}
+
+const TIMING_KEYS = ["testerPresentMs", "s3Ms", "p2Ms", "p2StarMs", "pendingLimit", "deadlineMs", "connectTimeoutMs", "backoffMs"];
+
+/** A timing object from the window. Missing values are the defaults. Anything outside the clamp is refused here, not trimmed. */
+export function parseTiming(v: unknown, what = "timing"): Timing {
+  const o = plain(v, what);
+  only(o, TIMING_KEYS, what);
+  const t: Timing = { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] };
+  for (const k of TIMING_KEYS) {
+    const x = o[k];
+    if (x === undefined) continue;
+    if (k === "backoffMs") {
+      if (!Array.isArray(x) || x.length > 8 || x.some((n) => typeof n !== "number" || !Number.isFinite(n))) throw new IpcRejected(`${what}: backoffMs must be a short list of numbers`);
+      t.backoffMs = x as number[];
+    } else {
+      if (typeof x !== "number" || !Number.isFinite(x)) throw new IpcRejected(`${what}: ${k} must be a number`);
+      (t as unknown as Record<string, number>)[k] = x;
+    }
+  }
+  const bad = timingRefusal(t);
+  if (bad) throw new IpcRejected(`${what}: ${bad}`);
+  return t;
+}
+
+export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number; opts?: Partial<ConnectOpts> } {
   const o = plain(v, "connect");
-  only(o, ["adapter", "host", "port"], "connect");
+  only(o, ["adapter", "host", "port", "tester", "gateway", "timing"], "connect");
   if (o.adapter === "sim") {
-    if (o.host !== undefined || o.port !== undefined) throw new IpcRejected("connect: the simulator takes no address");
+    if (o.host !== undefined || o.port !== undefined || o.tester !== undefined || o.gateway !== undefined || o.timing !== undefined) throw new IpcRejected("connect: the simulator takes no address");
     return { adapter: "sim" };
   }
   if (o.adapter !== "enet") throw new IpcRejected("connect: unknown adapter");
   if (typeof o.host !== "string" || !isLocalIpv4(o.host)) throw new IpcRejected("connect: ENET needs a local network address such as 169.254.1.1 or 192.168.0.10");
-  if (o.port === undefined) return { adapter: "enet", host: o.host };
-  return { adapter: "enet", host: o.host, port: int(o.port, "port", 1, 65535) };
+  const opts: Partial<ConnectOpts> = {};
+  if (o.tester !== undefined) {
+    opts.tester = int(o.tester, "tester", 0, 255);
+    const r = testerReason(opts.tester);
+    if (r) throw new IpcRejected(`connect: ${r}`);
+  }
+  if (o.gateway !== undefined) {
+    opts.gateway = int(o.gateway, "gateway", 0, 255);
+    const r = gatewayReason(opts.gateway);
+    if (r) throw new IpcRejected(`connect: ${r}`);
+  }
+  if (o.timing !== undefined) opts.timing = parseTiming(o.timing);
+  const out: { adapter: "enet"; host: string; port?: number; opts?: Partial<ConnectOpts> } = { adapter: "enet", host: o.host };
+  if (o.port !== undefined) out.port = int(o.port, "port", 1, 65535);
+  if (Object.keys(opts).length) out.opts = opts;
+  return out;
+}
+
+/** A saved profile. Same checks the window makes, so a hand-edited file cannot get in. */
+export function parseProfile(v: unknown): Profile {
+  const o = plain(v, "profile");
+  only(o, ["name", "host", "port", "tester", "gateway", "timing"], "profile");
+  if (typeof o.name !== "string" || typeof o.host !== "string") throw new IpcRejected("profile: name and host must be text");
+  const p: Profile = { name: o.name.trim(), host: o.host.trim(), port: int(o.port, "port", 1, 65535), tester: int(o.tester, "tester", 0, 255), gateway: int(o.gateway, "gateway", 0, 255), timing: parseTiming(o.timing ?? {}, "profile timing") };
+  const bad = profileProblems(p);
+  if (bad.length) throw new IpcRejected(`profile: ${bad[0]}`);
+  return p;
+}
+
+export function parseProfileDrop(v: unknown): { name: string } {
+  const o = plain(v, "profile-drop");
+  only(o, ["name"], "profile-drop");
+  if (typeof o.name !== "string" || !NAME_RE.test(o.name.trim())) throw new IpcRejected("profile-drop: not a profile name");
+  return { name: o.name.trim() };
+}
+
+export const PROFILE_LIMIT = MAX_PROFILES;
+
+export function parseFindAdapters(v: unknown): { host?: string } {
+  if (v === undefined || v === null) return {};
+  const o = plain(v, "find-adapters");
+  only(o, ["host"], "find-adapters");
+  if (o.host === undefined) return {};
+  if (typeof o.host !== "string" || !isLocalIpv4(o.host)) throw new IpcRejected("find-adapters: give a local network address");
+  return { host: o.host };
 }
 
 /** Real car mode. Turning it on needs an explicit yes. Turning it off needs nothing. */
@@ -102,6 +212,70 @@ export function parseFaultsArgs(v: unknown): { target: number } {
   const t = int(o.target, "target", 0, 0xef);
   if (t === 0xdf) throw new IpcRejected("target must not be 223");
   return { target: t };
+}
+
+const target0 = (v: unknown, what: string): number => {
+  const t = int(v, "target", 0, 0xef);
+  if (t === 0xdf) throw new IpcRejected(`${what}: target must not be 223`);
+  return t;
+};
+
+/** One stored code, as six hex digits (the three bytes the module sent). */
+export function parseFaultRecord(v: unknown): { target: number; code: string } {
+  const o = plain(v, "fault-record");
+  only(o, ["target", "code"], "fault-record");
+  if (typeof o.code !== "string" || !/^[0-9A-F]{6}$/.test(o.code)) throw new IpcRejected("fault-record: code must be six upper-case hex digits");
+  return { target: target0(o.target, "fault-record"), code: o.code };
+}
+
+/**
+ * One frame the owner composed in the console. The text is checked here only for its shape (one line, hex, short). Whether
+ * the service is on the list of reads is decided in main with `composeCheck`, and the hard ceiling under the link refuses
+ * the rest. There is no way to name a list, a script or a repeat.
+ */
+export function parseLookFrame(v: unknown): { target: number; frame: string } {
+  const o = plain(v, "look-frame");
+  only(o, ["target", "frame"], "look-frame");
+  if (typeof o.frame !== "string" || o.frame.length > 120) throw new IpcRejected("look-frame: the frame is one short line of hex");
+  const p = parseFrameText(o.frame);
+  if (!p.ok) throw new IpcRejected(`look-frame: ${p.why}`);
+  return { target: target0(o.target, "look-frame"), frame: o.frame };
+}
+
+/** One module whose coding blocks are to be looked at. Nothing else can be named: the blocks come from our own packs. */
+export function parseCodingView(v: unknown): { target: number } {
+  const o = plain(v, "coding-view");
+  only(o, ["target"], "coding-view");
+  return { target: target0(o.target, "coding-view") };
+}
+
+/** The whole list of rules, as the Rules screen holds it. Nothing else can be sent. */
+export function parseRulesSave(v: unknown): { rules: Rule[] } {
+  const o = plain(v, "rules-save");
+  only(o, ["rules"], "rules-save");
+  const c = checkRules(o.rules);
+  if (!c.ok) throw new IpcRejected(`rules-save: ${c.why}`);
+  return { rules: c.rules };
+}
+
+/** A short list of identifiers to read. There is no way to name a service here: the call is a read of data and nothing else. */
+export function parseValueRead(v: unknown): { target: number; dids: number[] } {
+  const o = plain(v, "value-read");
+  only(o, ["target", "dids"], "value-read");
+  if (!Array.isArray(o.dids) || o.dids.length < 1 || o.dids.length > VALUE_READ_MAX) throw new IpcRejected(`value-read: give 1 to ${VALUE_READ_MAX} identifiers`);
+  const dids = o.dids.map((x) => int(x, "identifier", 0, 0xffff));
+  if (new Set(dids).size !== dids.length) throw new IpcRejected("value-read: an identifier is listed twice");
+  return { target: target0(o.target, "value-read"), dids };
+}
+
+export function parseValueProbe(v: unknown): { target: number; from: number; to: number } {
+  const o = plain(v, "value-probe");
+  only(o, ["target", "from", "to"], "value-probe");
+  const from = int(o.from, "from", 0, 0xffff);
+  const to = int(o.to, "to", 0, 0xffff);
+  if (to < from) throw new IpcRejected("value-probe: the range runs backwards");
+  if (to - from + 1 > PROBE.maxDids) throw new IpcRejected(`value-probe: at most ${PROBE.maxDids} identifiers in one run`);
+  return { target: target0(o.target, "value-probe"), from, to };
 }
 
 export type ScopeArg = { kind: "module"; address: number } | { kind: "car" };
@@ -173,6 +347,14 @@ export function parseLeaveStopped(v: unknown): { confirm: true; understood: true
   if (o.understood !== true) throw new IpcRejected("leave-stopped: you must confirm you know the module may hold a value this app did not write");
   if (o.copyMissingUnderstood !== undefined && typeof o.copyMissingUnderstood !== "boolean") throw new IpcRejected("leave-stopped: copyMissingUnderstood must be true or false");
   return { confirm: true, understood: true, copyMissingUnderstood: o.copyMissingUnderstood === true };
+}
+
+/** Frames after a position. Nothing else can be asked of the log: no filter text, no frame, no write. */
+export function parseLogRead(v: unknown): { since: number } {
+  if (v === undefined || v === null) return { since: 0 };
+  const o = plain(v, "log-read");
+  only(o, ["since"], "log-read");
+  return { since: o.since === undefined ? 0 : int(o.since, "since", 0, 2_000_000_000) };
 }
 
 export interface SimArgs {

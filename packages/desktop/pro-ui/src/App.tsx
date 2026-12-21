@@ -7,6 +7,11 @@ import { Backups, Car, Coding, Faults } from "./screens.tsx";
 import { AssistedJob } from "./AssistedJob.tsx";
 import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
 import { safeModeStrip } from "./safe-mode.ts";
+import { ExpertApp } from "./expert/ExpertApp.tsx";
+import { useExpertState, useRules, useScan } from "./expert/hooks.ts";
+import { ModeSwitch, switchOff } from "./expert/mode-switch.tsx";
+import { readMode, writeMode } from "./expert/mode.ts";
+import type { Mode } from "./expert/mode.ts";
 
 const NAV: NavGroup[] = [
   {
@@ -42,6 +47,19 @@ export function App() {
     setStatusAt(Date.now());
   }, []);
   const [vehicle, setVehicle] = useState<Vehicle>();
+  const [vehicleAt, setVehicleAt] = useState(0);
+  // Simple or Expert. Only what is shown changes: every refusal and every gate lives in the main process.
+  const [mode, setModeRaw] = useState<Mode>(() => readMode(typeof localStorage === "undefined" ? undefined : localStorage));
+  const setMode = useCallback((m: Mode) => {
+    setModeRaw(m);
+    writeMode(typeof localStorage === "undefined" ? undefined : localStorage, m);
+  }, []);
+  // A new connection starts the scan table over: a table from another car must never stay on screen.
+  const [connects, setConnects] = useState(0);
+  const carKey = `${status?.adapter.id ?? ""}|${status?.vin ?? ""}|${connects}`;
+  const scan = useScan(api, carKey);
+  const rules = useRules(api, carKey);
+  const ex = useExpertState(vehicle, scan.rows, rules.hidden);
   const [error, setError] = useState<string>();
 
   const refresh = useCallback(async () => {
@@ -49,6 +67,7 @@ export function App() {
       // Status first and on its own: it is quick, and screens act on it (a closed stopped put-back must vanish at once).
       setStatus(await api.status());
       setVehicle(await api.vehicle());
+      setVehicleAt(Date.now());
       setError(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the car.");
@@ -69,6 +88,48 @@ export function App() {
   };
   const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong.");
 
+  // An assisted job holds the car: only the Simple screens carry its Stop button, so Expert is not shown until it ends.
+  const shownMode: Mode = status?.assistHeld ? "simple" : mode;
+  const stopped = <StoppedPutBack api={api} status={status} onChanged={refresh} onError={fail} />;
+  if (shownMode === "expert") {
+    return (
+      <>
+        <ExpertApp
+          api={api}
+          {...(status ? { status } : {})}
+          {...(vehicle ? { vehicle } : {})}
+          {...(error ? { error } : {})}
+          statusAt={statusAt}
+          vehicleAt={vehicleAt}
+          tree={ex.tree}
+          scan={scan}
+          rules={rules}
+          onConnected={() => {
+            setConnects((n) => n + 1);
+            void refresh();
+          }}
+          state={ex.state}
+          dispatch={ex.dispatch}
+          onChanged={refresh}
+          onSimple={(route) => {
+            // The palette's route goes through the same door as the switch: not while a job runs.
+            if (switchOff(status)) return toast(switchOff(status));
+            setMode("simple");
+            location.hash = `#/${route ?? "car"}`;
+          }}
+          notices={
+            <>
+              {error && <p className="pro-note warn">{error}</p>}
+              {lockedOut && <p className="pro-note warn" role="status">{lockedOut}</p>}
+              {stopped}
+            </>
+          }
+        />
+        <Toaster />
+      </>
+    );
+  }
+
   return (
     <>
       <Shell
@@ -78,6 +139,7 @@ export function App() {
         onNavigate={go}
         topRight={
           <>
+            <ModeSwitch mode={shownMode} onChange={setMode} off={switchOff(status)} />
             <Status value={error ? "No answer" : status ? (status.stage === "car" ? "Real car" : "Simulator") : "Connecting"} tone={error ? "alert" : status ? (status.stage === "car" ? "ok" : "info") : "neutral"} />
             {status?.realCarMode ? <Badge tone="alert" icon="alert">Real car mode on</Badge> : <Badge tone="warn" icon="flask">{status?.stage === "car" ? "Read only" : "Practice only"}</Badge>}
           </>
@@ -88,7 +150,7 @@ export function App() {
         {error && <p className="pro-note warn">{error}</p>}
         {lockedOut && <p className="pro-note warn" role="status">{lockedOut}</p>}
         {/* On every page: a stopped put-back blocks every write, so it must never be hidden on the page the owner happens to be on. */}
-        <StoppedPutBack api={api} status={status} onChanged={refresh} onError={fail} />
+        {stopped}
         {route === "faults" ? (
           <Faults api={api} vehicle={vehicle} focus={arg ? Number(arg) : undefined} onChanged={refresh} onError={fail} />
         ) : route === "assist" ? (

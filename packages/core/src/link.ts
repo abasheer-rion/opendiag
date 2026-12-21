@@ -58,6 +58,11 @@ export interface LinkStats {
   lateReplies: number;
   /** Replies that came when no request was waiting for one. Dropped. */
   strayReplies: number;
+  /** Control word of the last gateway error, 0 when there was none. */
+  lastGatewayCode: number;
+  /** Bytes written to and read from the socket since it was made, framing included. */
+  txBytes: number;
+  rxBytes: number;
   /** Time from send to final answer, answered requests only. */
   lastMs: number;
   minMs: number;
@@ -91,9 +96,15 @@ export interface EnetLinkOptions {
    * anything it said meanwhile is thrown away. Default DRAIN_MS (a guess, not measured). 0 turns it off.
    */
   drainMs?: number;
+  /** How long to wait after a "response pending" answer (P2*). Default PENDING_WAIT_MS. */
+  pendingWaitMs?: number;
+  /** Most "response pending" answers one request accepts. Default MAX_PENDING_FRAMES. */
+  maxPending?: number;
+  /** Longest one request may take, however often the module says "wait". Default REQUEST_DEADLINE_MS. */
+  deadlineMs?: number;
 }
 
-const GATEWAY_ERRORS: Record<number, string> = {
+export const GATEWAY_ERRORS: Record<number, string> = {
   0x40: "incorrect tester address",
   0x41: "incorrect control word",
   0x42: "incorrect format",
@@ -106,10 +117,11 @@ const GATEWAY_ERRORS: Record<number, string> = {
 export class EnetLink implements DiagTransport {
   readonly stats: LinkStats = {
     requests: 0, responses: 0, timeouts: 0, pendingFrames: 0, acks: 0, aliveChecks: 0,
-    gatewayErrors: 0, linkDrops: 0, reconnects: 0, retries: 0, lateReplies: 0, strayReplies: 0, lastMs: 0, minMs: 0, maxMs: 0, totalMs: 0,
+    gatewayErrors: 0, linkDrops: 0, reconnects: 0, retries: 0, lateReplies: 0, strayReplies: 0, lastGatewayCode: 0, txBytes: 0, rxBytes: 0, lastMs: 0, minMs: 0, maxMs: 0, totalMs: 0,
   };
   private readonly opts: EnetLinkOptions;
   private _state: LinkState = "idle";
+  private _since = Date.now();
   private listeners = new Set<(e: LinkEvent) => void>();
   private socket: net.Socket | undefined;
   private inbox = new Inbox<HsfzFrame>();
@@ -140,6 +152,23 @@ export class EnetLink implements DiagTransport {
     return this._state;
   }
 
+  /** When the link last changed state, ms since 1970. */
+  get stateSince(): number {
+    return this._since;
+  }
+
+  /** The timing this link was made with, for the screen. Defaults are filled in. */
+  get timing(): { testerPresentMs: number; pendingWaitMs: number; maxPending: number; deadlineMs: number; connectTimeoutMs: number; backoffMs: readonly number[] } {
+    return {
+      testerPresentMs: this.opts.testerPresentMs ?? TESTER_PRESENT_MS,
+      pendingWaitMs: this.opts.pendingWaitMs ?? PENDING_WAIT_MS,
+      maxPending: this.opts.maxPending ?? MAX_PENDING_FRAMES,
+      deadlineMs: this.opts.deadlineMs ?? REQUEST_DEADLINE_MS,
+      connectTimeoutMs: this.opts.connectTimeoutMs ?? 5000,
+      backoffMs: this.opts.backoffMs ?? RECONNECT_BACKOFF_MS,
+    };
+  }
+
   /** Listen for state changes, reconnects and retries. Returns a function that stops listening. */
   on(listener: (e: LinkEvent) => void): () => void {
     this.listeners.add(listener);
@@ -154,6 +183,7 @@ export class EnetLink implements DiagTransport {
     const from = this._state;
     if (from === next) return;
     this._state = next;
+    this._since = Date.now();
     this.emit({ type: "state", from, to: next, ...(reason === undefined ? {} : { reason }) });
   }
 
@@ -214,6 +244,7 @@ export class EnetLink implements DiagTransport {
     this.ackSeen = false;
     s.on("data", (chunk) => {
       if (this.socket !== s) return;
+      this.stats.rxBytes += chunk.length;
       let frames: HsfzFrame[];
       try {
         frames = decoder.push(chunk);
@@ -231,6 +262,12 @@ export class EnetLink implements DiagTransport {
     this.to("ready");
   }
 
+  /** Every write goes through here so the byte counter is true. */
+  private put(s: net.Socket, frame: Bytes): void {
+    this.stats.txBytes += frame.length;
+    s.write(frame);
+  }
+
   private receive(s: net.Socket, inbox: Inbox<HsfzFrame>, f: HsfzFrame): void {
     this.frames++;
     this.silent = 0;
@@ -240,7 +277,7 @@ export class EnetLink implements DiagTransport {
       this.ackSeen = true;
     } else if (f.control === HSFZ_CTRL.ALIVE_CHECK) {
       this.stats.aliveChecks++;
-      s.write(encodeHsfz(HSFZ_CTRL.ALIVE_CHECK, Uint8Array.of(0x00, this.tester)));
+      this.put(s, encodeHsfz(HSFZ_CTRL.ALIVE_CHECK, Uint8Array.of(0x00, this.tester)));
     } else if (f.control === HSFZ_CTRL.DIAG) {
       if (f.payload.length < 3) return;
       const from = parseDiagPayload(f.payload).source;
@@ -256,6 +293,7 @@ export class EnetLink implements DiagTransport {
       } else inbox.push(f);
     } else if (GATEWAY_ERRORS[f.control] !== undefined) {
       this.stats.gatewayErrors++;
+      this.stats.lastGatewayCode = f.control;
       inbox.push(f);
     }
   }
@@ -391,11 +429,11 @@ export class EnetLink implements DiagTransport {
     inbox.drop((f) => f.control !== HSFZ_CTRL.DIAG || f.payload[0] === target);
     const framesBefore = this.frames;
     const started = performance.now();
-    const deadline = started + Math.max(timeoutMs, REQUEST_DEADLINE_MS);
+    const deadline = started + Math.max(timeoutMs, this.opts.deadlineMs ?? REQUEST_DEADLINE_MS);
     let until = started + timeoutMs;
     let said = "";
     this.stats.requests++;
-    s.write(diagFrame(this.tester, target, data));
+    this.put(s, diagFrame(this.tester, target, data));
     for (let pending = 0; ; ) {
       let f: HsfzFrame;
       try {
@@ -417,8 +455,9 @@ export class EnetLink implements DiagTransport {
         return uds;
       }
       this.stats.pendingFrames++;
-      if (++pending > MAX_PENDING_FRAMES) throw new TimeoutError(`gave up after ${MAX_PENDING_FRAMES} response-pending answers`);
-      until = performance.now() + Math.max(timeoutMs, PENDING_WAIT_MS);
+      const limit = this.opts.maxPending ?? MAX_PENDING_FRAMES;
+      if (++pending > limit) throw new TimeoutError(`gave up after ${limit} response-pending answers`);
+      until = performance.now() + Math.max(timeoutMs, this.opts.pendingWaitMs ?? PENDING_WAIT_MS);
     }
   }
 
@@ -454,7 +493,7 @@ export class EnetLink implements DiagTransport {
     if (this.keepalive) return;
     this.keepalive = setInterval(() => {
       for (const t of this.sessions) {
-        if (!this.busy.has(t)) this.socket?.write(diagFrame(this.tester, t, testerPresent(true)));
+        if (!this.busy.has(t) && this.socket) this.put(this.socket, diagFrame(this.tester, t, testerPresent(true)));
       }
     }, this.opts.testerPresentMs ?? TESTER_PRESENT_MS);
     this.keepalive.unref();

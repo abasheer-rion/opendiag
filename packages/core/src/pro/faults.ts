@@ -20,12 +20,18 @@ export interface FaultRow {
   /** Saved copies of the extra records, so a clear loses nothing. */
   snapshotHex?: string;
   extendedHex?: string;
+  /** `uds` came from the module's own 0x19 list. `obd-permanent` is a code the engine computer keeps in its emissions list. */
+  source?: "uds" | "obd-permanent";
 }
 
 export interface ModuleFaults {
   address: number;
   answered: boolean;
   faults: FaultRow[];
+  /** The module's 0x19 reply after the 0x59 byte, upper-case hex with spaces, exactly as it came. Empty when it did not answer. */
+  rawHex?: string;
+  /** The status bits this module says it can report (the byte after the sub-function). */
+  availability?: number;
 }
 
 const isPowertrain = (code: string) => code.startsWith("P");
@@ -43,8 +49,13 @@ async function record(c: DiagClient, address: number, sub: number, raw: string):
 /** Reads one module's fault memory. A silent module is `answered: false`, never an empty list. */
 export async function readModuleFaults(c: DiagClient, address: number, opts: { records?: boolean } = {}): Promise<ModuleFaults> {
   let dtcs;
+  let rawHex = "";
+  let availability = 0;
   try {
-    dtcs = await c.readUdsDtcs(address, 0xff);
+    const r = await c.readUdsDtcsRaw(address, 0xff);
+    dtcs = r.dtcs;
+    rawHex = toHex(r.body);
+    availability = r.availability;
   } catch (e) {
     if (e instanceof TimeoutError || e instanceof NegativeResponse) return { address, answered: false, faults: [] };
     throw e;
@@ -70,6 +81,7 @@ export async function readModuleFaults(c: DiagClient, address: number, opts: { r
       active: (status & 0x01) !== 0,
       pending: (status & 0x04) !== 0,
       permanent: permanent.has(d.code),
+      source: "uds",
       text: m?.text ?? "No plain-English line for this code yet.",
       textKnown: m?.known === true,
     };
@@ -85,7 +97,29 @@ export async function readModuleFaults(c: DiagClient, address: number, opts: { r
   for (const code of permanent) {
     if (faults.some((f) => f.code === code)) continue;
     const m = explainCode(code);
-    faults.push({ code, raw: code, status: 0, flags: ["permanent"], active: false, pending: false, permanent: true, text: m?.text ?? "No plain-English line for this code yet.", textKnown: m?.known === true });
+    faults.push({ code, raw: code, status: 0, flags: ["permanent"], active: false, pending: false, permanent: true, source: "obd-permanent", text: m?.text ?? "No plain-English line for this code yet.", textKnown: m?.known === true });
   }
-  return { address, answered: true, faults };
+  return { address, answered: true, faults, rawHex, availability };
+}
+
+export interface FaultContext {
+  /** The 3-byte code, 6 hex digits. */
+  raw: string;
+  /** The module's 0x19 04 reply after 0x59, hex, or undefined when it has none for this code. */
+  snapshotHex?: string;
+  /** The module's 0x19 06 reply after 0x59, hex. */
+  extendedHex?: string;
+}
+
+/**
+ * The extra records of one stored code: the snapshot (conditions when it was set) and the extended data. Look only:
+ * two 0x19 reads. Nothing here is decoded, because the layout is the module's own and we do not know it.
+ */
+export async function readFaultContext(c: DiagClient, address: number, raw: string): Promise<FaultContext> {
+  const out: FaultContext = { raw };
+  const s = await record(c, address, 0x04, raw);
+  const x = await record(c, address, 0x06, raw);
+  if (s) out.snapshotHex = s;
+  if (x) out.extendedHex = x;
+  return out;
 }

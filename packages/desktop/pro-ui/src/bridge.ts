@@ -1,5 +1,12 @@
 // The Pro window's only way to the car code: a fixed set of named jobs. In the desktop app the page gets
 // window.opendiagPro. In a browser (development) the same calls go to a local helper on this computer.
+import type { DiscoverReply, LinkInfo, Profile, Timing } from "./expert/link-rules.ts";
+import type { ScanReply } from "./expert/scan-rules.ts";
+import type { ProbeReply, ValueReadReply } from "./expert/did-rules.ts";
+import type { SourcesReply } from "./expert/source-rules.ts";
+import type { LookFrameReply } from "./expert/console-rules.ts";
+import type { CodingViewReply } from "./expert/coding-rules.ts";
+import type { Rule, RulesReply } from "./expert/rules-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
 
 export interface ModuleRow {
@@ -15,7 +22,8 @@ export interface ModuleRow {
   reason?: string;
 }
 export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string }
-export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string }
+export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string; rawHex?: string; availability?: number }
+export interface FaultRecordReply { raw: string; snapshotHex?: string; extendedHex?: string }
 /** What the running job is doing, as the session reports it. Only `putting-back` cannot be stopped. */
 export interface RunningJob {
   kind: "review" | "write" | "undo" | "clear" | "recover";
@@ -50,6 +58,30 @@ export interface StoppedWrite {
 }
 export interface LeaveReply { left: number; skipped: number; realCarModeOff: boolean; copyMissing: number; message: string }
 
+export interface LogEntry {
+  seq: number;
+  t: number;
+  dir: "tx" | "rx" | "err" | "evt";
+  target: number | null;
+  hex: string;
+  hidden: number;
+  decode: string;
+  ms: number | null;
+  changes: boolean;
+  hash: string;
+}
+export interface LogReply {
+  entries: LogEntry[];
+  /** Position of the newest entry. Ask for entries after it next time. */
+  last: number;
+  count: number;
+  cap: number;
+  dropped: number;
+  head: string;
+  chainOk: boolean;
+  badSeq?: number;
+}
+
 export interface Status {
   stage: "simulator" | "car";
   adapter: ProAdapter;
@@ -71,6 +103,8 @@ export interface Status {
   /** Read-only safe mode (green), armed for one job (yellow, with a countdown) or stopped (red). */
   safeMode: SafeMode;
   busy: boolean;
+  /** An assisted job holds the car. Simple and Expert cannot be switched while it does. */
+  assistHeld?: boolean;
   /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
   carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
   sim: { volts: number; rpm: number; speed: number; ignition: boolean };
@@ -98,7 +132,7 @@ export interface Proposal {
 export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
 export type SimArgs = { battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
 
-export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number };
+export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing };
 
 export interface ProApi {
   status(): Promise<Status>;
@@ -122,6 +156,35 @@ export interface ProApi {
   /** Writing off, now. Works while a job runs. A saved copy that is already going back still finishes. */
   disarm(): Promise<DisarmReply>;
   checkResults(): Promise<VaultMeta[]>;
+  /** Look only: frames the guarded link carried after `since`. Unlock data is already hidden. */
+  logRead(a?: { since?: number }): Promise<LogReply>;
+  /** Look only: state, counters and settings of the open link. */
+  linkRead(): Promise<LinkInfo>;
+  /** Asks the local network who answers an identify. Sends nothing to a module. */
+  findAdapters(a?: { host?: string }): Promise<DiscoverReply>;
+  profileList(): Promise<Profile[]>;
+  profileSave(a: Profile): Promise<Profile[]>;
+  profileDrop(a: { name: string }): Promise<Profile[]>;
+  /** Look only: tester present to every known address, software and hardware text from the ones that answer. */
+  scanRead(): Promise<ScanReply>;
+  /** Look only: the snapshot and extended records of one stored code. Shown as bytes. */
+  faultRecord(a: { target: number; code: string }): Promise<FaultRecordReply>;
+  /** Look only: reads up to 32 data identifiers of one module. Cannot name any other service. */
+  valueRead(a: { target: number; dids: number[] }): Promise<ValueReadReply>;
+  /** Look only: a rate-limited sweep of up to 256 identifiers. Stops on busy, pending storms, silence and slowing replies. */
+  valueProbe(a: { target: number; from: number; to: number }): Promise<ProbeReply>;
+  /** Ends a running read or sweep at its next identifier. */
+  valueStop(): Promise<{ stopping: boolean }>;
+  /** Look only: where every name and layout comes from. */
+  sourcesRead(): Promise<SourcesReply>;
+  /** Look only: asks one module one frame from a short list of reads. Anything that could change the car is refused in main. */
+  lookFrame(a: { target: number; frame: string }): Promise<LookFrameReply>;
+  /** Look only: the coding blocks of one module as bytes, the saved copies of them, and what the packs say about each byte. */
+  codingView(a: { target: number }): Promise<CodingViewReply>;
+  /** The view filters and read-skip rules saved for this car. */
+  rulesRead(): Promise<RulesReply>;
+  /** Saves the whole list. Main checks every rule again and refuses emissions. */
+  rulesSave(a: { rules: Rule[] }): Promise<RulesReply>;
 }
 
 declare global {
@@ -130,7 +193,9 @@ declare global {
 
 const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
-  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results",
+  codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
+  linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
+  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {
