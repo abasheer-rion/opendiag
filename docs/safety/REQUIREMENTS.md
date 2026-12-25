@@ -1,0 +1,892 @@
+# Safety requirements
+
+Generated from `requirements.json` by `render.mjs`. Edit the JSON, not this file. A test (`packages/core/test/safety-registers.test.ts`) checks that every cited file and test exists.
+
+Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06x copies and reports, 07x process, 08x window, 09x other), so gaps are normal. A test id is `file::title`, where the title text must appear in that file.
+
+## Status values
+
+- `tested`: every cited test exists and proves the claim
+- `partial`: some tests exist; the note says what is missing
+- `untested`: no test yet: the gate must flag it
+- `manual`: a human step with an evidence record, not an automated test
+
+## Summary
+
+- 85 requirements.
+- tested: 63
+- partial: 8
+- untested: 8
+- manual: 6
+
+## Not yet proven by an automated test
+
+| Id | Status | What is missing |
+|---|---|---|
+| SR-004 | partial | Checksum arithmetic is tested end to end in the simulator. The pack rule for the real FEM is a guess and unverified on a car. |
+| SR-032 | untested | Numbers are guesses. No test pins the value, and no real car has validated them. Add a constants test and a stage-4 evidence record. |
+| SR-033 | partial | Check logic is tested on the simulator. Real signals are unproven. |
+| SR-048 | partial | Blocked fixtures exist under packages/core/test/fixtures/packs/blocked; the tests are pack-wide, not specific to Pro entries. |
+| SR-059 | untested | A car-number check on restore is not pinned by a test of its own. Verify and add a test. |
+| SR-061 | untested | Atomic replace is tested for the lease file (pro-lock), not directly for the vault disk adapter. Add a test. |
+| SR-062 | partial | probe() exists and is simulated; a real full disk is not tested. |
+| SR-069 | untested | No mutation testing exists. Required by PROTOCOLS.md step 9. |
+| SR-070 | untested | The gate script is not written yet (next task). Until then the protocol is by convention. |
+| SR-072 | untested | No check for test.skip or retries in safety tests. To be added with the gate. |
+| SR-073 | manual | Exists in ci.yml. Branch protection requiring it is a GitHub setting that was not inspected. |
+| SR-074 | manual | CI uses --frozen-lockfile. No dependency review or provenance exists. |
+| SR-075 | untested | Process rule, not machine-checked. |
+| SR-076 | partial | One seams test exists, for the assisted-job merge only. |
+| SR-081 | partial | The address test is tested. That the helper binds loopback only has no test of its own. |
+| SR-086 | manual | Human step. Needs an evidence record before stage 4 can start (see PROTOCOLS.md release gate). |
+| SR-087 | partial | Plan shows the bytes; no test asserts the count of changed bytes for the shipped entry. |
+| SR-089 | untested | Not pinned by a named test. |
+| SR-094 | partial | Pack-wide tests. Not checked for Pro entries specifically. |
+| SR-095 | manual | Human step. The app reads only battery, ignition, engine and speed. |
+| SR-096 | manual | Human step. Not machine-checked. |
+| SR-097 | manual | Protocol text allows canary (1), change (2), restore (1). Counting is by hand. |
+
+## Requirements
+
+### SR-001 (ceiling, tested)
+
+The app shall: Every frame sent to a car shall pass the hard ceiling, which allows only listed services and refuses flashing, the programming session, routines, resets, memory writes and every unlisted service, with or without a grant.
+
+- Controls hazards: H-002, H-010, H-023
+- Code: `packages/core/src/pro/ceiling.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::the ceiling: all 256 service ids`
+  - `packages/core/test/pro-ceiling.test.ts::the ceiling: every service that changes a car is refused`
+  - `packages/core/test/pro-adversarial.test.ts::fuzz: random frames through every kind of link never put anything forbidden on the wire`
+
+### SR-002 (ceiling, tested)
+
+The app shall: A write frame shall be refused unless it names the granted module, a listed block, the exact block length, and only the bits the grant allows.
+
+- Controls hazards: H-004
+- Code: `packages/core/src/pro/ceiling.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::the ceiling: a write needs the right module, a listed block, the exact length and only the bits that were granted`
+  - `packages/core/test/pro-adversarial.test.ts::fuzz: nothing for another module than the granted one`
+
+### SR-003 (ceiling, tested)
+
+The app shall: A session change shall pass only for the default session, or the extended session with permission for that module; programming and every other session shall never pass.
+
+- Controls hazards: H-002, H-010
+- Code: `packages/core/src/pro/ceiling.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::the ceiling: sessions.`
+
+### SR-004 (ceiling, partial)
+
+The app shall: The value written shall carry a checksum recalculated by the pack's own rule, and the plan shall show exactly which bytes change.
+
+- Controls hazards: H-004
+- Code: `packages/desktop/src/pro/coding.ts`, `packages/core/src/pack.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::an unverified entry works end to end on a real car`
+- Note: Checksum arithmetic is tested end to end in the simulator. The pack rule for the real FEM is a guess and unverified on a car.
+
+### SR-005 (ceiling, tested)
+
+The app shall: After a write the app shall read the block back and compare it to what was intended before it reports success.
+
+- Controls hazards: H-004, H-017
+- Code: `packages/core/src/pro/jobs.ts`, `packages/desktop/src/pro/coding.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::a verify mismatch after a write puts the change back`
+  - `packages/desktop/test/pro-real-car.test.ts::failure injection: the module stores a wrong value, the saved copy goes back and is proven`
+
+### SR-006 (ceiling, tested)
+
+The app shall: A write shall be refused when the saved copy, the intended value or the grant mask differ in length from the block.
+
+- Controls hazards: H-004
+- Code: `packages/core/src/pro/ceiling.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::the ceiling: a write needs the right module`
+
+### SR-007 (armed-link, tested)
+
+The app shall: Only one write may be in flight at a time, and a gap shall be kept after each write.
+
+- Controls hazards: H-005
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::armed: read back between writes works, and a gap is kept after each write`
+
+### SR-008 (armed-link, tested)
+
+The app shall: A second write to a block shall be refused until the block has been read back.
+
+- Controls hazards: H-007, H-042
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::armed: a write goes through, then a second write is refused until the block is read back`
+
+### SR-009 (armed-link, tested)
+
+The app shall: Writing shall be possible only through an armed link built by arm(), and the read-only link shall give no handle to the link underneath.
+
+- Controls hazards: H-008, H-023
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::safe mode: a read-only link sends reads`
+  - `packages/core/test/pro-ceiling.test.ts::armed: only arm() builds one`
+  - `packages/core/test/pro-adversarial.test.ts::the read-only link gives no handle to the link underneath`
+
+### SR-010 (gate, tested)
+
+The app shall: Safety modules (airbag, brakes, steering, immobiliser, key) shall be read only for every use, on a real adapter too.
+
+- Controls hazards: H-002, H-012, H-013, H-014, H-036
+- Code: `packages/core/src/pro/gate.ts`, `packages/core/src/pro/jobs.ts`
+- Tests: 
+  - `packages/core/test/pro-gate.test.ts::safety modules stay read only for every use`
+  - `packages/core/test/pro-jobs.test.ts::refusal list: real cars, safety modules and unknown modules are refused`
+  - `packages/desktop/test/pro-real-car.test.ts::safety modules stay read only on a real car`
+
+### SR-011 (gate, tested)
+
+The app shall: Link kind shall be decided by type, never by name, and nothing may build a made-up car outside the listed places.
+
+- Controls hazards: H-003, H-028
+- Code: `packages/core/src/pro/safe-link.ts`, `packages/core/src/pro/gate.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-link.test.ts::link type: a made-up car is one by what it is`
+  - `packages/core/test/pro-mvp-link.test.ts::link type: nobody builds a made-up car outside the places that are allowed to`
+
+### SR-012 (gate, tested)
+
+The app shall: A real car shall be refused until Real car mode is on, and a simulated feature shall never run on a real car.
+
+- Controls hazards: H-003, H-027, H-028
+- Code: `packages/core/src/pro/gate.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/core/test/pro-gate.test.ts::the owner switch: a real car is refused until Real car mode is on`
+  - `packages/core/test/pro-gate.test.ts::a simulated feature is never allowed on a real car`
+  - `packages/desktop/test/pro-real-car.test.ts::a simulated entry is never written to a real car`
+
+### SR-013 (gate, tested)
+
+The app shall: Real car mode shall need the owner's F-series confirmation and a body module that answers, and the car's number from the module shall equal the engine computer's.
+
+- Controls hazards: H-003, H-027
+- Code: `packages/core/src/pro/gate.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::Real car mode refuses unless the owner says the car is an F-series`
+  - `packages/desktop/test/pro-real-car.test.ts::Real car mode refuses when no body module (FEM) answered`
+  - `packages/desktop/test/pro-real-car.test.ts::the wrong car is refused`
+
+### SR-014 (gate, tested)
+
+The app shall: Real car mode shall go off on every connection and shall be rechecked at every job, and switching it off mid-job shall stop the rest of that job.
+
+- Controls hazards: H-005, H-027
+- Code: `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::Real car mode: needs a car, needs an explicit yes, and goes off again on every connection`
+  - `packages/desktop/test/pro-real-car.test.ts::a write job re-checks the body module each time`
+  - `packages/desktop/test/pro-real-car.test.ts::switching Real car mode off in the middle of a job stops the rest of that job`
+
+### SR-015 (armed-link, tested)
+
+The app shall: While a write job holds the car, no read, reconnect, recovery or second job shall be sent from the same window.
+
+- Controls hazards: H-005, H-009
+- Code: `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-safe-mode.test.ts::while a write is going, nothing else in the window can start`
+  - `packages/desktop/test/pro-merge-seams.test.ts::while an assisted job runs, every look, every other job and a reconnect turn away`
+
+### SR-016 (armed-link, tested)
+
+The app shall: A reply that does not match its request, or an adapter answering out of step, shall not be trusted and shall switch writing off.
+
+- Controls hazards: H-007, H-017, H-018
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::armed: something drifting, or the adapter answering out of step, switches writing off`
+  - `packages/core/test/pro-ceiling.test.ts::armed: a reply that does not match the request is not trusted`
+
+### SR-017 (armed-link, tested)
+
+The app shall: Arming shall have a time limit that options cannot lengthen, and a clock that stops being a number shall count as time up.
+
+- Controls hazards: H-008, H-018
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-adversarial.test.ts::the limits cannot be lengthened or broken by options`
+  - `packages/core/test/pro-adversarial.test.ts::a clock that stops being a number counts as the time having run out`
+  - `packages/core/test/pro-ceiling.test.ts::armed: the time runs out, then writes are refused`
+
+### SR-018 (armed-link, tested)
+
+The app shall: A write queued or waiting when Stop is pressed, the time runs out or the job ends shall never be sent.
+
+- Controls hazards: H-008, H-033
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-adversarial.test.ts::Stop pressed while the link waits out the settle time`
+  - `packages/core/test/pro-adversarial.test.ts::the time limit runs out while the link waits out the settle time`
+  - `packages/core/test/pro-adversarial.test.ts::the job ending while a write waits in the queue`
+
+### SR-019 (armed-link, tested)
+
+The app shall: A caller shall not be able to widen the permission after arming, and a stale arm shall be dead after the job.
+
+- Controls hazards: H-008
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-adversarial.test.ts::a caller that changes its permission after arming cannot widen it`
+  - `packages/desktop/test/pro-assist-hostile.test.ts::hostile: a stale arm cannot write after the job`
+
+### SR-020 (write-job, tested)
+
+The app shall: Before the first write a verified saved copy shall exist in the vault, be read back from disk, and also be saved outside the vault.
+
+- Controls hazards: H-001, H-041
+- Code: `packages/desktop/src/pro/coding.ts`, `packages/core/src/pro/vault.ts`, `packages/core/src/pro/mirror.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::the saved copy is on disk and checked before the write is allowed`
+  - `packages/core/test/pro-mvp-link.test.ts::copy outside the vault: written whole, read back, never overwritten`
+
+### SR-021 (write-job, tested)
+
+The app shall: Cancel shall send nothing before the first write, shall put the saved copy back after a write and check it, and shall say so truthfully.
+
+- Controls hazards: H-001, H-033
+- Code: `packages/core/src/pro/jobs.ts`, `packages/desktop/src/pro/coding.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::Cancel before the first write: stopped`
+  - `packages/core/test/pro-jobs.test.ts::Cancel after a write puts the saved copy back`
+  - `packages/desktop/test/pro-controls.test.ts::Cancel while the write is going`
+
+### SR-022 (write-job, tested)
+
+The app shall: When a write step fails, the saved copy shall be put back and the put-back proven by reading the module; a failed put-back shall be reported as such and never hidden.
+
+- Controls hazards: H-001, H-032
+- Code: `packages/core/src/pro/jobs.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::a verify mismatch after a write puts the change back`
+  - `packages/core/test/pro-jobs.test.ts::an undo that fails is reported, never hidden`
+  - `packages/desktop/test/pro-real-car.test.ts::failure injection: the module refuses to take the value back`
+
+### SR-023 (write-job, tested)
+
+The app shall: Each step shall be journalled before it runs, a broken journal shall stop the step, and an open write at the end shall never be reported as done.
+
+- Controls hazards: H-001, H-007, H-032
+- Code: `packages/core/src/pro/jobs.ts`, `packages/core/src/pro/assist.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::the journal line is written before the step runs, and a broken journal stops the step`
+  - `packages/core/test/pro-assist-hostile.test.ts::an open write in the journal at the end is never reported as done`
+
+### SR-024 (write-job, tested)
+
+The app shall: After a crash or restart, recovery shall finish any open write from its saved copy before anything else, and shall need the car lock.
+
+- Controls hazards: H-001, H-032
+- Code: `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-lock.test.ts::recovery needs the lock`
+  - `packages/desktop/test/pro-real-car.test.ts::failure injection: the module refuses to take the value back, the restore file stays and recovery finishes it`
+
+### SR-025 (write-job, tested)
+
+The app shall: A put-back that fails more than twice shall stop and leave the module alone on purpose, block further writes, and close only with two explicit answers.
+
+- Controls hazards: H-001, H-032
+- Code: `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/contract.ts`
+- Tests: 
+  - `packages/desktop/test/pro-controls.test.ts::a stopped put-back shows up, blocks writing, closes only after both answers`
+  - `packages/desktop/test/pro-controls.test.ts::the window can only close a stopped put-back with both answers`
+
+### SR-030 (power, tested)
+
+The app shall: Battery voltage shall be read before every write, below the floor or unreadable shall stop the write, and a restore shall not be held back by it.
+
+- Controls hazards: H-006
+- Code: `packages/core/src/pro/safe-link.ts`, `packages/core/src/pro/checks.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-link.test.ts::battery: read before every write`
+  - `packages/core/test/pro-mvp-link.test.ts::battery: a battery under the floor, or sagging, switches writing off`
+  - `packages/core/test/pro-mvp-link.test.ts::battery: a battery that cannot be read before a write stops the write`
+
+### SR-031 (power, tested)
+
+The app shall: Between writes the battery shall be read on every tick, and two misses in a row shall switch writing off.
+
+- Controls hazards: H-006
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-link.test.ts::battery: between writes it is read on every tick`
+
+### SR-032 (power, untested)
+
+The app shall: The 12.5 V floor and the sag limit shall be at least as strict as the first-car protocol and shall be checked against a real car before stage 4.
+
+- Controls hazards: H-006
+- Code: `packages/core/src/pro/checks.ts`
+- Tests: none
+- Note: Numbers are guesses. No test pins the value, and no real car has validated them. Add a constants test and a stage-4 evidence record.
+
+### SR-033 (power, partial)
+
+The app shall: A write shall be refused unless ignition is on, the engine off and the car standing still.
+
+- Controls hazards: H-031
+- Code: `packages/core/src/pro/checks.ts`, `packages/core/src/pro/checks-lib.ts`
+- Tests: 
+  - `packages/core/test/pro-clear.test.ts::precheck: ignition off, engine running, car moving each abort`
+  - `packages/desktop/test/pro-real-car.test.ts::the battery, ignition, engine and parked checks still guard a real car`
+- Note: Check logic is tested on the simulator. Real signals are unproven.
+
+### SR-034 (power, tested)
+
+The app shall: If the ignition goes off or the engine starts during a job, the job shall end with a true report.
+
+- Controls hazards: H-031
+- Code: `packages/core/src/pro/assist.ts`
+- Tests: 
+  - `packages/desktop/test/pro-assist-hostile.test.ts::hostile: the ignition goes off at every stage, and the ending is still true`
+
+### SR-040 (lock, tested)
+
+The app shall: Of many windows only one shall get the car, a second shall be turned away in plain words and the car left untouched, and a damaged lock shall never be read as free.
+
+- Controls hazards: H-005, H-009, H-037
+- Code: `packages/core/src/pro/lock.ts`
+- Tests: 
+  - `packages/core/test/pro-lock.test.ts::the first window gets the car`
+  - `packages/core/test/pro-lock.test.ts::racing: of many windows, exactly one gets the car`
+  - `packages/core/test/pro-lock.test.ts::damaged lock file (`
+
+### SR-041 (lock, tested)
+
+The app shall: A job that loses its lock shall stop before the next step and shall put nothing back.
+
+- Controls hazards: H-009
+- Code: `packages/core/src/pro/lock.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-lock.test.ts::a window that loses its lock mid-job stops before the next step`
+  - `packages/core/test/pro-lock.test.ts::a job that does not hold the lock is stopped by the check`
+
+### SR-042 (lock, tested)
+
+The app shall: A lease with a live process shall never be taken however late it is, and clock skew shall never make a lease look expired.
+
+- Controls hazards: H-009, H-037
+- Code: `packages/core/src/pro/lock.ts`
+- Tests: 
+  - `packages/core/test/pro-lock.test.ts::an expired lease with a live process is never taken`
+  - `packages/core/test/pro-lock.test.ts::clock skew: a lease dated in the future is not believed expired`
+  - `packages/core/test/pro-lock.test.ts::after a restart a reused process number`
+
+### SR-043 (lock, tested)
+
+The app shall: Looks, clears and recovery shall also need the lock, and rollback shall stop if another window changed the module after this one wrote.
+
+- Controls hazards: H-009, H-037
+- Code: `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-lock.test.ts::clears need the lock too`
+  - `packages/desktop/test/pro-lock.test.ts::rollback stops, and says so, when another window changed the module`
+  - `packages/desktop/test/pro-merge-seams.test.ts::an assisted job does not begin while a scan`
+
+### SR-044 (security-access, tested)
+
+The app shall: No unlock key frame shall ever leave over a real adapter; at most the seed request, to learn that a module wants an unlock.
+
+- Controls hazards: H-011
+- Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::the ceiling: unlock.`
+  - `packages/core/test/pro-ceiling.test.ts::armed: only arm() builds one, and it will not send unlock keys over a real adapter`
+
+### SR-045 (security-access, tested)
+
+The app shall: A module that wants an unlock shall stop the write, and key guessing shall not exist in the code.
+
+- Controls hazards: H-011, H-028
+- Code: `packages/core/src/pro/ceiling.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::a module that wants an unlock is never written`
+  - `packages/core/test/pro-mvp-link.test.ts::link type: an unlock key can be armed only on a made-up car`
+
+### SR-046 (clear, tested)
+
+The app shall: Safety modules shall never be cleared, a plan that names one shall never be armed, and the plan shall be checked again at arming and again by the ceiling.
+
+- Controls hazards: H-012, H-013, H-014, H-034
+- Code: `packages/core/src/pro/clear.ts`, `packages/core/src/pro/ceiling.ts`
+- Tests: 
+  - `packages/core/test/pro-clear.test.ts::clearing a safety module on its own is refused in the plan`
+  - `packages/core/test/pro-mvp-clear.test.ts::clear job: a plan that was altered to include a safety module is never armed`
+  - `packages/core/test/pro-clear.test.ts::hard clear: protected modules are left alone`
+
+### SR-047 (clear, tested)
+
+The app shall: No pack entry or job shall touch an emissions, mileage or safety function, enforced by blocked words and blocked fixtures.
+
+- Controls hazards: H-012, H-016, H-036, H-043
+- Code: `packages/core/src/pro/gate.ts`, `packages/core/src/pack.ts`
+- Tests: 
+  - `packages/core/test/pro-gate.test.ts::real-car entries pass the write policy: lighting only`
+
+### SR-048 (clear, partial)
+
+The app shall: A pack entry shall carry provenance and shall not name the immobiliser, key or other blocked topics.
+
+- Controls hazards: H-014, H-036
+- Code: `packages/core/src/pack.ts`
+- Tests: 
+  - `packages/core/test/pack-tools.test.ts::lint: provenance fields are all required one by one`
+  - `packages/core/test/pack-tools.test.ts::policy: every blocked fixture fails lint and cannot be parsed`
+- Note: Blocked fixtures exist under packages/core/test/fixtures/packs/blocked; the tests are pack-wide, not specific to Pro entries.
+
+### SR-049 (clear, tested)
+
+The app shall: A clear shall be permitted only with its own permission, for listed modules, the all-codes group only, once each, never the emissions group, and never after the time.
+
+- Controls hazards: H-015, H-016, H-034
+- Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/clear.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-clear.test.ts::clear: refused with no clear permission`
+  - `packages/core/test/pro-mvp-clear.test.ts::clear: only the listed modules`
+  - `packages/core/test/pro-mvp-clear.test.ts::armed clear: a write permission cannot clear`
+
+### SR-050 (clear, tested)
+
+The app shall: The message that a clear cannot be undone shall be in the plan and shown at arm time, and a silent or refusing module shall never be reported as cleared.
+
+- Controls hazards: H-015, H-034
+- Code: `packages/core/src/pro/clear.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-clear.test.ts::clear job: the 'cannot be undone' wording`
+  - `packages/core/test/pro-clear.test.ts::a silent module is never reported as cleared`
+  - `packages/core/test/pro-clear.test.ts::a module that refuses the clear is never summarised`
+
+### SR-051 (clear, tested)
+
+The app shall: Before a clear the codes shall be read twice, saved, read back and copied outside the vault; codes that change between reads shall stop the clear.
+
+- Controls hazards: H-015
+- Code: `packages/core/src/pro/clear.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-clear.test.ts::clear job: the snapshot is read twice`
+  - `packages/core/test/pro-mvp-clear.test.ts::clear job: codes that change between the two reads`
+  - `packages/core/test/pro-mvp-clear.test.ts::clear job: a second copy that cannot be saved stops the job`
+
+### SR-052 (clear, tested)
+
+The app shall: Cancel during a clear shall stop the remaining modules and state what stays cleared.
+
+- Controls hazards: H-015, H-033
+- Code: `packages/core/src/pro/clear.ts`
+- Tests: 
+  - `packages/core/test/pro-clear.test.ts::Cancel during a clear stops the modules that are left`
+  - `packages/core/test/pro-clear.test.ts::Cancel pressed before the first module`
+
+### SR-053 (clear, tested)
+
+The app shall: A hard clear shall leave safety modules alone and never hide an emissions code.
+
+- Controls hazards: H-016
+- Code: `packages/core/src/pro/clear.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::a hard clear on a real car leaves safety modules alone`
+
+### SR-054 (armed-link, tested)
+
+The app shall: A transport that fails or returns nothing shall end the step by deadline, never as success.
+
+- Controls hazards: H-017
+- Code: `packages/core/src/pro/jobs.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::a silent car ends the step by deadline`
+
+### SR-055 (armed-link, tested)
+
+The app shall: Replies shall be matched to their request before being used.
+
+- Controls hazards: H-018
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::armed: a reply that does not match the request is not trusted`
+
+### SR-056 (vault, tested)
+
+The app shall: A saved copy shall carry a hash chain, and a tampered file shall show as bad.
+
+- Controls hazards: H-019, H-020
+- Code: `packages/core/src/pro/vault.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::vault: saves, reads back, chains, and shows a tampered file as bad`
+
+### SR-057 (vault, tested)
+
+The app shall: A restore shall be refused when the module holds something other than what our write left, and a second restore shall be refused.
+
+- Controls hazards: H-019, H-021
+- Code: `packages/desktop/src/pro/coding.ts`
+- Tests: 
+  - `packages/desktop/test/pro-controls.test.ts::Undo of an old backup is refused when the module holds something else`
+  - `packages/desktop/test/pro-controls.test.ts::Undo is refused when another tool changed the module`
+  - `packages/desktop/test/pro-controls.test.ts::Undo a second time is refused`
+
+### SR-058 (vault, tested)
+
+The app shall: A restore from a copy no change used, or from a record that does not say what was written, shall be refused and never guessed.
+
+- Controls hazards: H-019, H-021
+- Code: `packages/desktop/src/pro/coding.ts`
+- Tests: 
+  - `packages/desktop/test/pro-controls.test.ts::Undo of a saved copy that no change used is refused`
+  - `packages/desktop/test/pro-controls.test.ts::Undo with an old-shape record that does not even say what it wrote is refused`
+
+### SR-059 (vault, untested)
+
+The app shall: A copy of another car shall not be restored onto this one.
+
+- Controls hazards: H-019
+- Code: `packages/desktop/src/pro/coding.ts`
+- Tests: none
+- Note: A car-number check on restore is not pinned by a test of its own. Verify and add a test.
+
+### SR-060 (vault, tested)
+
+The app shall: A vault file that does not read back the same shall stop the save, and a damaged vault file shall never be overwritten or trusted.
+
+- Controls hazards: H-020, H-041
+- Code: `packages/core/src/pro/vault.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::vault: a disk that does not read back the same stops the save`
+  - `packages/core/test/pro-jobs.test.ts::a damaged vault file is never overwritten`
+
+### SR-061 (vault, untested)
+
+The app shall: The vault shall write whole files or none (no half-written file).
+
+- Controls hazards: H-020
+- Code: `packages/desktop/src/pro/disk.ts`
+- Tests: none
+- Note: Atomic replace is tested for the lease file (pro-lock), not directly for the vault disk adapter. Add a test.
+
+### SR-062 (vault, partial)
+
+The app shall: A full or read-only disk shall stop the job before anything is sent.
+
+- Controls hazards: H-020, H-041
+- Code: `packages/core/src/pro/vault.ts`
+- Tests: 
+  - `packages/core/test/pro-checks.test.ts::vault health sees damage, a full disk and a read-only disk`
+  - `packages/core/test/pro-jobs.test.ts::vault: a disk that does not read back the same stops the save`
+- Note: probe() exists and is simulated; a real full disk is not tested.
+
+### SR-063 (report, tested)
+
+The app shall: A report shall never claim more than the facts show: no success on an open write, no value named when no read followed a write, and no combination of facts that supports success when they do not.
+
+- Controls hazards: H-024
+- Code: `packages/core/src/pro/assist.ts`
+- Tests: 
+  - `packages/core/test/pro-assist-fuzz.test.ts::fuzz: no combination of facts ever reports success the facts do not support`
+  - `packages/core/test/pro-assist-hostile.test.ts::an answer is never green while a write is still open`
+  - `packages/core/test/pro-assist-hostile.test.ts::a report built with no read after a write never names a value`
+
+### SR-064 (report, tested)
+
+The app shall: A put-back that fails shall be yellow and ask again, never green.
+
+- Controls hazards: H-024
+- Code: `packages/core/src/pro/assist.ts`
+- Tests: 
+  - `packages/core/test/pro-assist-hostile.test.ts::a put-back the owner asked for that fails is yellow and asks again`
+
+### SR-065 (report, tested)
+
+The app shall: The 200 trouble runs and 100 clean runs of the assisted job soak shall end with the car holding exactly its original or exactly the intended value, and a true report.
+
+- Controls hazards: H-024, H-001
+- Code: `packages/sim/src/assist-soak.ts`
+- Tests: 
+  - `packages/sim/test/assist-soak.test.ts::assisted job soak:`
+  - `packages/sim/test/assist-soak.test.ts::assisted job: `
+
+### SR-066 (meta, tested)
+
+The app shall: The only code that calls a link's request shall be a short, named, reviewed list, and a new call site shall fail a test until reviewed.
+
+- Controls hazards: H-023
+- Code: `packages/core/test/pro-adversarial.test.ts`
+- Tests: 
+  - `packages/core/test/pro-adversarial.test.ts::architecture: the only code that calls a link's request`
+
+### SR-067 (meta, tested)
+
+The app shall: No check, list or job code shall call request on a link of its own.
+
+- Controls hazards: H-023
+- Code: `packages/core/src/pro/checks-lib.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-link.test.ts::checklists: no check, list or job code calls request`
+
+### SR-068 (meta, tested)
+
+The app shall: Hostile arguments to every channel, with Real car mode on or off, over every connection order, shall never put a change on the wire, and the fuzz shall prove it saw reads (not an empty log).
+
+- Controls hazards: H-023, H-026
+- Code: `packages/desktop/src/pro/handlers.ts`, `packages/desktop/src/pro/contract.ts`
+- Tests: 
+  - `packages/desktop/test/pro-expert-fuzz.test.ts::fuzz: hostile arguments to every channel`
+  - `packages/desktop/test/pro-expert-fuzz.test.ts::fuzz: the merged channel set includes every assisted-job channel`
+  - `packages/desktop/test/pro-expert-fuzz.test.ts::fuzz: the runs above really did put reads on the wire`
+
+### SR-069 (meta, untested)
+
+The app shall: Every guard that gates a write shall have at least one test that fails when the guard is removed (a mutation check).
+
+- Controls hazards: H-023
+- Code: none
+- Tests: none
+- Note: No mutation testing exists. Required by PROTOCOLS.md step 9.
+
+### SR-070 (process, untested)
+
+The app shall: A change that touches a critical path shall be classified, carry the evidence its class requires, and be reviewed by someone other than the builder, enforced by an automated gate in CI.
+
+- Controls hazards: H-022, H-044
+- Code: `docs/safety/critical-paths.json`, `docs/safety/PROTOCOLS.md`
+- Tests: none
+- Note: The gate script is not written yet (next task). Until then the protocol is by convention.
+
+### SR-071 (process, tested)
+
+The app shall: Every requirement shall cite code that exists and tests that exist, and a requirement with no test shall be listed as untested.
+
+- Controls hazards: H-022, H-044
+- Code: `docs/safety/requirements.json`, `packages/core/test/safety-registers.test.ts`
+- Tests: 
+  - `packages/core/test/safety-registers.test.ts::every requirement cites code that exists`
+- Note: Pinned by packages/core/test/safety-registers.test.ts.
+
+### SR-072 (process, untested)
+
+The app shall: A safety test shall never be retried to green, skipped, or edited to match a defect.
+
+- Controls hazards: H-022, H-040
+- Code: `.github/workflows/ci.yml`
+- Tests: none
+- Note: No check for test.skip or retries in safety tests. To be added with the gate.
+
+### SR-073 (process, manual)
+
+The app shall: The full test suite, the type check and the smoke simulation shall pass in CI before merge.
+
+- Controls hazards: H-022
+- Code: `.github/workflows/ci.yml`
+- Tests: none
+- Note: Exists in ci.yml. Branch protection requiring it is a GitHub setting that was not inspected.
+
+### SR-074 (process, manual)
+
+The app shall: Dependencies shall be installed from a frozen lockfile in CI.
+
+- Controls hazards: H-038
+- Code: `.github/workflows/ci.yml`
+- Tests: none
+- Note: CI uses --frozen-lockfile. No dependency review or provenance exists.
+
+### SR-075 (process, untested)
+
+The app shall: Every defect found in the field or by review shall become a regression test before the next release.
+
+- Controls hazards: H-040
+- Code: `docs/safety/PROTOCOLS.md`
+- Tests: none
+- Note: Process rule, not machine-checked.
+
+### SR-076 (process, partial)
+
+The app shall: Two branches that both change a critical path shall be merged with a seams test that exercises the combination.
+
+- Controls hazards: H-044
+- Code: `docs/safety/PROTOCOLS.md`
+- Tests: 
+  - `packages/desktop/test/pro-merge-seams.test.ts::while an assisted job runs`
+- Note: One seams test exists, for the assisted-job merge only.
+
+### SR-080 (desktop-surface, tested)
+
+The app shall: The preview helper shall answer only its own page: right Host, no other site's Origin, only same-origin fetches.
+
+- Controls hazards: H-025
+- Code: `packages/desktop/src/pro/web-guard.ts`
+- Tests: 
+  - `packages/desktop/test/pro-expert-fuzz.test.ts::preview helper: another site's page cannot drive it`
+
+### SR-081 (desktop-surface, partial)
+
+The app shall: The helper shall listen on 127.0.0.1 only, and the connect channel shall accept only local network addresses.
+
+- Controls hazards: H-025
+- Code: `packages/desktop/src/pro/session.ts`, `packages/desktop/scripts/pro.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::connect takes only local network addresses`
+- Note: The address test is tested. That the helper binds loopback only has no test of its own.
+
+### SR-082 (desktop-surface, tested)
+
+The app shall: The window shall run with isolation on, Node off and sandbox on, with a CSP that allows no outside content, no inline or eval scripts and no network.
+
+- Controls hazards: H-026
+- Code: `packages/desktop/src/security.ts`
+- Tests: 
+  - `packages/desktop/test/security.test.ts::web preferences: isolation on, node off, sandbox on`
+  - `packages/desktop/test/security.test.ts::CSP: nothing from outside`
+
+### SR-083 (desktop-surface, tested)
+
+The app shall: The window shall have a fixed list of named channels, and main shall check every argument again, even if the caller skipped the channel's check.
+
+- Controls hazards: H-026
+- Code: `packages/desktop/src/pro/contract.ts`, `packages/desktop/src/pro/handlers.ts`, `packages/desktop/src/pro/preload.cts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::the channel list stays a fixed list of named jobs`
+  - `packages/desktop/test/pro-expert-fuzz.test.ts::rules: main checks the list again when it is saved`
+
+### SR-084 (desktop-surface, tested)
+
+The app shall: Navigation, new windows, webviews, permissions and remote URLs shall be blocked.
+
+- Controls hazards: H-026, H-038
+- Code: `packages/desktop/src/main.ts`, `packages/desktop/src/security.ts`
+- Tests: 
+  - `packages/desktop/test/security.test.ts::source: main process blocks navigation`
+  - `packages/desktop/test/security.test.ts::only our own scheme is a page the window may show`
+
+### SR-085 (gate, tested)
+
+The app shall: Adapter grade (simulator, car, none) shall decide what a link can do, and a made-up car's unlock key shall be armed only on a made-up car.
+
+- Controls hazards: H-028
+- Code: `packages/core/src/pro/gate.ts`, `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-mvp-link.test.ts::link type: a permission can say which kind of link it is for`
+
+### SR-086 (coding, manual)
+
+The app shall: Before a real write, the layout of the block shall have been compared byte for byte with a trusted tool on the same car (stage 1b).
+
+- Controls hazards: H-004, H-029
+- Code: `docs/design/pro-first-car-protocol.md`
+- Tests: none
+- Note: Human step. Needs an evidence record before stage 4 can start (see PROTOCOLS.md release gate).
+
+### SR-087 (coding, partial)
+
+The app shall: The entry's changed bytes shall be exactly one data byte plus the checksum bytes, counted and shown before the write.
+
+- Controls hazards: H-029
+- Code: `packages/desktop/src/pro/coding.ts`
+- Tests: 
+  - `packages/desktop/test/pro-real-car.test.ts::an unverified entry works end to end on a real car`
+- Note: Plan shows the bytes; no test asserts the count of changed bytes for the shipped entry.
+
+### SR-088 (armed-link, tested)
+
+The app shall: The keep-alive shall be sent while the module is in the extended session and a miss shall switch writing off.
+
+- Controls hazards: H-030
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::keep-alive: sent while the module is in the extended session`
+  - `packages/desktop/test/pro-safe-mode.test.ts::the keep-alive keeps a slow module in its session`
+
+### SR-089 (armed-link, untested)
+
+The app shall: The module shall be returned to the default session when the job ends.
+
+- Controls hazards: H-030
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: none
+- Note: Not pinned by a named test.
+
+### SR-090 (write-job, tested)
+
+The app shall: A kill of the app at any stage of the assisted job in the simulator shall end with the car whole and a true report on restart.
+
+- Controls hazards: H-032
+- Code: `packages/sim/src/assist-soak.ts`
+- Tests: 
+  - `packages/sim/test/assist-soak.test.ts::assisted job soak:`
+
+### SR-091 (write-job, tested)
+
+The app shall: A put-back job shall ignore Cancel once its write has started, finish, and say Cancel came too late.
+
+- Controls hazards: H-033
+- Code: `packages/core/src/pro/jobs.ts`
+- Tests: 
+  - `packages/core/test/pro-jobs.test.ts::a put-back job ignores Cancel once its write has started`
+
+### SR-092 (write-job, tested)
+
+The app shall: Stop pressed twice, or after the end, shall always answer and never change state.
+
+- Controls hazards: H-033
+- Code: `packages/core/src/pro/safe-link.ts`
+- Tests: 
+  - `packages/core/test/pro-ceiling.test.ts::armed: the owner's Stop switches it off, is safe to press twice`
+  - `packages/desktop/test/pro-assist-hostile.test.ts::hostile: Stop pressed twice, and again after the end, always answers`
+
+### SR-093 (report, tested)
+
+The app shall: The unlock seed, key and authentication data shall never reach the frame log, and the log shall be hash-chained, capped, and look-only.
+
+- Controls hazards: H-035
+- Code: `packages/core/src/pro/frame-log.ts`
+- Tests: 
+  - `packages/core/test/pro-frame-log.test.ts::redaction: the data of an unlock request and its answer never reaches the log`
+  - `packages/core/test/pro-frame-log.test.ts::chain: editing, removing or reordering an entry breaks it`
+
+### SR-094 (coding, partial)
+
+The app shall: A pack shall be refused if it has no provenance, or if it names a blocked word or module.
+
+- Controls hazards: H-036
+- Code: `packages/core/src/pack.ts`
+- Tests: 
+  - `packages/core/test/pack-tools.test.ts::lint: provenance fields are all required one by one`
+  - `packages/core/test/pack-tools.test.ts::loader: a blocked pack in the folder is rejected`
+- Note: Pack-wide tests. Not checked for Pro entries specifically.
+
+### SR-095 (manual, manual)
+
+The app shall: The owner shall complete the physical checklist (charger, ignition, doors, cable, no other tester) before stages 1, 4 and 5.
+
+- Controls hazards: H-039
+- Code: `docs/design/pro-first-car-protocol.md`
+- Tests: none
+- Note: Human step. The app reads only battery, ignition, engine and speed.
+
+### SR-096 (manual, manual)
+
+The app shall: The owner shall check the local law on lighting and emissions before using any change on the road.
+
+- Controls hazards: H-039, H-043
+- Code: `docs/design/pro-first-car-protocol.md`
+- Tests: none
+- Note: Human step. Not machine-checked.
+
+### SR-097 (manual, manual)
+
+The app shall: On the first day no more than three writes shall be made to the module (canary one, change two, optional restore one beyond that is a stop).
+
+- Controls hazards: H-042
+- Code: `docs/design/pro-first-car-protocol.md`
+- Tests: none
+- Note: Protocol text allows canary (1), change (2), restore (1). Counting is by hand.
