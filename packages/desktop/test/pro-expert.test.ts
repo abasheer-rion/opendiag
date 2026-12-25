@@ -541,10 +541,10 @@ test("look only: no Expert file calls anything that changes the car or names a w
     // Opening a connection is not a write, but it is the one new action here, so it has one home.
     if (f !== "link-screen.tsx") assert.doesNotMatch(code, /\.connect\s*\(/, f);
   }
-  // The calls that act: Stop writing (turns writing off), connect (Link screen only), saving and deleting the owner's own profiles. Everything else reads.
+  // The calls that act: Stop writing (turns writing off), connect (Link screen only), saving and deleting the owner's own profiles, and the manual update check (network, refused by main while a car or job is active). Everything else reads.
   const calls = new Set<string>();
   for (const f of expertFiles()) for (const m of src(`expert/${f}`).matchAll(/\bapi\.([a-zA-Z]+)\(/g)) calls.add(m[1]!);
-  assert.deepEqual([...calls].sort(), ["codingView", "connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "rulesRead", "rulesSave", "scanRead", "sourcesRead", "srsRead", "valueProbe", "valueRead", "valueStop", "vault"]);
+  assert.deepEqual([...calls].sort(), ["codingView", "connect", "disarm", "faultRecord", "faults", "findAdapters", "linkRead", "logRead", "lookFrame", "profileDrop", "profileList", "profileSave", "rulesRead", "rulesSave", "scanRead", "sourcesRead", "srsRead", "updateCheck", "updateOpen", "valueProbe", "valueRead", "valueStop", "vault"]);
 });
 
 test("repo rules: Expert source has no inline style, no hex colour, no 'linear', no animation, and motion only on transform and opacity", () => {

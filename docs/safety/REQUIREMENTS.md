@@ -13,9 +13,9 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 94 requirements.
-- tested: 76
-- partial: 10
+- 97 requirements.
+- tested: 78
+- partial: 11
 - untested: 2
 - manual: 6
 
@@ -41,6 +41,7 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 | SR-096 | manual | Human step. Not machine-checked. |
 | SR-097 | manual | Protocol text allows canary (1), change (2), restore (1). Counting is by hand. |
 | SR-105 | partial | The audit has never run against GitHub: the sandbox token is invalid. |
+| SR-109 | partial | The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the socket claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite. |
 
 ## Requirements
 
@@ -993,3 +994,33 @@ The app shall: An empty or uncomputable diff on a pull request shall fail the ga
 - Tests: 
   - `packages/core/test/safety-redteam.test.ts::the real context: a pull request whose diff against the base is empty fails closed, and so does an all-zero base`
   - `packages/core/test/safety-redteam.test.ts::the real file list skips only generated folders where they really are: a folder called dist inside src is scanned`
+
+### SR-107 (updates, tested)
+
+The app shall: The update check shall run only when the owner clicks, through one reviewed network channel, and shall refuse while a car is connected, a job, scan or read is running, or Real car mode is on, saying why. No other channel may reach it.
+
+- Controls hazards: H-049
+- Code: `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/contract.ts`, `packages/desktop/src/pro/handlers.ts`
+- Tests: 
+  - `packages/desktop/test/pro-update.test.ts::the update check refuses while a car is connected, a job runs or Real car mode is on`
+  - `packages/desktop/test/pro-update.test.ts::the update channels are reviewed network channels and nothing else reaches them`
+
+### SR-108 (updates, tested)
+
+The app shall: The update check shall send a bare GET to one fixed https address with no query, no identifier and a generic user agent, accept only a release file whose ed25519 signature holds under the key built into the app, and fail closed with a plain message on any network, size, shape, signature, product, version or link error. It shall never download or install.
+
+- Controls hazards: H-049
+- Code: `packages/desktop/src/pro/update.ts`, `packages/desktop/src/pro/update-key.ts`
+- Tests: 
+  - `packages/desktop/test/pro-update.test.ts::a signed release file is read, and every kind of bad one fails closed`
+  - `packages/desktop/test/pro-update.test.ts::the request is a bare GET to the fixed address and carries nothing about the owner or the car`
+
+### SR-109 (updates, partial)
+
+The app shall: The packaged Pro app shall carry only the files Pro needs, ask for no permission beyond the local network, hold no network-server entitlement, and open no network socket when it starts.
+
+- Controls hazards: H-049
+- Code: `packages/desktop/scripts/pro-package.ts`
+- Tests: 
+  - `packages/desktop/test/pro-update.test.ts::the packaged app asks for no extra permission and no server entitlement`
+- Note: The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the socket claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite.

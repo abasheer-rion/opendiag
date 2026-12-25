@@ -1178,6 +1178,48 @@
    "tests": [
     "packages/desktop/test/pro-vault-disk.test.ts"
    ]
+  },
+  {
+   "id": "M-079",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.realCar) return \"Real car mode is on. Switch it off first.",
+   "replace": "if (false) return \"Real car mode is on. Switch it off first.",
+   "why": "the update check no longer refuses while Real car mode is on",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-080",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.isCar && this.carLink !== undefined) return \"A car is connected.",
+   "replace": "if (false) return \"A car is connected.",
+   "why": "the update check no longer refuses while a car is connected",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-081",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "if (!signatureHolds(key, bytes, o.signature))",
+   "replace": "if (false)",
+   "why": "an unsigned release file is believed",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
   }
  ]
 }

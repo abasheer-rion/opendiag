@@ -56,6 +56,8 @@ const api = Object.freeze({
   assistView: () => call("pro:assist-view"),
   assistStop: () => call("pro:assist-stop"),
   assistAnswer: (a: unknown) => call("pro:assist-answer", a),
+  updateCheck: () => call("pro:update-check"),
+  updateOpen: () => call("pro:update-open"),
 });
 
 contextBridge.exposeInMainWorld("opendiagPro", api);

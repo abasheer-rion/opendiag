@@ -119,6 +119,12 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.srsHistory:
           noArgs(args, "srs-history");
           return s.srsHistory();
+        case PRO_CHANNELS.updateCheck:
+          noArgs(args, "update-check");
+          return s.updateCheck();
+        case PRO_CHANNELS.updateOpen:
+          noArgs(args, "update-open");
+          return s.updateOpen();
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
         case PRO_CHANNELS.assistStart:

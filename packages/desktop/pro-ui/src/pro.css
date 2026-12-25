@@ -85,3 +85,7 @@
 .pro-safe-stop:disabled { opacity: 0.5; cursor: default; }
 .pro-stopped-missing { display: flex; align-items: center; gap: var(--space-1); color: var(--alert); }
 .pro-missing { padding: var(--space-3); border: 1px solid var(--alert); border-radius: var(--radius-md); }
+
+/* Updates: manual only. Colour and spacing from the shared tokens, nothing moves. */
+.pro-update { display: grid; gap: var(--space-3); max-width: 640px; }
+.pro-update-detail { margin: 0; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -905,6 +905,27 @@
    "residual_risk": "Time limits are guesses until a real car runs.",
    "status": "mitigated-unproven",
    "open_gaps": "No real-car timing evidence."
+  },
+  {
+   "id": "H-049",
+   "title": "An update check disturbs a car job, leaks owner data, or is fooled by a forged release file",
+   "severity": "S2",
+   "description": "The app reaches the internet to ask about a new version. It could do so while a car is connected or a job runs, send something about the owner or the car, install something by itself, or believe a forged release file and mislead the owner into installing unreviewed code.",
+   "causes": [
+    "a check started by a timer or by the page rather than by a click",
+    "a VIN or other identifier added to the request",
+    "a release file from a look-alike host or an altered file",
+    "a download page on another host",
+    "guard code replaced after install by a silent patch"
+   ],
+   "controls": [
+    "SR-107",
+    "SR-108",
+    "SR-109"
+   ],
+   "residual_risk": "A stolen release signing key could sign a bad release. The owner still installs by hand from the download page, and guard code changes only through a reviewed release.",
+   "status": "mitigated-unproven",
+   "open_gaps": "The real release key does not exist yet (owner approval needed), so the check refuses to run in this build. Nothing has been checked against the live site."
   }
  ]
 }

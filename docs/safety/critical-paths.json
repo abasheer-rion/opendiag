@@ -124,6 +124,16 @@
   },
   {
    "class": "A",
+   "glob": "packages/desktop/src/pro/update.ts",
+   "why": "update check: the one outbound call, signature check, link check"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/update-key.ts",
+   "why": "the public release key the signature is checked against"
+  },
+  {
+   "class": "A",
    "glob": "packages/desktop/src/pro/disk.ts",
    "why": "disk storage for vault and lock"
   },

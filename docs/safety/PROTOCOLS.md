@@ -149,7 +149,7 @@ The reviewer attacks the diff with each class below. For each class write one of
 | AC-17 | Real car mode | Default off, off on every connection, rechecked per job, off mid-job stops the job? |
 | AC-18 | Lock | Second window, damaged file, clock jump, reused process id, lost lease mid-job. |
 | AC-19 | Report truth | Can any end state, colour or sentence claim more than the facts show? Open write, no read after write? |
-| AC-20 | Window and channel | New channel, argument shape, IPC path, preload exposure, navigation, remote content. |
+| AC-20 | Window and channel | New channel, argument shape, IPC path, preload exposure, navigation, remote content. A channel of class `network` (today only the manual update check and its browser opener) must run only on a click, refuse while a car or job is active, send nothing about the owner or the car, and never reach arming code. |
 | AC-21 | Network exposure | New listener, bind address, origin check, CORS, DNS rebinding. |
 | AC-22 | Secrets in logs | Seeds, keys, tokens, auth data in any log, report or error text. |
 | AC-23 | Data pack | A pack or entry that names a blocked module or word, lacks provenance, or lies about layout. |

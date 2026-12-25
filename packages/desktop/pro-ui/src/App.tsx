@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Badge, Status, Shell, Toaster, toast } from "@opendiag/ui";
+import { Badge, PageHeader, Panel, Status, Shell, Toaster, toast } from "@opendiag/ui";
 import type { NavGroup, NavNode } from "@opendiag/ui";
 import { getBridge } from "./bridge.ts";
 import type { ProApi, Status as ProStatus, Vehicle } from "./bridge.ts";
@@ -7,6 +7,7 @@ import { Backups, Car, Coding, Faults } from "./screens.tsx";
 import { Srs } from "./Srs.tsx";
 import { AssistedJob } from "./AssistedJob.tsx";
 import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
+import { UpdateCheck } from "./expert/update-check.tsx";
 import { safeModeStrip } from "./safe-mode.ts";
 import { ExpertApp } from "./expert/ExpertApp.tsx";
 import { useExpertState, useRules, useScan } from "./expert/hooks.ts";
@@ -24,6 +25,7 @@ const NAV: NavGroup[] = [
       { id: "assist", label: "Assisted job", icon: "play", href: "#/assist" },
       { id: "coding", label: "Coding", icon: "sliders", href: "#/coding" },
       { id: "backups", label: "Backups", icon: "backup", href: "#/backups" },
+      { id: "settings", label: "Settings", icon: "gear", href: "#/settings" },
     ],
   },
 ];
@@ -163,6 +165,13 @@ export function App() {
           <Coding api={api} status={status} onChanged={refresh} onError={fail} />
         ) : route === "backups" ? (
           <Backups api={api} onError={fail} />
+        ) : route === "settings" ? (
+          <>
+            <PageHeader title="Settings" description="About this app and updates." icon="gear" />
+            <Panel title="Updates" icon="refresh">
+              <UpdateCheck api={api} onError={fail} />
+            </Panel>
+          </>
         ) : (
           <Car api={api} status={status} vehicle={vehicle} onChanged={refresh} onError={fail} />
         )}
