@@ -84,7 +84,9 @@ const changedGuard: Changed[] = [{ status: "M", path: GUARD }];
 // ---------- the repository itself ----------
 
 test("[SR-070] the real repository passes every static check of the gate (the change-dependent rule is run by pnpm safety)", () => {
-  const ctx: Ctx = { ...realCtx(root, {}), changed: [], authors: [] };
+  // The change against the base is the job of pnpm safety. A shallow clone (CI test job) has no base ref, so drop that one finding here.
+  const { diffError: _noBase, ...rest } = realCtx(root, {});
+  const ctx: Ctx = { ...rest, changed: [], authors: [] };
   const results = runChecks(ctx, { main: ALLOWED_CHANNELS, pro: PRO_ALLOWED });
   const findings = results.flatMap((r) => r.findings.map((x) => `${r.name}: ${x.message}`));
   assert.deepEqual(findings, []);

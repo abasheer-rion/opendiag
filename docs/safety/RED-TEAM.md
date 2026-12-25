@@ -12,7 +12,7 @@ Result, measured by running the same attacks against the first version of the ga
 | Attack | First gate | Fix |
 |---|---|---|
 | A quote holding `//` or `/*` hides a later `.request(` | escaped | Real lexer (`scripts/safety/lex.ts`); scans read code, not lines |
-| `link["request"](...)`, destructuring, `Reflect.apply`, computed names | escaped | Capability rules in `static-scan.json` (each allow-list needs a reason) |
+| `link["request"]` followed by a call, destructuring, `Reflect.apply`, computed names | escaped | Capability rules in `static-scan.json` (each allow-list needs a reason) |
 | New socket, serial write, dynamic code, type suppression, `as any` | escaped | Same capability rules |
 | Frame id as decimal, `0X31`, binary, padded hex, `fromCharCode`, hex text | escaped | Numeric-spelling frame scan and bytes-from-text rule |
 | `process["env"]`, destructured env, `globalThis.process.env` | escaped | Wider env scan |
@@ -38,7 +38,7 @@ Result, measured by running the same attacks against the first version of the ga
 | Attack | Fix |
 |---|---|
 | A file committed under a folder named `node_modules` is never walked, so no scan reads it | `TRACKED` check asks git and refuses any tracked file there |
-| `link.re\u0071uest(...)` and `link['re' + 'quest'](...)` hide the word from the text scans | New rule `C-IDENT-ESCAPE`; `C-COMPUTED-CALL` also matches a string with something added |
+| `link.re\u0071uest(...)` and `link['re' + 'quest'] followed by a call` hide the word from the text scans | New rule `C-IDENT-ESCAPE`; `C-COMPUTED-CALL` also matches a string with something added |
 | A review record with a key written twice (`JSON.parse` keeps the last, a reader sees the first) | Every register and record with a repeated key is refused |
 | `presafety`, `posttest` and the like run by themselves around a script | Forbidden in every package.json |
 | Extra `run:` step in a gate job (edits the gate before it looks), a `name:` on the job (renames the required check), `working-directory:` or `shell:` on a step | CI contract now requires the listed steps and nothing else |
