@@ -18,6 +18,8 @@ Status: built and run on the simulator only. Written 2026-12-24. Nothing here ha
 
 **Permissions:** the Info.plist is trimmed to one permission text, the local network one (the car's adapter is on the local network). Electron's stock camera, microphone and Bluetooth texts are removed. The entitlements file (`packages/desktop/entitlements.pro.plist`) has two keys that Electron's JavaScript engine needs and nothing else: no network-server entitlement, no sandbox exception, no file access, no library-validation exception. A test fails if a key is added.
 
+**Sealed:** the packager closes the Electron switches Electron ships open, in the binary, before signing (`scripts/pro-fuses.ts`): the app cannot be run as a plain node program (`ELECTRON_RUN_AS_NODE`), `NODE_OPTIONS` and `--inspect` do nothing, only the sealed `app.asar` is loaded, and the archive is checked against its hash at every start (a changed archive stops the app: `ASAR Integrity Violation`). `pro:smoke` reads the switches back and proves the variable is ignored.
+
 **Labelled:** the build writes `build-info.json` and `UNSIGNED-BUILD.txt` beside the app: ad-hoc signed, not notarized, not for release. The ad-hoc build has no hardened runtime (macOS refuses Electron's framework under it without a shared team id). The release script turns it on.
 
 ## What is owner-only

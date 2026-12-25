@@ -16,7 +16,8 @@
   "packages/core/src/pro/clear.ts",
   "packages/core/src/pro/vault.ts",
   "packages/core/src/pro/frame-log.ts",
-  "packages/core/src/pro/nrc.ts"
+  "packages/core/src/pro/nrc.ts",
+  "packages/desktop/src/pro/update.ts"
  ],
  "mutants": [
   {
@@ -1197,7 +1198,7 @@
    "id": "M-080",
    "tier": "quick",
    "file": "packages/desktop/src/pro/session.ts",
-   "find": "if (this.isCar && this.carLink !== undefined) return \"A car is connected.",
+   "find": "if (this.connecting || (this.isCar && this.carLink !== undefined)) return \"A car is connected.",
    "replace": "if (false) return \"A car is connected.",
    "why": "the update check no longer refuses while a car is connected",
    "requirements": [
@@ -1216,6 +1217,230 @@
    "why": "an unsigned release file is believed",
    "requirements": [
     "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-082",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.assistHold || this.runner.isBusy || this.current || this.active) return \"A job is running. Check for updates",
+   "replace": "if (false) return \"A job is running. Check for updates",
+   "why": "the update check no longer refuses while a job is running",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-083",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.scanning || this.looking) return \"A scan or a read is running. Check for updates",
+   "replace": "if (false) return \"A scan or a read is running. Check for updates",
+   "why": "the update check no longer refuses during a scan or a read",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-084",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.connecting || (this.isCar && this.carLink !== undefined)) return \"A car is connected.",
+   "replace": "if ((this.isCar && this.carLink !== undefined)) return \"A car is connected.",
+   "why": "the update check no longer sees a car that is still being connected",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-085",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.updateRunning) throw new IpcRejected(\"An update check is running.",
+   "replace": "if (false) throw new IpcRejected(\"An update check is running.",
+   "why": "a car can be connected while an update check is in the air",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-086",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (why) return { opened: false, message: why };",
+   "replace": "if (false) return { opened: false, message: why };",
+   "why": "the download page opens while a car or a job is in the way",
+   "requirements": [
+    "SR-107"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-087",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "fetchText: opts.update?.fetchText ?? offline,",
+   "replace": "fetchText: opts.update?.fetchText ?? (offline && (async () => (await fetch(\"https://opendiag.endyland.com/x\"), \"\"))),",
+   "why": "a session with no network wiring reaches the real network",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-088",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "if (cmp <= 0) return { reply: { state: \"up-to-date\"",
+   "replace": "if (cmp < 0) return { reply: { state: \"up-to-date\"",
+   "why": "the same version is offered as an update",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-089",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "if (cmp <= 0) return { reply: { state: \"up-to-date\"",
+   "replace": "if (cmp >= 0) return { reply: { state: \"up-to-date\"",
+   "why": "the version compare is upside down: an older release is offered, a newer one hidden",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-090",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "u.hostname !== UPDATE_HOST ||",
+   "replace": "false ||",
+   "why": "a download page on another host is accepted",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-091",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "if (m.product !== PRODUCT ||",
+   "replace": "if (false ||",
+   "why": "a signed file for another product is accepted",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-092",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "if (key === \"\") return fail(NOT_SET_UP);",
+   "replace": "if (false) return fail(NOT_SET_UP);",
+   "why": "the check runs and fetches with no release key set up",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-093",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "redirect: \"error\"",
+   "replace": "redirect: \"follow\"",
+   "why": "the update request follows a redirect to anywhere",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-094",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/update.ts",
+   "find": "|| !isRealDay(released) ||",
+   "replace": "|| false ||",
+   "why": "a release date that is not a real day is accepted",
+   "requirements": [
+    "SR-108"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-095",
+   "tier": "quick",
+   "file": "packages/desktop/scripts/pro-fuses.ts",
+   "find": "  RunAsNode: false,",
+   "replace": "  RunAsNode: true,",
+   "why": "the packaged app is built able to run as a plain node program",
+   "requirements": [
+    "SR-109"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-096",
+   "tier": "quick",
+   "file": "packages/desktop/scripts/pro-fuses.ts",
+   "find": "  OnlyLoadAppFromAsar: true,",
+   "replace": "  OnlyLoadAppFromAsar: false,",
+   "why": "the packaged app may load code from a loose folder beside its sealed archive",
+   "requirements": [
+    "SR-109"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-update.test.ts"
+   ]
+  },
+  {
+   "id": "M-097",
+   "tier": "quick",
+   "file": "packages/desktop/scripts/pro-package.ts",
+   "find": "const flipped = setFuses(fuseBytes, WANTED);",
+   "replace": "const flipped: string[] = [];",
+   "why": "the packager no longer closes the Electron switches",
+   "requirements": [
+    "SR-109"
    ],
    "tests": [
     "packages/desktop/test/pro-update.test.ts"

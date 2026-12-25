@@ -86,9 +86,18 @@ export function cleanDownloadUrl(v: unknown): string | undefined {
 
 const plainText = (v: unknown, max: number): string | undefined => {
   if (typeof v !== "string") return undefined;
-  const t = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+  const t = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
   return t.length === 0 || t.length > max ? undefined : t;
 };
+
+/** YYYY-MM-DD that is a real calendar day (no 2026-02-30, no 9999-99-99). */
+function isRealDay(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return y >= 2000 && t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+}
 
 export const NOT_SET_UP = "Update checks are not set up in this build yet. Nothing was sent.";
 const COULD_NOT = "Could not check for updates.";
@@ -134,7 +143,7 @@ export async function checkForUpdate(d: UpdateDeps): Promise<UpdateResult> {
   const released = plainText(m.released, 10);
   const notes = plainText(m.notes, NOTES_MAX);
   const download = cleanDownloadUrl(m.download);
-  if (m.product !== PRODUCT || !parseVersion(version) || !released || !/^\d{4}-\d{2}-\d{2}$/.test(released) || !notes || !download) {
+  if (m.product !== PRODUCT || !parseVersion(version) || !released || !isRealDay(released) || !notes || !download) {
     return fail(`${COULD_NOT} The signed answer is not for this app or is incomplete.`);
   }
   const cmp = compareVersions(version, d.current) as number;

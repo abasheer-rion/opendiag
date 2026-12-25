@@ -2,6 +2,11 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 25 December 2026
+
+- OpenDiag Pro can be packaged as a Mac app, with a launch check. Nothing is installed or updated by itself: a Check for updates button reads one signed file and opens the download page. It is refused while a car is connecting or connected, a job is running or Real car mode is on. The signing key is not made yet, so the button says so and sends nothing.
+- The packaged app cannot be turned into a plain node program, takes no injected options, and stops if its sealed archive is changed.
+
 ## 18 December 2026
 
 - New Library page in the sidebar, laid out as one index of cards: words by topic, cars by family, common issues by system and how-to guides. Every entry has its own page with a simple explanation, an everyday comparison and a precise version.

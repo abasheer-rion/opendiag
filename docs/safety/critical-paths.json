@@ -486,6 +486,41 @@
    "class": "B",
    "glob": "packages/site/test/car*.test.ts",
    "why": "tests of the public website's car code"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/scripts/pro-fuses.ts",
+   "why": "Electron switches closed in the packaged app (no run-as-node, archive checked)"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/scripts/pro-package.ts",
+   "why": "builds the packaged Pro app: what goes in, the switches, the permissions"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/entitlements.pro.plist",
+   "why": "the permissions the packaged app is signed with"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/scripts/pro-sign-notarize.sh",
+   "why": "owner-run release signing: reads the Keychain, never prints a secret"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/scripts/pro-release-manifest.ts",
+   "why": "owner-run: signs the update file with the release key"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/scripts/pro-release-keygen.ts",
+   "why": "owner-run: makes the release key in the Keychain"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/scripts/pro-smoke.ts",
+   "why": "launch check of the packaged app: switches, sockets, window"
   }
  ],
  "default_class": "C",

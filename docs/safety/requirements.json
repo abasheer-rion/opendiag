@@ -1615,7 +1615,7 @@
   {
    "id": "SR-107",
    "group": "updates",
-   "text": "The update check shall run only when the owner clicks, through one reviewed network channel, and shall refuse while a car is connected, a job, scan or read is running, or Real car mode is on, saying why. No other channel may reach it.",
+   "text": "The update check shall run only when the owner clicks, through one reviewed network channel, and shall refuse while a car is connected or still connecting, a job, scan or read is running, or Real car mode is on, saying why. A car connection shall be refused while a check is in the air. No other channel may reach it.",
    "hazards": [
     "H-049"
    ],
@@ -1626,7 +1626,9 @@
    ],
    "tests": [
     "packages/desktop/test/pro-update.test.ts::the update check refuses while a car is connected, a job runs or Real car mode is on",
-    "packages/desktop/test/pro-update.test.ts::the update channels are reviewed network channels and nothing else reaches them"
+    "packages/desktop/test/pro-update.test.ts::the update channels are reviewed network channels and nothing else reaches them",
+    "packages/desktop/test/pro-update.test.ts::a check is refused while a car is still connecting, and a connect is refused while a check is in the air",
+    "packages/desktop/test/pro-update.test.ts::the download page is refused after a good check once a job or a car is in the way"
    ],
    "status": "tested"
   },
@@ -1643,25 +1645,34 @@
    ],
    "tests": [
     "packages/desktop/test/pro-update.test.ts::a signed release file is read, and every kind of bad one fails closed",
-    "packages/desktop/test/pro-update.test.ts::the request is a bare GET to the fixed address and carries nothing about the owner or the car"
+    "packages/desktop/test/pro-update.test.ts::the request is a bare GET to the fixed address and carries nothing about the owner or the car",
+    "packages/desktop/test/pro-update.test.ts::a session with no network wiring never reaches the network, even when a key is present",
+    "packages/desktop/test/pro-update.test.ts::the release date must be a real day, and the notes carry no direction-changing characters",
+    "packages/desktop/test/pro-update.test.ts::a stored header that says the answer is too large is refused before the body is read",
+    "packages/desktop/test/pro-update.test.ts::fuzz: a damaged release file is never believed, and a signed one with odd fields never yields an unsafe link"
    ],
    "status": "tested"
   },
   {
    "id": "SR-109",
    "group": "updates",
-   "text": "The packaged Pro app shall carry only the files Pro needs, ask for no permission beyond the local network, hold no network-server entitlement, and open no network socket when it starts.",
+   "text": "The packaged Pro app shall carry only the files Pro needs, ask for no permission beyond the local network, hold no network-server entitlement, open no network socket when it starts, ignore ELECTRON_RUN_AS_NODE and NODE_OPTIONS, allow no inspector, and refuse to start if its sealed archive was changed.",
    "hazards": [
     "H-049"
    ],
    "code": [
-    "packages/desktop/scripts/pro-package.ts"
+    "packages/desktop/scripts/pro-package.ts",
+    "packages/desktop/scripts/pro-fuses.ts",
+    "packages/desktop/entitlements.pro.plist",
+    "packages/desktop/scripts/pro-smoke.ts"
    ],
    "tests": [
-    "packages/desktop/test/pro-update.test.ts::the packaged app asks for no extra permission and no server entitlement"
+    "packages/desktop/test/pro-update.test.ts::the packaged app asks for no extra permission and no server entitlement",
+    "packages/desktop/test/pro-update.test.ts::the Electron switches: read, set, and refused when the block is missing, doubled, of another version or removed",
+    "packages/desktop/test/pro-update.test.ts::the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary"
    ],
    "status": "partial",
-   "note": "The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the socket claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite."
+   "note": "The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the sockets, the Electron switches and the ELECTRON_RUN_AS_NODE claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite. A changed archive was shown to stop the app on the review run (ASAR Integrity Violation)."
   }
  ]
 }

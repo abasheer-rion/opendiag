@@ -41,7 +41,7 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 | SR-096 | manual | Human step. Not machine-checked. |
 | SR-097 | manual | Protocol text allows canary (1), change (2), restore (1). Counting is by hand. |
 | SR-105 | partial | The audit has never run against GitHub: the sandbox token is invalid. |
-| SR-109 | partial | The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the socket claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite. |
+| SR-109 | partial | The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the sockets, the Electron switches and the ELECTRON_RUN_AS_NODE claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite. A changed archive was shown to stop the app on the review run (ASAR Integrity Violation). |
 
 ## Requirements
 
@@ -997,13 +997,15 @@ The app shall: An empty or uncomputable diff on a pull request shall fail the ga
 
 ### SR-107 (updates, tested)
 
-The app shall: The update check shall run only when the owner clicks, through one reviewed network channel, and shall refuse while a car is connected, a job, scan or read is running, or Real car mode is on, saying why. No other channel may reach it.
+The app shall: The update check shall run only when the owner clicks, through one reviewed network channel, and shall refuse while a car is connected or still connecting, a job, scan or read is running, or Real car mode is on, saying why. A car connection shall be refused while a check is in the air. No other channel may reach it.
 
 - Controls hazards: H-049
 - Code: `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/contract.ts`, `packages/desktop/src/pro/handlers.ts`
 - Tests: 
   - `packages/desktop/test/pro-update.test.ts::the update check refuses while a car is connected, a job runs or Real car mode is on`
   - `packages/desktop/test/pro-update.test.ts::the update channels are reviewed network channels and nothing else reaches them`
+  - `packages/desktop/test/pro-update.test.ts::a check is refused while a car is still connecting, and a connect is refused while a check is in the air`
+  - `packages/desktop/test/pro-update.test.ts::the download page is refused after a good check once a job or a car is in the way`
 
 ### SR-108 (updates, tested)
 
@@ -1014,13 +1016,19 @@ The app shall: The update check shall send a bare GET to one fixed https address
 - Tests: 
   - `packages/desktop/test/pro-update.test.ts::a signed release file is read, and every kind of bad one fails closed`
   - `packages/desktop/test/pro-update.test.ts::the request is a bare GET to the fixed address and carries nothing about the owner or the car`
+  - `packages/desktop/test/pro-update.test.ts::a session with no network wiring never reaches the network, even when a key is present`
+  - `packages/desktop/test/pro-update.test.ts::the release date must be a real day, and the notes carry no direction-changing characters`
+  - `packages/desktop/test/pro-update.test.ts::a stored header that says the answer is too large is refused before the body is read`
+  - `packages/desktop/test/pro-update.test.ts::fuzz: a damaged release file is never believed, and a signed one with odd fields never yields an unsafe link`
 
 ### SR-109 (updates, partial)
 
-The app shall: The packaged Pro app shall carry only the files Pro needs, ask for no permission beyond the local network, hold no network-server entitlement, and open no network socket when it starts.
+The app shall: The packaged Pro app shall carry only the files Pro needs, ask for no permission beyond the local network, hold no network-server entitlement, open no network socket when it starts, ignore ELECTRON_RUN_AS_NODE and NODE_OPTIONS, allow no inspector, and refuse to start if its sealed archive was changed.
 
 - Controls hazards: H-049
-- Code: `packages/desktop/scripts/pro-package.ts`
+- Code: `packages/desktop/scripts/pro-package.ts`, `packages/desktop/scripts/pro-fuses.ts`, `packages/desktop/entitlements.pro.plist`, `packages/desktop/scripts/pro-smoke.ts`
 - Tests: 
   - `packages/desktop/test/pro-update.test.ts::the packaged app asks for no extra permission and no server entitlement`
-- Note: The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the socket claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite.
+  - `packages/desktop/test/pro-update.test.ts::the Electron switches: read, set, and refused when the block is missing, doubled, of another version or removed`
+  - `packages/desktop/test/pro-update.test.ts::the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary`
+- Note: The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the sockets, the Electron switches and the ELECTRON_RUN_AS_NODE claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite. A changed archive was shown to stop the app on the review run (ASAR Integrity Violation).

@@ -9,6 +9,7 @@ import { APP_SCHEME, APP_URL, CSP, MIME, WEB_PREFERENCES, isAllowedRequest, isAp
 import { PRO_ALLOWED } from "./contract.ts";
 import { createProDispatcher, handleProIpc } from "./handlers.ts";
 import { ProSession } from "./session.ts";
+import { fetchManifestText } from "./update.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** build.ts copies the built Pro window here. */
@@ -109,7 +110,7 @@ void app.whenReady().then(() => {
   // A second copy of every saved copy goes to the Documents folder, outside the vault.
   const userData = app.getPath("userData");
   // Update checks: this app's version, and how to open the download page. Nothing else leaves the app, and only on a click.
-  const update = { version: app.getVersion(), openExternal: (url: string) => shell.openExternal(url) };
+  const update = { version: app.getVersion(), fetchText: fetchManifestText, openExternal: (url: string) => shell.openExternal(url) };
   proSession = new ProSession(join(userData, "pro"), { mirrorDir: SMOKE ? join(userData, "backup-copies") : join(app.getPath("documents"), "OpenDiag backup copies"), update });
   dispatcher = createProDispatcher(proSession);
   lockDownSession();

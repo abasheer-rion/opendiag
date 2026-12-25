@@ -8,12 +8,14 @@
  * The app is started with its hidden --opendiag-smoke flag: a throw-away data folder, a hidden window, the simulator. It must report
  * that the window drew and the simulator answered, with no console errors. While it runs this script lists every network socket
  * of the app and all its helper processes (lsof). The run passes only if the app reports ready, exits 0, and no network socket
- * was ever open. It touches no car, no vault and no saved copy.
+ * was ever open. For a packaged app it also reads the Electron switches (run-as-node, NODE_OPTIONS, inspect off; archive check on)
+ * and starts it once more with ELECTRON_RUN_AS_NODE=1 to prove that variable is ignored. It touches no car, no vault and no saved copy.
  */
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FRAMEWORK_BINARY, fuseProblems } from "./pro-fuses.ts";
 
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -65,6 +67,16 @@ const timer = setInterval(() => {
 }, 250);
 const killer = setTimeout(() => child.kill("SIGKILL"), 60_000);
 
+// A packaged app must have its Electron switches closed, and must ignore ELECTRON_RUN_AS_NODE (it must still run as the app).
+const extra: string[] = [];
+if (appPath) {
+  try {
+    extra.push(...fuseProblems(readFileSync(join(appPath, ...FRAMEWORK_BINARY))));
+  } catch (e) {
+    extra.push(`could not read the Electron switches: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 const code: number | null = await new Promise((res) => child.on("exit", (c) => res(c)));
 clearInterval(timer);
 clearTimeout(killer);
@@ -76,6 +88,16 @@ if (!result) problems.push("the app never reported ready");
 else {
   if (!result.ok) problems.push(`the window was not clean: ${result.reason ?? ""} errors=${JSON.stringify(result.errors ?? [])} failedLoad=${result.failedLoad ?? ""}`);
   if (result.stage !== "simulator") problems.push(`the window did not start on the simulator (${result.stage})`);
+}
+problems.push(...extra);
+if (appPath && problems.length === 0) {
+  const asNode = spawn(cmd, cmdArgs, { stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } });
+  let o = "";
+  asNode.stdout.on("data", (b: Buffer) => (o += b.toString()));
+  const k = setTimeout(() => asNode.kill("SIGKILL"), 60_000);
+  await new Promise((res) => asNode.on("exit", res));
+  clearTimeout(k);
+  if (!o.includes("SMOKE-RESULT ")) problems.push("with ELECTRON_RUN_AS_NODE=1 the app did not start as the app: the variable is not ignored");
 }
 if (code !== 0) problems.push(`the app exited with code ${code}`);
 if (samples < 3) problems.push(`only ${samples} socket samples were taken: too short to mean anything`);

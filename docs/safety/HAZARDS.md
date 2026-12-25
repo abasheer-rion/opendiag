@@ -487,7 +487,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 - Severity: S2. Status: mitigated-unproven.
 - What goes wrong: The app reaches the internet to ask about a new version. It could do so while a car is connected or a job runs, send something about the owner or the car, install something by itself, or believe a forged release file and mislead the owner into installing unreviewed code.
-- Cause paths: a check started by a timer or by the page rather than by a click; a VIN or other identifier added to the request; a release file from a look-alike host or an altered file; a download page on another host; guard code replaced after install by a silent patch.
+- Cause paths: a check started by a timer or by the page rather than by a click; a VIN or other identifier added to the request; a release file from a look-alike host or an altered file; a download page on another host; guard code replaced after install by a silent patch; the packaged app turned into a plain node program or given injected code through an environment variable.
 - Controls: SR-107, SR-108, SR-109 (see REQUIREMENTS.md).
 - Residual risk: A stolen release signing key could sign a bad release. The owner still installs by hand from the download page, and guard code changes only through a reviewed release.
-- Open gap: The real release key does not exist yet (owner approval needed), so the check refuses to run in this build. Nothing has been checked against the live site.
+- Open gap: The real release key does not exist yet (owner approval needed), so the check refuses to run in this build. Nothing has been checked against the live site. A signed release file has no expiry: someone who can answer in place of the site could replay an old signed file and hide a newer release (the owner would only miss an update, never be sent to a bad page). The packaged app still says version 0.0.0 until packages/desktop/package.json gets the release number.

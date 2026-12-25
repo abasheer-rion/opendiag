@@ -181,7 +181,7 @@ test("[SR-107] the update check refuses while a car is connected, a job runs or 
   assert.equal(calls, 1);
 
   // A job in the middle of its work (here: the flag the runner sets), a scan, a read.
-  for (const [field, word] of [["scanning", /scan or a read/], ["looking", /scan or a read/], ["assistHold", /job is running/]] as const) {
+  for (const [field, word] of [["scanning", /scan or a read/], ["looking", /scan or a read/], ["assistHold", /job is running/], ["realCar", /Real car mode is on/]] as const) {
     const r = rig(f);
     (r.s as unknown as Record<string, boolean>)[field] = true;
     const before: number = calls;
@@ -304,4 +304,230 @@ test("[SR-107] the window shows Up to date, Version X available with its notes a
     assert.ok(css.length > 20, "the update styles exist");
     assert.doesNotMatch(css.split("\n").slice(0, 4).join("\n"), /#[0-9a-fA-F]{3,8}\b|animation|transition|style=/, "tokens only, nothing moves");
   }
+});
+
+/* ------------------------------------------------------------------ independent review (independent-review-agent-4): gaps found and closed */
+
+test("[SR-107] a check is refused while a car is still connecting, and a connect is refused while a check is in the air", async () => {
+  // 1. A connect that is still opening the adapter: no car link yet, but the car is being reached. The check must wait.
+  let openIt!: () => void;
+  const gate = new Promise<void>((r) => (openIt = r));
+  let fetched = 0;
+  const dir = mkdtempSync(join(tmpdir(), "pro-update-"));
+  dirs.push(dir);
+  const pc = proCar();
+  const hanging = new SimTransport(pc.car);
+  (hanging as unknown as { open: () => Promise<void> }).open = () => gate;
+  const s = new ProSession(dir, { openCar: () => hanging, update: { version: "0.1.0", publicKey: PUB, fetchText: async () => (fetched++, release()) } });
+  const connecting = s.connect("enet", "127.0.0.1").catch(() => undefined);
+  await new Promise((r) => setImmediate(r));
+  const during = await s.updateCheck();
+  assert.equal(during.state, "blocked");
+  assert.match(during.message, /car is connected|car is being connected/);
+  assert.equal(fetched, 0, "nothing was fetched while the car was connecting");
+  openIt();
+  await connecting;
+
+  // 2. A check that is in the air: a connect started now is refused, so a check never overlaps a car connection.
+  let finish!: (t: string) => void;
+  const slow = new Promise<string>((r) => (finish = r));
+  const dir2 = mkdtempSync(join(tmpdir(), "pro-update-"));
+  dirs.push(dir2);
+  const s2 = new ProSession(dir2, { openCar: () => new SimTransport(proCar().car), update: { version: "0.1.0", publicKey: PUB, fetchText: () => slow } });
+  const check = s2.updateCheck();
+  await new Promise((r) => setImmediate(r));
+  await assert.rejects(() => s2.connect("enet", "127.0.0.1"), /update check is running/);
+  finish(release());
+  assert.equal((await check).state, "available");
+  // After it ends a connect is allowed again.
+  assert.equal((await s2.connect("sim")).stage, "simulator");
+});
+
+test("[SR-107] the download page is refused after a good check once a job or a car is in the way", async () => {
+  const opened: string[] = [];
+  const { s } = rig(async () => release(), opened);
+  assert.equal((await s.updateCheck()).state, "available");
+  (s as unknown as Record<string, boolean>).assistHold = true;
+  const r = await s.updateOpen();
+  assert.equal(r.opened, false);
+  assert.match(r.message, /job is running/);
+  assert.deepEqual(opened, [], "the browser was not opened");
+  (s as unknown as Record<string, boolean>).assistHold = false;
+  (s as unknown as Record<string, boolean>).scanning = true;
+  assert.equal((await s.updateOpen()).opened, false);
+  (s as unknown as Record<string, boolean>).scanning = false;
+  assert.equal((await s.updateOpen()).opened, true);
+});
+
+test("[SR-108] a session with no network wiring never reaches the network, even when a key is present", async () => {
+  const real = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => (calls++, new Response(release(), { status: 200 }))) as typeof fetch;
+  try {
+    const dir = mkdtempSync(join(tmpdir(), "pro-update-"));
+    dirs.push(dir);
+    // A key, a version, but no way to fetch: this is what every test and the browser preview helper build.
+    const s = new ProSession(dir, { update: { version: "0.1.0", publicKey: PUB } });
+    const r = await s.updateCheck();
+    assert.equal(r.state, "failed");
+    assert.equal(calls, 0, "the global fetch was never called");
+    const dir2 = mkdtempSync(join(tmpdir(), "pro-update-"));
+    dirs.push(dir2);
+    const s2 = new ProSession(dir2, { update: { publicKey: PUB } });
+    assert.equal((await s2.updateCheck()).state, "failed");
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = real;
+  }
+  // The real window wires the real fetch itself, in main.ts and nowhere else.
+  const main = readFileSync(join(here, "..", "src", "pro", "main.ts"), "utf8");
+  assert.match(main, /fetchText: fetchManifestText/);
+  const web = readFileSync(join(here, "..", "scripts", "pro.ts"), "utf8");
+  assert.doesNotMatch(web, /fetchManifestText|checkForUpdate/, "the preview helper has no way to the network");
+});
+
+test("[SR-108] the release date must be a real day, and the notes carry no direction-changing characters", async () => {
+  for (const released of ["9999-99-99", "2026-02-30", "2026-13-01", "0000-00-00"]) {
+    const r = await checkForUpdate({ current: "0.1.0", publicKey: PUB, fetchText: serve(release({ released })) });
+    assert.equal(r.reply.state, "failed", released);
+  }
+  const r = await checkForUpdate({ current: "0.1.0", publicKey: PUB, fetchText: serve(release({ notes: "Fixes \u202egnirts\u202c and \u2066more\u2069 text." })) });
+  assert.equal(r.reply.state, "available");
+  if (r.reply.state === "available") assert.doesNotMatch(r.reply.notes, /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
+  // Only direction marks are stripped; a notes line made of nothing else is not notes at all.
+  assert.equal((await checkForUpdate({ current: "0.1.0", publicKey: PUB, fetchText: serve(release({ notes: "\u202e\u202c" })) })).reply.state, "failed");
+});
+
+test("[SR-108] a stored header that says the answer is too large is refused before the body is read", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("{}", { status: 200, headers: { "content-length": String(MAX_BODY + 1) } })) as typeof fetch;
+  try {
+    await assert.rejects(() => fetchManifestText(UPDATE_URL), /too large/);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("[SR-109] the Electron switches: read, set, and refused when the block is missing, doubled, of another version or removed", async () => {
+  const { FUSE_ORDER, SENTINEL, WANTED, fuseProblems, readFuses, setFuses } = await import("../scripts/pro-fuses.ts");
+  const block = (bytes: string, version = 1, count = bytes.length): Buffer => Buffer.concat([Buffer.from("junk-before-"), Buffer.from(SENTINEL), Buffer.from([version, count]), Buffer.from(bytes), Buffer.from("-junk-after")]);
+  // Electron's own stock positions: run-as-node on, node options on, inspect on, integrity off, only-asar off, file privileges on.
+  const stock = "101100011";
+  const bin = block(stock);
+  assert.equal(stock.length, FUSE_ORDER.length);
+  assert.equal(readFuses(bin).RunAsNode, "on");
+  assert.equal(readFuses(bin).EnableEmbeddedAsarIntegrityValidation, "off");
+  assert.ok(fuseProblems(bin).length >= 5, "the stock binary has the switches open");
+  const changed = setFuses(bin, WANTED);
+  assert.deepEqual(changed.sort(), ["EnableEmbeddedAsarIntegrityValidation", "EnableNodeCliInspectArguments", "EnableNodeOptionsEnvironmentVariable", "GrantFileProtocolExtraPrivileges", "OnlyLoadAppFromAsar", "RunAsNode"]);
+  assert.deepEqual(fuseProblems(bin), []);
+  const now = readFuses(bin);
+  assert.equal(now.RunAsNode, "off");
+  assert.equal(now.EnableNodeOptionsEnvironmentVariable, "off");
+  assert.equal(now.EnableNodeCliInspectArguments, "off");
+  assert.equal(now.EnableEmbeddedAsarIntegrityValidation, "on");
+  assert.equal(now.OnlyLoadAppFromAsar, "on");
+  assert.equal(now.GrantFileProtocolExtraPrivileges, "off");
+  assert.equal(now.EnableCookieEncryption, "off", "a switch that is not asked for is left alone");
+  assert.equal(now.WasmTrapHandlers, "on", "a switch that is not asked for is left alone");
+  assert.deepEqual(setFuses(bin, WANTED), [], "setting twice changes nothing");
+  assert.equal(bin.subarray(0, 12).toString(), "junk-before-", "bytes outside the block are untouched");
+  assert.ok(bin.subarray(-11).toString().endsWith("-junk-after"));
+  // Anything unexpected is an error, never a guess.
+  assert.throws(() => readFuses(Buffer.from("no block here")), /no fuse block/);
+  assert.throws(() => readFuses(Buffer.concat([block(stock), block(stock)])), /more than one/);
+  assert.throws(() => readFuses(block(stock, 2)), /not one this script knows/);
+  assert.throws(() => readFuses(block("1011", 1, 4)), /fewer than/);
+  assert.throws(() => readFuses(block("10110001x")), /unknown byte/);
+  assert.throws(() => setFuses(block("r01100011"), WANTED), /was removed/);
+  // The packager sets them before signing and refuses to go on if they are not as wanted; the launch check reads them again.
+  const pkg = readFileSync(join(here, "..", "scripts", "pro-package.ts"), "utf8");
+  assert.match(pkg, /setFuses\(fuseBytes, WANTED\)/);
+  assert.match(pkg, /fuseProblems\(readFileSync\(framework\)\)/);
+  assert.ok(pkg.indexOf("setFuses(fuseBytes") < pkg.indexOf('run("codesign"'), "the switches are set before the app is signed");
+  const smoke = readFileSync(join(here, "..", "scripts", "pro-smoke.ts"), "utf8");
+  assert.match(smoke, /fuseProblems\(/);
+  assert.match(smoke, /ELECTRON_RUN_AS_NODE/);
+  assert.equal(WANTED.RunAsNode, false);
+  assert.equal(WANTED.OnlyLoadAppFromAsar, true);
+});
+
+test("[SR-109] the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary", () => {
+  const sh = readFileSync(join(here, "..", "scripts", "pro-sign-notarize.sh"), "utf8");
+  const code = sh.replace(/^\s*#.*$/gm, "");
+  assert.match(code, /set -euo pipefail/);
+  assert.doesNotMatch(code, /set -[a-z]*x|xtrace|--verbose=[3-9]/, "no command tracing that would print a value");
+  assert.doesNotMatch(code, /\b(echo|printf|cat)\b[^\n]*\$\{?IDENTITY\b/, "the signing identity is never printed");
+  // It reads by item name from the Keychain, never from an argument, and stops before changing anything when an item is missing.
+  assert.match(code, /security find-generic-password -s "\$ID_ITEM" -w[^\n]*\|\| refuse/);
+  assert.match(code, /notarytool history --keychain-profile[^\n]*\|\| refuse/);
+  assert.ok(code.indexOf("refuse \"Keychain item") < code.indexOf("ditto \"$APP\""), "the refusals come before the app is copied");
+  // It makes no key, certificate or credential.
+  assert.doesNotMatch(code, /add-generic-password|add-internet-password|create-keychain|import |security import|store-credentials|genpkey|openssl|keygen|--password|--apple-id|--team-id/);
+  // Every Mach-O file inside the frameworks is signed one by one, not only libraries (the crash handler and the update helper are not).
+  assert.match(code, /Mach-O/);
+  assert.match(code, /-perm \+111/);
+  // The key making script never prints the private half and never replaces an existing key.
+  const gen = readFileSync(join(here, "..", "scripts", "pro-release-keygen.ts"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(gen, /console\.(log|error)\([^)]*\bpriv\b/, "the private key is not printed");
+  assert.match(gen, /REFUSED: the Keychain already has/);
+  const man = readFileSync(join(here, "..", "scripts", "pro-release-manifest.ts"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(man, /readFileSync\(0, "utf8"\)/, "the private key arrives on stdin only");
+  assert.doesNotMatch(man, /console\.(log|error)\([^)]*\b(priv|keyB64)\b/);
+  assert.doesNotMatch(man, /writeFileSync\([^)]*\b(priv|keyB64)\b/, "the private key is never written");
+});
+
+test("[SR-108] fuzz: a damaged release file is never believed, and a signed one with odd fields never yields an unsafe link", async () => {
+  let seed = 12345;
+  const rnd = (n: number): number => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0), seed % n);
+  const good = release();
+  const ok = JSON.parse(good) as { payload: string; signature: string };
+  let failed = 0;
+  let sameAsOriginal = 0;
+  for (let i = 0; i < 3000; i++) {
+    let body = good;
+    const kind = rnd(5);
+    const at = rnd(body.length);
+    if (kind === 0) body = body.slice(0, at);
+    else if (kind === 1) body = body.slice(0, at) + String.fromCharCode(32 + rnd(95)) + body.slice(at + 1);
+    else if (kind === 2) body = body.slice(0, at) + body.slice(at + 1 + rnd(5));
+    else if (kind === 3) body = body.slice(0, at) + String.fromCharCode(rnd(0x3000)) + body.slice(at);
+    else body = body + " ".repeat(rnd(40)) + (rnd(2) ? "\n" : "{}");
+    const r = await checkForUpdate({ current: "0.1.0", publicKey: PUB, fetchText: serve(body) });
+    let same = false;
+    try {
+      const o = JSON.parse(body) as { payload?: string; signature?: string };
+      // Same bytes after decoding: spacing, or a spelling of the same base64 (the unused bits of its last letter, missing padding).
+      same = typeof o.payload === "string" && typeof o.signature === "string" && Buffer.from(o.payload, "base64").equals(Buffer.from(ok.payload, "base64")) && Buffer.from(o.signature, "base64").equals(Buffer.from(ok.signature, "base64")) && Object.keys(o).length === 2;
+    } catch {
+      same = false;
+    }
+    if (r.reply.state === "available") {
+      // Believed only when the signed bytes are exactly the ones that were signed; the reader may be stricter than that, never looser.
+      assert.ok(same, `damaged file believed: ${JSON.stringify(body).slice(0, 120)}`);
+      sameAsOriginal++;
+    } else {
+      failed++;
+      assert.equal(r.reply.state, "failed");
+      assert.equal(r.download, undefined);
+    }
+  }
+  assert.ok(failed > 2500, `the fuzz saw damaged traffic (${failed})`);
+  assert.ok(sameAsOriginal > 0, "the fuzz also saw harmless spacing changes");
+  // Correctly signed, odd values (what a mistaken release could carry): whatever is accepted holds a link on our own host.
+  const odd: unknown[] = ["", " ", "0.0.1", "99.99.99", "1e3", null, 5, true, [], {}, "x".repeat(300), "https://opendiag.endyland.com/ok", "HTTPS://OPENDIAG.ENDYLAND.COM/ok", "https://opendiag.endyland.com@evil.com/", "https://evil.com/\\@opendiag.endyland.com", "//opendiag.endyland.com/x", "https:opendiag.endyland.com", "data:text/html,<script>1</script>", "blob:https://opendiag.endyland.com/1", "ftp://opendiag.endyland.com/", "https://opendiag.endyland.com\u2024evil.com/"];
+  let accepted = 0;
+  for (let i = 0; i < 1500; i++) {
+    const pick = (): unknown => odd[rnd(odd.length)];
+    const over: Record<string, unknown> = { version: rnd(3) ? "0.2.0" : pick(), download: pick(), notes: rnd(3) ? "ok" : pick(), released: rnd(3) ? "2026-12-24" : pick(), product: rnd(4) ? "opendiag-pro" : pick() };
+    const r = await checkForUpdate({ current: "0.1.0", publicKey: PUB, fetchText: serve(release(over)) });
+    if (r.reply.state === "available") {
+      accepted++;
+      const u = new URL(r.download as string);
+      assert.equal(u.protocol, "https:");
+      assert.equal(u.hostname, UPDATE_HOST);
+      assert.equal(u.username + u.password + u.port, "");
+    } else assert.equal(r.download, undefined);
+  }
+  assert.ok(accepted > 50, `the fuzz saw accepted values too (${accepted})`);
 });

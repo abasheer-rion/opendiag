@@ -180,10 +180,12 @@ export class ProSession {
   private readonly discoverFn: (host?: string) => Promise<FoundAdapter[]>;
   private readonly profilesPath: string;
   /** The manual update check: this app's version, the public key, and (for the browser) how to open a page. Nothing here touches the car. */
-  private readonly upd: { version: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> };
+  private readonly upd: { version: string; publicKey?: string; fetchText: NonNullable<UpdateDeps["fetchText"]>; openExternal?: (url: string) => Promise<void> };
   /** The download page found by the last good check. Only main knows it: the window cannot name an address to open. */
   private updateDownload: string | undefined;
   private updateRunning = false;
+  /** True while connect() is opening a car. The car link only exists at the end of it, so the update check needs this to see it. */
+  private connecting = false;
 
   /** The assisted job watches each step of the jobs it starts. Watching only: it cannot change a job. */
   private watchers: { step?: (phase: "review" | "write" | "undo", rec: StepRecord) => void; engine?: (ev: string) => void } = {};
@@ -202,7 +204,11 @@ export class ProSession {
     this.openCar = opts.openCar ?? defaultOpenCar;
     this.discoverFn = opts.discover ?? ((host) => discoverAdapters(host ? { host } : {}));
     this.profilesPath = join(dir, "profiles.json");
-    this.upd = { version: opts.update?.version ?? "0.0.0", ...(opts.update?.publicKey === undefined ? {} : { publicKey: opts.update.publicKey }), ...(opts.update?.fetchText ? { fetchText: opts.update.fetchText } : {}), ...(opts.update?.openExternal ? { openExternal: opts.update.openExternal } : {}) };
+    // No way to the network unless the caller (main.ts) hands one in: tests, the simulator and the browser preview never reach it.
+    const offline = async (): Promise<string> => {
+      throw new Error("no network in this session");
+    };
+    this.upd = { version: opts.update?.version ?? "0.0.0", ...(opts.update?.publicKey === undefined ? {} : { publicKey: opts.update.publicKey }), fetchText: opts.update?.fetchText ?? offline, ...(opts.update?.openExternal ? { openExternal: opts.update.openExternal } : {}) };
     // The rate limit of the data browser. A pretend car has no wire to protect, so it waits for nothing unless a test hands in its own clock.
     this.lookSleep = opts.look?.sleep ?? ((ms) => (this.isCar ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve()));
     this.lookClock = opts.look?.clock ?? (() => performance.now());
@@ -1030,7 +1036,7 @@ export class ProSession {
 
   /** Why an update check may not run now, or an empty string. A check only reads one public file, but it never shares the moment with a car or a job. */
   private updateBlocked(): string {
-    if (this.isCar && this.carLink !== undefined) return "A car is connected. Disconnect it first. Updates are only checked with no car connected.";
+    if (this.connecting || (this.isCar && this.carLink !== undefined)) return "A car is connected. Disconnect it first. Updates are only checked with no car connected.";
     if (this.realCar) return "Real car mode is on. Switch it off first. Updates are only checked with Real car mode off.";
     if (this.assistHold || this.runner.isBusy || this.current || this.active) return "A job is running. Check for updates when it has finished.";
     if (this.scanning || this.looking) return "A scan or a read is running. Check for updates when it has finished.";
@@ -1044,7 +1050,7 @@ export class ProSession {
     if (this.updateRunning) return { state: "blocked", message: "A check is already running." };
     this.updateRunning = true;
     try {
-      const r = await checkForUpdate({ current: this.upd.version, ...(this.upd.publicKey === undefined ? {} : { publicKey: this.upd.publicKey }), ...(this.upd.fetchText ? { fetchText: this.upd.fetchText } : {}) });
+      const r = await checkForUpdate({ current: this.upd.version, ...(this.upd.publicKey === undefined ? {} : { publicKey: this.upd.publicKey }), fetchText: this.upd.fetchText });
       this.updateDownload = r.reply.state === "available" ? r.download : undefined;
       return r.reply;
     } finally {
@@ -1146,6 +1152,16 @@ export class ProSession {
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
     if (this.looking) throw new IpcRejected("A read of data identifiers is running. Wait for it to finish, or stop it.");
+    if (this.updateRunning) throw new IpcRejected("An update check is running. Try again in a few seconds.");
+    this.connecting = true;
+    try {
+      return await this.connectNow(adapter, host, port, extra);
+    } finally {
+      this.connecting = false;
+    }
+  }
+
+  private async connectNow(adapter: "sim" | "enet", host: string | undefined, port: number | undefined, extra: { tester?: number; gateway?: number; timing?: Timing }) {
     this.realCar = false;
     this.fSeriesConfirmed = false;
     this.plans.clear();

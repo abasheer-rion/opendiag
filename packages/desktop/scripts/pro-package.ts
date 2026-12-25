@@ -19,6 +19,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FRAMEWORK_BINARY, WANTED, fuseProblems, setFuses } from "./pro-fuses.ts";
 
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(desktop, "..", "..");
@@ -90,6 +91,16 @@ for (const k of ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NS
     // not present in this Electron version
   }
 }
+
+// 3b. Close the switches Electron ships open (run as plain node, NODE_OPTIONS, --inspect) and turn on the archive check, in the
+// binary itself, before it is signed. Read back to prove it. See scripts/pro-fuses.ts.
+const framework = join(app, ...FRAMEWORK_BINARY);
+const fuseBytes = readFileSync(framework);
+const flipped = setFuses(fuseBytes, WANTED);
+if (flipped.length > 0) writeFileSync(framework, fuseBytes);
+const left = fuseProblems(readFileSync(framework));
+if (left.length > 0) throw new Error(`the Electron switches are not as wanted: ${left.join("; ")}`);
+console.log(`electron switches set: ${flipped.length > 0 ? flipped.join(", ") : "already as wanted"}`);
 
 // 4. Ad-hoc signature with the same entitlements file the release signing uses. Not an identity: "-" means none.
 // No hardened runtime here: with an ad-hoc signature macOS refuses Electron's own framework under it (the parts have no shared

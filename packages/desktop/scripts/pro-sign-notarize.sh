@@ -41,7 +41,9 @@ S="$OUT/stage/$NAME"
 
 # 2. Sign inside out, hardened runtime, secure timestamp, the same two entitlements as the ad-hoc build. Not --deep: every part by hand.
 sign() { codesign --force --options runtime --timestamp --entitlements "$ENT" --sign "$IDENTITY" "$1"; }
-while IFS= read -r -d '' f; do sign "$f"; done < <(find "$S/Contents/Frameworks" -type f \( -name '*.dylib' -o -name '*.so' \) -print0)
+# Every loose Mach-O file first (libraries and the stand-alone helpers inside frameworks, like the crash handler): Apple rejects a
+# release with any one of them unsigned. Then the framework and helper bundles, then the app.
+while IFS= read -r -d '' f; do if file -b "$f" | grep -q 'Mach-O'; then sign "$f"; fi; done < <(find "$S/Contents/Frameworks" -type f \( -perm +111 -o -name '*.dylib' -o -name '*.so' \) -print0)
 while IFS= read -r -d '' f; do sign "$f"; done < <(find "$S/Contents/Frameworks" -maxdepth 3 -type d -name '*.framework' -print0)
 while IFS= read -r -d '' f; do sign "$f"; done < <(find "$S/Contents/Frameworks" -maxdepth 1 -type d -name '*.app' -print0)
 sign "$S"
