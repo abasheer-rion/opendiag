@@ -176,7 +176,7 @@ function ignoreCandidates(a: string, f: PaletteFacts): Candidate[] {
   return [];
 }
 
-/** The footer: key, word, and whether the key needs a chosen module. The window dims the ones that do when none is chosen. */
+/** The function keys. They are no longer drawn: the tab bar is the way in. They stay bound as silent shortcuts. */
 export interface FKey {
   key: string;
   word: string;
@@ -196,16 +196,16 @@ export const FKEYS: readonly FKey[] = [
   { key: "F10", word: "palette", needsModule: false },
 ];
 
-/** Keys that work inside the pane that is open. Short on purpose: the pane itself shows the rest. */
+/** Keys that work inside the tab that is open. Short on purpose: the tab itself shows the rest. */
 export function paneHints(id: string | undefined): string {
-  if (!id) return "g address  / filter  Enter open";
-  if (id === "work:rules") return "Tab field  Enter add rule";
-  if (id === "modules:scan") return "r scan again  Up Down row";
+  if (!id) return "Pick a module in the tree, then a tab";
+  if (id === "work:rules") return "Tab: next field   Enter: add the rule";
+  if (id === "modules:scan") return "r: scan again   Up Down: pick a row";
   switch (id.split(":")[2]) {
-    case "faults": return "Up Down row  Enter record  f filter  a active  r read";
-    case "live": return "r read list  d one id  p probe  x stop  Up Down row";
-    case "coding": return "arrows byte  0-7 flip bit  v revert  [ ] compare  c checksum";
-    case "raw": return "c compose  Enter ask  e export  Up Down frame";
-    default: return "g address  / filter  Enter open";
+    case "faults": return "Up Down: row   Enter: details   f: filter   a: active only   r: read";
+    case "live": return "r: read list   d: one value   p: probe   x: stop   Up Down: row";
+    case "coding": return "arrows: byte   0-7: flip a bit   v: undo   [ ]: compare   c: checksum";
+    case "raw": return "c: compose   Enter: ask   e: export   Up Down: frame";
+    default: return "g: jump to a module   /: filter   Enter: open";
   }
 }

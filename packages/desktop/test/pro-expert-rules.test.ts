@@ -212,7 +212,7 @@ test("palette: ignore makes a hide rule (A) only, never a skip rule, and never o
   assert.doesNotMatch(src("expert/palette-rules.ts"), /kind:\s*"skip"/);
 });
 
-test("footer: ten keys in order, the ones that need a module are marked, every pane has a hint", () => {
+test("function keys stay bound (not drawn): ten keys in order, the ones that need a module are marked, every pane has a hint", () => {
   assert.deepEqual(FKEYS.map((k) => k.key), ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"]);
   assert.deepEqual(FKEYS.filter((k) => k.needsModule).map((k) => k.key), ["F4", "F5", "F6", "F9"]);
   assert.deepEqual(FKEYS.map((k) => k.word), ["help", "link", "scan", "faults", "live", "coding", "log", "rules", "raw", "palette"]);
@@ -464,4 +464,19 @@ test("apply: rules are read in the Expert reads only. The main file names them i
   for (const f of ["coding.ts", "probe.ts"]) assert.doesNotMatch(readFileSync(join(import.meta.dirname, "..", "src", "pro", f), "utf8"), /rules-rules/, f);
   // In the window, only the three panes that draw a hide read them.
   for (const f of ["scan-rules.ts", "link-rules.ts", "source-rules.ts", "did-rules.ts"]) assert.doesNotMatch(src(`expert/${f}`), /rules-rules/, f);
+});
+
+test("keyboard walk by the tab bar keys: Ctrl+1 to Ctrl+7 open the seven tabs, i folds the details, no module means a plain message", () => {
+  let s = press(initial(), undefined, "1", { ctrlKey: true });
+  assert.deepEqual(s.tabs, [], "faults needs a module");
+  assert.match(s.msg, /Faults: choose a module first/);
+  s = keys(s, "g", "4", "0");
+  for (const [n, id] of [["1", "mod:40:faults"], ["2", "mod:40:live"], ["3", "mod:40:coding"], ["4", "mod:40:raw"], ["5", "modules:scan"], ["6", "link:profile"], ["7", "work:rules"]] as const) {
+    s = press(s, undefined, n, { ctrlKey: true });
+    assert.equal(s.tabs[s.active], id, `Ctrl+${n}`);
+  }
+  s = keys(s, "i");
+  assert.equal(s.insp, false);
+  s = keys(s, "i");
+  assert.equal(s.insp, true);
 });

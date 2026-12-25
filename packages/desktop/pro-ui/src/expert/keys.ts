@@ -20,7 +20,7 @@ export function mapKey(k: KeyFacts, input: Input): Action | undefined {
     if (k.key === "j" || k.key === "J") return { t: "log" };
     if (k.key === "k" || k.key === "K") return { t: "palette" };
     if (k.key === "w" || k.key === "W") return { t: "closeTab" };
-    if (/^[1-9]$/.test(k.key)) return { t: "tab", n: Number(k.key) };
+    if (/^[1-7]$/.test(k.key)) return { t: "section", n: Number(k.key) };
     return undefined;
   }
   if (input.kind === "palette") {
@@ -45,6 +45,7 @@ export function mapKey(k: KeyFacts, input: Input): Action | undefined {
     case "/": return { t: "filter" };
     case "?": return { t: "help" };
     case "l": case "L": return { t: "lang" };
+    case "i": case "I": return { t: "insp" };
     case "F1": return { t: "help" };
     case "F2": return { t: "fn", n: 2 };
     case "F3": return { t: "fn", n: 3 };
@@ -67,12 +68,15 @@ export interface TargetFacts {
   inDialog: boolean;
   /** Inside a table that moves with the arrow keys itself. */
   ownsArrows?: boolean;
+  /** On a tab in the tab bar: Left and Right move between the tabs, not in the tree. */
+  inTablist?: boolean;
 }
 
 /** Keys that belong to something else: a text field, a dialog, or (for Enter) a focused button that will act on it. */
 export function ignoreTarget(t: TargetFacts, key: string): boolean {
   if (t.inDialog || t.editable) return true;
   if (t.ownsArrows && (key === "ArrowUp" || key === "ArrowDown")) return true;
+  if (t.inTablist && (key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End")) return true;
   const tag = t.tag.toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   if ((tag === "BUTTON" || tag === "A") && (key === "Enter" || key === " ")) return true;
@@ -80,24 +84,23 @@ export function ignoreTarget(t: TargetFacts, key: string): boolean {
 }
 
 export const HELP_KEYS: readonly (readonly [string, string])[] = [
+  ["Tabs", "click a tab, or focus one and press Left Right, then Enter"],
+  ["Ctrl+1 to Ctrl+7", "the seven tabs, left to right"],
   ["Up Down", "move in the tree"],
   ["Right Left", "open and close, step in and out"],
-  ["Enter", "drill in: open a node, or a tab for a leaf"],
+  ["Enter", "open the chosen row in a tab"],
   ["Esc", "up one level, clear filter, close help"],
   ["g 40", "jump to module 0x40"],
   ["/", "filter the tree  Enter keeps it  Esc drops it"],
-  ["F4 F5 F6", "faults, live values, coding bytes of the chosen module"],
-  ["F9", "frame console of the chosen module"],
-  ["F8", "rules: what this window hides or does not read"],
-  ["Ctrl+K : F10", "palette: type an address, F190, P0420 or a word"],
-  ["Palette keys", "Up Down choose  Tab complete  Enter run  Esc close"],
+  ["Ctrl+K : F10", "commands: type an address, F190, P0420 or a word"],
+  ["Command keys", "Up Down choose  Tab complete  Enter run  Esc close"],
   ["Up Down", "in a table: move between rows. Enter opens a row"],
-  ["F2 F3 F7", "link screen, scan table, log pane"],
-  ["Pane keys", "the line above the footer lists the keys of the open pane"],
-  ["Ctrl+1..9", "go to tab n"],
-  ["Ctrl+W", "close tab"],
-  ["Ctrl+J", "log pane on or off"],
-  ["L", "language: both, German, English"],
+  ["Pane keys", "the line at the bottom lists the keys of the open tab"],
+  ["Ctrl+W", "close the open tab"],
+  ["Ctrl+J", "frame log on or off"],
+  ["i", "details column on or off"],
+  ["L", "language: English first, German only, English only"],
+  ["F2 F3 F4 F5 F6 F8 F9", "shortcuts for the same tabs (F8 is Rules, F9 is Raw frames). F7 is the log"],
   ["Alt+Shift+S", "stop writing now, when armed"],
   ["?", "this help"],
 ];

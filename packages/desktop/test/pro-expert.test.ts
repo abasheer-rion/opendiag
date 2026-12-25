@@ -6,11 +6,12 @@ import { join } from "node:path";
 import { PRO_ALLOWED, PRO_CHANNELS, PRO_FORBIDDEN_WORDS, IpcRejected, parseLogRead } from "../src/pro/contract.ts";
 import { createProDispatcher } from "../src/pro/handlers.ts";
 import { ProSession } from "../src/pro/session.ts";
-import { addressOfId, buildTree, findNode, label, matches, moduleId, pathTo, tabTitle, visibleRows } from "../pro-ui/src/expert/model.ts";
+import { addressOfId, buildTree, findNode, label, labelParts, matches, moduleId, pathTo, tabTitle, visibleRows } from "../pro-ui/src/expert/model.ts";
 import type { TNode } from "../pro-ui/src/expert/model.ts";
 import { initial, reconcile, reduce, filterOf } from "../pro-ui/src/expert/state.ts";
 import type { Action, ExState } from "../pro-ui/src/expert/state.ts";
 import { HELP_KEYS, ignoreTarget, mapKey } from "../pro-ui/src/expert/keys.ts";
+import { SECTIONS, moduleOfTab, sectionOf } from "../pro-ui/src/expert/sections.ts";
 import { ageWord, stripFields, volts, writeWord } from "../pro-ui/src/expert/strip.ts";
 import { KEEP, chainLine, clock, join as joinLog, rowTone } from "../pro-ui/src/expert/log.ts";
 import { MODE_KEY, readMode, writeMode } from "../pro-ui/src/expert/mode.ts";
@@ -267,7 +268,9 @@ test("key map: the minimal set, and nothing else is bound", () => {
   assert.deepEqual(mapKey(key("g"), none), { t: "goto" });
   assert.deepEqual(mapKey(key("/"), none), { t: "filter" });
   assert.deepEqual(mapKey(key("?", { shiftKey: true }), none), { t: "help" });
-  assert.deepEqual(mapKey(key("4", { ctrlKey: true }), none), { t: "tab", n: 4 });
+  assert.deepEqual(mapKey(key("4", { ctrlKey: true }), none), { t: "section", n: 4 });
+  assert.equal(mapKey(key("8", { ctrlKey: true }), none), undefined, "seven tabs, so Ctrl+8 is not bound");
+  assert.deepEqual(mapKey(key("i"), none), { t: "insp" });
   for (const k of ["a", "x", "d", "s", "Delete", "Tab", "F11", "F12", " "]) assert.equal(mapKey(key(k), none), undefined, k);
 });
 
@@ -572,4 +575,51 @@ test("every built leaf in the tree has its own pane, and the rest say so in one 
   t.forEach(walk);
   assert.ok(unbuilt.includes("mod:40:services") && unbuilt.includes("work:journal") && !unbuilt.includes("mod:40:raw"));
   assert.ok(pathTo(t, "work:journal").length === 2);
+});
+
+/* ----------------------------------------------------------------- the tab bar */
+
+test("tab bar: seven tabs in a fixed order, plain name first, German second, and the F keys still open the same ones", () => {
+  assert.deepEqual(SECTIONS.map((x) => x.word), ["Faults", "Live values", "Coding", "Raw frames", "Scan", "Link", "Rules"]);
+  assert.deepEqual(SECTIONS.map((x) => x.de), ["Fehlerspeicher", "Istwerte", "Codierung", "Rohdaten", "Verbau", "Verbindung", "Ignorieren"]);
+  assert.deepEqual(SECTIONS.filter((x) => x.needsModule).map((x) => x.id), ["faults", "live", "coding", "raw"]);
+  assert.deepEqual(SECTIONS.map((x) => x.fn), [4, 5, 6, 9, 3, 2, 8]);
+  // Each tab opens exactly what its F key opens, with the same state after.
+  let base = type(run(initial(), { t: "goto" }), "40");
+  SECTIONS.forEach((sec, i) => assert.deepEqual(run(base, { t: "section", n: i + 1 }), run(base, { t: "fn", n: sec.fn }), sec.id));
+  assert.equal(run(base, { t: "section", n: 8 }), base, "no eighth tab");
+  base = run(base, { t: "section", n: 1 });
+  assert.equal(sectionOf(base.tabs[base.active])?.id, "faults");
+  assert.equal(moduleOfTab(base.tabs[base.active]), "mod:40");
+  assert.equal(sectionOf("mod:40:identity"), undefined, "identity is not one of the seven: it gets a closable tab of its own");
+  assert.equal(sectionOf("work:jobs"), undefined);
+  assert.match(run(initial(), { t: "section", n: 3 }).msg, /Coding: choose a module first/);
+});
+
+test("details column folds, and plain labels put the English name first", () => {
+  assert.equal(initial().insp, true);
+  assert.equal(run(initial(), { t: "insp" }).insp, false);
+  assert.deepEqual(labelParts({ de: "Fehlerspeicher", en: "Faults" }, "both"), { main: "Faults", sub: "Fehlerspeicher" });
+  assert.deepEqual(labelParts({ de: "Fehlerspeicher", en: "Faults" }, "orig"), { main: "Fehlerspeicher", sub: "" });
+  assert.deepEqual(labelParts({ de: "Raw", en: "Raw" }, "both"), { main: "Raw", sub: "" });
+  assert.equal(ignoreTarget({ tag: "BUTTON", editable: false, inDialog: false, inTablist: true }, "ArrowRight"), true, "Left and Right belong to the tab bar");
+  assert.equal(ignoreTarget({ tag: "BUTTON", editable: false, inDialog: false, inTablist: true }, "ArrowDown"), false);
+});
+
+test("tab bar source: a real tablist with tabs and a tabpanel, no function key footer", () => {
+  const app = src("expert/ExpertApp.tsx");
+  assert.match(app, /role="tablist"/);
+  assert.match(app, /role="tab"/);
+  assert.match(app, /role="tabpanel"/);
+  assert.match(app, /aria-selected=/);
+  assert.doesNotMatch(app, /Function keys|FKEYS|ex-fkeys/);
+});
+
+test("tab bar semantics: close buttons out of tab order, wrappers presentational, Delete closes, tree tooltip, short hint", () => {
+  const src = readFileSync(new URL("../pro-ui/src/expert/ExpertApp.tsx", import.meta.url), "utf8");
+  assert.match(src, /role="presentation" className=\{`ex-tab ex-tab-x/);
+  assert.match(src, /tabIndex=\{-1\} className="ex-x"/);
+  assert.ok(src.includes('"Delete"'));
+  assert.match(src, /ex-n-l" title=/);
+  assert.ok(src.includes("Pick a module on the left, then a tab."));
 });

@@ -55,7 +55,7 @@ export function KV({ rows }: { rows: readonly (readonly [string, ReactNode, stri
 
 const Src = ({ src, at, now }: { src: string; at: number; now: number }) => (
   <p className="ex-src">
-    src {src}  age {at ? ageWord(now - at) : "-"}
+    Read from {src}, {at ? ageWord(now - at) : "not yet"}
   </p>
 );
 
