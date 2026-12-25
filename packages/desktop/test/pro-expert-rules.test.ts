@@ -396,7 +396,7 @@ test("apply: the scan does not ask a skipped module, says so, and still asks eve
   const before = await s.scanRead();
   const asked = (r: typeof before) => r.results.map((x) => x.address);
   assert.ok(asked(before).includes(0x40) || asked(before).includes(0x6b));
-  const victim = asked(before).find((a) => a !== 0x12 && !isEmissionsModule(a))!;
+  const victim = asked(before).find((a) => a !== 0x12 && a !== 0x01 && !isEmissionsModule(a))!;
   s.rulesSave([{ kind: "skip", what: "module", module: victim }]);
   const mark = s.logRead(0).entries.length;
   const after = await s.scanRead();

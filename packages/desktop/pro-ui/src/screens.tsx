@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Animate, Badge, Button, Checkbox, Dialog, EmptyState, Icon, Input, KeyValues, PageHeader, Panel, Segmented, Stat, Tile, Toggle, staggerDelay, toast } from "@opendiag/ui";
 import type { ClearPlan, ClearRun, CheckTile, FaultRow, JobReport } from "../../../core/src/pro/index.ts";
 import type { Feature, ModuleFaultsReply, ModuleRow, ProApi, Proposal, Status, Vehicle, VaultMeta } from "./bridge.ts";
+import { SRS_ADDRESS, SRS_STATE_WORD, classifySrsCode, srsStateOf } from "../../../core/src/pro/srs.ts";
+import { SRS_CASES } from "../../../core/src/pro/srs-sim.ts";
+import type { SrsCaseId } from "../../../core/src/pro/srs-sim.ts";
 import { CancelLate, CancelNote, CancelSlot, FootBar, CheckTiles, Checklist, Info, RiskBadge, Timeline, jobWord, useJobControl } from "./bits.tsx";
 
 type Fail = (e: unknown) => void;
@@ -53,12 +56,18 @@ export function Car({ api, status, vehicle, onChanged, onError }: { api: ProApi;
       {!real && (
         <Panel title="Simulator" icon="flask" actions={<Info title="Simulator controls">
           <p>Change the pretend car to see how the checks react. Turn the battery down and try a clear: it stops before anything is sent.</p>
+          <p>"Airbag case" gives the pretend airbag module a made-up fault, so you can practise the airbag investigation. Only two of those codes are real public codes.</p>
           <p>"Next write goes wrong" makes the module store a bad value once, so you can watch the saved copy go back.</p>
         </Info>}>
           <div className="pro-sim">
             <label className="pro-row"><Toggle on={sim?.ignition ?? true} onChange={(v) => set({ ignition: v })} label="Ignition" /> Ignition on</label>
             <label className="pro-row"><Toggle on={(sim?.rpm ?? 0) > 0} onChange={(v) => set({ engine: v })} label="Engine" /> Engine running</label>
             <label className="pro-row"><Toggle on={(sim?.volts ?? 12.8) < 12.5} onChange={(v) => set({ battery: v ? 11.8 : 12.8 })} label="Weak battery" /> Weak battery</label>
+            <label className="pro-row"><span className="pro-muted">Airbag case</span>
+              <select className="srs-select" aria-label="Airbag case on the pretend car" defaultValue={airbagCase} onChange={(e) => { airbagCase = e.target.value as SrsCaseId; void set({ srs: airbagCase }); }}>
+                {SRS_CASES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </label>
             <label className="pro-row"><Toggle on={faultArmed} onChange={(v) => { faultArmed = v; void set({ fault: v ? "corrupt-next-write" : "none" }); }} label="Next write goes wrong" /> Next write goes wrong</label>
           </div>
         </Panel>
@@ -137,6 +146,7 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
   );
 }
 let faultArmed = false;
+let airbagCase: SrsCaseId = "clean";
 
 const tileValue = (m: ModuleRow) => (!m.answered ? "Did not answer" : m.faultCount === 0 ? "No codes" : `${m.faultCount} code${m.faultCount === 1 ? "" : "s"}`);
 
@@ -150,6 +160,35 @@ function FaultLine({ f }: { f: FaultRow }) {
       <span className="pro-badges">
         {f.permanent ? <Badge tone="alert" icon="lock">Permanent</Badge> : f.active ? <Badge tone="warn">Stored</Badge> : f.pending ? <Badge tone="neutral">Pending</Badge> : <Badge tone="neutral">Stored</Badge>}
       </span>
+    </div>
+  );
+}
+
+/** An airbag row: the three code bytes as the module sent them, our line only where a public source names the code, and the state in full. Never shortened, never left out. */
+function SrsFaultLine({ f, simulated }: { f: FaultRow; simulated: boolean }) {
+  const c = classifySrsCode(f.raw, simulated);
+  const state = srsStateOf(f.status);
+  const lamp = (f.status & 0x80) !== 0;
+  return (
+    <div className="pro-fault">
+      <span className="pro-code">{f.raw}</span>
+      <span>{c.known ? c.title : "Airbag code we do not know. Raw bytes only."}</span>
+      <span className="pro-badges">
+        <Badge tone={state === "active" ? "alert" : "warn"}>{SRS_STATE_WORD[state]}</Badge>
+        {lamp && <Badge tone="alert" icon="alert">Light requested</Badge>}
+      </span>
+    </div>
+  );
+}
+
+/** The airbag module's panel always carries the way in to the investigation, whatever it holds. Nothing here hides a code. */
+function SrsLink({ m }: { m: ModuleFaultsReply }) {
+  const bad = !m.answered || m.faults.length > 0;
+  return (
+    <div className={`srs-link ${bad ? "alert" : "ok"}`}>
+      <Icon name={bad ? "alert" : "shield"} size={16} />
+      <span className="pro-grow">{!m.answered ? "The airbag module did not answer. That is not the same as no fault." : m.faults.length > 0 ? "The airbag module holds codes. Find out what they mean and what to check." : "No airbag codes stored. If the airbag light is on, investigate anyway."}</span>
+      <Button variant={bad ? "primary" : "secondary"} size="sm" icon="shield" href="#/srs">Investigate</Button>
     </div>
   );
 }
@@ -214,7 +253,8 @@ export function Faults({ api, vehicle, focus, onChanged, onError }: { api: ProAp
               </span>
             }
           >
-            {m.faults.map((f) => <FaultLine key={f.code} f={f} />)}
+            {m.address === SRS_ADDRESS && <SrsLink m={m} />}
+            {m.faults.map((f) => (m.address === SRS_ADDRESS ? <SrsFaultLine key={f.raw} f={f} simulated={vehicle?.adapter.grade !== "car"} /> : <FaultLine key={f.code} f={f} />))}
             {m.answered && m.faults.length === 0 && <p className="pro-muted pro-fault">No codes stored.</p>}
             {!m.answered && <p className="pro-muted pro-fault">The unit did not answer, so we cannot say it is empty.</p>}
           </Panel>

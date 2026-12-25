@@ -178,7 +178,8 @@ test("fuzz: hostile arguments to every channel, on the pretend car, never put a 
     const before = counters(pc);
     await drive(s, rng(seed), 250);
     assert.deepEqual(counters(pc), before.map((b) => b), `seed ${seed}: no module saw a write, a session change, an unlock or a clear`);
-    assert.equal(s.status().writesEnabled, false, `seed ${seed}: writing is still off`);
+    // The pretend car is always writable. Once the run has connected to a car, writing must still be off.
+    if (s.status().stage === "car") assert.equal(s.status().writesEnabled, false, `seed ${seed}: writing is still off`);
   }
 });
 

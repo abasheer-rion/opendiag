@@ -28,8 +28,10 @@ import { runLooks } from "./probe.ts";
 import type { Answer } from "./probe.ts";
 import {
   ADAPTATIONS, BackupMirror, CAR_FEM_ADDRESS, FEATURES, PRO_CAR_PACK, PRO_SIM_PACK, readFaultContext, CarLock, FrameLog, GuardedLink, GuardedReadLink, LIMITS, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armClear, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  SRS_ADDRESS, applySrsCase, compareSrs, investigateSrs, isSrsSnapshot, readSrs,
   decodeFrame, featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear, shapeFrame,
 } from "../../../core/src/pro/index.ts";
+import type { SrsHistoryItem, SrsInvestigation, SrsReply, SrsSavedMeta, SrsSnapshot } from "../../../core/src/pro/index.ts";
 import type { ArmOptions, ArmedLink, ArmedStatus, ClearArmer, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import type { SimEcu } from "../../../core/src/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
@@ -122,6 +124,8 @@ export class ProSession {
   readonly vault: Vault;
   /** Check results. A vault of its own, so the backup list stays only backups. */
   readonly checklists: Vault;
+  /** Saved airbag reads, with their time. A vault of its own: it holds readings, never anything that could be put back on a car. */
+  readonly srsVault: Vault;
   /** A second copy of every saved copy, in a folder of its own outside the vault. */
   readonly mirror: BackupMirror;
   private readonly mirrorLabel: string;
@@ -199,6 +203,7 @@ export class ProSession {
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
     this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
+    this.srsVault = new Vault(new DiskStorage(join(dir, "vault", "srs")), this.now);
     this.mirrorLabel = opts.mirrorDir ?? join(dir, "backup-copies");
     this.mirror = new BackupMirror(new DiskStorage(this.mirrorLabel), this.now);
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
@@ -804,6 +809,66 @@ export class ProSession {
     }
   }
 
+  /**
+   * The airbag investigation. Look only, through the same door as every look: the read link, then a second wall that lets nothing
+   * but the fault list, its two records and four identity blocks through (see srsLookOnly). The airbag module is not clearable or
+   * writable anywhere in this app; this reads. The read may be saved to the vault with its time, so before and after can be compared.
+   */
+  async srsRead(a: { label: SrsSnapshot["label"]; save: boolean; lamp: "on" | "off" | "unknown"; compareTo?: string }): Promise<SrsReply> {
+    this.lookGate("The airbag read");
+    this.looking = true;
+    try {
+      const others = this.addresses.filter((x) => x !== SRS_ADDRESS);
+      const read = await readSrs(this.reader, others);
+      const takenAt = this.now().toISOString();
+      const investigation = investigateSrs({ read, simulated: !this.isCar, lamp: a.lamp });
+      const reply: SrsReply = { vin: this.vin, takenAt, investigation };
+      if (a.compareTo) {
+        const all = await this.srsSnapshots();
+        const hit = all.find((x) => x.meta.id === a.compareTo);
+        if (!hit) throw new IpcRejected("srs-read: that saved read is not for this car");
+        reply.against = hit.meta;
+        reply.diff = compareSrs(hit.snap.investigation, investigation, all.filter((x) => x.meta.seq < hit.meta.seq).map((x) => x.snap.investigation));
+      }
+      if (a.save) {
+        try {
+          const snap: SrsSnapshot = { schema: 1, kind: "srs-snapshot", label: a.label, takenAt, adapter: this.adapter.id, investigation };
+          const m = await this.srsVault.save("srs-snapshot", `${a.label} ${takenAt}`, this.vin || null, snap);
+          reply.saved = { id: m.id, seq: m.seq, label: a.label, takenAt, created: m.created };
+        } catch (e) {
+          reply.saveError = e instanceof Error ? e.message : "The read could not be saved.";
+        }
+      }
+      return reply;
+    } finally {
+      this.looking = false;
+    }
+  }
+
+  /** The saved airbag reads that verify and belong to this car (or to no car), oldest first. A damaged file is skipped here and shown in the history. */
+  private async srsSnapshots(): Promise<{ meta: SrsSavedMeta; snap: SrsSnapshot }[]> {
+    const out: { meta: SrsSavedMeta; snap: SrsSnapshot }[] = [];
+    for (const m of await this.srsVault.list()) {
+      if (m.kind !== "srs-snapshot" || !m.ok) continue;
+      const e = await this.srsVault.load(m.id);
+      if (!isSrsSnapshot(e.payload) || (e.vin !== null && this.vin && e.vin !== this.vin)) continue;
+      out.push({ meta: { id: e.id, seq: e.seq, label: e.payload.label, takenAt: e.payload.takenAt, created: e.created }, snap: e.payload });
+    }
+    return out;
+  }
+
+  async srsHistory(): Promise<SrsHistoryItem[]> {
+    this.notHeldByAssist();
+    const out: SrsHistoryItem[] = [];
+    for (const x of await this.srsSnapshots()) {
+      const i: SrsInvestigation = x.snap.investigation;
+      out.push({ ...x.meta, ok: true, urgency: i.urgency, headline: i.headline, codeCount: i.codes.length });
+    }
+    // A damaged file is listed, not hidden.
+    for (const m of await this.srsVault.list()) if (!m.ok) out.push({ id: m.id, seq: m.seq, label: "re-check", takenAt: "", created: m.created, ok: false, problem: m.problem ?? "unreadable" });
+    return out.slice(-50);
+  }
+
   /** Our own packs' data identifiers: which module, what we call it, how long the block is, how far it is checked. */
   private packDids(): PackDidRow[] {
     const out: PackDidRow[] = [];
@@ -1346,6 +1411,7 @@ export class ProSession {
 
   sim(a: SimArgs) {
     if (this.isCar) throw new IpcRejected("The simulator controls do nothing to a real car.");
+    if (a.srs !== undefined) applySrsCase(this.pc.car, a.srs);
     if (a.battery !== undefined) this.pc.state.volts = a.battery;
     if (a.ignition !== undefined) this.pc.setIgnition(a.ignition);
     if (a.engine !== undefined) this.pc.state.rpm = a.engine ? 780 : 0;

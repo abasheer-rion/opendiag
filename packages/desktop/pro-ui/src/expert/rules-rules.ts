@@ -6,6 +6,7 @@
 //              data is still asked for and still counted. A count says how much is hidden, in the same place.
 //   skip       does not ask for a module, or for one data identifier, in the reads the Expert window starts by itself
 //              (the scan, the data browser, the console, the coding view).
+// The airbag module (0x01) is treated the same way: a fault in it is never hidden, never skipped, and no rule may name it.
 // A rule never reaches the checks, the Simple screens, a clear, a snapshot, a report or an export: those do not call
 // this file. Emissions are never hidden and never skipped: a rule that names an emissions module is refused here, and the
 // matchers below answer no for one even if a hand-edited file holds it.
@@ -39,6 +40,12 @@ export const MAX_NOTE = 60;
 /** The modules whose data is the legal emissions data: the engine control and the generic OBD addresses. */
 export const isEmissionsModule = (address: number): boolean => address === 0x12 || (address >= 0x7e0 && address <= 0x7ef) || address === 0x7df;
 
+/** The airbag control module. What it reports is never left out of a view and never left unread. Matches core's SRS_ADDRESS. */
+export const isAirbagModule = (address: number): boolean => address === 0x01;
+
+/** Modules no rule may name: the emissions data, and the airbag module. */
+export const isProtectedFromRules = (address: number): boolean => isEmissionsModule(address) || isAirbagModule(address);
+
 const hex2 = (n: number): string => n.toString(16).toUpperCase().padStart(2, "0");
 const hex4 = (n: number): string => n.toString(16).toUpperCase().padStart(4, "0");
 const addr = (a: number): string => `0x${hex2(a)}`;
@@ -62,6 +69,7 @@ export function checkRule(raw: unknown): RuleCheck {
   if (module !== undefined && (typeof module !== "number" || !Number.isInteger(module) || module < 0 || module > 0xff)) return { ok: false, why: "the module is an address 00 to FF" };
   if (o.note !== undefined && (typeof o.note !== "string" || o.note.length > MAX_NOTE || /[\r\n\t]/.test(o.note))) return { ok: false, why: `a note is one line of at most ${MAX_NOTE} characters` };
   const note = typeof o.note === "string" && o.note.trim() ? { note: o.note.trim() } : {};
+  if (module !== undefined && isAirbagModule(module)) return { ok: false, why: `${addr(module)} is the airbag module. An airbag fault is never hidden and never skipped.` };
   if (module !== undefined && isEmissionsModule(module)) return { ok: false, why: `${addr(module)} carries the emissions data. Emissions are never hidden and never skipped.` };
   if (what === "module") {
     if (module === undefined) return { ok: false, why: "a module rule needs the module address" };
@@ -118,28 +126,28 @@ export function sanitise(raw: unknown): { rules: Rule[]; dropped: number } {
 
 /** Modules the window does not draw. */
 export function hiddenModules(rules: readonly Rule[]): Set<number> {
-  return new Set(rules.filter((r) => r.kind === "hide" && r.what === "module" && r.module !== undefined && !isEmissionsModule(r.module)).map((r) => r.module as number));
+  return new Set(rules.filter((r) => r.kind === "hide" && r.what === "module" && r.module !== undefined && !isProtectedFromRules(r.module)).map((r) => r.module as number));
 }
 
 /** Modules the Expert window's own reads do not ask. */
 export function skippedModules(rules: readonly Rule[]): Set<number> {
-  return new Set(rules.filter((r) => r.kind === "skip" && r.what === "module" && r.module !== undefined && !isEmissionsModule(r.module)).map((r) => r.module as number));
+  return new Set(rules.filter((r) => r.kind === "skip" && r.what === "module" && r.module !== undefined && !isProtectedFromRules(r.module)).map((r) => r.module as number));
 }
 
 /** A data identifier the reads of this module leave out: a skip on the identifier, on this module or on any. */
 export function skipsDid(rules: readonly Rule[], module: number, did: number): boolean {
-  if (isEmissionsModule(module)) return false;
+  if (isProtectedFromRules(module)) return false;
   return rules.some((r) => r.kind === "skip" && r.what === "did" && r.did === did && (r.module === undefined || r.module === module));
 }
 
 export function hidesDid(rules: readonly Rule[], module: number, did: number): boolean {
-  if (isEmissionsModule(module)) return false;
+  if (isProtectedFromRules(module)) return false;
   return rules.some((r) => r.kind === "hide" && r.what === "did" && r.did === did && (r.module === undefined || r.module === module));
 }
 
 /** A fault the table leaves out. Never one of an emissions module, and never one that is stored as permanent. */
 export function hidesFault(rules: readonly Rule[], module: number, code: string, emissions = false): boolean {
-  if (isEmissionsModule(module) || emissions) return false;
+  if (isProtectedFromRules(module) || emissions) return false;
   const c = normCode(code);
   return rules.some((r) => r.kind === "hide" && r.what === "fault" && r.module === module && r.code === c);
 }

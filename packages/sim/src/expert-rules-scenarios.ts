@@ -31,7 +31,7 @@ export async function expertKeyboardWalk(): Promise<ScenarioResult> {
     const expect = (ok: boolean, what: string) => {
       if (!ok) r.problems.push(what);
     };
-    const first = v.modules.find((m) => m.address !== 0x12)!;
+    const first = v.modules.find((m) => m.address !== 0x12 && m.address !== 0x01)!;
     const hex = first.address.toString(16).toUpperCase().padStart(2, "0");
     press("g", ...hex);
     expect(s.sel === `mod:${hex}`, `g ${hex} did not choose the module: ${s.sel}`);
@@ -76,7 +76,7 @@ export async function expertRulesAgainstReads(): Promise<ScenarioResult> {
   try {
     const strip = (v: unknown) => JSON.stringify(v, (key, val) => (["at", "id", "ms", "created", "expires", "ts"].includes(key) ? undefined : val));
     const mods = (await a.s.vehicle()).modules;
-    const victim = mods.find((m) => m.address !== 0x12)!.address;
+    const victim = mods.find((m) => m.address !== 0x12 && m.address !== 0x01)!.address;
     b.s.rulesSave([{ kind: "skip", what: "module", module: victim }, { kind: "hide", what: "module", module: victim }]);
     r.runs++;
     if (strip(await a.s.checks()) !== strip(await b.s.checks())) r.problems.push("the checks differ with rules");

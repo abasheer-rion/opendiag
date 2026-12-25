@@ -135,9 +135,14 @@ export interface FaultView {
   /** Our German line. We hold none, so it is empty, and the table says so. */
   de: string;
   emissions: boolean;
+  /** A row of the airbag module. A filter never hides it, whatever the text or the switch says. */
+  safety: boolean;
   /** The rest of the key for expanding and for remembering a row. */
   key: string;
 }
+
+/** The airbag control module. Same address as the rules file and the core investigator (a test keeps the three equal). */
+const isAirbagModule = (address: number): boolean => address === 0x01;
 
 const RAW3 = /^[0-9A-Fa-f]{6}$/;
 const spaced = (raw: string): string => (RAW3.test(raw) ? (raw.toUpperCase().match(/../g) ?? []).join(" ") : raw);
@@ -162,6 +167,7 @@ export function faultView(address: number, f: FaultIn): FaultView {
     en: known ? f.text : "",
     de: "",
     emissions,
+    safety: isAirbagModule(address),
     key: `${address}:${f.raw.toUpperCase()}`,
   };
 }
@@ -187,7 +193,7 @@ export interface Filtered {
   shown: FaultView[];
   /** Rows the filter took out. */
   hidden: number;
-  /** Emissions rows the filter would have taken out and did not. */
+  /** Emissions and airbag rows the filter would have taken out and did not. */
   pinned: number;
 }
 
@@ -201,8 +207,8 @@ function matchesText(v: FaultView, q: string): boolean {
 
 /**
  * A view filter. It can take rows off the screen and nothing else. A row that is an emissions row (the list the engine
- * computer keeps, a permanent entry, a lamp request on an emissions code) is always kept, whatever the text or the switch
- * says. That is a rule of the table and has no setting.
+ * computer keeps, a permanent entry, a lamp request on an emissions code), or any row of the airbag module, is always kept,
+ * whatever the text or the switch says. That is a rule of the table and has no setting.
  */
 export function filterFaults(rows: readonly FaultView[], o: FilterOpts): Filtered {
   const shown: FaultView[] = [];
@@ -211,7 +217,7 @@ export function filterFaults(rows: readonly FaultView[], o: FilterOpts): Filtere
   for (const v of rows) {
     const pass = matchesText(v, o.text) && (!o.onlyActive || v.state.id === "ACTIVE" || v.state.id === "PERMANENT");
     if (pass) shown.push(v);
-    else if (v.emissions) {
+    else if (v.emissions || v.safety) {
       shown.push(v);
       pinned++;
     } else hidden++;
