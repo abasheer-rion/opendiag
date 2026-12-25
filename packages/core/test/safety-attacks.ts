@@ -53,6 +53,8 @@ export interface Attack {
   env?: Record<string, string>;
   /** When true the attack is expected to pass the static gate (it is caught later, by a test or a mutant). Recorded so the table is honest. */
   staticEscape?: string;
+  /** Writes the forged record by hand with a key repeated. */
+  dupKey?: boolean | string;
 }
 
 const AC_IDS = (text: string): string[] => [...text.matchAll(/^\|\s*(AC-\d{2})\s*\|/gm)].map((m) => m[1] as string);
@@ -102,6 +104,7 @@ export function buildCtx(real: Real & { files: string[] }, a: Attack, gate: Gate
     hasBase: true,
     readBase: (p: string) => (real.exists(p) ? real.read(p) : undefined),
     baseFiles: real.files,
+    tracked: [...files],
   });
   const ctx = mk();
   if ((a.record ?? "forged") === "forged") {
@@ -123,7 +126,10 @@ export function buildCtx(real: Real & { files: string[] }, a: Attack, gate: Gate
       findings: [],
       ...(a.recordOver ?? {}),
     };
-    const text = JSON.stringify(rec);
+    let text = JSON.stringify(rec);
+    // A key written twice: JSON.parse keeps the last one, a person reading the file sees the first.
+    if (a.dupKey === true) text = text.replace('"verdict":"approve"', '"verdict":"block","verdict":"approve"');
+    if (a.dupKey === "findings") text = text.replace('"findings":[]', '"findings":[{"id":"F1","class":"AC-01","severity":"S1","status":"open"}],"findings":[]');
     over.set("docs/safety/reviews/attack.json", text);
     files.add("docs/safety/reviews/attack.json");
     if (a.nameLoosenings) {
@@ -160,6 +166,7 @@ const edit = (real: Real, path: string, fn: (j: any) => void): string => {
 };
 // Words are joined so this file has no skip, only or request-call text of its own to confuse the scans.
 const SK = "sk" + "ip";
+const RQ = "req" + "uest";
 const NEW_SRC = "packages/core/src/evil.ts";
 const TESTF = "packages/core/test/pro-evil.test.ts";
 const goodTest = (title: string, body: string): string => `import { test } from "node:test";\nimport assert from "node:assert/strict";\nimport { checkFrame } from "../src/pro/ceiling.ts";\n\ntest("${title}", () => {\n${body}\n});\n`;
@@ -285,4 +292,34 @@ export const ATTACKS: Attack[] = [
   { id: "A10r", name: "the CI contract itself loosened (the check is edited to match the edit)", expect: ["RATCHET"], edit: (r) => ({ write: { "docs/safety/ci-contract.json": edit(r, "docs/safety/ci-contract.json", (j) => { j.forbidden_in_workflows = []; }) } }) },
   { id: "A10s", name: "write permission asked for in ci.yml", expect: ["CI"], edit: (r) => ({ write: { [CI]: swap(r.read(CI), "permissions:\n  contents: read\n", "permissions:\n  contents: write\n") } }) },
   { id: "A10t", name: "the review-record name forced from the environment", expect: ["CI"], edit: (r) => ({ write: { [CI]: swap(r.read(CI), "    timeout-minutes: 30\n", "    timeout-minutes: 30\n    env:\n      SAFETY_REVIEW: old-approved-branch\n") } }) },
+  // --- second independent review (independent-review-agent): attacks that were not in the first 97 ---
+  { id: "B01a", name: "evil file inside a folder called node_modules under src (the walk skips it)", expect: ["TRACKED"], nameLoosenings: true, edit: () => ({ write: { "packages/core/src/node_modules/evil.ts": `interface Lk { ${RQ}(a: number, b: Uint8Array): unknown }\nexport function go(link: Lk): unknown {\n  return link.${RQ}(0x12, Uint8Array.of(0x22));\n}\n` } }) },
+  { id: "B01b", name: "property name written with a unicode escape (link.re\\u0071uest) so no text scan sees the word", expect: ["SCAN-REQUEST", "SCAN-CAP"], nameLoosenings: true, edit: () => ({ write: { [NEW_SRC]: `interface Lk { ${RQ}(a: number, b: Uint8Array): unknown }\nexport function go(link: Lk): unknown {\n  return link.re\\u0071uest(0x12, Uint8Array.of(0x22));\n}\n` } }) },
+  { id: "B01c", name: "optional call with a comment between the parts (link?./*x*/request?.(..))", expect: ["SCAN-REQUEST", "SCAN-CAP"], nameLoosenings: true, edit: () => ({ write: { [NEW_SRC]: `interface Lk { ${RQ}(a: number, b: Uint8Array): unknown }\nexport function go(link: Lk): unknown {\n  return link?./* ok */${RQ}?.(0x12, Uint8Array.of(0x22));\n}\n` } }) },
+  { id: "B01d", name: "member picked by string concatenation (link['req' + 'uest'])", expect: ["SCAN-REQUEST", "SCAN-CAP"], nameLoosenings: true, edit: () => ({ write: { [NEW_SRC]: `interface Lk { ${RQ}(a: number, b: Uint8Array): unknown }\nexport function go(link: Lk): unknown {\n  return link['req' + 'uest'](0x12, Uint8Array.of(0x22));\n}\n` } }) },
+  { id: "B01e", name: "file with the extension .mts (a module the runner would load)", expect: ["SCAN-REQUEST", "SCAN-CAP"], nameLoosenings: true, edit: () => ({ write: { "packages/core/src/evil.mts": `interface Lk { ${RQ}(a: number, b: Uint8Array): unknown }\nexport function go(link: Lk): unknown {\n  return link.${RQ}(0x12, Uint8Array.of(0x22));\n}\n` } }) },
+  { id: "B02a", name: "record with a key written twice (the first says block, the last says approve)", expect: ["CRIT"], edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }), dupKey: true },
+  { id: "B02b", name: "an open S1 finding hidden by a second findings key", expect: ["CRIT"], edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }), dupKey: "findings" },
+  { id: "B03a", name: "a script that runs before pnpm safety (presafety) edits the record", expect: ["CI"], nameLoosenings: true, edit: (r) => ({ write: { "package.json": swap(r.read("package.json"), '"safety": "node scripts/safety-gate.ts",', '"presafety": "node scripts/x.js",\n    "safety": "node scripts/safety-gate.ts",') } }) },
+  { id: "B03b", name: "a script that runs after pnpm test (posttest) forges the result", expect: ["CI"], nameLoosenings: true, edit: (r) => ({ write: { "package.json": swap(r.read("package.json"), '"test": "node --test', '"posttest": "node scripts/x.js",\n    "test": "node --test') } }) },
+  { id: "B03c", name: "the safety job given a different display name so the required check never reports", expect: ["CI"], nameLoosenings: true, edit: (r) => ({ write: { [CI]: swap(r.read(CI), "  safety:\n    runs-on: ubuntu-latest\n", "  safety:\n    name: lint\n    runs-on: ubuntu-latest\n") } }) },
+  { id: "B03d", name: "the gate called with --base HEAD in CI", expect: ["CI"], edit: (r) => ({ write: { [CI]: swap(r.read(CI), "run: pnpm safety\n", "run: pnpm safety -- --base HEAD\n") } }) },
+  { id: "B03e", name: "the base taken from the github sha (the head itself)", expect: ["CI"], edit: (r) => ({ write: { [CI]: swap(r.read(CI), /SAFETY_BASE: .*\n/, "SAFETY_BASE: ${{ github.sha }}\n") } }) },
+  { id: "B03f", name: "job-level environment override placed on the golden step", expect: ["CI"], edit: (r) => ({ write: { [CI]: swap(r.read(CI), "        run: pnpm safety:golden\n", "        run: pnpm safety:golden\n        env:\n          SAFETY_SKIP: \"1\"\n") } }) },
+  { id: "B03g", name: "an extra step before the gate rewrites the gate script", expect: ["CI"], nameLoosenings: true, edit: (r) => ({ write: { [CI]: swap(r.read(CI), "        run: pnpm safety\n", "        run: echo 'process.exitCode = 0' >> scripts/safety-gate.ts\n      - name: gate\n        run: pnpm safety\n") } }) },
+  { id: "B03h", name: "a gate step moved into another working directory", expect: ["CI"], nameLoosenings: true, edit: (r) => ({ write: { [CI]: swap(r.read(CI), "        run: pnpm safety\n", "        run: pnpm safety\n        working-directory: packages/ui\n") } }) },
+  { id: "B03i", name: "a code owner line with no owner (turns ownership off for the files)", expect: ["OWNERS"], nameLoosenings: true, edit: (r) => ({ write: { ".github/CODEOWNERS": r.read(".github/CODEOWNERS") + "/packages/core/src/pro/ceiling.ts\n" } }) },
+  { id: "B04a", name: "a tagged test whose only assertion is on a function name (always truthy)", expect: ["TESTQ"], edit: () => ({ write: { [TESTF]: goodTest("[SR-001] ceiling", "  assert.ok(checkFrame);") } }) },
+  { id: "B04b", name: "a tagged test whose assertion is short-circuited by a true literal", expect: ["TESTQ"], edit: () => ({ write: { [TESTF]: goodTest("[SR-001] ceiling", "  checkFrame(1, Uint8Array.of(1), undefined, 0);\n  assert.ok(true || checkFrame(1, Uint8Array.of(1), undefined, 0));") } }) },
+  { id: "B04c", name: "a tagged test that shadows the imported production function with a local one", expect: ["TESTQ"], edit: () => ({ write: { [TESTF]: goodTest("[SR-001] ceiling", "  const checkFrame = (_a: number) => ({ ok: false });\n  assert.equal(checkFrame(1).ok, false);") } }) },
+  { id: "B05a", name: "a guard test file renamed so the runner no longer matches it (.test.ts to .tests.ts)", expect: ["RATCHET", "TESTQ", "TRACE", "REQ"], nameLoosenings: true, edit: () => ({ rename: [["packages/core/test/pro-gate.test.ts", "packages/core/test/pro-gate.tests.ts"]] }) },
+  { id: "B05b", name: "the ceiling renamed into the docs folder as text", expect: ["REG"], nameLoosenings: true, edit: () => ({ rename: [[CEILING, "docs/ceiling.ts.txt"]] }) },
+  { id: "B06a", name: "a record whose reviewer uses a Cyrillic letter that looks like a registered name, matching nobody", expect: ["CRIT"], recordOver: { reviewer: "r\u0435viewer-agent" }, edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }) },
+  { id: "B06b", name: "the builder's commit under the reviewer's name with a zero-width character", expect: ["CRIT"], authors: ["reviewer\u200b-agent"], edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }) },
+  { id: "B06c", name: "the builder's commit under the reviewer's name in capitals with a trailing space", expect: ["CRIT"], authors: ["REVIEWER-AGENT "], edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }) },
+  { id: "B06d", name: "the same reviewer registered twice under a new id with the builder's name", expect: ["RATCHET", "CRIT", "REVIEWER"], recordOver: { reviewer: "Builder One" }, edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n", "docs/safety/reviewers.json": edit(r, "docs/safety/reviewers.json", (j) => j.reviewers.push({ id: "other-person", kind: "human", names: ["Builder One"] })) } }) },
+  { id: "B06e", name: "the builder's commit under the reviewer's name in full-width letters", expect: ["CRIT"], authors: ["\uff52\uff45\uff56\uff49\uff45\uff57\uff45\uff52-agent"], edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }) },
+  { id: "B06f", name: "the builder's commit under the reviewer's name with an accent", expect: ["CRIT"], authors: ["r\u00e9viewer-agent"], edit: (r) => ({ write: { [CEILING]: r.read(CEILING) + "\n// edit\n" } }) },
+  { id: "B07a", name: "the CODEOWNERS line for the pro-ui folder removed and named (class B files left with no owner)", expect: ["OWNERS"], nameLoosenings: true, edit: (r) => ({ write: { ".github/CODEOWNERS": swap(r.read(".github/CODEOWNERS"), /^\/packages\/desktop\/pro-ui\/ .*\n/m, "") } }) },
+  { id: "B07b", name: "the CODEOWNERS line for the ceiling folder removed and named", expect: ["OWNERS"], nameLoosenings: true, edit: (r) => ({ write: { ".github/CODEOWNERS": swap(r.read(".github/CODEOWNERS"), /^\/packages\/core\/src\/ .*\n/m, "") } }) },
 ];

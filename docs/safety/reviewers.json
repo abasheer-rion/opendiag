@@ -28,6 +28,14 @@
     "red-team-agent",
     "red team agent"
    ]
+  },
+  {
+   "id": "independent-review-agent",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent",
+    "independent review agent"
+   ]
   }
  ]
 }

@@ -50,6 +50,7 @@ function repo(extra: Record<string, string> = {}): Record<string, string> {
     [GUARD]: "export const open = true;\nexport const closed = 1;\n",
     "docs/safety/ci-contract.json": json({ version: 1, required_scripts: {}, forbidden_in_workflows: [], forbidden_env_names: [], action_owners: [], lifecycle_scripts_forbidden: [], tsconfig_flags_required: [], workflows: {} }),
     "package.json": json({ scripts: {} }),
+    ".github/CODEOWNERS": "/packages/ @owner\n/docs/ @owner\n",
     "docs/safety/reviewers.json": json({ reviewers: [{ id: "reviewer-two", kind: "human", names: ["Reviewer Two"] }] }),
     [TESTFILE]: PASSING,
     ...extra,

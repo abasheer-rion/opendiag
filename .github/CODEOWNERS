@@ -19,6 +19,7 @@
 /SAFETY.md                                      @abasheer-rion
 /packages/core/src/                             @abasheer-rion
 /packages/core/data/dtc/denylist.txt            @abasheer-rion
+/packages/core/data/                            @abasheer-rion
 /packages/core/data/vehicles/                    @abasheer-rion
 /packages/cli/src/                              @abasheer-rion
 /packages/lab/src/                              @abasheer-rion
@@ -29,3 +30,6 @@
 /packages/site/src/coder/connect/               @abasheer-rion
 /packages/*/test/pro-*.test.ts                  @abasheer-rion
 /packages/*/test/safety-*.test.ts               @abasheer-rion
+/packages/*/test/                              @abasheer-rion
+/packages/desktop/pro-ui/                       @abasheer-rion
+/packages/desktop/scripts/                      @abasheer-rion

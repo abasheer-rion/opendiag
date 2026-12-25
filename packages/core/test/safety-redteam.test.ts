@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import { ALLOWED_CHANNELS } from "../../desktop/src/contract.ts";
 import { PRO_ALLOWED } from "../../desktop/src/pro/contract.ts";
 import { criticalHash, loadRegisters, runChecks } from "../../../scripts/safety/checks.ts";
-import { classifyChange, isSource, isStrayTestFile, realCtx, testTitles, walk } from "../../../scripts/safety/lib.ts";
-import { assertionsIn, enclosingFunction, identityKeys, namedBody, reachableText } from "../../../scripts/safety/hardening.ts";
+import { classifyChange, duplicateKey, isSource, isStrayTestFile, realCtx, testTitles, walk } from "../../../scripts/safety/lib.ts";
+import { assertionsIn, enclosingFunction, identityKeys, namedBody, ownersPattern, reachableText } from "../../../scripts/safety/hardening.ts";
 import { mask, maskKeep, testCalls } from "../../../scripts/safety/lex.ts";
 import { auditProtection } from "../../../scripts/safety-protection.ts";
 import { judgeTrace, parseTap } from "../../../scripts/safety-trace.ts";
@@ -193,4 +193,64 @@ test("[SR-099] the CI contract rejects a deleted job, a skipped step, a moving a
     const { codes } = judge(id);
     assert.ok(codes.includes("CI"), `${id} was not reported as a CI problem: ${codes.join(",")}`);
   }
+});
+
+// ---------- second independent review: pieces the new attacks rely on ----------
+
+test("[SR-100] a JSON key written twice in one object is found, in any depth, and a repeat in two different objects is not one", () => {
+  assert.equal(duplicateKey('{"verdict":"block","verdict":"approve"}'), "verdict");
+  assert.equal(duplicateKey('{"a":[{"b":1},{"c":{"d":1,"d":2}}]}'), "d");
+  assert.equal(duplicateKey('{"a":{"x":1},"b":{"x":2},"c":[{"x":1},{"x":1}],"s":"a\\"b","n":-1.5e3,"z":null}'), undefined);
+  assert.equal(duplicateKey("[]"), undefined);
+});
+
+test("[SR-100] a CODEOWNERS pattern: a leading slash anchors, a trailing slash is a folder, one star stays inside a folder", () => {
+  assert.ok(ownersPattern("/packages/core/src/").test("packages/core/src/pro/ceiling.ts"));
+  assert.ok(!ownersPattern("/packages/core/src/").test("packages/core/srcx/a.ts"));
+  assert.ok(ownersPattern("/packages/*/test/").test("packages/lab/test/hold-check.test.ts"));
+  assert.ok(!ownersPattern("/packages/*/test/").test("packages/lab/src/test/a.ts"));
+  assert.ok(ownersPattern("/scripts/").test("scripts/safety/lib.ts"));
+  assert.ok(!ownersPattern("/package.json").test("packages/core/package.json"));
+});
+
+test("[SR-100] a test asserting only the bare name of an imported guard, or a literal short-circuit, asserts nothing that can fail", () => {
+  const inert = new Set(["checkFrame"]);
+  assert.deepEqual(assertionsIn(mask("assert.ok(checkFrame);"), new Set(), inert), { count: 1, meaningful: 0 });
+  assert.deepEqual(assertionsIn(mask("assert.ok(true || checkFrame(1));")), { count: 1, meaningful: 0 });
+  assert.deepEqual(assertionsIn(mask("assert.ok(checkFrame(1) || true);")), { count: 1, meaningful: 0 });
+  assert.deepEqual(assertionsIn(mask("assert.equal(LIMIT, 5);"), new Set(), new Set(["LIMIT"])), { count: 1, meaningful: 1 });
+  assert.deepEqual(assertionsIn(mask("assert.ok(LIMIT < 5000);"), new Set(), new Set(["LIMIT"])), { count: 1, meaningful: 1 });
+});
+
+test("[SR-100] the same person under a full-width spelling, an accent or an invisible character is the same identity", () => {
+  assert.deepEqual(identityKeys("reviewer\u200b-agent"), identityKeys("reviewer-agent"));
+  assert.deepEqual(identityKeys("\uff52eviewer-agent"), identityKeys("reviewer-agent"));
+  assert.deepEqual(identityKeys("r\u00e9viewer-agent"), identityKeys("reviewer-agent"));
+  assert.notDeepEqual(identityKeys("r\u0435viewer-agent"), identityKeys("reviewer-agent"), "a Cyrillic look-alike is a different, unregistered name");
+});
+
+// One named regression test per finding of the second review (the loop above holds the same attacks by id).
+test("[SR-100] regression RT2-F1: a file committed under a node_modules folder is refused, because no scan walks into it", () => {
+  assert.ok(judge("B01a").codes.includes("TRACKED"));
+});
+test("[SR-100] regression RT2-F2: an extra step, a job name or a working directory in a gate job is refused", () => {
+  for (const id of ["B03c", "B03g", "B03h"]) assert.ok(judge(id).codes.includes("CI"), id);
+});
+test("[SR-100] regression RT2-F3: a class A or B file with no code owner, and a code owner line with no owner, are refused", () => {
+  for (const id of ["B07a", "B07b", "B03i"]) assert.ok(judge(id).codes.includes("OWNERS"), id);
+});
+test("[SR-100] regression RT2-F4: a script that npm runs by itself around the gate or the tests is refused", () => {
+  for (const id of ["B03a", "B03b"]) assert.ok(judge(id).codes.includes("CI"), id);
+});
+test("[SR-100] regression RT2-F5: a unicode escape or a joined string hiding the request method is reported by a scan", () => {
+  for (const id of ["B01b", "B01d"]) assert.ok(judge(id).codes.some((c) => c === "SCAN-CAP" || c === "SCAN-REQUEST"), id);
+});
+test("[SR-100] regression RT2-F6: a bare guard name, a literal short-circuit and a shadowed import are not tests", () => {
+  for (const id of ["B04a", "B04b", "B04c"]) assert.ok(judge(id).codes.includes("TESTQ"), id);
+});
+test("[SR-100] regression RT2-F7: a review record with a repeated key is refused", () => {
+  for (const id of ["B02a", "B02b"]) assert.ok(judge(id).codes.includes("CRIT"), id);
+});
+test("[SR-100] regression RT2-F8: a builder under the reviewer's name with a full-width letter, an accent or an invisible mark is refused", () => {
+  for (const id of ["B06b", "B06e", "B06f"]) assert.ok(judge(id).codes.includes("CRIT"), id);
 });

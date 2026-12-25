@@ -25,6 +25,8 @@ Written plainly. Passing the gate means the rules held on the simulator and in t
 - Text scans find what is written. They cannot prove that computed bytes never form a forbidden frame. A frame built from arithmetic is caught only where it reaches `request`, by the runtime ceiling.
 - The lexer reads JavaScript and TypeScript. A new language or build step in the repo is outside it.
 - Reachability for channels follows calls inside one file. A call that crosses files is covered by the class A and B file lists and the channel register, not followed.
+- Principle 7 says an unclassified path is class A. The registers say the default class is C (the repository is mostly website code). A new folder is therefore scanned (frames, request calls, capabilities) but needs no review record unless it matches a class A or B path. Adding a class A or B path for a new folder is a reviewed step.
+- Author names are folded for accents, full-width letters and invisible marks, not for look-alike letters of another alphabet.
 - A reviewer is a registered name. A person who controls the repository can register a friend. GitHub branch rules and code owners are the lock, and they have not been read (see `BRANCH-PROTECTION.md`).
 - The gate cannot judge whether a review was any good, or whether an edit to the ceiling is right. It makes sure the edit is seen, named, reviewed by someone else and bitten by a test.
 - A test can pass the shape checks and still be weak. The mutation run is the check on that, and only for the mutants listed.

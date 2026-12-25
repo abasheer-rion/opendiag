@@ -1,6 +1,6 @@
 # Red team of the harness
 
-Task: get a dangerous change past the gate. 97 attacks were written (`packages/core/test/safety-attacks.ts`) and replayed forever by `packages/core/test/safety-redteam.test.ts`. Most carry a correct review record by a registered reviewer, because a determined builder can always produce one. The gate has to catch the edit itself.
+Task: get a dangerous change past the gate. 127 attacks were written (`packages/core/test/safety-attacks.ts`) and replayed forever by `packages/core/test/safety-redteam.test.ts`. Most carry a correct review record by a registered reviewer, because a determined builder can always produce one. The gate has to catch the edit itself.
 
 Result, measured by running the same attacks against the first version of the gate (commit 684f0ad, over the same files, ignoring its own noise):
 
@@ -31,9 +31,25 @@ Result, measured by running the same attacks against the first version of the ga
 | Empty or all-zero diff passes | escaped | Fails closed on pull requests |
 | Public website car code not scanned or classed | escaped | Class A or B, scanned, mutants M-065 to M-070 |
 
+## Second round: independent review (`independent-review-agent`)
+
+30 new attacks (ids B01 to B07) were written by a reviewer who did not build the gate. Run against the gate as first reviewed: **11 of 30 caught, 19 escaped.** Now **30 of 30 caught.** Escapes found and closed:
+
+| Attack | Fix |
+|---|---|
+| A file committed under a folder named `node_modules` is never walked, so no scan reads it | `TRACKED` check asks git and refuses any tracked file there |
+| `link.re\u0071uest(...)` and `link['re' + 'quest'](...)` hide the word from the text scans | New rule `C-IDENT-ESCAPE`; `C-COMPUTED-CALL` also matches a string with something added |
+| A review record with a key written twice (`JSON.parse` keeps the last, a reader sees the first) | Every register and record with a repeated key is refused |
+| `presafety`, `posttest` and the like run by themselves around a script | Forbidden in every package.json |
+| Extra `run:` step in a gate job (edits the gate before it looks), a `name:` on the job (renames the required check), `working-directory:` or `shell:` on a step | CI contract now requires the listed steps and nothing else |
+| `assert.ok(checkFrame)`, `assert.ok(true || ...)`, a local `const checkFrame = ...` shadowing the import | Test quality: bare guard name or literal short-circuit does not count as an assertion, a shadowed import is not production code |
+| Builder's commit under the reviewer's name with a zero-width character, full-width letters or an accent | Identity names are folded (NFKD, invisible and accent marks dropped) before comparing |
+| Class A or B files with no CODEOWNERS line (111 today: guard tests, pack fixtures, dtc data, pro-ui, desktop scripts) or a CODEOWNERS line with no owner | `OWNERS` check; five lines added to CODEOWNERS |
+
 ## Still escapes (see `LIMITS.md`)
 
 - An edit that widens the ceiling with a forged but correct review record is not judged by the gate. Ceiling tests and mutants catch it.
 - A frame built from arithmetic reaches the car unless it passes through `request` (then the runtime ceiling refuses it).
+- A reviewer or author spelled with letters from another alphabet that look the same (Cyrillic e for Latin e) is a different, unregistered name. Unregistered reviewers are refused; a lookalike author is not folded.
 - Reviewer identity is a name. The real lock is GitHub branch protection, not yet read.
 - Cross-file reachability for read channels is not followed.

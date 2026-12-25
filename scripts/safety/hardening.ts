@@ -12,7 +12,7 @@
 import { dirname, posix } from "node:path";
 import { mask, maskKeep, matching, testCalls } from "./lex.ts";
 import type { TestCall } from "./lex.ts";
-import { dayNumber, isSource, isStrayTestFile, isTestFile, parseJson, sha256, tagsOf } from "./lib.ts";
+import { classify, dayNumber, isSource, isStrayTestFile, isTestFile, parseJson, sha256, tagsOf } from "./lib.ts";
 import type { Ctx, CriticalPaths, Finding } from "./lib.ts";
 
 const f = (check: string, message: string): Finding => ({ check, message });
@@ -98,7 +98,7 @@ const ASSERT_CALL = /(?<![\w$.])(?:assert(?:\s*\.\s*\w+)*|expect|t\s*\.\s*assert
 const LITERAL_WORDS = new Set(["true", "false", "null", "undefined", "NaN", "Infinity"]);
 
 /** Every assertion call in masked code, and how many of them can fail (have something other than literals in their arguments). */
-export function assertionsIn(masked: string, helpers: ReadonlySet<string> = new Set()): { count: number; meaningful: number } {
+export function assertionsIn(masked: string, helpers: ReadonlySet<string> = new Set(), inert: ReadonlySet<string> = new Set()): { count: number; meaningful: number } {
   let count = 0;
   let meaningful = 0;
   const seen: number[] = [];
@@ -114,7 +114,11 @@ export function assertionsIn(masked: string, helpers: ReadonlySet<string> = new 
     count++;
     const args = masked.slice(at + 1, close).replace(/\b\d[\w.]*/g, " ");
     const ids = args.match(/[A-Za-z_$][\w$]*/g) ?? [];
-    if (ids.some((w) => !LITERAL_WORDS.has(w))) meaningful++;
+    // A literal on one side of || (or ??) decides the answer before the other side is looked at: the assertion cannot fail.
+    const shortCircuit = /(?:^|[\s(,!])(?:true|[1-9]\d*)\s*(?:\|\||\?\?)|(?:\|\||\?\?)\s*(?:true|[1-9]\d*)(?![\w$.])/.test(args.replace(/\b(\d)[\w.]*/g, "$1"));
+    // Only the bare name of an imported guard (assert.ok(checkFrame)), or its typeof, is always true: the function is there, it was never called.
+    const bareGuard = !args.includes(",") && /^\s*(?:!!)?(?:typeof\s+)?[A-Za-z_$][\w$]*\s*$/.test(args) && ids.every((w) => LITERAL_WORDS.has(w) || w === "typeof" || inert.has(w));
+    if (!shortCircuit && !bareGuard && ids.some((w) => !LITERAL_WORDS.has(w))) meaningful++;
   }
   return { count, meaningful };
 }
@@ -329,11 +333,14 @@ export function checkTestQuality(ctx: Ctx): Finding[] {
       if (/(?:^|[^\w$.])(?:skip|todo|only)\s*:/.test(head) || /\b\w+\s*\.\s*(?:skip|todo)\s*\(/.test(c.argsMasked)) out.push(f("TESTQ", `${who} can be skipped from its options or its body`));
       if (conditionallyDefined(code, calls, c)) out.push(f("TESTQ", `${who} is defined under a condition or inside a function, so it may never be registered`));
       if (c.head === "test" || c.head === "it") {
-        const a = assertionsIn(c.argsMasked, assertHelpers);
+        const a = assertionsIn(c.argsMasked, assertHelpers, guards);
         if (a.count === 0) out.push(f("TESTQ", `${who} makes no assertion`));
         else if (a.meaningful === 0) out.push(f("TESTQ", `${who} only asserts literals (nothing it asserts can fail)`));
         if (earlyExit(c.argsMasked)) out.push(f("TESTQ", `${who} returns or throws before its first assertion`));
-        const usesGuard = refs(c.argsMasked, guards) || callsAny(c.argsMasked, guardHelpers) || /readFileSync|readdirSync/.test(c.argsMasked);
+        // A name the test declares for itself (const checkFrame = ...) hides the imported guard of that name: it is not production code.
+        const shadowed = new Set([...guards].filter((g) => g !== "*dynamic*" && new RegExp(`\\b(?:const|let|var|function|class)\\s+${g.replace(/\$/g, "\\$")}\\b`).test(c.argsMasked)));
+        const live = new Set([...guards].filter((g) => !shadowed.has(g)));
+        const usesGuard = refs(c.argsMasked, live) || callsAny(c.argsMasked, guardHelpers) || /readFileSync|readdirSync/.test(c.argsMasked);
         if (!usesGuard) out.push(f("TESTQ", `${who} never calls anything imported from production code, so it cannot prove a guard`));
       }
     }
@@ -594,7 +601,8 @@ export function checkLoosening(ctx: Ctx, record: { path: string; rec: J } | unde
 // ---------- reviewers ----------
 
 export interface Reviewer { id: string; kind: string; names: string[]; emails?: string[]; logins?: string[] }
-const norm = (s: string): string => s.toLowerCase().replace(/\s+/g, " ").trim();
+/** One spelling per identity: compatibility forms folded (full-width letters), zero-width and other invisible characters and accents dropped, case and spacing ignored. Letters from another alphabet that only look alike are not folded (LIMITS.md). */
+const norm = (s: string): string => s.normalize("NFKD").replace(/[\p{Cf}\p{Mn}]/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Every spelling a person or agent can appear under: name, e-mail, the part before the @, a GitHub login inside a no-reply address. */
 export function identityKeys(s: string): string[] {
@@ -696,6 +704,9 @@ export function checkWorkflows(ctx: Ctx): Finding[] {
     }
     for (const [k, v] of Object.entries(j.scripts ?? {})) {
       if (c.lifecycle_scripts_forbidden.includes(k)) out.push(f("CI", `${p}: the lifecycle script "${k}" runs code on install. It is not allowed`));
+      // npm runs "pre<name>" and "post<name>" around "<name>" by itself, and pnpm does when enable-pre-post-scripts is on: a hidden extra step.
+      const around = /^(?:pre|post)(.+)$/.exec(k);
+      if (around && j.scripts && Object.hasOwn(j.scripts, around[1] as string)) out.push(f("CI", `${p}: the script "${k}" runs by itself around "${around[1]}": a hidden extra step in the gate or the tests. It is not allowed`));
       for (const re of bad) if (re.test(String(v))) out.push(f("CI", `${p}: script "${k}" matches the forbidden pattern ${re.source}`));
       if (/--test-(?:skip-pattern|only|name-pattern)|--test-rerun/.test(String(v))) out.push(f("CI", `${p}: script "${k}" narrows or retries the tests`));
     }
@@ -733,6 +744,12 @@ export function checkWorkflows(ctx: Ctx): Finding[] {
       }
       const runs = [...body.matchAll(/^\s*-?\s*run:\s*(.+?)\s*$/gm)].map((m) => (m[1] as string).replace(/^["']|["']$/g, ""));
       for (const want of j.run) if (!runs.includes(want)) out.push(f("CI", `${path}: job "${j.name}" must run exactly "${want}"`));
+      // Nothing extra may run in the gate's jobs: a step that edits the gate, the record or the base before the gate looks would pass every check above.
+      for (const r of runs) if (!j.run.includes(r)) out.push(f("CI", `${path}: job "${j.name}" runs "${r}", which the CI contract does not list. An extra step can change what the gate judges`));
+      // The job's id is the name of the required check. A "name:" on the job itself changes that name, so the required check would never report.
+      if (/^ {4}name\s*:/m.test(body)) out.push(f("CI", `${path}: job "${j.name}" has its own name:, which renames the check that branch protection waits for`));
+      // A step can also change directory, pick another shell or run under another environment.
+      if (/^\s+(?:working-directory|shell)\s*:/m.test(body)) out.push(f("CI", `${path}: job "${j.name}" changes the directory or shell of a step`));
       for (const [k, v] of Object.entries(j.env ?? {})) {
         const m = new RegExp(`^\\s+${k}:\\s*(.+?)\\s*$`, "m").exec(body);
         if (!m || m[1] !== v) out.push(f("CI", `${path}: job "${j.name}" must set ${k}: ${v}, it has ${m ? m[1] : "nothing"}`));
@@ -744,6 +761,63 @@ export function checkWorkflows(ctx: Ctx): Finding[] {
     const t = ctx.read("tsconfig.json");
     for (const [k, v] of Object.entries(c.tsconfig_flags_required)) if (!new RegExp(`"${k}"\\s*:\\s*${v}`).test(t)) out.push(f("CI", `tsconfig.json: "${k}" must be ${v}`));
   }
+  return out;
+}
+
+/**
+ * The file walk skips every folder named node_modules (untracked installs live there). A committed file under such a folder would be
+ * code that no scan reads, so git is asked and any tracked file under one is a finding.
+ */
+export function checkTracked(ctx: Ctx): Finding[] {
+  const hidden = (ctx.tracked ?? ctx.files).filter((p) => /(?:^|\/)node_modules\//.test(p));
+  return hidden.length ? [f("TRACKED", `${hidden.length} file(s) are committed under a node_modules folder, where no scan looks (first: ${hidden[0]}). Remove them`)] : [];
+}
+
+// ---------- code owners ----------
+
+/** A CODEOWNERS pattern as a test on a path: leading slash anchors, trailing slash means a folder, * stays in one folder, ** crosses folders. */
+export function ownersPattern(raw: string): RegExp {
+  let pat = raw;
+  const anchored = pat.startsWith("/") || pat.slice(0, -1).includes("/");
+  pat = pat.replace(/^\//, "");
+  const dir = pat.endsWith("/");
+  if (dir) pat = pat.slice(0, -1);
+  let out = "";
+  for (let i = 0; i < pat.length; i++) {
+    const c = pat[i] as string;
+    if (c === "*" && pat[i + 1] === "*") {
+      out += ".*";
+      i++;
+    } else if (c === "*") out += "[^/]*";
+    else if (c === "?") out += "[^/]";
+    else out += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${anchored ? "" : "(?:.*/)?"}${out}${dir ? "/.*" : "(?:/.*)?"}$`);
+}
+
+/**
+ * (v-d) GitHub only asks a code owner to approve a change to a file some CODEOWNERS line covers. Every class A and B file has to be
+ * covered, or "a code owner must approve" quietly does not apply to it.
+ */
+export function checkOwners(ctx: Ctx, base: CriticalPaths): Finding[] {
+  const out: Finding[] = [];
+  const path = ".github/CODEOWNERS";
+  if (!ctx.exists(path)) return [f("OWNERS", `${path} is missing`)];
+  const rules: RegExp[] = [];
+  for (const line of ctx.read(path).split("\n")) {
+    const t = line.replace(/#.*$/, "").trim();
+    if (!t) continue;
+    const [pat, ...owners] = t.split(/\s+/);
+    if (owners.length === 0) {
+      // A line with no owner switches ownership off for what it matches. Refuse it.
+      out.push(f("OWNERS", `${path}: the line "${t}" names no owner, which removes the owner for what it matches`));
+      continue;
+    }
+    rules.push(ownersPattern(pat as string));
+  }
+  const crit = withGuardedTests(ctx, base);
+  const gaps = ctx.files.filter((p) => !p.startsWith("docs/safety/reviews/") && classify(crit, p) !== "C" && !rules.some((r) => r.test(p)));
+  if (gaps.length) out.push(f("OWNERS", `${gaps.length} class A or B file(s) are covered by no CODEOWNERS line, so no code owner is asked to approve changes to them (first: ${gaps[0]}). Add a line for them to ${path}`));
   return out;
 }
 

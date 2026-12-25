@@ -416,9 +416,9 @@
   },
   {
    "id": "C-COMPUTED-CALL",
-   "why": "calls a member picked by a computed name, x[name](...), which can be request",
+   "why": "calls a member picked by a computed name, x[name](...), which can be request (also when the name is a string with something added to it, x['re' + 'quest'](...))",
    "text": "mask",
-   "pattern": "(?:(?<![\\w$])(?!(?:get|set|static|async|return|typeof|await|yield|in|of|case|new)\\b)[\\w$]+|[)\\]])\\s*\\[\\s*[^\\]\\d\"'`\\s][^\\]]*\\]\\s*\\(",
+   "pattern": "(?:(?<![\\w$])(?!(?:get|set|static|async|return|typeof|await|yield|in|of|case|new)\\b)[\\w$]+|[)\\]])\\s*\\[\\s*[^\\]\\d\"'`\\s][^\\]]*\\]\\s*\\(|\\[\\s*[\\\"'`][^\\]\\\"'`]*[\\\"'`]\\s*[+?|&,:][^\\]]*\\]\\s*\\(",
    "allow": []
   },
   {
@@ -686,6 +686,13 @@
      "why": "the session builds the armer (makeArmed): the one place the app arms, under the lock"
     }
    ]
+  },
+  {
+   "id": "C-IDENT-ESCAPE",
+   "why": "writes part of a name as a unicode escape (link.re\\u0071uest), which no text scan for the word would see. Outside a string a backslash can only be that",
+   "text": "mask",
+   "pattern": "\\\\u(?:[0-9a-fA-F]{4}|\\{)",
+   "allow": []
   }
  ]
 }

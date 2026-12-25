@@ -43,6 +43,8 @@ export interface Ctx {
   readBase(path: string): string | undefined;
   /** Repository-relative file list at the merge base. */
   baseFiles: readonly string[];
+  /** Every file git tracks, node_modules included (the walk skips those folders). Falls back to `files` when absent. */
+  tracked?: readonly string[];
 }
 
 export const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -100,13 +102,75 @@ export function classifyChange(cp: CriticalPaths, changed: readonly Changed[]): 
   return { cls: top, files };
 }
 
+/**
+ * The first key written twice inside one JSON object, or undefined. Small recursive reader over text already known to be valid JSON,
+ * so it never has to deal with bad input.
+ */
+export function duplicateKey(text: string): string | undefined {
+  let i = 0;
+  const ws = (): void => {
+    while (i < text.length && /\s/.test(text[i] as string)) i++;
+  };
+  const str = (): string => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    i++;
+    return JSON.parse(text.slice(start, i)) as string;
+  };
+  const value = (): string | undefined => {
+    ws();
+    const c = text[i];
+    if (c === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") return void i++;
+      for (;;) {
+        ws();
+        const k = str();
+        if (seen.has(k)) return k;
+        seen.add(k);
+        ws();
+        i++; // the colon
+        const d = value();
+        if (d) return d;
+        ws();
+        if (text[i++] === "}") return undefined;
+      }
+    }
+    if (c === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") return void i++;
+      for (;;) {
+        const d = value();
+        if (d) return d;
+        ws();
+        if (text[i++] === "]") return undefined;
+      }
+    }
+    if (c === '"') return void str();
+    while (i < text.length && !/[,\]}\s]/.test(text[i] as string)) i++;
+    return undefined;
+  };
+  return value();
+}
+
 export function parseJson<T>(ctx: Ctx, path: string, out: Finding[], check: string): T | undefined {
   if (!ctx.exists(path)) {
     out.push({ check, message: `${path} is missing` });
     return undefined;
   }
   try {
-    return JSON.parse(ctx.read(path)) as T;
+    const text = ctx.read(path);
+    const parsed = JSON.parse(text) as T;
+    // JSON.parse keeps the last copy of a repeated key; a person reading the file sees the first. Refuse the file rather than pick one.
+    const dup = duplicateKey(text);
+    if (dup) {
+      out.push({ check, message: `${path} has the key ${JSON.stringify(dup)} written twice in one object. A reader and the gate could see different values` });
+      return undefined;
+    }
+    return parsed;
   } catch (e) {
     out.push({ check, message: `${path} is not valid JSON: ${(e as Error).message}` });
     return undefined;
@@ -217,6 +281,13 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
     today: opts.today ?? env.SAFETY_TODAY ?? new Date().toISOString().slice(0, 10),
     reviewNames,
     authors,
+    tracked: ((): string[] | undefined => {
+      try {
+        return git(root, ["ls-files"]).split("\n").filter((x) => x.trim());
+      } catch {
+        return undefined;
+      }
+    })(),
     hasBase: !diffError && baseSha !== "",
     readBase,
     baseFiles,

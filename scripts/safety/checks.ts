@@ -5,7 +5,7 @@
  *
  * The rules are the ones in docs/safety/PROTOCOLS.md. Where a rule is a heuristic (a text scan, not a proof) the message says so.
  */
-import { callsOf, checkArming, checkLoosening, checkReviewer, checkTestQuality, checkWorkflows, reachableText, withGuardedTests } from "./hardening.ts";
+import { callsOf, checkArming, checkOwners, checkTracked, checkLoosening, checkReviewer, checkTestQuality, checkWorkflows, reachableText, withGuardedTests } from "./hardening.ts";
 import { mask, maskKeep } from "./lex.ts";
 import { REVIEW_DIR, classifyChange, dayNumber, isSource, isTestFile, parseJson, sha256, tagsOf, testTitles } from "./lib.ts";
 import type { Ctx, CriticalPaths, Finding } from "./lib.ts";
@@ -712,6 +712,11 @@ export function runChecks(ctx: Ctx, names: { main: readonly string[]; pro: reado
     guard("skipped tests", () => checkSkips(ctx)),
     guard("test quality", () => checkTestQuality(ctx)),
     guard("workflows and build config", () => checkWorkflows(ctx)),
+    guard("tracked generated folders", () => checkTracked(ctx)),
+    guard("code owners", () => {
+      const reg = loadRegisters(ctx, []);
+      return reg ? checkOwners(ctx, reg.crit) : [f("OWNERS", "the registers do not load, so code owner coverage cannot be judged")];
+    }),
     guard("arming sites", () => checkArming(ctx)),
     guard("channels", () => checkChannels(ctx, names)),
     guard("golden-wire file", () => checkGoldenFile(ctx)),

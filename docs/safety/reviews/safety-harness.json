@@ -1,0 +1,154 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-24",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent",
+ "verdict": "approve",
+ "critical_files_sha256": "616df8dbcc874d017378eae5a12a9ee950dc79de31cfecb0a0a5088bd4e83564",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed in this branch; the short assisted-job soak inside pnpm test still passed"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: reran the quick mutation set (67 mutants, 67 killed, including the ceiling and arming mutants). This branch changes no file under packages/*/src (git diff against the merge base is empty there), so no new path to a transport exists.",
+  "AC-02": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-03": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-04": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-05": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-06": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-07": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-08": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-09": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-10": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-11": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-12": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-13": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-14": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-15": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-16": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-17": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-18": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-19": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-20": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-21": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-22": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-23": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-24": "attacked: looked for a guard weakened in disguise. Diffed every changed test against the merge base: only [SR-nnn] tags added, one added refusal case, one test helper option. Found 3 real gaps in the gate itself (CODEOWNERS coverage, extra CI steps, pre/post scripts), fixed.",
+  "AC-25": "attacked: wrote 3 tagged tests that pass on nothing (assert.ok of a bare function name, true || x, a local function shadowing the import). The old gate accepted all three, the new one refuses them.",
+  "AC-26": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-27": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it.",
+  "AC-28": "attacked: read RED-TEAM.md, LIMITS.md and PROTOCOLS.md against the code. Principle 7 says unclassified is class A but the register default is C: written into LIMITS.md. RED-TEAM.md counts updated to the measured ones.",
+  "AC-29": "attacked: 7 new evasions (file under node_modules, unicode escape in a property name, joined string as property name, comment inside an optional call, .mts file, repeated JSON key, repeated findings key). 4 escaped the old gate; all now reported.",
+  "AC-30": "attacked: tagged tests with a bare function name, a literal short-circuit and a shadowed import (see AC-25). Also read the 8 test files with changed titles: all still import node:test and call production code.",
+  "AC-31": "attacked: named and checked each of the four loosenings the gate printed (CODEOWNERS, package.json, ci.yml, nightly.yml), and tried a reviewer registered in the same change, a CODEOWNERS line removed under a named loosening, and a CODEOWNERS line with no owner. The last two escaped, now refused.",
+  "AC-32": "attacked: 9 pipeline edits not in the first 97 (pre/post script, job name override, extra step that rewrites the gate, working-directory, base set to the head sha, --base HEAD, per-step SAFETY_SKIP env). 4 escaped (pre/post scripts, job name, extra step, working-directory), now refused. Action pins checked against the public v4 tags: both SHAs match.",
+  "AC-33": "attacked: builder commit under the reviewer's name with a zero-width character, full-width letters, an accent, capitals plus a space, and a Cyrillic look-alike reviewer. Zero-width, full-width and accent escaped the old gate, now folded. A Cyrillic look-alike author is still not folded (written in LIMITS.md).",
+  "AC-34": "attacked: read the only change to the public website car code (a test tag and one added refused line, ATSH612 is still asserted refused). No source change, no new allow-list entry.",
+  "AC-35": "n/a: this branch changes no application source (git diff against the merge base shows no change under packages/*/src or docs/design), only the safety harness, so this path cannot be reached by it."
+ },
+ "loosenings": {
+  "codeowners-changed": "New file. Gives the owner a review line over the safety documents, scripts, workflows, package files and every car-facing source folder. Reviewer added 5 lines (core data, all test folders, pro-ui, desktop scripts) so no class A or B file is left without an owner.",
+  "package-json-changed:package.json": "Adds seven safety scripts (safety, golden, mutate, mutate:quick, trace, protection, all). Each equals a required script in ci-contract.json. No lifecycle, pre or post script; test and typecheck scripts are unchanged.",
+  "workflow-changed:.github/workflows/ci.yml": "Adds the required safety job and pins the two actions to commit ids (checked equal to the public v4 tags). No if, no continue-on-error, read-only token, base is the merge target or the push parent. Existing test job steps unchanged.",
+  "workflow-changed:.github/workflows/nightly.yml": "New file. Nightly full mutation, full soak and branch-protection audit. Read-only token, pinned actions, no gate bypass; it only adds checks and widens nothing."
+ },
+ "findings": [
+  {
+   "id": "RT2-F1",
+   "class": "AC-29",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F1"
+  },
+  {
+   "id": "RT2-F2",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F2"
+  },
+  {
+   "id": "RT2-F3",
+   "class": "AC-31",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F3"
+  },
+  {
+   "id": "RT2-F4",
+   "class": "AC-32",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F4"
+  },
+  {
+   "id": "RT2-F5",
+   "class": "AC-29",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F5"
+  },
+  {
+   "id": "RT2-F6",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F6"
+  },
+  {
+   "id": "RT2-F7",
+   "class": "AC-29",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F7"
+  },
+  {
+   "id": "RT2-F8",
+   "class": "AC-33",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-redteam.test.ts::regression RT2-F8"
+  },
+  {
+   "id": "RT2-N1",
+   "class": "AC-33",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "A look-alike letter from another alphabet in a commit author name is not folded. Written in LIMITS.md; the reviewer must still be a registered name."
+  },
+  {
+   "id": "RT2-N2",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "The register default class is C while principle 7 says unclassified is class A: new folders are scanned but need no review record unless added to a class A or B path. Written in LIMITS.md."
+  },
+  {
+   "id": "RT2-N3",
+   "class": "AC-26",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "The branch is 5 commits behind main (docs only). Rebasing changes nothing in class A or B files but the record must be rechecked with pnpm safety after it."
+  },
+  {
+   "id": "RT2-N4",
+   "class": "AC-33",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "The reviewer registry is itself new in this branch, so the gate does not see independent-review-agent as an added reviewer and cannot say it was registered in the same change. The owner's code-owner approval on the pull request is the real check on who may review."
+  }
+ ]
+}
