@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DRL_DID, SIM_LIGHT_MODULE, drlBlock } from "../../core/src/pro/index.ts";
+import { DRL_DID, PRO_CAR_VIN, SIM_LIGHT_MODULE, drlBlock } from "../../core/src/pro/index.ts";
 import { Journal } from "../../lab/src/index.ts";
 import { ProSession } from "../src/pro/session.ts";
-import { applyCoding, recoverCoding, undoCoding } from "../src/pro/coding.ts";
+import { applyCoding, otherCarProblem, recoverCoding, undoCoding } from "../src/pro/coding.ts";
 
 const dirs: string[] = [];
 process.on("exit", () => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -87,4 +87,66 @@ test("[SR-059] [H-019] recovery will not finish another car's open write, and le
   await assert.rejects(() => recoverCoding({ ...deps(s), vin: OTHER_VIN }), /different car/);
   assert.equal(light(s).writeCount, writes, "nothing was sent");
   assert.equal(new Journal(join(dir, "write-journal.ndjson")).openTxns().length, 1, "still open, not marked finished");
+});
+
+// ---- Second independent review (independent-review-agent-2): attacks on the car-binding check ----
+const REAL = "WBA8E9C50HK123456";
+const copyOf = (vin: unknown) => ({ vin }) as unknown as Parameters<typeof otherCarProblem>[1];
+
+test("[SR-059] [H-019] AC-04: a copy with no car number, an empty number, a case or space variant, or a number of the simulator is refused", () => {
+  const car = { vin: REAL };
+  assert.equal(otherCarProblem(car, copyOf(REAL)), undefined, "the same car is allowed");
+  for (const v of [null, undefined, "", REAL.toLowerCase(), ` ${REAL}`, `${REAL} `, `${REAL}\u0000`, REAL.slice(0, 16), PRO_CAR_VIN, 12345, {}]) {
+    assert.match(otherCarProblem(car, copyOf(v)) ?? "", /different car/, `refused: ${JSON.stringify(v)}`);
+  }
+  // The app does not know the car's number: nothing matches, not even an empty copy number.
+  assert.match(otherCarProblem({ vin: "" }, copyOf("")) ?? "", /different car/);
+  assert.match(otherCarProblem({ vin: "" }, copyOf(null)) ?? "", /different car/);
+  // A copy whose own number is right but whose vault record says another car, or says nothing (older vault), is refused too.
+  assert.match(otherCarProblem(car, copyOf(REAL), "WBA8E9C50HK000000") ?? "", /different car/);
+  assert.match(otherCarProblem(car, copyOf(REAL), null) ?? "", /different car/);
+  assert.match(otherCarProblem(car, copyOf(REAL), "") ?? "", /different car/);
+  assert.equal(otherCarProblem(car, copyOf(REAL), REAL), undefined);
+});
+
+test("[SR-059] [H-019] AC-04: a legacy copy without a car number field cannot be put back, and nothing is sent or left open", async () => {
+  const { s, dir } = rig();
+  const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
+  await s.codingApply(p.id, "Owner");
+  const backup = { ...((await s.vault.load(p.backupId)).payload as object) } as Record<string, unknown>;
+  delete backup.vin;
+  const writes = light(s).writeCount;
+  const before = [...level(s)];
+  const r = await undoCoding(deps(s), runner(s), "drl-night-dim", backup as unknown as Parameters<typeof undoCoding>[3]);
+  assert.equal(r.job.state, "aborted");
+  assert.match(r.job.reason ?? "", /different car/);
+  assert.equal(light(s).writeCount, writes);
+  assert.deepEqual(level(s), before);
+  assert.equal(new Journal(join(dir, "write-journal.ndjson")).openTxns().length, 0, "no write is left open by a refusal");
+  const { stoppedWrites } = await import("../src/pro/coding.ts");
+  assert.equal(stoppedWrites(join(dir, "write-journal.ndjson")).length, 0, "the app does not claim a stopped write");
+});
+
+test("[SR-059] [H-019] AC-03: a copy of another module of the same car is refused before anything is sent", async () => {
+  const { s } = rig();
+  const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
+  await s.codingApply(p.id, "Owner");
+  const good = (await s.vault.load(p.backupId)).payload as Parameters<typeof undoCoding>[3];
+  const other = { ...good, module_addr: good.module_addr + 1 } as typeof good;
+  const writes = light(s).writeCount;
+  const before = [...level(s)];
+  const r = await undoCoding(deps(s), runner(s), "drl-night-dim", other);
+  assert.notEqual(r.job.state, "done");
+  assert.equal(light(s).writeCount, writes, "nothing was sent");
+  assert.deepEqual(level(s), before);
+});
+
+test("[SR-059] [H-019] AC-12: recovery of an open write whose copy is gone sends nothing and leaves the write open", async () => {
+  const { s, dir } = rig();
+  const j = new Journal(join(dir, "write-journal.ndjson"));
+  j.append("t-no-copy", "txn_open", { module: SIM_LIGHT_MODULE, backup_sha256: "0".repeat(64), original: [], intended: [] });
+  const writes = light(s).writeCount;
+  await s.recover().catch(() => undefined);
+  assert.equal(light(s).writeCount, writes, "nothing was sent");
+  assert.equal(new Journal(join(dir, "write-journal.ndjson")).openTxns().length, 1, "still open");
 });

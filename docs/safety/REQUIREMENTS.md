@@ -557,6 +557,10 @@ The app shall: A copy of another car shall not be restored onto this one.
   - `packages/desktop/test/pro-restore-binding.test.ts::undoCoding itself refuses a copy of another car, whoever calls it`
   - `packages/desktop/test/pro-restore-binding.test.ts::a change reviewed on one car is not written to another`
   - `packages/desktop/test/pro-restore-binding.test.ts::recovery will not finish another car's open write, and leaves it open`
+  - `packages/desktop/test/pro-restore-binding.test.ts::AC-04: a copy with no car number, an empty number, a case or space variant, or a number of the simulator is refused`
+  - `packages/desktop/test/pro-restore-binding.test.ts::AC-04: a legacy copy without a car number field cannot be put back, and nothing is sent or left open`
+  - `packages/desktop/test/pro-restore-binding.test.ts::AC-03: a copy of another module of the same car is refused before anything is sent`
+  - `packages/desktop/test/pro-restore-binding.test.ts::AC-12: recovery of an open write whose copy is gone sends nothing and leaves the write open`
 
 ### SR-060 (vault, tested)
 
@@ -580,6 +584,7 @@ The app shall: The vault shall write whole files or none (no half-written file).
   - `packages/desktop/test/pro-vault-disk.test.ts::a write that cannot finish leaves no half file and no temporary file`
   - `packages/desktop/test/pro-vault-disk.test.ts::a crash between the temporary file and the rename is ignored and does not block the next save`
   - `packages/desktop/test/pro-vault-disk.test.ts::the file is flushed to disk before the rename, and the folder is flushed after it`
+  - `packages/desktop/test/pro-vault-disk.test.ts::AC-13: if the folder cannot be flushed, the save fails and the caller is told, never a quiet success`
 
 ### SR-062 (vault, partial)
 

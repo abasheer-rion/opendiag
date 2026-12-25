@@ -1066,6 +1066,118 @@
    "tests": [
     "packages/site/test/car.test.ts"
    ]
+  },
+  {
+   "id": "M-071",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "  const same = d.vin !== \"\" && backup.vin === d.vin && (storedVin === undefined || storedVin === d.vin);",
+   "replace": "  const same = backup.vin === d.vin && (storedVin === undefined || storedVin === d.vin);",
+   "why": "the car binding accepts an empty car number on both sides",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-072",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "  const same = d.vin !== \"\" && backup.vin === d.vin && (storedVin === undefined || storedVin === d.vin);",
+   "replace": "  const same = d.vin !== \"\" && true && (storedVin === undefined || storedVin === d.vin);",
+   "why": "the car binding stops comparing the copy's own car number",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-073",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "  const same = d.vin !== \"\" && backup.vin === d.vin && (storedVin === undefined || storedVin === d.vin);",
+   "replace": "  const same = d.vin !== \"\" && backup.vin === d.vin;",
+   "why": "the car binding ignores the car number stored with the copy in the vault",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-074",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "  const steps: Step[] = [\n    sameCarStep(d, backup),\n    ...commonChecks(d, f),\n    cc.pre,\n    {\n      id: \"rehearse\",",
+   "replace": "  const steps: Step[] = [\n    ...commonChecks(d, f),\n    cc.pre,\n    {\n      id: \"rehearse\",",
+   "why": "apply no longer checks the copy belongs to this car",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-075",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "    sameCarStep(d, backup),\n    ...commonChecks(d, f),\n    cc.pre,\n    {\n      id: \"compare\",",
+   "replace": "    ...commonChecks(d, f),\n    cc.pre,\n    {\n      id: \"compare\",",
+   "why": "undo no longer checks the copy belongs to this car",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-076",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "    if (bad) throw new Error(`An unfinished write is still open for a different car.",
+   "replace": "    if (false) throw new Error(`An unfinished write is still open for a different car.",
+   "why": "recovery finishes an open write of another car",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-077",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "    if (other) throw new IpcRejected(`coding-undo: ${other}`);",
+   "replace": "    if (false) throw new IpcRejected(`coding-undo: ${other}`);",
+   "why": "the session's undo door stops checking the vault's car number",
+   "requirements": [
+    "SR-059"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts"
+   ]
+  },
+  {
+   "id": "M-078",
+   "tier": "quick",
+   "file": "packages/core/src/store.ts",
+   "find": "    fsyncSync(dfd);",
+   "replace": "    void dfd;",
+   "why": "a vault write no longer flushes the folder after the rename",
+   "requirements": [
+    "SR-061"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-vault-disk.test.ts"
+   ]
   }
  ]
 }

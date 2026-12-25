@@ -115,3 +115,30 @@ test("[SR-061] [H-020] the file is flushed to disk before the rename, and the fo
   }
   assert.deepEqual(log, ["fsync file", "rename", "fsync folder"]);
 });
+
+test("[SR-061] [H-020] AC-13: if the folder cannot be flushed, the save fails and the caller is told, never a quiet success", async () => {
+  const { dir, vault } = rig();
+  const opened = new Map<number, string>();
+  const realOpen = fs.openSync;
+  const realFsync = fs.fsyncSync;
+  mock.method(fs, "openSync", (...a: Parameters<typeof fs.openSync>) => {
+    const fd = realOpen(...a);
+    opened.set(fd, String(a[0]));
+    return fd;
+  });
+  mock.method(fs, "fsyncSync", (fd: number) => {
+    if (opened.get(fd) === dir) throw Object.assign(new Error("EIO: folder flush failed"), { code: "EIO" });
+    return realFsync(fd);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(() => vault.save("coding-backup", "one", "WBA00000000000001", good("a")), /EIO/);
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  // The next save still works and never reuses or overwrites the file of the failed one.
+  const m = await vault.save("coding-backup", "two", "WBA00000000000001", good("b"));
+  assert.ok(m.ok);
+  assert.equal(only(dir).length, 2, "the first file stays; the second has its own number");
+});

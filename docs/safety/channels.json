@@ -318,6 +318,18 @@
     "recover"
    ],
    "note": "owner's answer to a put-back question; drives the same reviewed write channels"
+  },
+  {
+   "name": "pro:srs-read",
+   "class": "read",
+   "method": "srsRead",
+   "note": "airbag investigator: fault list, two records of one code and four identity blocks, through the look gate and the srsLookOnly wall; may save the read to its own vault folder; clears and writes nothing"
+  },
+  {
+   "name": "pro:srs-history",
+   "class": "look-only",
+   "method": "srsHistory",
+   "note": "lists saved airbag reads from the vault, sends no frame to any module"
   }
  ]
 }

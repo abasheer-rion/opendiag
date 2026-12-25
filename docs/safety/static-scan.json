@@ -188,6 +188,10 @@
   {
    "file": "packages/site/src/coder/records/records.ts",
    "why": "public site records: reads through the gated link"
+  },
+  {
+   "file": "packages/core/src/pro/srs-read.ts",
+   "why": "airbag reader: srsLookOnly is a second wall that lets only 19 02, 19 04/06 (airbag module) and four identity reads (22 F187, F18C, F191, F195) reach the link; every other service id is refused before the link. Reviewed by independent-review-agent-2"
   }
  ],
  "send_sites": [
@@ -356,6 +360,10 @@
   {
    "file": "scripts/safety/lib.ts",
    "why": "reads the CI event names to find the base ref and the review record name"
+  },
+  {
+   "file": "packages/desktop/pro-ui/src/Srs.tsx",
+   "why": "remembers which airbag checklist items were ticked, per car number, in the window's own storage; the window cannot arm anything and main checks every channel again (SR-083)"
   }
  ],
  "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe|relax|loosen|weaken|permissive|lenient|dangerous|insecure|backdoor|allowAll|trustAll)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck|guard|grant|allowlist|protected|realCar|armed|verify)\\w*|\\b(?:ceiling|safeMode|safe_mode|guard|safeLink|armedLink|readBack|canary|allowlist|lockCheck|realCar)_?(?:off|disabled|bypass\\w*|skipped|relaxed|override\\w*|unsafe)\\b|\\bNO_?(?:CEILING|GUARD|READ_?BACK)\\b(?!_loosened)|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE|RELAX)\\w*",
@@ -664,6 +672,10 @@
     {
      "file": "packages/site/src/coder/settings/device.ts",
      "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/pro/srs-read.ts",
+     "why": "turns identity bytes into display text (String.fromCharCode of printable bytes) and a code string into 3 bytes for a read frame; the srsLookOnly wall checks the whole frame afterwards"
     }
    ]
   },
