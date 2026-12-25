@@ -36,7 +36,7 @@ Notes on step 9 and 10:
 3. Read the code and its status, then look up what the code points to (circuit, seat, belt, sensor, module). [multi]
 4. Do the visual and connector checks (section 2.4). [multi]
 5. Only then measurements or part swaps, by a trained person with service information. [multi]
-6. After repair: clear the airbag module faults, run a new vehicle test, confirm nothing returns. [multi: several BMW bulletins]
+6. After repair, professionals clear the airbag module faults with factory tools, run a new vehicle test and confirm nothing returns. [multi: several BMW bulletins] OpenDiag does not do the clear step for restraint modules; it only re-reads and compares.
 7. If the control unit was replaced or reprogrammed: coding, and for seat occupancy, calibration may be needed. [multi: BMW and general SRS articles]
 
 ### 2.2 Safety precautions
@@ -63,7 +63,7 @@ Notes on step 9 and 10:
 | Read status, snapshot data, battery voltage | Replace the control unit, then program and code it |
 | Check the seat: nothing on the passenger seat (phones and laptops have triggered the lamp in one bulletin), seat dry, wiring under seat not trapped or unplugged (battery off and wait first) | Calibrate seat occupancy sensing |
 | Visual check that connectors under seats and at the belt buckles are fully seated, with the battery off and the wait observed | Replace sensors, clocksprings, pretensioners, belts |
-| Re-read after fixing, clear only non-crash entries through existing guards, road test | Anything after a crash flag or deployment |
+| Re-read after fixing, road test, watch that the car itself drops the lamp. OpenDiag never clears a restraint module (the guards mark it read-only) | Clearing stored restraint entries, anything after a crash flag or deployment |
 
 Sources: [multi] for the general split; the seat items come from NHTSA-hosted BMW bulletins listing the F30 for passenger seat occupancy codes (moisture, mat ground connection and shielding, items on the seat).
 
@@ -113,7 +113,7 @@ Works for any code. Nothing here names a specific code. Rules come from data (pa
 10. **Proof-of-fix test.** Defined before the repair:
     - Re-scan all modules, key cycled.
     - The target fault is gone, or not active; no new faults.
-    - Clear only if class allows it and the repair is done. Save before and after.
+    - Clear only if class allows it (never for restraint, brakes, steering, driver-assist, immobiliser or unknown modules) and the repair is done. Save before and after.
     - Watch: N clean drive cycles (guess: 3 for general, longer for intermittent), re-scan at the end.
     - If it returns: go one rung down the ladder, or hand to a specialist with the saved report.
 
