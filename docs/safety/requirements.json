@@ -828,7 +828,8 @@
     "packages/core/src/pro/vault.ts"
    ],
    "tests": [
-    "packages/core/test/pro-jobs.test.ts::vault: saves, reads back, chains, and shows a tampered file as bad"
+    "packages/core/test/pro-jobs.test.ts::vault: saves, reads back, chains, and shows a tampered file as bad",
+    "packages/desktop/test/pro-vault-disk.test.ts::the newest file torn in half (a crash during the last save) is found and never trusted"
    ],
    "status": "tested"
   },
@@ -875,11 +876,17 @@
     "H-019"
    ],
    "code": [
-    "packages/desktop/src/pro/coding.ts"
+    "packages/desktop/src/pro/coding.ts",
+    "packages/desktop/src/pro/session.ts"
    ],
-   "tests": [],
-   "status": "untested",
-   "note": "A car-number check on restore is not pinned by a test of its own. Verify and add a test."
+   "tests": [
+    "packages/desktop/test/pro-restore-binding.test.ts::Undo of a copy saved on another car is refused and sends nothing",
+    "packages/desktop/test/pro-restore-binding.test.ts::the same car still gets its Undo",
+    "packages/desktop/test/pro-restore-binding.test.ts::undoCoding itself refuses a copy of another car, whoever calls it",
+    "packages/desktop/test/pro-restore-binding.test.ts::a change reviewed on one car is not written to another",
+    "packages/desktop/test/pro-restore-binding.test.ts::recovery will not finish another car's open write, and leaves it open"
+   ],
+   "status": "tested"
   },
   {
    "id": "SR-060",
@@ -894,7 +901,8 @@
    ],
    "tests": [
     "packages/core/test/pro-jobs.test.ts::vault: a disk that does not read back the same stops the save",
-    "packages/core/test/pro-jobs.test.ts::a damaged vault file is never overwritten"
+    "packages/core/test/pro-jobs.test.ts::a damaged vault file is never overwritten",
+    "packages/desktop/test/pro-vault-disk.test.ts::the newest file torn in half (a crash during the last save) is found and never trusted"
    ],
    "status": "tested"
   },
@@ -906,11 +914,16 @@
     "H-020"
    ],
    "code": [
-    "packages/desktop/src/pro/disk.ts"
+    "packages/desktop/src/pro/disk.ts",
+    "packages/core/src/store.ts"
    ],
-   "tests": [],
-   "status": "untested",
-   "note": "Atomic replace is tested for the lease file (pro-lock), not directly for the vault disk adapter. Add a test."
+   "tests": [
+    "packages/desktop/test/pro-vault-disk.test.ts::a saved file is whole, private, and leaves no temporary file behind",
+    "packages/desktop/test/pro-vault-disk.test.ts::a write that cannot finish leaves no half file and no temporary file",
+    "packages/desktop/test/pro-vault-disk.test.ts::a crash between the temporary file and the rename is ignored and does not block the next save",
+    "packages/desktop/test/pro-vault-disk.test.ts::the file is flushed to disk before the rename, and the folder is flushed after it"
+   ],
+   "status": "tested"
   },
   {
    "id": "SR-062",

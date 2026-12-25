@@ -366,9 +366,8 @@
     "SR-058",
     "SR-059"
    ],
-   "residual_risk": "The copy is hash-checked and must match the module's current state before it is used. Whether a copy from another car is refused is not proven.",
-   "status": "open",
-   "open_gaps": "Suspected gap, not confirmed: coding.ts stores the car number with each saved copy but a search found no check that it equals the connected car on restore, and no test (SR-059). Verify, then fix or pin with a test."
+   "residual_risk": "A copy is hash-checked, must match the module's current state, and must carry this car's number (checked in the app, then again by the engine). Proven on the simulator only; no real car has swapped.",
+   "status": "mitigated-tested"
   },
   {
    "id": "H-020",
@@ -387,9 +386,8 @@
     "SR-061",
     "SR-062"
    ],
-   "residual_risk": "A second copy is kept outside the vault. Loss of both copies is possible.",
-   "status": "open",
-   "open_gaps": "No test pins that the vault disk adapter writes whole files or none (SR-061). The code appears to use a temp file and link, but that is unverified here."
+   "residual_risk": "Torn, truncated, empty and edited files show as bad and block saves. A second copy is kept outside the vault. Loss of both copies, or deleting the newest file whole, is not detected.",
+   "status": "mitigated-tested"
   },
   {
    "id": "H-021",

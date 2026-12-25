@@ -3,20 +3,6 @@
  "note": "A waiver lets one requirement stay untested for a short, dated time. It needs an owner and an expiry no more than 120 days after it was created. An expired waiver fails the safety gate. A requirement that gets a test loses its waiver. Waivers are proposed by the builder; the owner confirms by merging the pull request that carries them.",
  "waivers": [
   {
-   "requirement": "SR-059",
-   "reason": "Suspected defect H-019: restore may not check that a saved copy belongs to the connected car. No test of its own yet. Blocks first-car stage 2.",
-   "owner": "abasheer-rion",
-   "created": "2026-12-24",
-   "expires": "2027-01-31"
-  },
-  {
-   "requirement": "SR-061",
-   "reason": "The vault disk adapter's whole-file-or-none write is not tested directly; only the lease file is. A test is needed.",
-   "owner": "abasheer-rion",
-   "created": "2026-12-24",
-   "expires": "2027-02-28"
-  },
-  {
    "requirement": "SR-075",
    "reason": "Process rule that every field defect becomes a regression test. It cannot be machine-checked until a first incident exists; the incident protocol in PROTOCOLS.md holds it.",
    "owner": "abasheer-rion",

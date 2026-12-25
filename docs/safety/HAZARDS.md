@@ -13,9 +13,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 ## Summary
 
 - 48 hazards: 26 S1, 19 S2, 3 S3.
-- mitigated-tested: 27
+- mitigated-tested: 29
 - mitigated-unproven: 10
-- open: 9
+- open: 7
 - accepted: 2
 
 ## Status values
@@ -47,8 +47,8 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-016 | S2 | mitigated-tested | Emissions codes hidden | SR-047, SR-049, SR-053 |
 | H-017 | S2 | mitigated-unproven | Adapter lies or is a clone | SR-005, SR-016, SR-054 |
 | H-018 | S2 | mitigated-tested | Slow or out-of-step reply taken as the answer | SR-016, SR-017, SR-055 |
-| H-019 | S1 | open | Restore writes the wrong value | SR-056, SR-057, SR-058, SR-059 |
-| H-020 | S2 | open | Vault file corrupted or tampered | SR-056, SR-060, SR-061, SR-062 |
+| H-019 | S1 | mitigated-tested | Restore writes the wrong value | SR-056, SR-057, SR-058, SR-059 |
+| H-020 | S2 | mitigated-tested | Vault file corrupted or tampered | SR-056, SR-060, SR-061, SR-062 |
 | H-021 | S1 | mitigated-tested | Wrong backup restored | SR-057, SR-058 |
 | H-022 | S2 | open | App update changes safety behaviour | SR-070, SR-071, SR-072, SR-073 |
 | H-023 | S1 | open | A bug in the guards themselves | SR-001, SR-009, SR-066, SR-067, SR-068, SR-069 |
@@ -232,21 +232,19 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ### H-019 Restore writes the wrong value
 
-- Severity: S1. Status: open.
+- Severity: S1. Status: mitigated-tested.
 - What goes wrong: The put-back writes a copy that is not the original (wrong copy, wrong block, corrupted copy).
 - Cause paths: stale or tampered backup; two backups confused; copy of another car.
 - Controls: SR-056, SR-057, SR-058, SR-059 (see REQUIREMENTS.md).
-- Residual risk: The copy is hash-checked and must match the module's current state before it is used. Whether a copy from another car is refused is not proven.
-- Open gap: Suspected gap, not confirmed: coding.ts stores the car number with each saved copy but a search found no check that it equals the connected car on restore, and no test (SR-059). Verify, then fix or pin with a test.
+- Residual risk: A copy is hash-checked, must match the module's current state, and must carry this car's number (checked in the app, then again by the engine). Proven on the simulator only; no real car has swapped.
 
 ### H-020 Vault file corrupted or tampered
 
-- Severity: S2. Status: open.
+- Severity: S2. Status: mitigated-tested.
 - What goes wrong: The saved-copy store is damaged, so a restore is impossible or wrong.
 - Cause paths: disk error; half-written file; user edits a file; disk full.
 - Controls: SR-056, SR-060, SR-061, SR-062 (see REQUIREMENTS.md).
-- Residual risk: A second copy is kept outside the vault. Loss of both copies is possible.
-- Open gap: No test pins that the vault disk adapter writes whole files or none (SR-061). The code appears to use a temp file and link, but that is unverified here.
+- Residual risk: Torn, truncated, empty and edited files show as bad and block saves. A second copy is kept outside the vault. Loss of both copies, or deleting the newest file whole, is not detected.
 
 ### H-021 Wrong backup restored
 

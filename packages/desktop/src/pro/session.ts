@@ -33,7 +33,7 @@ import {
 import type { ArmOptions, ArmedLink, ArmedStatus, ClearArmer, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import type { SimEcu } from "../../../core/src/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
-import { applyCoding, leaveStoppedWrites, openWrites, planCoding, plainRefusal, recoverCoding, rollingBack, stoppedWrites, undoCoding } from "./coding.ts";
+import { applyCoding, leaveStoppedWrites, openWrites, otherCarProblem, planCoding, plainRefusal, recoverCoding, rollingBack, stoppedWrites, undoCoding } from "./coding.ts";
 import type { Armer, CodingDeps, CodingProposal } from "./coding.ts";
 import { uptime } from "node:os";
 import { DiskLeaseStorage, DiskStorage, pidAlive } from "./disk.ts";
@@ -1248,6 +1248,8 @@ export class ProSession {
     this.notHeldByAssist();
     const entry = await this.vault.load(backupId);
     if (entry.kind !== "coding-backup") throw new IpcRejected("coding-undo: that is not a coding backup");
+    const other = otherCarProblem(this.codingDeps(ack), entry.payload as Backup, entry.vin);
+    if (other) throw new IpcRejected(`coding-undo: ${other}`);
     return this.withLease(() => this.cancellable("undo", async () => {
       await this.requireFem();
       const w = this.watchers.step;

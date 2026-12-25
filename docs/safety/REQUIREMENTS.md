@@ -14,9 +14,9 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 ## Summary
 
 - 94 requirements.
-- tested: 74
+- tested: 76
 - partial: 10
-- untested: 4
+- untested: 2
 - manual: 6
 
 ## Not yet proven by an automated test
@@ -27,8 +27,6 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 | SR-032 | partial | The numbers are now pinned by a test, so loosening them fails. They are still guesses: no real car has validated them. A stage-4 evidence record is still missing. |
 | SR-033 | partial | Check logic is tested on the simulator. Real signals are unproven. |
 | SR-048 | partial | Blocked fixtures exist under packages/core/test/fixtures/packs/blocked; the tests are pack-wide, not specific to Pro entries. |
-| SR-059 | untested | A car-number check on restore is not pinned by a test of its own. Verify and add a test. |
-| SR-061 | untested | Atomic replace is tested for the lease file (pro-lock), not directly for the vault disk adapter. Add a test. |
 | SR-062 | partial | probe() exists and is simulated; a real full disk is not tested. |
 | SR-073 | manual | Exists in ci.yml. Branch protection requiring it is a GitHub setting that was not inspected. |
 | SR-074 | manual | CI uses --frozen-lockfile. No dependency review or provenance exists. |
@@ -524,6 +522,7 @@ The app shall: A saved copy shall carry a hash chain, and a tampered file shall 
 - Code: `packages/core/src/pro/vault.ts`
 - Tests: 
   - `packages/core/test/pro-jobs.test.ts::vault: saves, reads back, chains, and shows a tampered file as bad`
+  - `packages/desktop/test/pro-vault-disk.test.ts::the newest file torn in half (a crash during the last save) is found and never trusted`
 
 ### SR-057 (vault, tested)
 
@@ -546,14 +545,18 @@ The app shall: A restore from a copy no change used, or from a record that does 
   - `packages/desktop/test/pro-controls.test.ts::Undo of a saved copy that no change used is refused`
   - `packages/desktop/test/pro-controls.test.ts::Undo with an old-shape record that does not even say what it wrote is refused`
 
-### SR-059 (vault, untested)
+### SR-059 (vault, tested)
 
 The app shall: A copy of another car shall not be restored onto this one.
 
 - Controls hazards: H-019
-- Code: `packages/desktop/src/pro/coding.ts`
-- Tests: none
-- Note: A car-number check on restore is not pinned by a test of its own. Verify and add a test.
+- Code: `packages/desktop/src/pro/coding.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-restore-binding.test.ts::Undo of a copy saved on another car is refused and sends nothing`
+  - `packages/desktop/test/pro-restore-binding.test.ts::the same car still gets its Undo`
+  - `packages/desktop/test/pro-restore-binding.test.ts::undoCoding itself refuses a copy of another car, whoever calls it`
+  - `packages/desktop/test/pro-restore-binding.test.ts::a change reviewed on one car is not written to another`
+  - `packages/desktop/test/pro-restore-binding.test.ts::recovery will not finish another car's open write, and leaves it open`
 
 ### SR-060 (vault, tested)
 
@@ -564,15 +567,19 @@ The app shall: A vault file that does not read back the same shall stop the save
 - Tests: 
   - `packages/core/test/pro-jobs.test.ts::vault: a disk that does not read back the same stops the save`
   - `packages/core/test/pro-jobs.test.ts::a damaged vault file is never overwritten`
+  - `packages/desktop/test/pro-vault-disk.test.ts::the newest file torn in half (a crash during the last save) is found and never trusted`
 
-### SR-061 (vault, untested)
+### SR-061 (vault, tested)
 
 The app shall: The vault shall write whole files or none (no half-written file).
 
 - Controls hazards: H-020
-- Code: `packages/desktop/src/pro/disk.ts`
-- Tests: none
-- Note: Atomic replace is tested for the lease file (pro-lock), not directly for the vault disk adapter. Add a test.
+- Code: `packages/desktop/src/pro/disk.ts`, `packages/core/src/store.ts`
+- Tests: 
+  - `packages/desktop/test/pro-vault-disk.test.ts::a saved file is whole, private, and leaves no temporary file behind`
+  - `packages/desktop/test/pro-vault-disk.test.ts::a write that cannot finish leaves no half file and no temporary file`
+  - `packages/desktop/test/pro-vault-disk.test.ts::a crash between the temporary file and the rename is ignored and does not block the next save`
+  - `packages/desktop/test/pro-vault-disk.test.ts::the file is flushed to disk before the rename, and the folder is flushed after it`
 
 ### SR-062 (vault, partial)
 
