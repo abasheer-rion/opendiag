@@ -36,11 +36,11 @@ async function connected(options: SimAdapterOptions = {}) {
   return { link, log, storage, store: createScanStore(() => storage) };
 }
 
-test("gate: reads and setup pass; writes, clears, resets, sessions and routines do not", () => {
+test("[SR-098] gate: reads and setup pass; writes, clears, resets, sessions and routines do not", () => {
   for (const ok of ["ATZ", "ATSH6F1", "ATCEA12", "ATCRA612", "ATFCSD12300000", "0100", "020000", "03", "07", "0902", "0A", "1902FF", "1904030100FF", "1906030100FF", "22F190", "3E00", "1001"]) {
     assert.ok(allowedLine(ok + "\r"), ok);
   }
-  for (const no of ["04", "14FFFFFF", "1101", "1003", "1002", "2701", "2E300001", "2F0100", "31010203", "3400", "3601", "3700", "8502", "1901", "0801", "3E80", "ATCAF0", "ATSH612", "ATPP2CSV01", "ATMA", "22F190\r04", "0100 ", "ATFCSD12000000"]) {
+  for (const no of ["04", "14FFFFFF", "1101", "1003", "1002", "2701", "2E300001", "2F0100", "31010203", "3400", "3601", "3700", "8502", "1901", "0801", "3E80", "ATCAF0", "ATSH612", "ATPP", "ATPP2CSV01", "ATMA", "22F190\r04", "0100 ", "ATFCSD12000000"]) {
     assert.ok(!allowedLine(no + "\r"), no);
   }
   assert.ok(!allowedLine("03"), "needs its carriage return");

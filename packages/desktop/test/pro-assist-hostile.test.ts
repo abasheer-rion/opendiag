@@ -67,7 +67,7 @@ test("hostile: the connection is swapped for a new one at every stage, and the e
   assert.ok(reached >= 5, `the swap landed in ${reached} stages`);
 });
 
-test("hostile: the ignition goes off at every stage, and the ending is still true", async () => {
+test("[SR-034] hostile: the ignition goes off at every stage, and the ending is still true", async () => {
   let reached = 0;
   for (const at of STAGES.map((s) => s.id).filter((id) => id !== "identify")) {
     await withRig(async (x) => {
@@ -115,7 +115,7 @@ test("hostile: a Restore the module refuses is not shown as a success", async ()
   });
 });
 
-test("hostile: Stop pressed twice, and again after the end, always answers", async () => {
+test("[SR-092] hostile: Stop pressed twice, and again after the end, always answers", async () => {
   await withRig(async (x) => {
     const hit = atStage(x, "dryrun", () => {
       assistFor(x.s).stop();
@@ -129,7 +129,7 @@ test("hostile: Stop pressed twice, and again after the end, always answers", asy
   });
 });
 
-test("hostile: a stale arm cannot write after the job: the link made for the write is dead afterwards", async () => {
+test("[SR-019] hostile: a stale arm cannot write after the job: the link made for the write is dead afterwards", async () => {
   await withRig(async (x) => {
     let kept: { request(t: number, d: Uint8Array): Promise<Uint8Array> } | undefined;
     x.link.faults = {

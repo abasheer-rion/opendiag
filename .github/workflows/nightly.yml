@@ -1,0 +1,60 @@
+name: Nightly safety
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Full mutation check (every mutant, including the slow ones)
+        run: pnpm safety:mutate
+      - name: Golden wire
+        run: pnpm safety:golden --strict
+
+  full-soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Full assisted-job soak
+        env:
+          OPENDIAG_FULL_SOAK: "1"
+        run: node --expose-gc --test packages/sim/test/assist-soak.test.ts
+
+  # Reads the repository's branch protection and fails when the safety check is not required, a code owner does not have to
+  # approve, or the rules do not apply to admins. Needs a token that can read branch protection (secret BRANCH_AUDIT_TOKEN).
+  # With no token the job fails: protection that cannot be checked is treated as missing.
+  protection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.BRANCH_AUDIT_TOKEN }}
+      GITHUB_REPOSITORY_AUDIT: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Branch protection audit
+        run: pnpm safety:protection

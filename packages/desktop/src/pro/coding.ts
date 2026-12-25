@@ -403,6 +403,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
 
   const change = { target: address, backup, changes: [{ id: f.optionId, raw: proposal.to.raw }] };
   const steps: Step[] = [
+    sameCarStep(d, backup),
     ...commonChecks(d, f),
     cc.pre,
     {
@@ -512,6 +513,23 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   return { job, ...(done ? { done } : {}) };
 }
 
+/** A saved copy only goes back onto the car it was made on. Both the number the vault stored and the one inside the copy must be this car's. */
+export function otherCarProblem(d: Pick<CodingDeps, "vin">, backup: Pick<Backup, "vin">, storedVin?: string | null): string | undefined {
+  const same = d.vin !== "" && backup.vin === d.vin && (storedVin === undefined || storedVin === d.vin);
+  return same ? undefined : "This saved copy was made on a different car (or the car's number is not known), so it will not be used here. Nothing was sent.";
+}
+
+const sameCarStep = (d: Pick<CodingDeps, "vin">, backup: Pick<Backup, "vin">): Step => ({
+  id: "same-car",
+  label: "Saved copy belongs to this car",
+  kind: "check",
+  async run() {
+    const bad = otherCarProblem(d, backup);
+    if (bad) throw new CheckFailed(bad);
+    return "Same car";
+  },
+});
+
 /** What a saved copy's own change record says the module should hold now, or why that cannot be known. */
 export async function expectedHolding(d: CodingDeps, f: ProFeature, backup: Backup): Promise<{ hex: string; undoneAlready: boolean } | { problem: string }> {
   const did = optionOf(f).block.did;
@@ -567,6 +585,7 @@ export async function undoCoding(d: CodingDeps, runner: JobRunner, featureId: st
   const jobId = crypto.randomUUID();
   const cc = codingChecks(d, f, optionOf(f).default_raw ?? 0, jobId, `Undo: ${f.name}`, true);
   const steps: Step[] = [
+    sameCarStep(d, backup),
     ...commonChecks(d, f),
     cc.pre,
     {
@@ -670,6 +689,13 @@ export async function recoverCoding(d: CodingDeps): Promise<{ txn: string; state
   assertWritesEnabled(d.adapter, d.mode);
   const metas = (await d.vault.list()).filter((m) => m.kind === "coding-backup" && m.ok);
   const backups = await Promise.all(metas.map(async (m) => (await d.vault.load(m.id)).payload as Backup));
+  // An open write belongs to the car it started on. On any other car it stays open and nothing is sent.
+  for (const txn of open) {
+    const sha = journal.forTxn(txn).find((r) => r.ev === "txn_open")?.backup_sha256;
+    const b = backups.find((x) => x.sha256 === sha);
+    const bad = b ? otherCarProblem(d, b) : undefined;
+    if (bad) throw new Error(`An unfinished write is still open for a different car. ${bad}`);
+  }
   const out: { txn: string; state: string }[] = [];
   const modules = [...new Set(open.map((t) => journal.forTxn(t).find((r) => r.ev === "txn_open")?.module).filter((m): m is number => typeof m === "number"))];
   for (const module of modules) {

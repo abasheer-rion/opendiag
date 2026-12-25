@@ -36,7 +36,7 @@ function car(name = "simulator") {
   return t;
 }
 
-test("the ceiling: all 256 service ids, with and without a grant, only the listed ones ever pass", () => {
+test("[SR-001] the ceiling: all 256 service ids, with and without a grant, only the listed ones ever pass", () => {
   const listed = new Set(CEILING_SERVICES.keys());
   const passedNoGrant: number[] = [];
   const passedGrant: number[] = [];
@@ -56,7 +56,7 @@ test("the ceiling: all 256 service ids, with and without a grant, only the liste
   assert.equal(passedNoGrant.includes(0x27), false);
 });
 
-test("the ceiling: every service that changes a car is refused, with a permission or without", () => {
+test("[SR-001] the ceiling: every service that changes a car is refused, with a permission or without", () => {
   for (const sid of [0x11, 0x14, 0x23, 0x28, 0x2a, 0x2f, 0x31, 0x34, 0x35, 0x36, 0x37, 0x38, 0x3d, 0x83, 0x85, 0x87]) {
     for (const g of [undefined, grant("sim-key")]) {
       const v = checkFrame(T, Uint8Array.of(sid, 0x01, 0x00, 0x00), g, 0);
@@ -65,7 +65,7 @@ test("the ceiling: every service that changes a car is refused, with a permissio
   }
 });
 
-test("the ceiling: sessions. Default passes, extended needs permission for that module, programming and the rest never", () => {
+test("[SR-003] the ceiling: sessions. Default passes, extended needs permission for that module, programming and the rest never", () => {
   assert.equal(checkFrame(T, Uint8Array.of(0x10, 0x01), undefined, 0).ok, true);
   assert.equal(checkFrame(T, Uint8Array.of(0x10, 0x03), undefined, 0).ok, false);
   assert.equal(checkFrame(T, Uint8Array.of(0x10, 0x03), grant(), 0).ok, true);
@@ -77,7 +77,7 @@ test("the ceiling: sessions. Default passes, extended needs permission for that 
   }
 });
 
-test("the ceiling: unlock. No frame with 'none', the seed only with 'seed', the key only for the simulator", () => {
+test("[SR-044] the ceiling: unlock. No frame with 'none', the seed only with 'seed', the key only for the simulator", () => {
   const seed = Uint8Array.of(0x27, 0x01);
   const key = Uint8Array.of(0x27, 0x02, 1, 2, 3, 4);
   assert.equal(checkFrame(T, seed, grant("none"), 0).ok, false);
@@ -89,7 +89,7 @@ test("the ceiling: unlock. No frame with 'none', the seed only with 'seed', the 
   for (let sub = 0; sub < 256; sub++) if (sub !== 1 && sub !== 2) assert.equal(checkFrame(T, Uint8Array.of(0x27, sub), grant("sim-key"), 0).ok, false, `27 ${sub}`);
 });
 
-test("the ceiling: a write needs the right module, a listed block, the exact length and only the bits that were granted", () => {
+test("[SR-002][SR-006] the ceiling: a write needs the right module, a listed block, the exact length and only the bits that were granted", () => {
   assert.equal(checkFrame(T, w(intended), grant(), 0).ok, true);
   assert.equal(checkFrame(T, w(saved), grant(), 0).ok, true, "the saved copy itself always passes");
   assert.equal(checkFrame(0x41, w(intended), grant(), 0).ok, false, "wrong module");
@@ -107,7 +107,7 @@ test("the ceiling: a write needs the right module, a listed block, the exact len
   assert.equal(checkFrame(T, Uint8Array.of(0x3e, 0x80), undefined, 0).ok, true);
 });
 
-test("safe mode: a read-only link sends reads and refuses everything else before it reaches the car", async () => {
+test("[SR-009] safe mode: a read-only link sends reads and refuses everything else before it reaches the car", async () => {
   const c = car();
   const s = new SafeLink(c);
   await s.request(T, Uint8Array.of(0x22, 0xf1, 0x90));
@@ -125,7 +125,7 @@ test("safe mode: a read-only link sends reads and refuses everything else before
   assert.ok(s.refused > 200);
 });
 
-test("armed: only arm() builds one, and it will not send unlock keys over a real adapter", () => {
+test("[SR-009][SR-044] armed: only arm() builds one, and it will not send unlock keys over a real adapter", () => {
   assert.throws(() => new (ArmedLink as unknown as new (...a: unknown[]) => ArmedLink)(Symbol("x"), car(), spec(), "change", {}), TypeError);
   assert.throws(() => arm(car("ENET adapter"), spec("sim-key")), /simulator/);
   assert.doesNotThrow(() => arm(car("simulator"), spec("sim-key"), { keepAliveMs: false }).end());
@@ -138,7 +138,7 @@ const clock = () => {
 };
 const opts = (c: ReturnType<typeof clock>, extra: object = {}) => ({ now: c.now, sleep: async (ms: number) => void (c.t += ms), keepAliveMs: false as const, ttlMs: 1000, ...extra });
 
-test("armed: a write goes through, then a second write is refused until the block is read back", async () => {
+test("[SR-008] armed: a write goes through, then a second write is refused until the block is read back", async () => {
   const c = clock();
   const raw = car();
   const a = arm(raw, spec(), opts(c));
@@ -148,7 +148,7 @@ test("armed: a write goes through, then a second write is refused until the bloc
   assert.equal(raw.sent.filter((d) => d[0] === 0x2e).length, 1);
 });
 
-test("armed: read back between writes works, and a gap is kept after each write", async () => {
+test("[SR-007] armed: read back between writes works, and a gap is kept after each write", async () => {
   const c = clock();
   const raw = car();
   const a = arm(raw, spec(), opts(c, { gapMs: 300 }));
@@ -160,7 +160,7 @@ test("armed: read back between writes works, and a gap is kept after each write"
   assert.equal(a.status().writes, 2);
 });
 
-test("armed: the time runs out, then writes are refused, and the saved copy can still go back", async () => {
+test("[SR-017] armed: the time runs out, then writes are refused, and the saved copy can still go back", async () => {
   const c = clock();
   const raw = car();
   const a = arm(raw, spec(), opts(c, { gapMs: 0 }));
@@ -188,7 +188,7 @@ test("armed: a frame that is never allowed switches writing off at once", async 
   await assert.rejects(a.request(T, w(intended)), Disarmed);
 });
 
-test("armed: the owner's Stop switches it off, is safe to press twice, and a restore-only link cannot change anything", async () => {
+test("[SR-092] armed: the owner's Stop switches it off, is safe to press twice, and a restore-only link cannot change anything", async () => {
   const c = clock();
   const raw = car();
   const a = arm(raw, spec(), opts(c));
@@ -203,7 +203,7 @@ test("armed: the owner's Stop switches it off, is safe to press twice, and a res
   assert.equal(r2.status().scope, "restore");
 });
 
-test("armed: something drifting, or the adapter answering out of step, switches writing off", async () => {
+test("[SR-016] armed: something drifting, or the adapter answering out of step, switches writing off", async () => {
   const c = clock();
   let why: string | undefined;
   const a = arm(car(), spec(), opts(c, { drift: () => why }));
@@ -218,7 +218,7 @@ test("armed: something drifting, or the adapter answering out of step, switches 
   assert.equal(b.status().cause, "health");
 });
 
-test("armed: a reply that does not match the request is not trusted", async () => {
+test("[SR-016][SR-055] armed: a reply that does not match the request is not trusted", async () => {
   const c = clock();
   const raw = car();
   raw.request = async () => Uint8Array.of(0x62, 0xf1, 0x91, 0); // answers another identifier
@@ -226,7 +226,7 @@ test("armed: a reply that does not match the request is not trusted", async () =
   await assert.rejects(a.request(T, Uint8Array.of(0x22, 0xf1, 0x90)), /did not match/);
 });
 
-test("keep-alive: sent while the module is in the extended session, and a miss switches writing off", async () => {
+test("[SR-088] keep-alive: sent while the module is in the extended session, and a miss switches writing off", async () => {
   const c = clock();
   const raw = car();
   let tick: (() => void) | undefined;

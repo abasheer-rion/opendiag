@@ -61,7 +61,7 @@ for (const [n, re] of Object.entries(EXPECT)) {
   });
 }
 
-test("lint: provenance fields are all required one by one", () => {
+test("[SR-048][SR-094] lint: provenance fields are all required one by one", () => {
   const base = load("good", "main-cc0.json") as { coding: { provenance: Record<string, unknown>; license?: string }[] };
   for (const k of ["source_type", "confidence", "tested_on"]) {
     const copy = structuredClone(base);
@@ -92,7 +92,7 @@ test("lint: a pack that is not an object fails cleanly", () => {
   for (const x of [null, 5, "x", [], {}]) assert.equal(lintPack(x).ok, false);
 });
 
-test("policy: every blocked fixture fails lint and cannot be parsed", () => {
+test("[SR-048] policy: every blocked fixture fails lint and cannot be parsed", () => {
   const names = files("blocked");
   assert.ok(names.length >= 16);
   for (const n of names) {
@@ -171,7 +171,7 @@ test("loader: broken JSON is rejected, symlinks and non-JSON are skipped, missin
   assert.equal(loadPackDir(join(root, "nope")).rejected.length, 0);
 });
 
-test("loader: a blocked pack in the folder is rejected, never loaded", () => {
+test("[SR-094] loader: a blocked pack in the folder is rejected, never loaded", () => {
   const root = mkdtempSync(join(tmpdir(), "od-packs-"));
   writeFileSync(join(root, "dpf.json"), readFileSync(join(FIX, "blocked", "dpf.json")));
   const { registry, rejected } = loadPackDir(root);

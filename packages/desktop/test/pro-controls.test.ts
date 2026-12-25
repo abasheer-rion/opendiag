@@ -34,7 +34,7 @@ function onRequest(s: ProSession, fn: (d: Uint8Array) => void): void {
   };
 }
 
-test("the window can only close a stopped put-back with both answers, and the channel takes nothing else", () => {
+test("[SR-025] the window can only close a stopped put-back with both answers, and the channel takes nothing else", () => {
   assert.deepEqual(parseLeaveStopped({ confirm: true, understood: true }), { confirm: true, understood: true, copyMissingUnderstood: false });
   assert.equal(parseLeaveStopped({ confirm: true, understood: true, copyMissingUnderstood: true }).copyMissingUnderstood, true);
   for (const bad of [undefined, null, {}, { confirm: true }, { understood: true }, { confirm: true, understood: false }, { confirm: "yes", understood: true }, { confirm: true, understood: true, extra: 1 }, { confirm: true, understood: true, copyMissingUnderstood: "yes" }, []]) {
@@ -109,7 +109,7 @@ test("Cancel before the write: nothing is sent, and the result says exactly that
   assert.equal(r.job.steps.filter((x) => x.state === "waiting").length, 0, "no step is left saying Waiting");
 });
 
-test("Cancel while the write is going: it finishes that step, the saved copy goes back and is checked, the result says so", async () => {
+test("[SR-021] Cancel while the write is going: it finishes that step, the saved copy goes back and is checked, the result says so", async () => {
   const { s } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   let reply: ReturnType<ProSession["cancel"]> | undefined;
@@ -183,7 +183,7 @@ test("Undo with Cancel pressed during the put-back write: ignored, finishes, ver
   assert.deepEqual(level(s), drlBlock(0));
 });
 
-test("Undo of an old backup is refused when the module holds something else, and sends nothing", async () => {
+test("[SR-057] Undo of an old backup is refused when the module holds something else, and sends nothing", async () => {
   const { s } = rig();
   const p1 = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   assert.equal((await s.codingApply(p1.id, "Owner")).job.state, "done");
@@ -200,7 +200,7 @@ test("Undo of an old backup is refused when the module holds something else, and
   assert.deepEqual(level(s), drlBlock(2));
 });
 
-test("Undo a second time is refused: the module already holds that copy", async () => {
+test("[SR-057] Undo a second time is refused: the module already holds that copy", async () => {
   const { s } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   await s.codingApply(p.id, "Owner");
@@ -212,7 +212,7 @@ test("Undo a second time is refused: the module already holds that copy", async 
   assert.equal(light(s).writeCount, writes);
 });
 
-test("Undo is refused when another tool changed the module after our write", async () => {
+test("[SR-057] Undo is refused when another tool changed the module after our write", async () => {
   const { s } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   await s.codingApply(p.id, "Owner");
@@ -224,7 +224,7 @@ test("Undo is refused when another tool changed the module after our write", asy
   assert.equal(light(s).writeCount, writes);
 });
 
-test("Undo of a saved copy that no change used is refused, not guessed", async () => {
+test("[SR-058] Undo of a saved copy that no change used is refused, not guessed", async () => {
   const { s } = rig();
   const plan = (await s.codingPlan("drl-night-dim", 2)).proposal!; // reviewed, never written
   const r = await s.codingUndo(plan.backupId, "drl-night-dim");
@@ -232,7 +232,7 @@ test("Undo of a saved copy that no change used is refused, not guessed", async (
   assert.match(r.job.reason ?? "", /no record that this saved copy was used/);
 });
 
-test("a stopped put-back shows up, blocks writing, closes only after both answers, sends nothing and is journalled", async () => {
+test("[SR-025] a stopped put-back shows up, blocks writing, closes only after both answers, sends nothing and is journalled", async () => {
   const { s, dir } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   // The module stores a wrong value, and the lock goes at the moment the put-back starts: the put-back stops on purpose.
@@ -299,7 +299,7 @@ test("Undo with a record from an older version (no written value saved) works it
   assert.deepEqual(level(s), drlBlock(0));
 });
 
-test("Undo with an old-shape record that does not even say what it wrote is refused, not guessed", async () => {
+test("[SR-058] Undo with an old-shape record that does not even say what it wrote is refused, not guessed", async () => {
   const { s } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   await s.codingApply(p.id, "Owner");

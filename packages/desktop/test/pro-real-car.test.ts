@@ -125,7 +125,7 @@ test("a session on the ENET adapter that never connected refuses everything with
   assert.equal(reasonOf(r.job), STAGE_MESSAGE);
 });
 
-test("Real car mode: needs a car, needs an explicit yes, and goes off again on every connection", async () => {
+test("[SR-014] Real car mode: needs a car, needs an explicit yes, and goes off again on every connection", async () => {
   const { s } = await connected({}, false);
   const d = createProDispatcher(s);
   await assert.rejects(d.invoke(PRO_CHANNELS.realCar, { on: true }), /explicit yes/);
@@ -143,12 +143,12 @@ test("Real car mode: needs a car, needs an explicit yes, and goes off again on e
   assert.deepEqual(parseRealCar({ on: false }), { on: false, fSeries: false });
 });
 
-test("the channel list stays a fixed list of named jobs", () => {
+test("[SR-083] the channel list stays a fixed list of named jobs", () => {
   assert.ok(PRO_ALLOWED.includes("pro:real-car"));
   for (const c of PRO_ALLOWED) assert.doesNotMatch(c, PRO_FORBIDDEN_WORDS, c);
 });
 
-test("connect takes only local network addresses, and the simulator takes none", async () => {
+test("[SR-081] connect takes only local network addresses, and the simulator takes none", async () => {
   const d = createProDispatcher(carRig().s);
   for (const bad of [{ adapter: "enet" }, { adapter: "enet", host: "8.8.8.8" }, { adapter: "sim", host: "127.0.0.1" }, { adapter: "enet", host: "127.0.0.1", port: 0 }, { adapter: "enet", host: "127.0.0.1", extra: 1 }]) {
     await assert.rejects(d.invoke(PRO_CHANNELS.connect, bad), IpcRejected);
@@ -175,7 +175,7 @@ test("the agreement is needed again at the write, even after a reviewed plan", a
   assert.equal(fem.writeCount, 0);
 });
 
-test("a simulated entry is never written to a real car, whatever else is switched on", async () => {
+test("[SR-012] a simulated entry is never written to a real car, whatever else is switched on", async () => {
   const { s, fem } = await connected();
   const r = await s.codingPlan("drl-night-dim", 2, true);
   assert.equal(r.job.state, "aborted");
@@ -184,7 +184,7 @@ test("a simulated entry is never written to a real car, whatever else is switche
   assert.deepEqual(await s.vaultList(), []);
 });
 
-test("an unverified entry works end to end on a real car: backup, review, write, read back, undo", async () => {
+test("[SR-004][SR-087] an unverified entry works end to end on a real car: backup, review, write, read back, undo", async () => {
   const { s, fem, level } = await connected();
   const plan = await s.codingPlan(FEATURE, 2, true);
   assert.equal(plan.job.state, "done", reasonOf(plan.job));
@@ -210,7 +210,7 @@ test("an unverified entry works end to end on a real car: backup, review, write,
   assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup", "adaptations", "coding-change", "coding-change"]);
 });
 
-test("the saved copy is on disk and checked before the write is allowed", async () => {
+test("[SR-020] the saved copy is on disk and checked before the write is allowed", async () => {
   const { s } = await connected();
   const { proposal } = await s.codingPlan(FEATURE, 1, true);
   const [first] = await s.vaultList();
@@ -219,7 +219,7 @@ test("the saved copy is on disk and checked before the write is allowed", async 
   assert.equal(first?.id, proposal!.backupId);
 });
 
-test("failure injection: the module stores a wrong value, the saved copy goes back and is proven", async () => {
+test("[SR-005] failure injection: the module stores a wrong value, the saved copy goes back and is proven", async () => {
   const { s, fem, level } = await connected();
   const { proposal } = await s.codingPlan(FEATURE, 3, true);
   fem.faults.corruptNextWrites = 1;
@@ -233,7 +233,7 @@ test("failure injection: the module stores a wrong value, the saved copy goes ba
   assert.ok(!kinds.includes("coding-change"), "no change was recorded");
 });
 
-test("failure injection: the module refuses to take the value back, the restore file stays and recovery finishes it", async () => {
+test("[SR-022][SR-024] failure injection: the module refuses to take the value back, the restore file stays and recovery finishes it", async () => {
   const { s, fem, block } = await connected();
   const original = block();
   const { proposal } = await s.codingPlan(FEATURE, 3, true);
@@ -264,7 +264,7 @@ test("failure injection: a link that drops mid-write is put back", async () => {
   if (r.job.state === "rolled-back") assert.equal(level(), 0);
 });
 
-test("a module that wants an unlock is never written: no key is known for a real car", async () => {
+test("[SR-045] a module that wants an unlock is never written: no key is known for a real car", async () => {
   const { s, fem, level } = await connected({ secured: true });
   const { proposal } = await s.codingPlan(FEATURE, 2, true);
   assert.ok(proposal, "the review is read only, so it still works");
@@ -289,7 +289,7 @@ test("a block the module does not have stops at the saved copy with nothing chan
   assert.deepEqual(await s.vaultList(), []);
 });
 
-test("the wrong car is refused: the module and the engine must give the same number", async () => {
+test("[SR-013] the wrong car is refused: the module and the engine must give the same number", async () => {
   const { s, fem } = await connected({ vin: "WBA00000000000099" });
   const r = await s.codingPlan(FEATURE, 2, true);
   assert.equal(r.job.state, "aborted");
@@ -297,7 +297,7 @@ test("the wrong car is refused: the module and the engine must give the same num
   assert.equal(fem.writeCount, 0);
 });
 
-test("the battery, ignition, engine and parked checks still guard a real car", async () => {
+test("[SR-033] the battery, ignition, engine and parked checks still guard a real car", async () => {
   for (const [mutate, re] of [
     [(r: Rig) => (r.pc.state.volts = 11.9), /too low/],
     [(r: Rig) => (r.pc.state.rpm = 800), /Running/],
@@ -321,7 +321,7 @@ test("a battery that drops after the review stops the write", async () => {
   assert.equal(fem.writeCount, 0);
 });
 
-test("safety modules stay read only on a real car, with Real car mode on", async () => {
+test("[SR-010] safety modules stay read only on a real car, with Real car mode on", async () => {
   const { s, pc } = await connected();
   const v = await s.vehicle();
   const by = (a: number) => v.modules.find((m) => m.address === a)!;
@@ -336,7 +336,7 @@ test("safety modules stay read only on a real car, with Real car mode on", async
   assert.equal(pc.car.ecus.get(0x30)!.cfg.dtcs!.length, 1, "the steering module still holds its code");
 });
 
-test("a hard clear on a real car leaves safety modules alone and never hides an emissions code", async () => {
+test("[SR-053] a hard clear on a real car leaves safety modules alone and never hides an emissions code", async () => {
   const { s, pc } = await connected();
   const plan = await s.clearPlan({ kind: "car" });
   const left = plan.modules.filter((m) => !m.willClear && m.skip && /Safety|Read only/.test(m.skip)).map((m) => m.address);
@@ -365,7 +365,7 @@ test("a car that gives no number is not connected", async () => {
   assert.equal(s.status().stage, "simulator", "a failed connection leaves the session on the simulator");
 });
 
-test("Real car mode refuses unless the owner says the car is an F-series", async () => {
+test("[SR-013] Real car mode refuses unless the owner says the car is an F-series", async () => {
   const { s } = await connected({}, false);
   assert.throws(() => s.setRealCar(true), /F-series/);
   assert.throws(() => s.setRealCar(true, false), /F-series/);
@@ -374,7 +374,7 @@ test("Real car mode refuses unless the owner says the car is an F-series", async
   assert.equal(s.status().fSeriesAck, F_SERIES_ACK);
 });
 
-test("Real car mode refuses when no body module (FEM) answered the scan, even if the owner ticked", async () => {
+test("[SR-013] Real car mode refuses when no body module (FEM) answered the scan, even if the owner ticked", async () => {
   const r = carRig();
   r.pc.car.ecus.delete(CAR_FEM_ADDRESS);
   await r.s.connect("enet", "127.0.0.1");
@@ -386,7 +386,7 @@ test("Real car mode refuses when no body module (FEM) answered the scan, even if
   assert.equal(run.job.state, "aborted", "writes stay refused");
 });
 
-test("a write job re-checks the body module each time: if it stops answering after switch-on, nothing is written", async () => {
+test("[SR-014] a write job re-checks the body module each time: if it stops answering after switch-on, nothing is written", async () => {
   const { s, pc } = await connected();
   pc.car.ecus.delete(CAR_FEM_ADDRESS);
   await assert.rejects(s.codingPlan(FEATURE, 1, true), /did not answer|F-series/);
@@ -394,7 +394,7 @@ test("a write job re-checks the body module each time: if it stops answering aft
   await assert.rejects(s.clearRun(p.id, "other"), /did not answer/);
 });
 
-test("switching Real car mode off in the middle of a job stops the rest of that job", async () => {
+test("[SR-014] switching Real car mode off in the middle of a job stops the rest of that job", async () => {
   const dir = mkdtempSync(join(tmpdir(), "pro-car-"));
   dirs.push(dir);
   const pc = proCar();
@@ -497,4 +497,14 @@ test("Cancel on a real car works the same: before the write nothing is sent; dur
   assert.equal(fem.writeCount, before + 3, "the no-change write, the change, and the put-back");
   assert.deepEqual(block(), original);
   assert.equal(s.status().unfinishedWrites, 0);
+});
+
+test("[SR-013] the F-series state is only as good as the last scan: if the body module is no longer on the list, a write is refused before anything is sent", async () => {
+  const { s, fem } = await connected();
+  const { proposal } = await s.codingPlan(FEATURE, 2, true);
+  assert.ok(proposal);
+  // A new scan finds no body module. The owner's earlier tick must not carry over.
+  (s as unknown as { carModules: number[] }).carModules = [];
+  await assert.rejects(s.codingApply(proposal.id, "Owner", true), /F-series/);
+  assert.equal(fem.writeCount, 0);
 });

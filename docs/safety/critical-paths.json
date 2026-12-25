@@ -1,0 +1,483 @@
+{
+ "version": 1,
+ "note": "Classification of touched files. A change takes the highest class of any file it touches. A file that matches no glob is class C. A file you cannot classify is class A (unknown = blocked). Globs use * for one path part and ** for any depth.",
+ "classes": {
+  "A": "Guard code: if it is wrong, a forbidden frame can reach a car or a false 'safe' is shown. Full protocol (PROTOCOLS.md steps 1 to 14).",
+  "B": "Safety-adjacent: tells the owner what the car holds, builds plans, feeds guards, or proves guards. Steps 1 to 8 and 12 to 14.",
+  "C": "Everything else. Normal review and CI. Must still not touch A or B files."
+ },
+ "paths": [
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/ceiling.ts",
+   "why": "hard ceiling"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/safe-link.ts",
+   "why": "read-only link, armed link, link kind"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/lock.ts",
+   "why": "per-car lock"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/vault.ts",
+   "why": "saved copies"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/mirror.ts",
+   "why": "second copy outside the vault"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/jobs.ts",
+   "why": "write job runner, rollback, cancel"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/assist.ts",
+   "why": "assisted job and its truthful report"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/clear.ts",
+   "why": "fault clear"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/gate.ts",
+   "why": "Real car mode, protected modules"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/checks.ts",
+   "why": "pre and post checks, battery floor"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/checks-lib.ts",
+   "why": "individual checks"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/checklist.ts",
+   "why": "checklists"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/nrc.ts",
+   "why": "refusal handling, retry policy"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/frame-log.ts",
+   "why": "redaction, hash chain"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/features.ts",
+   "why": "real-car feature entries"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pack.ts",
+   "why": "pack parsing, checksum, blocked words"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/session.ts",
+   "why": "connection, Real car mode, one door for every look and job"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/coding.ts",
+   "why": "coding write, undo, restore"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/assist-run.ts",
+   "why": "assisted job wiring"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/handlers.ts",
+   "why": "handler contract"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/contract.ts",
+   "why": "channel list, argument checks"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/preload.cts",
+   "why": "window bridge"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/web-guard.ts",
+   "why": "helper request guard"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/disk.ts",
+   "why": "disk storage for vault and lock"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/main.ts",
+   "why": "main process of Pro"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/security.ts",
+   "why": "window security settings and CSP"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/main.ts",
+   "why": "main process"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/preload.cts",
+   "why": "window bridge"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/handlers.ts",
+   "why": "handler contract"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/contract.ts",
+   "why": "channel list"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/sim-car.ts",
+   "why": "simulated car: if it is more forgiving than a car, tests prove nothing"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/sim.ts",
+   "why": "simulated car-side checks"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/sim-net.ts",
+   "why": "simulated network car"
+  },
+  {
+   "class": "A",
+   "glob": "packages/sim/src/assist-soak.ts",
+   "why": "soak that proves the assisted job"
+  },
+  {
+   "class": "A",
+   "glob": "packages/sim/src/car-faults.ts",
+   "why": "fault injection"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/scripts/pro.ts",
+   "why": "browser preview helper (listener and origin guard)"
+  },
+  {
+   "class": "A",
+   "glob": "docs/safety/**",
+   "why": "the safety documents are themselves guards"
+  },
+  {
+   "class": "A",
+   "glob": "docs/design/pro-safe-mode.md",
+   "why": "binding design rules"
+  },
+  {
+   "class": "A",
+   "glob": "docs/design/pro-checks.md",
+   "why": "binding design rules"
+  },
+  {
+   "class": "A",
+   "glob": "docs/design/pro-first-car-protocol.md",
+   "why": "release stages"
+  },
+  {
+   "class": "A",
+   "glob": "docs/design/failsafe-coding-spec.md",
+   "why": "binding design rules"
+  },
+  {
+   "class": "A",
+   "glob": "docs/design/read-and-write-rules.md",
+   "why": "binding design rules"
+  },
+  {
+   "class": "A",
+   "glob": ".github/workflows/**",
+   "why": "the gate itself"
+  },
+  {
+   "class": "A",
+   "glob": "package.json",
+   "why": "test and build scripts"
+  },
+  {
+   "class": "A",
+   "glob": "pnpm-lock.yaml",
+   "why": "dependencies"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/pro/**",
+   "why": "any other Pro core file"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/src/**",
+   "why": "any other desktop main-process file"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/assist-view.ts",
+   "why": "what the assisted job screen says"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/AssistedJob.tsx",
+   "why": "assisted job screen"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/assist-bridge.ts",
+   "why": "bridge to the job"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/bridge.ts",
+   "why": "bridge"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/expert/*-rules.ts",
+   "why": "what Expert allows"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/expert/console-pane.tsx",
+   "why": "frame console"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/**/*transport*.ts",
+   "why": "transports"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/ble.ts",
+   "why": "adapter"
+  },
+  {
+   "class": "B",
+   "glob": "packages/lab/src/**",
+   "why": "write transport and engine"
+  },
+  {
+   "class": "B",
+   "glob": "packages/sim/src/**",
+   "why": "simulated scenarios"
+  },
+  {
+   "class": "B",
+   "glob": "packages/*/test/pro-*.test.ts",
+   "why": "tests that prove guards"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/test/fixtures/packs/blocked/**",
+   "why": "blocked-pack fixtures"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/pack-*.ts",
+   "why": "pack lint, load, policy, author"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/hsfz.ts",
+   "why": "ENET framing"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/doip.ts",
+   "why": "DoIP framing"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/elm327.ts",
+   "why": "ELM adapter"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/tcp.ts",
+   "why": "TCP transport"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/uds.ts",
+   "why": "UDS encoding"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/isotp.ts",
+   "why": "ISO-TP framing"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/client-clear.ts",
+   "why": "clear client"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/client.ts",
+   "why": "diag client"
+  },
+  {
+   "class": "B",
+   "glob": "scripts/**",
+   "why": "build and check scripts"
+  },
+  {
+   "class": "B",
+   "glob": "SAFETY.md",
+   "why": "public safety statement"
+  },
+  {
+   "class": "A",
+   "glob": "scripts/safety-*.ts",
+   "why": "the safety gate, mutation, golden-wire, trace and protection tools"
+  },
+  {
+   "class": "A",
+   "glob": "scripts/safety/**",
+   "why": "the checks of the safety gate"
+  },
+  {
+   "class": "A",
+   "glob": "packages/*/package.json",
+   "why": "scripts and lifecycle hooks decide what runs"
+  },
+  {
+   "class": "A",
+   "glob": "**/tsconfig*.json",
+   "why": "type-check settings"
+  },
+  {
+   "class": "A",
+   "glob": "pnpm-workspace.yaml",
+   "why": "which packages are built and which install scripts may run"
+  },
+  {
+   "class": "A",
+   "glob": ".npmr?",
+   "why": "package manager settings"
+  },
+  {
+   "class": "A",
+   "glob": ".github/**",
+   "why": "CODEOWNERS, templates and workflows"
+  },
+  {
+   "class": "A",
+   "glob": "packages/*/test/safety-*.test.ts",
+   "why": "tests of the gate itself"
+  },
+  {
+   "class": "A",
+   "glob": "packages/site/src/coder/car/gate.ts",
+   "why": "the public website's own list of lines an adapter may be sent"
+  },
+  {
+   "class": "A",
+   "glob": "packages/site/src/coder/car/elm.ts",
+   "why": "the public website's adapter: the one place a line goes to a port"
+  },
+  {
+   "class": "A",
+   "glob": "packages/site/src/coder/connect/*.ts",
+   "why": "the public website's connection and transports"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/src/coder/car/**",
+   "why": "the public website's car code"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/src/coder/coding/**",
+   "why": "the public website's coding screen and pretend car"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/**",
+   "why": "any core file or test: a guard can be moved out of a listed file into a new one"
+  },
+  {
+   "class": "B",
+   "glob": "packages/cli/src/**",
+   "why": "command line: reads cars"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/data/dtc/denylist.txt",
+   "why": "codes the app refuses to show"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/data/vehicles/**",
+   "why": "module and chassis tables that decide what is protected"
+  },
+  {
+   "class": "B",
+   "glob": ".gitattribute?",
+   "why": "changes how files are compared"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/src/coder/connect/**",
+   "why": "the public website's connection screens"
+  },
+  {
+   "class": "B",
+   "glob": "packages/lab/**",
+   "why": "write transport, engine and their tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/sim/**",
+   "why": "simulated scenarios and their tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/scripts/**",
+   "why": "desktop build and helper scripts"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/test/**",
+   "why": "desktop tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/test/car*.test.ts",
+   "why": "tests of the public website's car code"
+  }
+ ],
+ "default_class": "C",
+ "unknown_rule": "A path that cannot be matched, or a change that deletes or renames a class A or B file, is class A."
+}
