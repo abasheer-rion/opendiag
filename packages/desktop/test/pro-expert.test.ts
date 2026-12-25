@@ -614,3 +614,12 @@ test("tab bar source: a real tablist with tabs and a tabpanel, no function key f
   assert.match(app, /aria-selected=/);
   assert.doesNotMatch(app, /Function keys|FKEYS|ex-fkeys/);
 });
+
+test("tab bar semantics: close buttons out of tab order, wrappers presentational, Delete closes, tree tooltip, short hint", () => {
+  const src = readFileSync(new URL("../pro-ui/src/expert/ExpertApp.tsx", import.meta.url), "utf8");
+  assert.match(src, /role="presentation" className=\{`ex-tab ex-tab-x/);
+  assert.match(src, /tabIndex=\{-1\} className="ex-x"/);
+  assert.ok(src.includes('"Delete"'));
+  assert.match(src, /ex-n-l" title=/);
+  assert.ok(src.includes("Pick a module on the left, then a tab."));
+});

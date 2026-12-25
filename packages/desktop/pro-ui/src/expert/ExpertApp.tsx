@@ -147,8 +147,13 @@ function LogPane({ entries, meta, error, open, onToggle }: { entries: LogEntry[]
 
 /** Left and Right move between the tabs, Home and End go to the ends. Enter or Space then opens the focused one. */
 function tabKeys(e: RKeyEvent<HTMLDivElement>): void {
-  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End", "Delete"];
   if (!keys.includes(e.key)) return;
+  if (e.key === "Delete") {
+    const x = (document.activeElement as HTMLElement | null)?.parentElement?.querySelector<HTMLButtonElement>(".ex-x");
+    if (x) { e.preventDefault(); x.click(); }
+    return;
+  }
   const tabs = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const at = tabs.findIndex((t) => t === document.activeElement);
   if (at < 0 || !tabs.length) return;
@@ -266,11 +271,11 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
             );
           })}
           {extras.map(({ id, i }) => (
-            <span key={id} className={`ex-tab ex-tab-x${i === state.active ? " is-on" : ""}`}>
+            <span key={id} role="presentation" className={`ex-tab ex-tab-x${i === state.active ? " is-on" : ""}`}>
               <button id={`ex-tab-x-${id}`} type="button" role="tab" className="ex-tab-b" aria-selected={i === state.active} aria-controls="ex-panel" tabIndex={i === state.active ? 0 : -1} onClick={() => dispatch({ t: "tab", n: i + 1 })}>
                 <span className="ex-tab-t"><b>{tabTitle(tree, id, state.lang)}</b></span>
               </button>
-              <button type="button" className="ex-x" aria-label={`Close ${tabTitle(tree, id, state.lang)}`} onClick={() => dispatch({ t: "closeTab", n: i + 1 })}>
+              <button type="button" tabIndex={-1} className="ex-x" aria-label={`Close ${tabTitle(tree, id, state.lang)}`} onClick={() => dispatch({ t: "closeTab", n: i + 1 })}>
                 <Icon name="close" size={10} />
               </button>
             </span>
@@ -297,7 +302,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
                 >
                   <span className="ex-n-chev">{r.hasChildren ? <Icon name={r.open ? "chevronDown" : "chevronRight"} size={12} /> : null}</span>
                   {r.node.hex && <span className="ex-hex">{r.node.hex}</span>}
-                  <span className="ex-n-l">
+                  <span className="ex-n-l" title={`${parts.main}${parts.sub ? " " + parts.sub : ""}`}>
                     {parts.main}
                     {parts.sub && <i className="ex-n-s"> {parts.sub}</i>}
                   </span>
@@ -329,7 +334,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
               <span className="ex-chip is-none">No module chosen</span>
             )}
             <span className={`ex-ctx-msg${state.msg ? " t-warn" : " ex-dim"}`} role="status">
-              {state.msg || (intro ? "Pick a module in the tree, then open a tab. Or press Ctrl+K." : "")}
+              {state.msg || (intro ? "Pick a module on the left, then a tab." : "")}
             </span>
             {intro && !state.msg && (
               <button type="button" className="ex-x ex-intro-x" aria-label="Hide this hint" onClick={() => setIntroGone(true)}>
@@ -391,7 +396,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
           <aside className="ex-insp" aria-label="Details">
             <header className="ex-insp-h">
               <h2>Details</h2>
-              <button type="button" className="ex-x" aria-label="Hide details" title="Hide details (i)" onClick={() => dispatch({ t: "insp" })}>
+              <button type="button" tabIndex={-1} className="ex-x" aria-label="Hide details" title="Hide details (i)" onClick={() => dispatch({ t: "insp" })}>
                 <Icon name="chevronRight" size={12} />
               </button>
             </header>

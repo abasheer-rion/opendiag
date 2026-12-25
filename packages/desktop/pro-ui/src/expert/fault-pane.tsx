@@ -267,7 +267,7 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
         {rawReplyLines(reply.rawHex ?? "").join("\n") || "none"}
       </pre>
       <p className="ex-src">
-        src pro:faults  age {at ? ageWord(now - at) : "-"}  status bits per ISO 14229, wording ours. No German fault text is held: German shows the status words only.
+        Read from the car {at ? ageWord(now - at) : "just now"}. Status bits per ISO 14229, wording ours. No German fault text is held: German shows the status words only.
       </p>
     </>
   );
