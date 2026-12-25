@@ -1,0 +1,910 @@
+{
+ "version": 1,
+ "severity_scale": {
+  "S1": "catastrophic: car unusable or a safety function lost",
+  "S2": "major: module needs a proper tool, or the owner is misled about the car's state",
+  "S3": "minor: wear, legal, or log quality"
+ },
+ "status_values": {
+  "mitigated-tested": "every control has at least one automated test",
+  "mitigated-unproven": "controls exist and are tested in the simulator, but the hazard needs a real car or hardware to prove them",
+  "open": "a control is missing or untested; blocks any release stage that depends on it",
+  "accepted": "residual risk accepted by the owner, written down"
+ },
+ "hazards": [
+  {
+   "id": "H-001",
+   "title": "Write cut off half way",
+   "severity": "S1",
+   "description": "A coding block write is interrupted, so the module holds a half-written block and may not start or may misbehave.",
+   "causes": [
+    "adapter or cable drops mid-write",
+    "laptop sleeps or app is killed mid-write",
+    "module resets itself mid-write",
+    "owner unplugs"
+   ],
+   "controls": [
+    "SR-020",
+    "SR-021",
+    "SR-022",
+    "SR-023",
+    "SR-024",
+    "SR-025",
+    "SR-065"
+   ],
+   "residual_risk": "Cannot be removed: if the module itself stops answering for a reason outside the block, no software put-back helps. Reduced to the saved-copy put-back plus the physical checklist.",
+   "status": "mitigated-unproven",
+   "open_gaps": "No real-car evidence. The put-back path is proven only against the simulator and fault injection."
+  },
+  {
+   "id": "H-002",
+   "title": "Write lands on the wrong module",
+   "severity": "S1",
+   "description": "A frame meant for one module reaches another (wrong address, stale target, grant for module A used on B).",
+   "causes": [
+    "wrong target address in a job",
+    "grant reused across modules",
+    "bug in address handling"
+   ],
+   "controls": [
+    "SR-001",
+    "SR-003",
+    "SR-010"
+   ],
+   "residual_risk": "Low. The grant names exactly one module and the ceiling checks the target on every frame.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-003",
+   "title": "Write on the wrong car",
+   "severity": "S1",
+   "description": "The saved copy or plan belongs to another car, and the write goes to a car it was not made for.",
+   "causes": [
+    "owner connects a different car mid-session",
+    "plan reviewed on car A then adapter moved to car B",
+    "engine computer and body module give different car numbers"
+   ],
+   "controls": [
+    "SR-011",
+    "SR-012",
+    "SR-013"
+   ],
+   "residual_risk": "Low for the app. A car swapped between two cars with identical numbers is not detectable.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-004",
+   "title": "Wrong bytes or bad checksum written",
+   "severity": "S1",
+   "description": "The block written has the wrong length, wrong bits changed, or an invalid checksum.",
+   "causes": [
+    "bug in the value-to-bytes step",
+    "pack entry with wrong layout",
+    "checksum rule wrong for the module"
+   ],
+   "controls": [
+    "SR-002",
+    "SR-004",
+    "SR-005",
+    "SR-006",
+    "SR-086"
+   ],
+   "residual_risk": "The app proves length, allowed bits and checksum arithmetic. It cannot prove a byte means what the entry says it means. Only a real car and a trusted second tool settle that.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Layout of the first entry (block 0x5a10) is a made-up guess. Stage 1b (compare with a proper tool) is manual."
+  },
+  {
+   "id": "H-005",
+   "title": "Other bus traffic disturbs a write",
+   "severity": "S2",
+   "description": "Extra requests, door events or another tool add traffic while a write is in flight, so the module answers late or wrongly.",
+   "causes": [
+    "a read sent during a write",
+    "another tester on the socket",
+    "wake-up events from doors or lights"
+   ],
+   "controls": [
+    "SR-007",
+    "SR-014",
+    "SR-015",
+    "SR-040"
+   ],
+   "residual_risk": "Medium. Another tool on the socket cannot be seen by the app. Covered by the physical checklist only.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Cannot detect a second tool on the OBD socket."
+  },
+  {
+   "id": "H-006",
+   "title": "Battery voltage falls during a write",
+   "severity": "S1",
+   "description": "A falling battery during a write is the most common way to leave a module half-written.",
+   "causes": [
+    "no charger connected",
+    "charger drops out",
+    "ignition on with many loads",
+    "voltage cannot be read"
+   ],
+   "controls": [
+    "SR-030",
+    "SR-031",
+    "SR-032"
+   ],
+   "residual_risk": "The 12.5 V floor is a guess. A reading can be wrong or stale. The physical charger rule is the real control.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Voltage floor and sag threshold are guesses (pro-first-car-protocol.md). Not checked against a real car."
+  },
+  {
+   "id": "H-007",
+   "title": "Same write sent twice",
+   "severity": "S2",
+   "description": "A write is repeated without a read-back, so counters wear, or a second write overwrites a state we did not see.",
+   "causes": [
+    "retry after a lost reply",
+    "double click on Start or Restore",
+    "queue replays a frame"
+   ],
+   "controls": [
+    "SR-008",
+    "SR-016",
+    "SR-023"
+   ],
+   "residual_risk": "Low. A second write is refused until the block is read back.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-008",
+   "title": "Write after permission has ended (stale arm)",
+   "severity": "S1",
+   "description": "A link built for writing is kept and used after the job ended, the time ran out, or Stop was pressed.",
+   "causes": [
+    "queued write sent after Stop",
+    "timer runs out during the settle gap",
+    "job object kept and reused",
+    "permission widened after arming"
+   ],
+   "controls": [
+    "SR-009",
+    "SR-017",
+    "SR-018",
+    "SR-019"
+   ],
+   "residual_risk": "Low. Arming builds a separate object that dies with the job.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-009",
+   "title": "Two testers on one car",
+   "severity": "S1",
+   "description": "A second window of the app, or another tool, talks to the same car while a job is running.",
+   "causes": [
+    "two OpenDiag windows",
+    "another laptop or phone dongle",
+    "reads sent during a job"
+   ],
+   "controls": [
+    "SR-015",
+    "SR-040",
+    "SR-041",
+    "SR-042",
+    "SR-043"
+   ],
+   "residual_risk": "Other tools cannot be seen. Two app windows are covered by the car lock.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Third-party tool on the same socket is only a checklist item."
+  },
+  {
+   "id": "H-010",
+   "title": "Flashing or programming request",
+   "severity": "S1",
+   "description": "A request to reprogram a module (programming session, download, transfer) is sent.",
+   "causes": [
+    "a job, pack or console frame asks for it",
+    "bug builds service 0x34 to 0x38 or session 0x02"
+   ],
+   "controls": [
+    "SR-001",
+    "SR-003"
+   ],
+   "residual_risk": "None known: the code path does not exist and the ceiling refuses every unlisted service.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-011",
+   "title": "Security access abuse locks the module out",
+   "severity": "S1",
+   "description": "Wrong keys are sent until the module refuses all further access.",
+   "causes": [
+    "key guessing code",
+    "retry loop on a refused unlock",
+    "simulator key used on a real adapter"
+   ],
+   "controls": [
+    "SR-044",
+    "SR-045"
+   ],
+   "residual_risk": "None known for the app: no key exists for a real car and no 0x27 key frame can be armed over a real adapter.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-012",
+   "title": "Airbag change",
+   "severity": "S1",
+   "description": "A write or clear changes airbag (SRS) behaviour or hides its fault, so a safety function is lost without warning.",
+   "causes": [
+    "pack or job names the airbag module",
+    "clear of all modules includes airbag",
+    "coding entry maps to airbag block"
+   ],
+   "controls": [
+    "SR-010",
+    "SR-046",
+    "SR-047"
+   ],
+   "residual_risk": "Low. Safety modules are read only for every use. Note: a parallel branch (pro-srs) adds airbag fault reading; it must keep reads only and meet SR-046.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-013",
+   "title": "Brakes, ABS or steering change",
+   "severity": "S1",
+   "description": "A write or clear changes braking or steering behaviour.",
+   "causes": [
+    "pack entry names these modules",
+    "module address mix-up"
+   ],
+   "controls": [
+    "SR-010",
+    "SR-046"
+   ],
+   "residual_risk": "Low, same controls as H-012.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-014",
+   "title": "Immobiliser or key change",
+   "severity": "S1",
+   "description": "Anti-theft or key data is changed and the car will not start or the keys are lost.",
+   "causes": [
+    "pack names immobiliser or key block",
+    "security data in a coding block"
+   ],
+   "controls": [
+    "SR-010",
+    "SR-046",
+    "SR-048"
+   ],
+   "residual_risk": "Low. Blocked words and blocked packs are tested.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-015",
+   "title": "Fault clear hides an unfixed fault",
+   "severity": "S2",
+   "description": "Clearing codes makes a real fault disappear until it comes back, or removes evidence the owner or a garage needs.",
+   "causes": [
+    "clear used as a fix",
+    "hard clear clears protected modules",
+    "no snapshot kept"
+   ],
+   "controls": [
+    "SR-049",
+    "SR-050",
+    "SR-051",
+    "SR-052"
+   ],
+   "residual_risk": "Cleared codes cannot be un-cleared. The app says so before and keeps a saved snapshot outside the vault.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-016",
+   "title": "Emissions codes hidden",
+   "severity": "S2",
+   "description": "A clear or a coding change hides an emissions fault, or the readiness state, so a failing car passes a test.",
+   "causes": [
+    "clear with emissions group",
+    "entry touching emissions words",
+    "readiness reset by clear"
+   ],
+   "controls": [
+    "SR-047",
+    "SR-049",
+    "SR-053"
+   ],
+   "residual_risk": "Low in the app. Legal responsibility for lighting and emissions rules stays with the owner.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-017",
+   "title": "Adapter lies or is a clone",
+   "severity": "S2",
+   "description": "The adapter returns made-up or stale answers, or silently drops frames, so a write looks confirmed when it was not.",
+   "causes": [
+    "cheap clone adapter",
+    "adapter replays last answer",
+    "adapter acks without sending"
+   ],
+   "controls": [
+    "SR-005",
+    "SR-016",
+    "SR-054"
+   ],
+   "residual_risk": "Read-back after write is the control. A lying adapter that also returns the intended value on read-back cannot be caught.",
+   "status": "mitigated-unproven",
+   "open_gaps": "No real adapter tried. Adapter honesty is not testable without hardware."
+  },
+  {
+   "id": "H-018",
+   "title": "Slow or out-of-step reply taken as the answer",
+   "severity": "S2",
+   "description": "A late reply to an earlier request is read as the reply to the current one.",
+   "causes": [
+    "slow module",
+    "adapter queue",
+    "retransmission"
+   ],
+   "controls": [
+    "SR-016",
+    "SR-017",
+    "SR-055"
+   ],
+   "residual_risk": "Low. A reply that does not match its request is not trusted.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-019",
+   "title": "Restore writes the wrong value",
+   "severity": "S1",
+   "description": "The put-back writes a copy that is not the original (wrong copy, wrong block, corrupted copy).",
+   "causes": [
+    "stale or tampered backup",
+    "two backups confused",
+    "copy of another car"
+   ],
+   "controls": [
+    "SR-056",
+    "SR-057",
+    "SR-058",
+    "SR-059"
+   ],
+   "residual_risk": "A copy is hash-checked, must match the module's current state, and must carry this car's number (checked in the app, then again by the engine). Proven on the simulator only; no real car has swapped.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-020",
+   "title": "Vault file corrupted or tampered",
+   "severity": "S2",
+   "description": "The saved-copy store is damaged, so a restore is impossible or wrong.",
+   "causes": [
+    "disk error",
+    "half-written file",
+    "user edits a file",
+    "disk full"
+   ],
+   "controls": [
+    "SR-056",
+    "SR-060",
+    "SR-061",
+    "SR-062"
+   ],
+   "residual_risk": "Torn, truncated, empty and edited files show as bad and block saves. A second copy is kept outside the vault. Loss of both copies, or deleting the newest file whole, is not detected.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-021",
+   "title": "Wrong backup restored",
+   "severity": "S1",
+   "description": "The owner restores an older copy over a newer state.",
+   "causes": [
+    "old backup chosen",
+    "another tool changed the module after our write"
+   ],
+   "controls": [
+    "SR-057",
+    "SR-058"
+   ],
+   "residual_risk": "Low. A restore is refused when the module holds something else.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-022",
+   "title": "App update changes safety behaviour",
+   "severity": "S2",
+   "description": "A new release loosens or breaks a guard and nobody notices.",
+   "causes": [
+    "refactor",
+    "dependency upgrade",
+    "merge of parallel branches"
+   ],
+   "controls": [
+    "SR-070",
+    "SR-071",
+    "SR-072",
+    "SR-073"
+   ],
+   "residual_risk": "Depends on the gate in PROTOCOLS.md being enforced. Today most of it is by convention.",
+   "status": "open",
+   "open_gaps": "No automated gate enforces critical-path evidence yet (SR-070 to SR-073 untested)."
+  },
+  {
+   "id": "H-023",
+   "title": "A bug in the guards themselves",
+   "severity": "S1",
+   "description": "The hard ceiling, the lock, the armed link or the gate has a defect that lets a forbidden action through.",
+   "causes": [
+    "logic error",
+    "missed case",
+    "guard bypassed by a new call site",
+    "test that passes on nothing"
+   ],
+   "controls": [
+    "SR-001",
+    "SR-009",
+    "SR-066",
+    "SR-067",
+    "SR-068",
+    "SR-069"
+   ],
+   "residual_risk": "Cannot be zero. Reduced by fuzz, architecture test, and independent review. A mutation check now covers the listed guards, not every guard.",
+   "status": "open",
+   "open_gaps": "The mutation check covers only the listed guards. Fuzz covers the frame ceiling and channels, not every guard."
+  },
+  {
+   "id": "H-024",
+   "title": "The screen tells the owner something untrue",
+   "severity": "S2",
+   "description": "A report says Done, Left as found or Canary passed when the car does not show it, so the owner drives or stops checking.",
+   "causes": [
+    "report built from a plan, not a read",
+    "open write not counted",
+    "UI colours wrong",
+    "stale view"
+   ],
+   "controls": [
+    "SR-063",
+    "SR-064",
+    "SR-065"
+   ],
+   "residual_risk": "Low for the reports. Colour and wording across every screen are not fully tested.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-025",
+   "title": "Helper reachable from the network or another website",
+   "severity": "S1",
+   "description": "The browser preview helper or the app accepts commands from another machine or a web page, so a stranger drives the car tool.",
+   "causes": [
+    "helper bound to all interfaces",
+    "cross-site request to loopback port",
+    "DNS rebinding"
+   ],
+   "controls": [
+    "SR-080",
+    "SR-081"
+   ],
+   "residual_risk": "Browser preview is a development tool. Desktop app has no listening port for commands.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-026",
+   "title": "Compromised window sends commands outside the list",
+   "severity": "S1",
+   "description": "Code running in the app window calls the main process with arguments or channels that were never meant to exist.",
+   "causes": [
+    "script injection",
+    "bad dependency in the UI",
+    "malformed arguments"
+   ],
+   "controls": [
+    "SR-068",
+    "SR-082",
+    "SR-083",
+    "SR-084"
+   ],
+   "residual_risk": "Low. Sandbox on, no remote pages, fixed channel list, arguments checked in main.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-027",
+   "title": "Real car mode left on or carried over",
+   "severity": "S2",
+   "description": "The switch that allows real-car writes stays on across connections, or turns on by default.",
+   "causes": [
+    "setting persisted",
+    "reconnect to another car keeps it on",
+    "job started before the switch was turned off"
+   ],
+   "controls": [
+    "SR-012",
+    "SR-013",
+    "SR-014"
+   ],
+   "residual_risk": "Low. It goes off on every connection and is rechecked per job.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-028",
+   "title": "Simulator-only feature reaches a real car",
+   "severity": "S1",
+   "description": "A feature that is only safe on the pretend car (unlock key, simulated entries) is run against a real adapter, for example because an adapter is named 'simulator'.",
+   "causes": [
+    "name-based check",
+    "pack marked simulated used on real car",
+    "armed with sim key on real link"
+   ],
+   "controls": [
+    "SR-011",
+    "SR-012",
+    "SR-045",
+    "SR-085"
+   ],
+   "residual_risk": "Low. Link kind is decided by type, not name.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-029",
+   "title": "Coding layout guess is wrong",
+   "severity": "S1",
+   "description": "The app writes a bit the entry says controls daytime lights, but on this car it controls something else.",
+   "causes": [
+    "entry built from public descriptions, not a real car",
+    "software version differs",
+    "different car variant"
+   ],
+   "controls": [
+    "SR-086",
+    "SR-087"
+   ],
+   "residual_risk": "This is the largest known unknown. Stages 1b, 2 and 3 narrow it, only stage 5 settles it, and only for that one car and software.",
+   "status": "open",
+   "open_gaps": "Block layout is a guess. No real-car evidence. Cannot be closed without the car."
+  },
+  {
+   "id": "H-030",
+   "title": "Module left in a non-default session",
+   "severity": "S2",
+   "description": "The module stays in the extended session and times out or behaves differently.",
+   "causes": [
+    "no keep-alive",
+    "keep-alive missed",
+    "job ends without returning to default"
+   ],
+   "controls": [
+    "SR-088",
+    "SR-089"
+   ],
+   "residual_risk": "Medium until seen on a real car.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Keep-alive timing is a guess (2 s)."
+  },
+  {
+   "id": "H-031",
+   "title": "Write while the engine runs or the car moves",
+   "severity": "S1",
+   "description": "A write happens with the engine running, the car moving, or the ignition off, when load and traffic are unpredictable.",
+   "causes": [
+    "owner ignores the checklist",
+    "engine starts mid-job",
+    "ignition turned off mid-job"
+   ],
+   "controls": [
+    "SR-033",
+    "SR-034"
+   ],
+   "residual_risk": "Medium. The app reads these but a bad reading is possible.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Depends on the car answering ignition and speed correctly; not tried on a car."
+  },
+  {
+   "id": "H-032",
+   "title": "App or laptop dies mid-job",
+   "severity": "S1",
+   "description": "The app is killed, the laptop sleeps or loses power during a write.",
+   "causes": [
+    "kill -9",
+    "crash",
+    "sleep",
+    "power cut"
+   ],
+   "controls": [
+    "SR-022",
+    "SR-023",
+    "SR-024",
+    "SR-025",
+    "SR-090"
+   ],
+   "residual_risk": "A module left half-written needs the saved copy and the app restarted. If the app cannot run again, the owner needs a proper tool.",
+   "status": "mitigated-unproven",
+   "open_gaps": "The soak kills the app at random points in the simulator only."
+  },
+  {
+   "id": "H-033",
+   "title": "Stop pressed at a bad moment",
+   "severity": "S2",
+   "description": "Cancel arrives while a write or a put-back is in flight, so the car holds an unknown state or the job says the wrong thing.",
+   "causes": [
+    "Cancel during write",
+    "Cancel during put-back",
+    "Cancel pressed twice"
+   ],
+   "controls": [
+    "SR-018",
+    "SR-021",
+    "SR-052",
+    "SR-091",
+    "SR-092"
+   ],
+   "residual_risk": "Low. Cancel before the write sends nothing, after it puts the copy back, during a put-back it is ignored and said so.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-034",
+   "title": "Clear sent to a safety module",
+   "severity": "S1",
+   "description": "A clear request reaches airbag, brakes, steering or immobiliser modules.",
+   "causes": [
+    "all-modules clear",
+    "plan altered after review",
+    "narrower or wider clear group"
+   ],
+   "controls": [
+    "SR-046",
+    "SR-049",
+    "SR-050"
+   ],
+   "residual_risk": "Low. The list is checked three times: plan, arming, ceiling.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-035",
+   "title": "Secrets leak into logs",
+   "severity": "S3",
+   "description": "Unlock seed, key or authentication data appear in the frame log or reports.",
+   "causes": [
+    "log prints raw frames",
+    "error text copies request"
+   ],
+   "controls": [
+    "SR-093"
+   ],
+   "residual_risk": "Low.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-036",
+   "title": "A data pack asks for something dangerous",
+   "severity": "S1",
+   "description": "A pack file (community or ours) names a protected module, an emissions word, or a layout that is not what it claims.",
+   "causes": [
+    "bad pack",
+    "pack without provenance",
+    "pack that names a safety module"
+   ],
+   "controls": [
+    "SR-010",
+    "SR-047",
+    "SR-048",
+    "SR-094"
+   ],
+   "residual_risk": "Pack review is a human step for new entries; machine checks catch blocked words and modules only.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-037",
+   "title": "Lock file damaged or clock jumps",
+   "severity": "S2",
+   "description": "The car lock is read as free when it is damaged, or a clock jump lets a second window in.",
+   "causes": [
+    "half-written lease",
+    "laptop clock changes",
+    "reused process number after restart"
+   ],
+   "controls": [
+    "SR-040",
+    "SR-042",
+    "SR-043"
+   ],
+   "residual_risk": "Low.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-038",
+   "title": "Build or dependency tampering",
+   "severity": "S2",
+   "description": "A changed dependency or build artifact weakens a guard or adds network traffic.",
+   "causes": [
+    "malicious package",
+    "lockfile drift",
+    "unreviewed upgrade"
+   ],
+   "controls": [
+    "SR-074",
+    "SR-084"
+   ],
+   "residual_risk": "Frozen lockfile in CI. No dependency review, no provenance for build artifacts.",
+   "status": "open",
+   "open_gaps": "No dependency allow-list and no signed builds."
+  },
+  {
+   "id": "H-039",
+   "title": "Owner skips the physical checklist",
+   "severity": "S2",
+   "description": "Charger, ignition, doors, cable or second tool rules are not followed.",
+   "causes": [
+    "rush",
+    "distraction",
+    "not understood"
+   ],
+   "controls": [
+    "SR-095",
+    "SR-096"
+   ],
+   "residual_risk": "Cannot be removed. The app reads what it can (battery, ignition, engine, speed).",
+   "status": "open",
+   "open_gaps": "Most checklist items cannot be read by the app."
+  },
+  {
+   "id": "H-040",
+   "title": "A safety test is flaky or skipped and hides a regression",
+   "severity": "S2",
+   "description": "A test that guards a safety claim is retried until green, skipped, or loosened.",
+   "causes": [
+    "retry-to-green",
+    "test marked skip",
+    "expected value edited to match the bug"
+   ],
+   "controls": [
+    "SR-072",
+    "SR-075"
+   ],
+   "residual_risk": "Depends on the gate. Not enforced today.",
+   "status": "open",
+   "open_gaps": "No check for skipped or retried safety tests (SR-072, SR-075 untested)."
+  },
+  {
+   "id": "H-041",
+   "title": "Disk full or read only stops the backup",
+   "severity": "S2",
+   "description": "The saved copy cannot be written, and the write goes on anyway.",
+   "causes": [
+    "disk full",
+    "folder permissions",
+    "second copy unwritable"
+   ],
+   "controls": [
+    "SR-020",
+    "SR-060",
+    "SR-062"
+   ],
+   "residual_risk": "Low.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-042",
+   "title": "Repeated writes wear the module",
+   "severity": "S3",
+   "description": "Each write is counted or wears memory; canary and restore add more.",
+   "causes": [
+    "canary",
+    "retry",
+    "restore"
+   ],
+   "controls": [
+    "SR-008",
+    "SR-097"
+   ],
+   "residual_risk": "Accepted. First day is capped by the protocol at three writes.",
+   "status": "accepted"
+  },
+  {
+   "id": "H-043",
+   "title": "Legal rules on lighting or emissions are broken",
+   "severity": "S3",
+   "description": "A change is legal nowhere or only in some countries.",
+   "causes": [
+    "daytime light dimming",
+    "emissions-related coding"
+   ],
+   "controls": [
+    "SR-047",
+    "SR-096"
+   ],
+   "residual_risk": "Owner responsibility. The app limits entries to lighting and blocks emissions words.",
+   "status": "accepted"
+  },
+  {
+   "id": "H-044",
+   "title": "Two safety branches merge into something unsafe",
+   "severity": "S2",
+   "description": "Parallel branches each pass tests but their combination weakens a guard (for example a new job path that skips the lock).",
+   "causes": [
+    "parallel work",
+    "merge conflict resolved by hand"
+   ],
+   "controls": [
+    "SR-070",
+    "SR-071",
+    "SR-076"
+   ],
+   "residual_risk": "Low. A seams test exists for one merge; the general rule is a protocol step.",
+   "status": "open",
+   "open_gaps": "Only the assisted-job merge has a seams test."
+  },
+  {
+   "id": "H-045",
+   "title": "The public website's car path writes to a real car",
+   "severity": "S1",
+   "description": "The website has its own car code, separate from Pro. If it ever put a changing request on a real adapter, nothing in Pro would stop it.",
+   "causes": [
+    "a new line added to the website's allow-list",
+    "the website's link code called from a new file",
+    "a pretend car swapped for a real one"
+   ],
+   "controls": [
+    "SR-098",
+    "SR-100"
+   ],
+   "residual_risk": "The website's allow-list is one reviewed list and its line check is tested. A browser cannot prove what an adapter does with a line it accepts.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-046",
+   "title": "Safety checks are bypassed or hollowed out",
+   "severity": "S1",
+   "description": "A change weakens the gate itself: CI edited, a test emptied, a list widened, a waiver renewed, a reviewer faked.",
+   "causes": [
+    "workflow edited",
+    "test kept by name but proves nothing",
+    "a loosening in the same commit as its reviewer",
+    "a reviewer who is the builder"
+   ],
+   "controls": [
+    "SR-099",
+    "SR-100",
+    "SR-101",
+    "SR-102",
+    "SR-106",
+    "SR-104",
+    "SR-105"
+   ],
+   "residual_risk": "Text checks cannot prove a computed byte is absent. The runtime ceiling is the last guard. Reviewer identity is a registered name; GitHub branch rules are the real lock.",
+   "status": "mitigated-tested",
+   "open_gaps": "Branch protection is audited by a nightly job that has never run against GitHub."
+  },
+  {
+   "id": "H-047",
+   "title": "A guard is reached through a path nobody listed",
+   "severity": "S1",
+   "description": "A new channel, helper or file reaches the writing link while the register says it only reads.",
+   "causes": [
+    "transitive call through a helper",
+    "renamed or moved critical file",
+    "new folder outside the globs"
+   ],
+   "controls": [
+    "SR-103",
+    "SR-100"
+   ],
+   "residual_risk": "Same-file closure only. A call across files is caught by the class A and B file lists and by the channel register, not by following imports.",
+   "status": "mitigated-tested"
+  },
+  {
+   "id": "H-048",
+   "title": "Safety state is stale or out of order",
+   "severity": "S2",
+   "description": "A grant, saved copy or read arrives after the car or the plan has changed (timing, ordering, stale state).",
+   "causes": [
+    "slow reply",
+    "clock jump",
+    "laptop sleep",
+    "second window"
+   ],
+   "controls": [
+    "SR-017",
+    "SR-042"
+   ],
+   "residual_risk": "Time limits are guesses until a real car runs.",
+   "status": "mitigated-unproven",
+   "open_gaps": "No real-car timing evidence."
+  }
+ ]
+}

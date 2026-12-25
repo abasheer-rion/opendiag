@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "note": "What the CI files must contain. The safety gate reads the workflow text and the package scripts and fails when any of it differs. This is the answer to \"what stops a change from editing the gate out of CI\": the gate checks its own CI wiring, a change to this file is a named loosening, and the repository's branch protection (docs/safety/BRANCH-PROTECTION.md, audited nightly by pnpm safety:protection) is what makes the check mandatory on GitHub.",
+ "required_scripts": {
+  "test": "node --test \"packages/*/test/*.test.ts\"",
+  "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json && tsc -p packages/desktop/tsconfig.json && tsc -p packages/site/tsconfig.json && tsc -p packages/ui/tsconfig.json",
+  "safety": "node scripts/safety-gate.ts",
+  "safety:golden": "node --expose-gc scripts/safety-golden.ts",
+  "safety:mutate": "node scripts/safety-mutate.ts",
+  "safety:mutate:quick": "node scripts/safety-mutate.ts --quick",
+  "safety:trace": "node scripts/safety-trace.ts",
+  "safety:protection": "node scripts/safety-protection.ts",
+  "safety:all": "pnpm safety && pnpm safety:golden && pnpm safety:mutate:quick && pnpm safety:trace",
+  "sim:smoke": "node --expose-gc packages/sim/src/cli.ts smoke --no-report"
+ },
+ "forbidden_in_workflows": [
+  "continue-on-error",
+  "\\|\\|\\s*(?:true|exit\\s+0|:)(?:\\s|$)",
+  ";\\s*true(?:\\s|$)",
+  "^\\s*-?\\s*if\\s*:",
+  "^\\s*paths(?:-ignore)?\\s*:",
+  "branches-ignore\\s*:",
+  "tags-ignore\\s*:",
+  "pull_request_target",
+  "workflow_run",
+  "--no-frozen-lockfile",
+  "\\bset \\+e\\b",
+  "\\bexit 0\\b",
+  "--ignore-scripts=false",
+  "--force\\b"
+ ],
+ "forbidden_env_names": [
+  "SAFETY_TODAY",
+  "SAFETY_REVIEW",
+  "SAFETY_SKIP",
+  "SAFETY_BASE"
+ ],
+ "action_owners": [
+  "actions"
+ ],
+ "lifecycle_scripts_forbidden": [
+  "preinstall",
+  "install",
+  "postinstall",
+  "prepare",
+  "prepublish",
+  "prepublishOnly",
+  "prepack",
+  "postpack"
+ ],
+ "tsconfig_flags_required": {
+  "strict": true,
+  "noUncheckedIndexedAccess": true,
+  "erasableSyntaxOnly": true
+ },
+ "workflows": {
+  "ci.yml": {
+   "triggers": [
+    "push",
+    "pull_request"
+   ],
+   "permissions": "read",
+   "secrets": "forbidden",
+   "jobs": [
+    {
+     "name": "test",
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "pnpm typecheck",
+      "pnpm --filter @opendiag/site build",
+      "pnpm --filter @opendiag/app build",
+      "pnpm test",
+      "pnpm sim:smoke"
+     ]
+    },
+    {
+     "name": "safety",
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "pnpm safety",
+      "pnpm safety:golden",
+      "pnpm safety:mutate:quick",
+      "pnpm safety:trace"
+     ],
+     "env": {
+      "SAFETY_BASE": "${{ github.event_name == 'push' && github.event.before || 'origin/main' }}"
+     }
+    }
+   ]
+  },
+  "nightly.yml": {
+   "triggers": [
+    "schedule",
+    "workflow_dispatch"
+   ],
+   "permissions": "read",
+   "secrets": "allowed",
+   "jobs": [
+    {
+     "name": "full-mutation",
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "pnpm safety:mutate",
+      "pnpm safety:golden --strict"
+     ]
+    },
+    {
+     "name": "full-soak",
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node --expose-gc --test packages/sim/test/assist-soak.test.ts"
+     ]
+    },
+    {
+     "name": "protection",
+     "run": [
+      "corepack enable",
+      "pnpm safety:protection"
+     ]
+    }
+   ]
+  }
+ }
+}

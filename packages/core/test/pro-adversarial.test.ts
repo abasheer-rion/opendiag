@@ -42,7 +42,7 @@ const clock = () => {
 };
 const base = (c: ReturnType<typeof clock>, extra: object = {}) => ({ now: c.now, sleep: async (ms: number) => void (c.t += ms), keepAliveMs: false as const, ttlMs: 1000, ...extra });
 
-test("Stop pressed while the link waits out the settle time: the write after it never reaches the car", async () => {
+test("[SR-018] Stop pressed while the link waits out the settle time: the write after it never reaches the car", async () => {
   const c = clock();
   const raw = car();
   let trap = false;
@@ -57,7 +57,7 @@ test("Stop pressed while the link waits out the settle time: the write after it 
   assert.equal(a.status().cause, "owner");
 });
 
-test("the time limit runs out while the link waits out the settle time: the write is not sent", async () => {
+test("[SR-018] the time limit runs out while the link waits out the settle time: the write is not sent", async () => {
   const c = clock();
   const raw = car();
   let trap = false;
@@ -70,7 +70,7 @@ test("the time limit runs out while the link waits out the settle time: the writ
   assert.equal(a.status().cause, "expired");
 });
 
-test("the job ending while a write waits in the queue: the queued write is not sent", async () => {
+test("[SR-018] the job ending while a write waits in the queue: the queued write is not sent", async () => {
   const c = clock();
   const raw = car();
   const a = arm(raw, spec(), base(c, { gapMs: 0 }));
@@ -82,7 +82,7 @@ test("the job ending while a write waits in the queue: the queued write is not s
   assert.equal(raw.sent.filter((d) => d[0] === 0x2e && d[3] === 0x10 && d[4] === 0x21).length, 0);
 });
 
-test("a caller that changes its permission after arming cannot widen it", async () => {
+test("[SR-019] a caller that changes its permission after arming cannot widen it", async () => {
   const c = clock();
   const raw = car();
   const s = spec();
@@ -106,13 +106,13 @@ test("the saved copy can go back right after a write whose read-back failed", as
   await assert.rejects(a.request(T, w(intended)), Disarmed);
 });
 
-test("the limits cannot be lengthened or broken by options", () => {
+test("[SR-017] the limits cannot be lengthened or broken by options", () => {
   const c = clock();
   for (const ttlMs of [Number.NaN, -1, 0, 120_001, Infinity]) assert.throws(() => arm(car(), spec(), base(c, { ttlMs })), RangeError, `ttl ${ttlMs}`);
   for (const restoreTtlMs of [Number.NaN, -5, 600_001, Infinity]) assert.throws(() => arm(car(), spec(), base(c, { restoreTtlMs })), RangeError, `restore ${restoreTtlMs}`);
 });
 
-test("a clock that stops being a number counts as the time having run out", async () => {
+test("[SR-017] a clock that stops being a number counts as the time having run out", async () => {
   const c = clock();
   const raw = car();
   let bad = false;
@@ -122,7 +122,7 @@ test("a clock that stops being a number counts as the time having run out", asyn
   assert.equal(raw.sent.filter((d) => d[0] === 0x2e).length, 0);
 });
 
-test("the read-only link gives no handle to the link underneath", () => {
+test("[SR-009] the read-only link gives no handle to the link underneath", () => {
   const s = new SafeLink(car());
   assert.equal((s as unknown as { inner?: unknown }).inner, undefined);
   assert.equal(Object.keys(s).includes("inner"), false);
@@ -189,7 +189,7 @@ function randomFrame(r: () => number): Uint8Array {
   return Uint8Array.from(f);
 }
 
-test("fuzz: random frames through every kind of link never put anything forbidden on the wire", async () => {
+test("[SR-001] fuzz: random frames through every kind of link never put anything forbidden on the wire", async () => {
   const targets = [T, 0x41, 0x7e0, 0, 0xffff, 0x10000, -1, 1.5];
   for (let seed = 1; seed <= 40; seed++) {
     const r = prng(seed * 7919);
@@ -235,7 +235,7 @@ test("fuzz: random frames through every kind of link never put anything forbidde
   }
 });
 
-test("fuzz: nothing for another module than the granted one is a session, unlock or write", async () => {
+test("[SR-002] fuzz: nothing for another module than the granted one is a session, unlock or write", async () => {
   for (let seed = 1; seed <= 20; seed++) {
     const r = prng(seed * 104729);
     const c = clock();
@@ -263,7 +263,7 @@ test("fuzz: nothing for another module than the granted one is a session, unlock
 });
 
 /** Every file that sends a frame to a car, by its own hand. A new one has to be added here on purpose, after review. */
-test("architecture: the only code that calls a link's request is the short list that was reviewed", () => {
+test("[SR-066] architecture: the only code that calls a link's request is the short list that was reviewed", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const packages = join(here, "..", "..");
   const files: string[] = [];

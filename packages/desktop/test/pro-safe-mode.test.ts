@@ -139,7 +139,7 @@ test("a stopped put-back whose saved copy is missing is refused with two answers
   assert.ok(j.records().some((x) => x.ev === "terminal" && x.copy_missing === true), "the journal says the copy was missing");
 });
 
-test("the keep-alive keeps a slow module in its session, and a module that goes silent switches writing off", async () => {
+test("[SR-088] the keep-alive keeps a slow module in its session, and a module that goes silent switches writing off", async () => {
   const { s } = rig({ arm: { keepAliveMs: 5 } });
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   let alive = 0;
@@ -172,7 +172,7 @@ test("the keep-alive keeps a slow module in its session, and a module that goes 
   assert.equal(s.status().unfinishedWrites, 0);
 });
 
-test("while a write is going, nothing else in the window can start: no new connection, no recovery, no second job", async () => {
+test("[SR-015] while a write is going, nothing else in the window can start: no new connection, no recovery, no second job", async () => {
   const { s } = rig();
   const p = (await s.codingPlan("drl-night-dim", 2)).proposal!;
   const tried: Promise<unknown>[] = [];

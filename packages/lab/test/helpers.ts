@@ -46,7 +46,7 @@ export interface Rig {
   nonReads(): Bytes[];
 }
 
-export function makeRig(o: { cfg?: Partial<LabConfig>; now?: () => Date; pack?: Pack; unlock?: boolean } = {}): Rig {
+export function makeRig(o: { cfg?: Partial<LabConfig>; now?: () => Date; pack?: Pack; unlock?: boolean; holdCheck?: () => void } = {}): Rig {
   const vehicle = labVehicle({ unlock: o.unlock ?? true });
   const ecu = vehicle.ecus.get(LAB_MODULE) as SimEcu;
   const sim = new SimTransport(vehicle);
@@ -74,6 +74,7 @@ export function makeRig(o: { cfg?: Partial<LabConfig>; now?: () => Date; pack?: 
       journal: new Journal(path),
       config: { allowedModules: [LAB_MODULE], keyProvider: simTestKey, ...o.cfg },
       ...(o.now ? { now: o.now } : {}),
+      ...(o.holdCheck ? { holdCheck: o.holdCheck } : {}),
     });
   const client = new DiagClient(readOnly(sim));
   return {

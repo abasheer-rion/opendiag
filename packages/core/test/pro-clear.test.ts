@@ -56,7 +56,7 @@ test("single clear of the engine: what cleared, what came back, what is permanen
   assert.ok(kinds.includes("fault-snapshot") && kinds.includes("adaptations") && kinds.includes("clear-report"));
 });
 
-test("hard clear: protected modules are left alone and their codes listed", async () => {
+test("[SR-046] hard clear: protected modules are left alone and their codes listed", async () => {
   const { pc, deps, runner } = setup();
   const plan = await planClear(deps, { kind: "car" });
   assert.equal(plan.mode, "hard-clear");
@@ -74,7 +74,7 @@ test("hard clear: protected modules are left alone and their codes listed", asyn
   assert.ok(r.counts.skipped >= 2 && r.counts.cleared >= 2 && r.counts["came-back"] === 1);
 });
 
-test("clearing a safety module on its own is refused in the plan", async () => {
+test("[SR-046] clearing a safety module on its own is refused in the plan", async () => {
   const { deps } = setup();
   for (const a of [0x01, 0x29, 0x30, 0x40]) {
     const p = await planClear(deps, { kind: "module", address: a });
@@ -93,7 +93,7 @@ test("precheck: low battery aborts before anything is cleared", async () => {
   assert.equal((await new DiagClient(readOnly(new SimTransport(pc.car))).readUdsDtcs(0x63)).length, 1);
 });
 
-test("precheck: ignition off, engine running, car moving each abort", async () => {
+test("[SR-033] precheck: ignition off, engine running, car moving each abort", async () => {
   for (const [mut, re] of [
     [(p: ReturnType<typeof proCar>) => p.setIgnition(false), /did not answer/],
     [(p: ReturnType<typeof proCar>) => void (p.state.rpm = 800), /Running/],
@@ -126,7 +126,7 @@ test("a changed car since the review stops the clear", async () => {
   assert.match(run.job.reason ?? "", /changed since/);
 });
 
-test("a silent module is never reported as cleared", async () => {
+test("[SR-050] a silent module is never reported as cleared", async () => {
   const { pc, deps, runner } = setup();
   const plan = await planClear(deps, { kind: "module", address: 0x63 });
   // The module takes the clear, then goes quiet for the read-back: the 3 reads after it are silent.
@@ -165,7 +165,7 @@ test("a clear refused by the reader transport cannot happen: the reader link blo
   await assert.rejects(new ClearingClient(deps.reader.transport).clearUdsDtcs(0x63));
 });
 
-test("a module that refuses the clear is never summarised as 'All clear'", async () => {
+test("[SR-050] a module that refuses the clear is never summarised as 'All clear'", async () => {
   const { pc, deps, runner } = setup();
   const plan = await planClear(deps, { kind: "car" });
   const e = pc.car.ecus.get(0x63)!;
@@ -188,7 +188,7 @@ test("a plan that names a read-only module is stopped before anything is sent", 
   assert.equal(pc.car.ecus.get(0x29)!.handle(Uint8Array.of(0x19, 0x02, 0xff))?.length! > 2, true);
 });
 
-test("Cancel during a clear stops the modules that are left, and says what stays cleared", async () => {
+test("[SR-052] Cancel during a clear stops the modules that are left, and says what stays cleared", async () => {
   const { deps, runner, spy } = setup();
   const plan = await planClear(deps, { kind: "car" });
   const ac = new AbortController();
@@ -203,7 +203,7 @@ test("Cancel during a clear stops the modules that are left, and says what stays
   assert.equal(run.report, undefined);
 });
 
-test("Cancel pressed before the first module of a clear sends nothing and reports a stop with nothing changed", async () => {
+test("[SR-052] Cancel pressed before the first module of a clear sends nothing and reports a stop with nothing changed", async () => {
   const { deps, runner, spy } = setup();
   const plan = await planClear(deps, { kind: "car" });
   const ac = new AbortController();

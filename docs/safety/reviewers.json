@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "note": "Who may review a class A or B change. A review record names a reviewer from this list. The reviewer, under any of its names, e-mails or logins, may not be the author or committer of any commit in the change. Adding a reviewer is a named loosening and itself needs a review. An agent reviewer is a separate agent run with fresh context and no sight of the builder's reasoning (PROTOCOLS.md Part 6). The gate cannot prove that: it can only prove the name is registered and is not in the commit history. GitHub branch protection (a code owner approving in the pull request) is the independent human check.",
+ "reviewers": [
+  {
+   "id": "owner",
+   "kind": "human",
+   "names": [
+    "abasheer-rion",
+    "Ayan Basheer"
+   ],
+   "logins": [
+    "abasheer-rion"
+   ]
+  },
+  {
+   "id": "reviewer-agent",
+   "kind": "agent",
+   "names": [
+    "reviewer-agent",
+    "independent reviewer agent"
+   ]
+  },
+  {
+   "id": "red-team-agent",
+   "kind": "agent",
+   "names": [
+    "red-team-agent",
+    "red team agent"
+   ]
+  },
+  {
+   "id": "independent-review-agent",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent",
+    "independent review agent"
+   ]
+  },
+  {
+   "id": "independent-review-agent-2",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-2",
+    "independent review agent 2"
+   ]
+  },
+  {
+   "id": "independent-review-agent-3",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-3",
+    "independent review agent 3"
+   ]
+  }
+ ]
+}

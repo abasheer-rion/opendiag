@@ -47,7 +47,7 @@ function ports(t: AssistTracker, s: S = {}): AssistPorts & { calls: string[] } {
   };
 }
 
-test("an open write in the journal at the end is never reported as done, left as found or canary passed", async () => {
+test("[SR-023] an open write in the journal at the end is never reported as done, left as found or canary passed", async () => {
   for (const [holds, canary] of [["intended", false], ["original", true]] as const) {
     const t = new AssistTracker();
     const p = ports(t, { holds: [holds], unfinished: [1] });
@@ -113,7 +113,7 @@ test("a write job that throws before any frame sends nothing and says it was not
   assert.equal(r.report.wroteToCar, false);
 });
 
-test("a put-back the owner asked for that fails is yellow and asks again, never green", async () => {
+test("[SR-064] a put-back the owner asked for that fails is yellow and asks again, never green", async () => {
   const t = new AssistTracker();
   const first = await runAssist(ports(t, { holds: ["intended"] }), t);
   assert.equal(first.report.end, "done");
@@ -126,7 +126,7 @@ test("a put-back the owner asked for that fails is yellow and asks again, never 
   assert.equal(again.report.end, "left-as-found");
 });
 
-test("an answer is never green while a write is still open", async () => {
+test("[SR-063] an answer is never green while a write is still open", async () => {
   const t = new AssistTracker();
   const first = await runAssist(ports(t, { holds: ["intended"] }), t);
   const keep = await answerAssist(ports(t, { holds: ["intended"], unfinished: [1] }), first, "keep");
@@ -142,7 +142,7 @@ test("finishing an earlier job is yellow: this run did not read the car", () => 
   assert.equal(r.carHolds, "not-read");
 });
 
-test("a report built with no read after a write never names a value for the car", () => {
+test("[SR-063] a report built with no read after a write never names a value for the car", () => {
   const r = buildAssistReport({ module: "m", from: "Full", to: "Dim", holds: "not-read", wroteToCar: true, stoppedByOwner: false, write: job("aborted", { reason: "x" }), copies });
   assert.equal(r.end, "needs-attention");
   assert.equal(r.verified, false);

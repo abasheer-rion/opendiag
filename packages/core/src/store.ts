@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { chmodSync, closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, unlinkSync, writeSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { assertBackupShape, verifyBackupHash } from "./backup.ts";
 import type { Backup } from "./backup.ts";
 
@@ -83,6 +83,14 @@ export function atomicWrite(path: string, text: string): void {
   } catch (e) {
     unlinkSync(tmp);
     throw e;
+  }
+  // Flush the folder too, or a power cut right after the rename can lose the new name.
+  if (process.platform === "win32") return; // Windows cannot open a folder to flush it
+  const dfd = openSync(dirname(path), "r");
+  try {
+    fsyncSync(dfd);
+  } finally {
+    closeSync(dfd);
   }
 }
 

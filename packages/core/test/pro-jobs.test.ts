@@ -32,7 +32,7 @@ test("a failed check aborts and nothing after it runs", async () => {
   assert.deepEqual(rep.steps.map((s) => s.state), ["ok", "failed", "skipped"]);
 });
 
-test("a verify mismatch after a write puts the change back", async () => {
+test("[SR-005][SR-022] a verify mismatch after a write puts the change back", async () => {
   const r = recorder();
   let value = "old";
   const job: Job = {
@@ -49,7 +49,7 @@ test("a verify mismatch after a write puts the change back", async () => {
   assert.deepEqual(rep.steps.map((s) => s.state), ["undone", "failed"]);
 });
 
-test("an undo that fails is reported, never hidden", async () => {
+test("[SR-022] an undo that fails is reported, never hidden", async () => {
   const r = recorder();
   const job: Job = {
     id: "j",
@@ -67,7 +67,7 @@ test("a change with no undo is reported as changed, not rolled back", async () =
   assert.equal(rep.state, "changed");
 });
 
-test("the journal line is written before the step runs, and a broken journal stops the step", async () => {
+test("[SR-023] the journal line is written before the step runs, and a broken journal stops the step", async () => {
   const order: string[] = [];
   const log: JobLog = { append: (_j, ev, d) => void order.push(ev + (d?.step ? `:${d.step}` : "")) };
   await new JobRunner().run({ id: "j", title: "t", steps: [{ id: "w", label: "w", kind: "write", run: async () => void order.push("RUN") }] }, { log });
@@ -79,7 +79,7 @@ test("the journal line is written before the step runs, and a broken journal sto
   assert.notEqual(rep.state, "done");
 });
 
-test("a silent car ends the step by deadline", async () => {
+test("[SR-054] a silent car ends the step by deadline", async () => {
   const rep = await new JobRunner().run({ id: "j", title: "t", steps: [{ id: "r", label: "read", kind: "read", run: () => new Promise(() => {}) }] }, { stepTimeoutMs: 20 });
   assert.equal(rep.state, "aborted");
   assert.match(rep.reason ?? "", /took longer/);
@@ -106,7 +106,7 @@ test("cancel works before the first write", async () => {
   assert.deepEqual(r.sent, []);
 });
 
-test("refusal list: real cars, safety modules and unknown modules are refused", () => {
+test("[SR-010] refusal list: real cars, safety modules and unknown modules are refused", () => {
   assert.throws(() => assertWritesEnabled(PRO_ADAPTERS.find((a) => a.id === "enet")!), (e) => e instanceof WritesNotEnabled && e.message === STAGE_MESSAGE);
   assert.doesNotThrow(() => assertWritesEnabled(PRO_ADAPTERS.find((a) => a.id === "sim")!));
   const rows = loadModules();
@@ -120,7 +120,7 @@ test("refusal list: real cars, safety modules and unknown modules are refused", 
   for (const a of [0x12, 0x18, 0x63, 0x6b]) assert.equal(protectionOf(a, rows, SIM_MODULES).protected, false, `0x${a.toString(16)}`);
 });
 
-test("vault: saves, reads back, chains, and shows a tampered file as bad", async () => {
+test("[SR-056] vault: saves, reads back, chains, and shows a tampered file as bad", async () => {
   const store = new MemoryStorage();
   const v = new Vault(store, () => new Date("2026-12-17T10:00:00Z"));
   const a = await v.save("fault-snapshot", "one", "VIN", { x: 1 });
@@ -133,7 +133,7 @@ test("vault: saves, reads back, chains, and shows a tampered file as bad", async
   await assert.rejects(v.load(a.id), /cannot be trusted/);
 });
 
-test("vault: a disk that does not read back the same stops the save", async () => {
+test("[SR-060][SR-062] vault: a disk that does not read back the same stops the save", async () => {
   const store = new MemoryStorage();
   store.write = (n, t) => void store.files.set(n, t.slice(0, -2));
   await assert.rejects(new Vault(store).save("fault-snapshot", "x", null, {}), /did not read back/);
@@ -145,7 +145,7 @@ test("a write step that already put its own change back ends as rolled-back, not
   assert.equal(rep.state, "rolled-back");
 });
 
-test("a damaged vault file is never overwritten, and no new save is trusted on top of it", async () => {
+test("[SR-060] a damaged vault file is never overwritten, and no new save is trusted on top of it", async () => {
   const store = new MemoryStorage();
   const v = new Vault(store);
   await v.save("fault-snapshot", "a", null, { n: 1 });
@@ -157,7 +157,7 @@ test("a damaged vault file is never overwritten, and no new save is trusted on t
   assert.equal(store.files.get(second), "{ not json");
 });
 
-test("Cancel before the first write: stopped, says nothing was written, the step that was next is not left saying Waiting", async () => {
+test("[SR-021] Cancel before the first write: stopped, says nothing was written, the step that was next is not left saying Waiting", async () => {
   const ac = new AbortController();
   const r = recorder();
   const rep = await new JobRunner().run({ id: "j", title: "t", steps: [r.step("a", "check", async () => { ac.abort(); }), r.step("w", "write")] }, { signal: ac.signal, log: r.log });
@@ -168,7 +168,7 @@ test("Cancel before the first write: stopped, says nothing was written, the step
   assert.ok(r.events.includes("cancel_honoured"), "the journal says Cancel was honoured");
 });
 
-test("Cancel after a write puts the saved copy back, and the result says so", async () => {
+test("[SR-021] Cancel after a write puts the saved copy back, and the result says so", async () => {
   const ac = new AbortController();
   const r = recorder();
   let value = "old";
@@ -224,7 +224,7 @@ test("a write step that sent nothing before Cancel leaves the job stopped with n
   assert.equal(rep.reason, "Stopped by you. Nothing was written to the car.");
 });
 
-test("a put-back job ignores Cancel once its write has started, finishes, and says Cancel came too late", async () => {
+test("[SR-091] a put-back job ignores Cancel once its write has started, finishes, and says Cancel came too late", async () => {
   const ac = new AbortController();
   const r = recorder();
   const rep = await new JobRunner().run(

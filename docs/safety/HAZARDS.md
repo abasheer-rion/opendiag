@@ -1,0 +1,483 @@
+# Hazard log
+
+Generated from `hazards.json` by `render.mjs`. Edit the JSON, not this file. A test fails if they differ.
+
+A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of this.** Status words mean what they say: `mitigated-tested` is proven only on the simulator and by unit tests, `mitigated-unproven` also needs a real car or real adapter, `open` blocks release stages that depend on it.
+
+## Scale
+
+- **S1**: catastrophic: car unusable or a safety function lost
+- **S2**: major: module needs a proper tool, or the owner is misled about the car's state
+- **S3**: minor: wear, legal, or log quality
+
+## Summary
+
+- 48 hazards: 26 S1, 19 S2, 3 S3.
+- mitigated-tested: 29
+- mitigated-unproven: 10
+- open: 7
+- accepted: 2
+
+## Status values
+
+- `mitigated-tested`: every control has at least one automated test
+- `mitigated-unproven`: controls exist and are tested in the simulator, but the hazard needs a real car or hardware to prove them
+- `open`: a control is missing or untested; blocks any release stage that depends on it
+- `accepted`: residual risk accepted by the owner, written down
+
+## Index
+
+| Id | Sev | Status | Hazard | Controls |
+|---|---|---|---|---|
+| H-001 | S1 | mitigated-unproven | Write cut off half way | SR-020, SR-021, SR-022, SR-023, SR-024, SR-025, SR-065 |
+| H-002 | S1 | mitigated-tested | Write lands on the wrong module | SR-001, SR-003, SR-010 |
+| H-003 | S1 | mitigated-tested | Write on the wrong car | SR-011, SR-012, SR-013 |
+| H-004 | S1 | mitigated-unproven | Wrong bytes or bad checksum written | SR-002, SR-004, SR-005, SR-006, SR-086 |
+| H-005 | S2 | mitigated-unproven | Other bus traffic disturbs a write | SR-007, SR-014, SR-015, SR-040 |
+| H-006 | S1 | mitigated-unproven | Battery voltage falls during a write | SR-030, SR-031, SR-032 |
+| H-007 | S2 | mitigated-tested | Same write sent twice | SR-008, SR-016, SR-023 |
+| H-008 | S1 | mitigated-tested | Write after permission has ended (stale arm) | SR-009, SR-017, SR-018, SR-019 |
+| H-009 | S1 | mitigated-unproven | Two testers on one car | SR-015, SR-040, SR-041, SR-042, SR-043 |
+| H-010 | S1 | mitigated-tested | Flashing or programming request | SR-001, SR-003 |
+| H-011 | S1 | mitigated-tested | Security access abuse locks the module out | SR-044, SR-045 |
+| H-012 | S1 | mitigated-tested | Airbag change | SR-010, SR-046, SR-047 |
+| H-013 | S1 | mitigated-tested | Brakes, ABS or steering change | SR-010, SR-046 |
+| H-014 | S1 | mitigated-tested | Immobiliser or key change | SR-010, SR-046, SR-048 |
+| H-015 | S2 | mitigated-tested | Fault clear hides an unfixed fault | SR-049, SR-050, SR-051, SR-052 |
+| H-016 | S2 | mitigated-tested | Emissions codes hidden | SR-047, SR-049, SR-053 |
+| H-017 | S2 | mitigated-unproven | Adapter lies or is a clone | SR-005, SR-016, SR-054 |
+| H-018 | S2 | mitigated-tested | Slow or out-of-step reply taken as the answer | SR-016, SR-017, SR-055 |
+| H-019 | S1 | mitigated-tested | Restore writes the wrong value | SR-056, SR-057, SR-058, SR-059 |
+| H-020 | S2 | mitigated-tested | Vault file corrupted or tampered | SR-056, SR-060, SR-061, SR-062 |
+| H-021 | S1 | mitigated-tested | Wrong backup restored | SR-057, SR-058 |
+| H-022 | S2 | open | App update changes safety behaviour | SR-070, SR-071, SR-072, SR-073 |
+| H-023 | S1 | open | A bug in the guards themselves | SR-001, SR-009, SR-066, SR-067, SR-068, SR-069 |
+| H-024 | S2 | mitigated-tested | The screen tells the owner something untrue | SR-063, SR-064, SR-065 |
+| H-025 | S1 | mitigated-tested | Helper reachable from the network or another website | SR-080, SR-081 |
+| H-026 | S1 | mitigated-tested | Compromised window sends commands outside the list | SR-068, SR-082, SR-083, SR-084 |
+| H-027 | S2 | mitigated-tested | Real car mode left on or carried over | SR-012, SR-013, SR-014 |
+| H-028 | S1 | mitigated-tested | Simulator-only feature reaches a real car | SR-011, SR-012, SR-045, SR-085 |
+| H-029 | S1 | open | Coding layout guess is wrong | SR-086, SR-087 |
+| H-030 | S2 | mitigated-unproven | Module left in a non-default session | SR-088, SR-089 |
+| H-031 | S1 | mitigated-unproven | Write while the engine runs or the car moves | SR-033, SR-034 |
+| H-032 | S1 | mitigated-unproven | App or laptop dies mid-job | SR-022, SR-023, SR-024, SR-025, SR-090 |
+| H-033 | S2 | mitigated-tested | Stop pressed at a bad moment | SR-018, SR-021, SR-052, SR-091, SR-092 |
+| H-034 | S1 | mitigated-tested | Clear sent to a safety module | SR-046, SR-049, SR-050 |
+| H-035 | S3 | mitigated-tested | Secrets leak into logs | SR-093 |
+| H-036 | S1 | mitigated-tested | A data pack asks for something dangerous | SR-010, SR-047, SR-048, SR-094 |
+| H-037 | S2 | mitigated-tested | Lock file damaged or clock jumps | SR-040, SR-042, SR-043 |
+| H-038 | S2 | open | Build or dependency tampering | SR-074, SR-084 |
+| H-039 | S2 | open | Owner skips the physical checklist | SR-095, SR-096 |
+| H-040 | S2 | open | A safety test is flaky or skipped and hides a regression | SR-072, SR-075 |
+| H-041 | S2 | mitigated-tested | Disk full or read only stops the backup | SR-020, SR-060, SR-062 |
+| H-042 | S3 | accepted | Repeated writes wear the module | SR-008, SR-097 |
+| H-043 | S3 | accepted | Legal rules on lighting or emissions are broken | SR-047, SR-096 |
+| H-044 | S2 | open | Two safety branches merge into something unsafe | SR-070, SR-071, SR-076 |
+| H-045 | S1 | mitigated-tested | The public website's car path writes to a real car | SR-098, SR-100 |
+| H-046 | S1 | mitigated-tested | Safety checks are bypassed or hollowed out | SR-099, SR-100, SR-101, SR-102, SR-106, SR-104, SR-105 |
+| H-047 | S1 | mitigated-tested | A guard is reached through a path nobody listed | SR-103, SR-100 |
+| H-048 | S2 | mitigated-unproven | Safety state is stale or out of order | SR-017, SR-042 |
+
+## Entries
+
+### H-001 Write cut off half way
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A coding block write is interrupted, so the module holds a half-written block and may not start or may misbehave.
+- Cause paths: adapter or cable drops mid-write; laptop sleeps or app is killed mid-write; module resets itself mid-write; owner unplugs.
+- Controls: SR-020, SR-021, SR-022, SR-023, SR-024, SR-025, SR-065 (see REQUIREMENTS.md).
+- Residual risk: Cannot be removed: if the module itself stops answering for a reason outside the block, no software put-back helps. Reduced to the saved-copy put-back plus the physical checklist.
+- Open gap: No real-car evidence. The put-back path is proven only against the simulator and fault injection.
+
+### H-002 Write lands on the wrong module
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A frame meant for one module reaches another (wrong address, stale target, grant for module A used on B).
+- Cause paths: wrong target address in a job; grant reused across modules; bug in address handling.
+- Controls: SR-001, SR-003, SR-010 (see REQUIREMENTS.md).
+- Residual risk: Low. The grant names exactly one module and the ceiling checks the target on every frame.
+
+### H-003 Write on the wrong car
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: The saved copy or plan belongs to another car, and the write goes to a car it was not made for.
+- Cause paths: owner connects a different car mid-session; plan reviewed on car A then adapter moved to car B; engine computer and body module give different car numbers.
+- Controls: SR-011, SR-012, SR-013 (see REQUIREMENTS.md).
+- Residual risk: Low for the app. A car swapped between two cars with identical numbers is not detectable.
+
+### H-004 Wrong bytes or bad checksum written
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The block written has the wrong length, wrong bits changed, or an invalid checksum.
+- Cause paths: bug in the value-to-bytes step; pack entry with wrong layout; checksum rule wrong for the module.
+- Controls: SR-002, SR-004, SR-005, SR-006, SR-086 (see REQUIREMENTS.md).
+- Residual risk: The app proves length, allowed bits and checksum arithmetic. It cannot prove a byte means what the entry says it means. Only a real car and a trusted second tool settle that.
+- Open gap: Layout of the first entry (block 0x5a10) is a made-up guess. Stage 1b (compare with a proper tool) is manual.
+
+### H-005 Other bus traffic disturbs a write
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: Extra requests, door events or another tool add traffic while a write is in flight, so the module answers late or wrongly.
+- Cause paths: a read sent during a write; another tester on the socket; wake-up events from doors or lights.
+- Controls: SR-007, SR-014, SR-015, SR-040 (see REQUIREMENTS.md).
+- Residual risk: Medium. Another tool on the socket cannot be seen by the app. Covered by the physical checklist only.
+- Open gap: Cannot detect a second tool on the OBD socket.
+
+### H-006 Battery voltage falls during a write
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A falling battery during a write is the most common way to leave a module half-written.
+- Cause paths: no charger connected; charger drops out; ignition on with many loads; voltage cannot be read.
+- Controls: SR-030, SR-031, SR-032 (see REQUIREMENTS.md).
+- Residual risk: The 12.5 V floor is a guess. A reading can be wrong or stale. The physical charger rule is the real control.
+- Open gap: Voltage floor and sag threshold are guesses (pro-first-car-protocol.md). Not checked against a real car.
+
+### H-007 Same write sent twice
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: A write is repeated without a read-back, so counters wear, or a second write overwrites a state we did not see.
+- Cause paths: retry after a lost reply; double click on Start or Restore; queue replays a frame.
+- Controls: SR-008, SR-016, SR-023 (see REQUIREMENTS.md).
+- Residual risk: Low. A second write is refused until the block is read back.
+
+### H-008 Write after permission has ended (stale arm)
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A link built for writing is kept and used after the job ended, the time ran out, or Stop was pressed.
+- Cause paths: queued write sent after Stop; timer runs out during the settle gap; job object kept and reused; permission widened after arming.
+- Controls: SR-009, SR-017, SR-018, SR-019 (see REQUIREMENTS.md).
+- Residual risk: Low. Arming builds a separate object that dies with the job.
+
+### H-009 Two testers on one car
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A second window of the app, or another tool, talks to the same car while a job is running.
+- Cause paths: two OpenDiag windows; another laptop or phone dongle; reads sent during a job.
+- Controls: SR-015, SR-040, SR-041, SR-042, SR-043 (see REQUIREMENTS.md).
+- Residual risk: Other tools cannot be seen. Two app windows are covered by the car lock.
+- Open gap: Third-party tool on the same socket is only a checklist item.
+
+### H-010 Flashing or programming request
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A request to reprogram a module (programming session, download, transfer) is sent.
+- Cause paths: a job, pack or console frame asks for it; bug builds service 0x34 to 0x38 or session 0x02.
+- Controls: SR-001, SR-003 (see REQUIREMENTS.md).
+- Residual risk: None known: the code path does not exist and the ceiling refuses every unlisted service.
+
+### H-011 Security access abuse locks the module out
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: Wrong keys are sent until the module refuses all further access.
+- Cause paths: key guessing code; retry loop on a refused unlock; simulator key used on a real adapter.
+- Controls: SR-044, SR-045 (see REQUIREMENTS.md).
+- Residual risk: None known for the app: no key exists for a real car and no 0x27 key frame can be armed over a real adapter.
+
+### H-012 Airbag change
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A write or clear changes airbag (SRS) behaviour or hides its fault, so a safety function is lost without warning.
+- Cause paths: pack or job names the airbag module; clear of all modules includes airbag; coding entry maps to airbag block.
+- Controls: SR-010, SR-046, SR-047 (see REQUIREMENTS.md).
+- Residual risk: Low. Safety modules are read only for every use. Note: a parallel branch (pro-srs) adds airbag fault reading; it must keep reads only and meet SR-046.
+
+### H-013 Brakes, ABS or steering change
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A write or clear changes braking or steering behaviour.
+- Cause paths: pack entry names these modules; module address mix-up.
+- Controls: SR-010, SR-046 (see REQUIREMENTS.md).
+- Residual risk: Low, same controls as H-012.
+
+### H-014 Immobiliser or key change
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: Anti-theft or key data is changed and the car will not start or the keys are lost.
+- Cause paths: pack names immobiliser or key block; security data in a coding block.
+- Controls: SR-010, SR-046, SR-048 (see REQUIREMENTS.md).
+- Residual risk: Low. Blocked words and blocked packs are tested.
+
+### H-015 Fault clear hides an unfixed fault
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: Clearing codes makes a real fault disappear until it comes back, or removes evidence the owner or a garage needs.
+- Cause paths: clear used as a fix; hard clear clears protected modules; no snapshot kept.
+- Controls: SR-049, SR-050, SR-051, SR-052 (see REQUIREMENTS.md).
+- Residual risk: Cleared codes cannot be un-cleared. The app says so before and keeps a saved snapshot outside the vault.
+
+### H-016 Emissions codes hidden
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: A clear or a coding change hides an emissions fault, or the readiness state, so a failing car passes a test.
+- Cause paths: clear with emissions group; entry touching emissions words; readiness reset by clear.
+- Controls: SR-047, SR-049, SR-053 (see REQUIREMENTS.md).
+- Residual risk: Low in the app. Legal responsibility for lighting and emissions rules stays with the owner.
+
+### H-017 Adapter lies or is a clone
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The adapter returns made-up or stale answers, or silently drops frames, so a write looks confirmed when it was not.
+- Cause paths: cheap clone adapter; adapter replays last answer; adapter acks without sending.
+- Controls: SR-005, SR-016, SR-054 (see REQUIREMENTS.md).
+- Residual risk: Read-back after write is the control. A lying adapter that also returns the intended value on read-back cannot be caught.
+- Open gap: No real adapter tried. Adapter honesty is not testable without hardware.
+
+### H-018 Slow or out-of-step reply taken as the answer
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: A late reply to an earlier request is read as the reply to the current one.
+- Cause paths: slow module; adapter queue; retransmission.
+- Controls: SR-016, SR-017, SR-055 (see REQUIREMENTS.md).
+- Residual risk: Low. A reply that does not match its request is not trusted.
+
+### H-019 Restore writes the wrong value
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: The put-back writes a copy that is not the original (wrong copy, wrong block, corrupted copy).
+- Cause paths: stale or tampered backup; two backups confused; copy of another car.
+- Controls: SR-056, SR-057, SR-058, SR-059 (see REQUIREMENTS.md).
+- Residual risk: A copy is hash-checked, must match the module's current state, and must carry this car's number (checked in the app, then again by the engine). Proven on the simulator only; no real car has swapped.
+
+### H-020 Vault file corrupted or tampered
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: The saved-copy store is damaged, so a restore is impossible or wrong.
+- Cause paths: disk error; half-written file; user edits a file; disk full.
+- Controls: SR-056, SR-060, SR-061, SR-062 (see REQUIREMENTS.md).
+- Residual risk: Torn, truncated, empty and edited files show as bad and block saves. A second copy is kept outside the vault. Loss of both copies, or deleting the newest file whole, is not detected.
+
+### H-021 Wrong backup restored
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: The owner restores an older copy over a newer state.
+- Cause paths: old backup chosen; another tool changed the module after our write.
+- Controls: SR-057, SR-058 (see REQUIREMENTS.md).
+- Residual risk: Low. A restore is refused when the module holds something else.
+
+### H-022 App update changes safety behaviour
+
+- Severity: S2. Status: open.
+- What goes wrong: A new release loosens or breaks a guard and nobody notices.
+- Cause paths: refactor; dependency upgrade; merge of parallel branches.
+- Controls: SR-070, SR-071, SR-072, SR-073 (see REQUIREMENTS.md).
+- Residual risk: Depends on the gate in PROTOCOLS.md being enforced. Today most of it is by convention.
+- Open gap: No automated gate enforces critical-path evidence yet (SR-070 to SR-073 untested).
+
+### H-023 A bug in the guards themselves
+
+- Severity: S1. Status: open.
+- What goes wrong: The hard ceiling, the lock, the armed link or the gate has a defect that lets a forbidden action through.
+- Cause paths: logic error; missed case; guard bypassed by a new call site; test that passes on nothing.
+- Controls: SR-001, SR-009, SR-066, SR-067, SR-068, SR-069 (see REQUIREMENTS.md).
+- Residual risk: Cannot be zero. Reduced by fuzz, architecture test, and independent review. A mutation check now covers the listed guards, not every guard.
+- Open gap: The mutation check covers only the listed guards. Fuzz covers the frame ceiling and channels, not every guard.
+
+### H-024 The screen tells the owner something untrue
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: A report says Done, Left as found or Canary passed when the car does not show it, so the owner drives or stops checking.
+- Cause paths: report built from a plan, not a read; open write not counted; UI colours wrong; stale view.
+- Controls: SR-063, SR-064, SR-065 (see REQUIREMENTS.md).
+- Residual risk: Low for the reports. Colour and wording across every screen are not fully tested.
+
+### H-025 Helper reachable from the network or another website
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: The browser preview helper or the app accepts commands from another machine or a web page, so a stranger drives the car tool.
+- Cause paths: helper bound to all interfaces; cross-site request to loopback port; DNS rebinding.
+- Controls: SR-080, SR-081 (see REQUIREMENTS.md).
+- Residual risk: Browser preview is a development tool. Desktop app has no listening port for commands.
+
+### H-026 Compromised window sends commands outside the list
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: Code running in the app window calls the main process with arguments or channels that were never meant to exist.
+- Cause paths: script injection; bad dependency in the UI; malformed arguments.
+- Controls: SR-068, SR-082, SR-083, SR-084 (see REQUIREMENTS.md).
+- Residual risk: Low. Sandbox on, no remote pages, fixed channel list, arguments checked in main.
+
+### H-027 Real car mode left on or carried over
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: The switch that allows real-car writes stays on across connections, or turns on by default.
+- Cause paths: setting persisted; reconnect to another car keeps it on; job started before the switch was turned off.
+- Controls: SR-012, SR-013, SR-014 (see REQUIREMENTS.md).
+- Residual risk: Low. It goes off on every connection and is rechecked per job.
+
+### H-028 Simulator-only feature reaches a real car
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A feature that is only safe on the pretend car (unlock key, simulated entries) is run against a real adapter, for example because an adapter is named 'simulator'.
+- Cause paths: name-based check; pack marked simulated used on real car; armed with sim key on real link.
+- Controls: SR-011, SR-012, SR-045, SR-085 (see REQUIREMENTS.md).
+- Residual risk: Low. Link kind is decided by type, not name.
+
+### H-029 Coding layout guess is wrong
+
+- Severity: S1. Status: open.
+- What goes wrong: The app writes a bit the entry says controls daytime lights, but on this car it controls something else.
+- Cause paths: entry built from public descriptions, not a real car; software version differs; different car variant.
+- Controls: SR-086, SR-087 (see REQUIREMENTS.md).
+- Residual risk: This is the largest known unknown. Stages 1b, 2 and 3 narrow it, only stage 5 settles it, and only for that one car and software.
+- Open gap: Block layout is a guess. No real-car evidence. Cannot be closed without the car.
+
+### H-030 Module left in a non-default session
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The module stays in the extended session and times out or behaves differently.
+- Cause paths: no keep-alive; keep-alive missed; job ends without returning to default.
+- Controls: SR-088, SR-089 (see REQUIREMENTS.md).
+- Residual risk: Medium until seen on a real car.
+- Open gap: Keep-alive timing is a guess (2 s).
+
+### H-031 Write while the engine runs or the car moves
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A write happens with the engine running, the car moving, or the ignition off, when load and traffic are unpredictable.
+- Cause paths: owner ignores the checklist; engine starts mid-job; ignition turned off mid-job.
+- Controls: SR-033, SR-034 (see REQUIREMENTS.md).
+- Residual risk: Medium. The app reads these but a bad reading is possible.
+- Open gap: Depends on the car answering ignition and speed correctly; not tried on a car.
+
+### H-032 App or laptop dies mid-job
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The app is killed, the laptop sleeps or loses power during a write.
+- Cause paths: kill -9; crash; sleep; power cut.
+- Controls: SR-022, SR-023, SR-024, SR-025, SR-090 (see REQUIREMENTS.md).
+- Residual risk: A module left half-written needs the saved copy and the app restarted. If the app cannot run again, the owner needs a proper tool.
+- Open gap: The soak kills the app at random points in the simulator only.
+
+### H-033 Stop pressed at a bad moment
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: Cancel arrives while a write or a put-back is in flight, so the car holds an unknown state or the job says the wrong thing.
+- Cause paths: Cancel during write; Cancel during put-back; Cancel pressed twice.
+- Controls: SR-018, SR-021, SR-052, SR-091, SR-092 (see REQUIREMENTS.md).
+- Residual risk: Low. Cancel before the write sends nothing, after it puts the copy back, during a put-back it is ignored and said so.
+
+### H-034 Clear sent to a safety module
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A clear request reaches airbag, brakes, steering or immobiliser modules.
+- Cause paths: all-modules clear; plan altered after review; narrower or wider clear group.
+- Controls: SR-046, SR-049, SR-050 (see REQUIREMENTS.md).
+- Residual risk: Low. The list is checked three times: plan, arming, ceiling.
+
+### H-035 Secrets leak into logs
+
+- Severity: S3. Status: mitigated-tested.
+- What goes wrong: Unlock seed, key or authentication data appear in the frame log or reports.
+- Cause paths: log prints raw frames; error text copies request.
+- Controls: SR-093 (see REQUIREMENTS.md).
+- Residual risk: Low.
+
+### H-036 A data pack asks for something dangerous
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A pack file (community or ours) names a protected module, an emissions word, or a layout that is not what it claims.
+- Cause paths: bad pack; pack without provenance; pack that names a safety module.
+- Controls: SR-010, SR-047, SR-048, SR-094 (see REQUIREMENTS.md).
+- Residual risk: Pack review is a human step for new entries; machine checks catch blocked words and modules only.
+
+### H-037 Lock file damaged or clock jumps
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: The car lock is read as free when it is damaged, or a clock jump lets a second window in.
+- Cause paths: half-written lease; laptop clock changes; reused process number after restart.
+- Controls: SR-040, SR-042, SR-043 (see REQUIREMENTS.md).
+- Residual risk: Low.
+
+### H-038 Build or dependency tampering
+
+- Severity: S2. Status: open.
+- What goes wrong: A changed dependency or build artifact weakens a guard or adds network traffic.
+- Cause paths: malicious package; lockfile drift; unreviewed upgrade.
+- Controls: SR-074, SR-084 (see REQUIREMENTS.md).
+- Residual risk: Frozen lockfile in CI. No dependency review, no provenance for build artifacts.
+- Open gap: No dependency allow-list and no signed builds.
+
+### H-039 Owner skips the physical checklist
+
+- Severity: S2. Status: open.
+- What goes wrong: Charger, ignition, doors, cable or second tool rules are not followed.
+- Cause paths: rush; distraction; not understood.
+- Controls: SR-095, SR-096 (see REQUIREMENTS.md).
+- Residual risk: Cannot be removed. The app reads what it can (battery, ignition, engine, speed).
+- Open gap: Most checklist items cannot be read by the app.
+
+### H-040 A safety test is flaky or skipped and hides a regression
+
+- Severity: S2. Status: open.
+- What goes wrong: A test that guards a safety claim is retried until green, skipped, or loosened.
+- Cause paths: retry-to-green; test marked skip; expected value edited to match the bug.
+- Controls: SR-072, SR-075 (see REQUIREMENTS.md).
+- Residual risk: Depends on the gate. Not enforced today.
+- Open gap: No check for skipped or retried safety tests (SR-072, SR-075 untested).
+
+### H-041 Disk full or read only stops the backup
+
+- Severity: S2. Status: mitigated-tested.
+- What goes wrong: The saved copy cannot be written, and the write goes on anyway.
+- Cause paths: disk full; folder permissions; second copy unwritable.
+- Controls: SR-020, SR-060, SR-062 (see REQUIREMENTS.md).
+- Residual risk: Low.
+
+### H-042 Repeated writes wear the module
+
+- Severity: S3. Status: accepted.
+- What goes wrong: Each write is counted or wears memory; canary and restore add more.
+- Cause paths: canary; retry; restore.
+- Controls: SR-008, SR-097 (see REQUIREMENTS.md).
+- Residual risk: Accepted. First day is capped by the protocol at three writes.
+
+### H-043 Legal rules on lighting or emissions are broken
+
+- Severity: S3. Status: accepted.
+- What goes wrong: A change is legal nowhere or only in some countries.
+- Cause paths: daytime light dimming; emissions-related coding.
+- Controls: SR-047, SR-096 (see REQUIREMENTS.md).
+- Residual risk: Owner responsibility. The app limits entries to lighting and blocks emissions words.
+
+### H-044 Two safety branches merge into something unsafe
+
+- Severity: S2. Status: open.
+- What goes wrong: Parallel branches each pass tests but their combination weakens a guard (for example a new job path that skips the lock).
+- Cause paths: parallel work; merge conflict resolved by hand.
+- Controls: SR-070, SR-071, SR-076 (see REQUIREMENTS.md).
+- Residual risk: Low. A seams test exists for one merge; the general rule is a protocol step.
+- Open gap: Only the assisted-job merge has a seams test.
+
+### H-045 The public website's car path writes to a real car
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: The website has its own car code, separate from Pro. If it ever put a changing request on a real adapter, nothing in Pro would stop it.
+- Cause paths: a new line added to the website's allow-list; the website's link code called from a new file; a pretend car swapped for a real one.
+- Controls: SR-098, SR-100 (see REQUIREMENTS.md).
+- Residual risk: The website's allow-list is one reviewed list and its line check is tested. A browser cannot prove what an adapter does with a line it accepts.
+
+### H-046 Safety checks are bypassed or hollowed out
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A change weakens the gate itself: CI edited, a test emptied, a list widened, a waiver renewed, a reviewer faked.
+- Cause paths: workflow edited; test kept by name but proves nothing; a loosening in the same commit as its reviewer; a reviewer who is the builder.
+- Controls: SR-099, SR-100, SR-101, SR-102, SR-106, SR-104, SR-105 (see REQUIREMENTS.md).
+- Residual risk: Text checks cannot prove a computed byte is absent. The runtime ceiling is the last guard. Reviewer identity is a registered name; GitHub branch rules are the real lock.
+- Open gap: Branch protection is audited by a nightly job that has never run against GitHub.
+
+### H-047 A guard is reached through a path nobody listed
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A new channel, helper or file reaches the writing link while the register says it only reads.
+- Cause paths: transitive call through a helper; renamed or moved critical file; new folder outside the globs.
+- Controls: SR-103, SR-100 (see REQUIREMENTS.md).
+- Residual risk: Same-file closure only. A call across files is caught by the class A and B file lists and by the channel register, not by following imports.
+
+### H-048 Safety state is stale or out of order
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A grant, saved copy or read arrives after the car or the plan has changed (timing, ordering, stale state).
+- Cause paths: slow reply; clock jump; laptop sleep; second window.
+- Controls: SR-017, SR-042 (see REQUIREMENTS.md).
+- Residual risk: Time limits are guesses until a real car runs.
+- Open gap: No real-car timing evidence.

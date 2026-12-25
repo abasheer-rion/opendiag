@@ -1,0 +1,335 @@
+{
+ "version": 1,
+ "note": "Every desktop IPC channel with its class: read (sends read frames), look-only (sends no module frame), write (can change a car, only through the armed link). A new channel fails the gate until it is listed here and reviewed. For a write channel, armed_via names the function (or, with a file, the reviewed session calls) that arms for it.",
+ "channels": [
+  {
+   "name": "adapters:list",
+   "class": "look-only",
+   "note": "plain desktop app: lists adapter kinds, sends nothing"
+  },
+  {
+   "name": "session:connect",
+   "class": "read",
+   "note": "plain desktop app: opens a link, reads only; the plain app has no write path"
+  },
+  {
+   "name": "session:disconnect",
+   "class": "look-only",
+   "note": "plain desktop app: closes the link"
+  },
+  {
+   "name": "scan:run",
+   "class": "read",
+   "note": "plain desktop app: read-only scan"
+  },
+  {
+   "name": "faults:read",
+   "class": "read",
+   "note": "plain desktop app: reads stored codes"
+  },
+  {
+   "name": "vehicle:info",
+   "class": "read",
+   "note": "plain desktop app: reads identity"
+  },
+  {
+   "name": "vehicle:order",
+   "class": "read",
+   "note": "plain desktop app: reads the build order"
+  },
+  {
+   "name": "live:read",
+   "class": "read",
+   "note": "plain desktop app: live data reads"
+  },
+  {
+   "name": "live:sensors",
+   "class": "read",
+   "note": "plain desktop app: sensor reads"
+  },
+  {
+   "name": "adapters:find",
+   "class": "look-only",
+   "note": "plain desktop app: local network identify, no module frame"
+  },
+  {
+   "name": "doctor:run",
+   "class": "read",
+   "note": "plain desktop app: connection doctor, reads and tester-present"
+  },
+  {
+   "name": "link:status",
+   "class": "look-only",
+   "note": "plain desktop app: counters of the open link"
+  },
+  {
+   "name": "pro:status",
+   "class": "read",
+   "method": "statusFresh",
+   "note": "reads the checks fresh, changes nothing"
+  },
+  {
+   "name": "pro:connect",
+   "class": "read",
+   "method": "connect",
+   "note": "opens the link and scans for modules; Real car mode goes off on every connection"
+  },
+  {
+   "name": "pro:real-car",
+   "class": "look-only",
+   "method": "setRealCar",
+   "note": "owner switch and F-series tick; sends no frame, and switching off disarms"
+  },
+  {
+   "name": "pro:vehicle",
+   "class": "read",
+   "method": "vehicle",
+   "note": "reads identity"
+  },
+  {
+   "name": "pro:faults",
+   "class": "read",
+   "method": "faults",
+   "note": "reads stored codes"
+  },
+  {
+   "name": "pro:checks",
+   "class": "read",
+   "method": "checks",
+   "note": "reads battery, ignition, engine, speed"
+  },
+  {
+   "name": "pro:clear-plan",
+   "class": "read",
+   "method": "clearPlan",
+   "note": "reads the codes and builds a plan; sends no clear"
+  },
+  {
+   "name": "pro:clear-run",
+   "class": "write",
+   "method": "clearRun",
+   "armed_via": [
+    "runClear"
+   ],
+   "note": "clears codes of listed modules, once each, through the armed clear link"
+  },
+  {
+   "name": "pro:coding-list",
+   "class": "read",
+   "method": "codingList",
+   "note": "lists features and reads their current values"
+  },
+  {
+   "name": "pro:coding-plan",
+   "class": "read",
+   "method": "codingPlan",
+   "note": "backup and rehearsal: reads only, writes nothing"
+  },
+  {
+   "name": "pro:coding-apply",
+   "class": "write",
+   "method": "codingApply",
+   "armed_via": [
+    "applyCoding"
+   ],
+   "note": "the write job: canary, change, read-back, through the armed link"
+  },
+  {
+   "name": "pro:coding-undo",
+   "class": "write",
+   "method": "codingUndo",
+   "armed_via": [
+    "undoCoding"
+   ],
+   "note": "puts a saved copy back through the armed restore link"
+  },
+  {
+   "name": "pro:vault",
+   "class": "look-only",
+   "method": "vaultList",
+   "note": "lists saved copies on disk"
+  },
+  {
+   "name": "pro:recover",
+   "class": "write",
+   "method": "recover",
+   "armed_via": [
+    "recoverCoding"
+   ],
+   "note": "puts an unfinished write's saved copy back through the armed restore link"
+  },
+  {
+   "name": "pro:sim",
+   "class": "look-only",
+   "method": "sim",
+   "note": "simulator controls; refused on a real car"
+  },
+  {
+   "name": "pro:cancel",
+   "class": "look-only",
+   "method": "cancel",
+   "note": "Stop: ends a running job and disarms; never writes"
+  },
+  {
+   "name": "pro:disarm",
+   "class": "look-only",
+   "method": "disarm",
+   "note": "switches writing off; never writes"
+  },
+  {
+   "name": "pro:leave-stopped",
+   "class": "look-only",
+   "method": "leaveStopped",
+   "note": "closes stopped put-back records after two explicit answers; local records only"
+  },
+  {
+   "name": "pro:check-results",
+   "class": "look-only",
+   "method": "checklistList",
+   "note": "lists saved checklist results"
+  },
+  {
+   "name": "pro:log-read",
+   "class": "look-only",
+   "method": "logRead",
+   "note": "reads the frame log; the log cannot send"
+  },
+  {
+   "name": "pro:link-read",
+   "class": "look-only",
+   "method": "linkInfo",
+   "note": "counters and state of the open link"
+  },
+  {
+   "name": "pro:find-adapters",
+   "class": "look-only",
+   "method": "discover",
+   "note": "local network identify broadcast, no module frame"
+  },
+  {
+   "name": "pro:profile-list",
+   "class": "look-only",
+   "method": "profileList",
+   "note": "saved connection profiles"
+  },
+  {
+   "name": "pro:profile-save",
+   "class": "look-only",
+   "method": "profileSave",
+   "note": "saves a connection profile, no secrets"
+  },
+  {
+   "name": "pro:profile-drop",
+   "class": "look-only",
+   "method": "profileDrop",
+   "note": "removes a connection profile"
+  },
+  {
+   "name": "pro:scan-read",
+   "class": "read",
+   "method": "scanRead",
+   "note": "tester-present and identity reads of known addresses"
+  },
+  {
+   "name": "pro:fault-record",
+   "class": "read",
+   "method": "faultRecord",
+   "note": "0x19 reads of one code's records"
+  },
+  {
+   "name": "pro:value-read",
+   "class": "read",
+   "method": "valueRead",
+   "note": "0x22 reads of a short list"
+  },
+  {
+   "name": "pro:value-probe",
+   "class": "read",
+   "method": "valueProbe",
+   "note": "rate-limited 0x22 sweep, stops on trouble"
+  },
+  {
+   "name": "pro:value-stop",
+   "class": "look-only",
+   "method": "valueStop",
+   "note": "ends a running read or probe"
+  },
+  {
+   "name": "pro:sources-read",
+   "class": "look-only",
+   "method": "sourcesRead",
+   "note": "where names and layouts come from"
+  },
+  {
+   "name": "pro:look-frame",
+   "class": "read",
+   "method": "lookFrame",
+   "note": "one composed read frame, checked against a read list in main, then the read-only link"
+  },
+  {
+   "name": "pro:coding-view",
+   "class": "read",
+   "method": "codingView",
+   "note": "reads coding blocks and saved copies, checks sums"
+  },
+  {
+   "name": "pro:rules-read",
+   "class": "look-only",
+   "method": "rulesRead",
+   "note": "owner's view rules, local file"
+  },
+  {
+   "name": "pro:rules-save",
+   "class": "look-only",
+   "method": "rulesSave",
+   "note": "saves view rules, local file"
+  },
+  {
+   "name": "pro:assist-start",
+   "class": "write",
+   "method": "start",
+   "file": "packages/desktop/src/pro/assist-run.ts",
+   "armed_via": [
+    "codingApply",
+    "codingUndo",
+    "recover"
+   ],
+   "note": "starts the assisted job: it drives the reviewed write channels below, nothing of its own"
+  },
+  {
+   "name": "pro:assist-view",
+   "class": "look-only",
+   "method": "view",
+   "note": "what the assisted job shows"
+  },
+  {
+   "name": "pro:assist-stop",
+   "class": "look-only",
+   "method": "stop",
+   "note": "Stop for the assisted job"
+  },
+  {
+   "name": "pro:assist-answer",
+   "class": "write",
+   "method": "answer",
+   "file": "packages/desktop/src/pro/assist-run.ts",
+   "armed_via": [
+    "codingUndo",
+    "recover"
+   ],
+   "note": "owner's answer to a put-back question; drives the same reviewed write channels"
+  },
+  {
+   "name": "pro:srs-read",
+   "class": "read",
+   "method": "srsRead",
+   "note": "airbag investigator: fault list, two records of one code and four identity blocks, through the look gate and the srsLookOnly wall; may save the read to its own vault folder; clears and writes nothing"
+  },
+  {
+   "name": "pro:srs-history",
+   "class": "look-only",
+   "method": "srsHistory",
+   "note": "lists saved airbag reads from the vault, sends no frame to any module"
+  }
+ ]
+}

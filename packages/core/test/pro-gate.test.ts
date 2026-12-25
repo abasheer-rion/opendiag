@@ -10,7 +10,7 @@ import { loadModules } from "../src/vehicles.ts";
 const enet = PRO_ADAPTERS.find((a) => a.id === "enet")!;
 const sim = PRO_ADAPTERS.find((a) => a.id === "sim")!;
 
-test("the owner switch: a real car is refused until Real car mode is on, the simulator never needs it", () => {
+test("[SR-012] the owner switch: a real car is refused until Real car mode is on, the simulator never needs it", () => {
   assert.throws(() => assertWritesEnabled(enet), (e) => e instanceof WritesNotEnabled && e.message === STAGE_MESSAGE);
   assert.throws(() => assertWritesEnabled(enet, { realCar: false }), WritesNotEnabled);
   assert.throws(() => assertWritesEnabled(enet, { realCar: true }), WritesNotEnabled);
@@ -22,7 +22,7 @@ test("the owner switch: a real car is refused until Real car mode is on, the sim
   assert.throws(() => assertWritesEnabled({ grade: "none" }, { realCar: true }), WritesNotEnabled);
 });
 
-test("a simulated feature is never allowed on a real car, and a real-car feature never on the simulator", () => {
+test("[SR-012] a simulated feature is never allowed on a real car, and a real-car feature never on the simulator", () => {
   const simF = FEATURES.find((f) => f.confidence === "simulated")!;
   const carF = FEATURES.find((f) => f.scope === "car")!;
   assert.match(featureRefusal(simF, enet) ?? "", /never written to a real car/);
@@ -49,7 +49,7 @@ test("every real-car entry is unverified, needs the agreement, and has its own n
   assert.equal(REAL_CAR_ACK, "I will test this on my car");
 });
 
-test("real-car entries pass the write policy: lighting only, no emissions, safety or mileage words", () => {
+test("[SR-047] real-car entries pass the write policy: lighting only, no emissions, safety or mileage words", () => {
   for (const o of PRO_CAR_PACK.coding) {
     assert.equal(blockedWord(o), undefined, o.id);
     assert.equal(o.category, "lighting");
@@ -57,7 +57,7 @@ test("real-car entries pass the write policy: lighting only, no emissions, safet
   }
 });
 
-test("safety modules stay read only for every use, on a real adapter too", () => {
+test("[SR-010] safety modules stay read only for every use, on a real adapter too", () => {
   const rows = loadModules();
   const none = new Set<number>();
   for (const a of [0x01, 0x0d, 0x29, 0x2a, 0x30]) {

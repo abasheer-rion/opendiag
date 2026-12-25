@@ -15,7 +15,7 @@ function world() {
   return { t, alive, storage, make };
 }
 
-test("the first window gets the car, the second is turned away in plain words and nothing changes", () => {
+test("[SR-040] the first window gets the car, the second is turned away in plain words and nothing changes", () => {
   const w = world();
   const a = w.make(100);
   const b = w.make(200);
@@ -26,7 +26,7 @@ test("the first window gets the car, the second is turned away in plain words an
   assert.equal(b.held, false);
 });
 
-test("racing: of many windows, exactly one gets the car", () => {
+test("[SR-040] racing: of many windows, exactly one gets the car", () => {
   const w = world();
   const locks = [100, 200, 100, 200, 100].map((p) => w.make(p));
   const won = locks.filter((l) => {
@@ -92,7 +92,7 @@ test("holder crash: not taken while the lease still runs, taken once the process
   assert.throws(() => a.assertHeld(), LockLost);
 });
 
-test("an expired lease with a live process is never taken, however late it is", () => {
+test("[SR-042] an expired lease with a live process is never taken, however late it is", () => {
   const w = world();
   const a = w.make(100);
   a.acquire();
@@ -114,7 +114,7 @@ test("heartbeat pushes the end time out", () => {
   assert.equal(after - before, TTL / 2);
 });
 
-test("clock skew: a lease dated in the future is not believed expired and not taken, even from a dead process", () => {
+test("[SR-042] clock skew: a lease dated in the future is not believed expired and not taken, even from a dead process", () => {
   const w = world();
   const a = w.make(100);
   a.acquire();
@@ -134,7 +134,7 @@ test("clock skew: a clock that jumps forward does not push out a live holder", (
 });
 
 for (const [name, text] of [["truncated", '{"schema":1,"car":"WBA000000000'], ["empty", ""], ["not json", "hello"], ["wrong shape", '{"schema":1}'], ["array", "[]"]] as const) {
-  test(`damaged lock file (${name}): waited out when fresh, never read as free`, () => {
+  test(`[SR-040] damaged lock file (${name}): waited out when fresh, never read as free`, () => {
     const w = world();
     w.storage.replace(`lock-${VIN}.lease`, text);
     const b = w.make(200);
@@ -142,7 +142,7 @@ for (const [name, text] of [["truncated", '{"schema":1,"car":"WBA000000000'], ["
     assert.equal(b.view().state, "waiting");
     assert.equal(w.storage.read(`lock-${VIN}.lease`), text, "left as it was");
   });
-  test(`damaged lock file (${name}): moved aside and taken once it has sat for a full lease`, () => {
+  test(`[SR-040] damaged lock file (${name}): moved aside and taken once it has sat for a full lease`, () => {
     const w = world();
     w.storage.replace(`lock-${VIN}.lease`, text);
     w.t.ms += TTL + 1;
@@ -187,7 +187,7 @@ test("losing the lease is noticed: file removed, replaced, or damaged", () => {
   assert.throws(() => c.beat(), LockLost);
 });
 
-test("a job that does not hold the lock is stopped by the check", () => {
+test("[SR-041] a job that does not hold the lock is stopped by the check", () => {
   const w = world();
   assert.throws(() => w.make(100).assertHeld(), LockLost);
 });
@@ -205,7 +205,7 @@ test("heartbeat timer keeps a long job's lease alive and stops on release", asyn
   assert.equal(w.storage.files.size, 0);
 });
 
-test("after a restart a reused process number does not hold the car for good", () => {
+test("[SR-042] after a restart a reused process number does not hold the car for good", () => {
   const t = { ms: 1_800_000_000_000 };
   const alive = new Set<number>([100, 200]);
   const storage = new MemoryLeaseStorage(() => t.ms);

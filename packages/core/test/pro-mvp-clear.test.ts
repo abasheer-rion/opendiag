@@ -54,7 +54,7 @@ function setup(o: { mirror?: BackupMirror; volts?: boolean } = {}) {
 
 /* ------------------------------------------------------------------ the ceiling's own list for clearing */
 
-test("clear: refused with no clear permission, for every module, and a write permission does not carry one", () => {
+test("[SR-049] clear: refused with no clear permission, for every module, and a write permission does not carry one", () => {
   const writeGrant: Grant = { ...changeSpec(0x40, new Map([[0x3000, Uint8Array.of(1, 2, 3, 4)]]), new Map([[0x3000, Uint8Array.of(1, 3, 3, 4)]]), "sim-key"), expiresAt: 1000 };
   for (let a = 0; a < 0x100; a++) {
     assert.equal(checkFrame(a, clearFrame(), undefined, 0).ok, false, `no grant 0x${a.toString(16)}`);
@@ -62,7 +62,7 @@ test("clear: refused with no clear permission, for every module, and a write per
   }
 });
 
-test("clear: only the listed modules, only the all-codes group, never the emissions group, never narrower, never after the time", () => {
+test("[SR-049] clear: only the listed modules, only the all-codes group, never the emissions group, never narrower, never after the time", () => {
   const g = grantFor([0x63, 0x64]);
   assert.equal(checkFrame(0x63, clearFrame(), g, 0).ok, true);
   assert.equal(checkFrame(0x64, clearFrame(), g, 999).ok, true);
@@ -112,7 +112,7 @@ test("armed clear: each module once, never a write, and nothing at all after it 
   a.end();
 });
 
-test("armed clear: a write permission cannot clear, a clear permission cannot write, and Stop ends it at once", async () => {
+test("[SR-049] armed clear: a write permission cannot clear, a clear permission cannot write, and Stop ends it at once", async () => {
   const t = new Spy(proCar().car);
   const writeSpec = changeSpec(0x6b, new Map([[0x5000, Uint8Array.of(1, 2)]]), new Map([[0x5000, Uint8Array.of(1, 3)]]), "none");
   assert.throws(() => armClear(t, writeSpec), /Nothing to clear/);
@@ -140,7 +140,7 @@ test("armed clear: a battery that is low or cannot be read stops the clear befor
 
 /* ------------------------------------------------------------------ the clear job */
 
-test("clear job: the 'cannot be undone' wording is in the plan and shown at arm time, and a good run clears through the armed link", async () => {
+test("[SR-050] clear job: the 'cannot be undone' wording is in the plan and shown at arm time, and a good run clears through the armed link", async () => {
   const { deps, runner, armed, t } = setup();
   const plan = await planClear(deps, { kind: "module", address: 0x63 });
   assert.equal(plan.cannotUndo, CLEAR_CANNOT_UNDO);
@@ -158,7 +158,7 @@ test("clear job: the 'cannot be undone' wording is in the plan and shown at arm 
   assert.ok(run.job.steps.findIndex((s) => s.id === "arm") < run.job.steps.findIndex((s) => s.id === "clear"));
 });
 
-test("clear job: a plan that was altered to include a safety module is never armed, and nothing reaches the car", async () => {
+test("[SR-046] clear job: a plan that was altered to include a safety module is never armed, and nothing reaches the car", async () => {
   const { deps, runner, t, armed } = setup();
   const plan = await planClear(deps, { kind: "car" });
   const forged = { ...plan, modules: plan.modules.map((m) => (m.address === 0x29 || m.address === 0x30 ? { ...m, willClear: true } : m)) };
@@ -168,7 +168,7 @@ test("clear job: a plan that was altered to include a safety module is never arm
   assert.equal(armed.length, 0, "no armed link was even made");
 });
 
-test("clear job: the snapshot is read twice, saved, read back and copied outside the vault before anything is cleared", async () => {
+test("[SR-051] clear job: the snapshot is read twice, saved, read back and copied outside the vault before anything is cleared", async () => {
   const mirrorStore = new MemoryStorage();
   const { deps, runner, t } = setup({ mirror: new BackupMirror(mirrorStore) });
   const plan = await planClear(deps, { kind: "module", address: 0x63 });
@@ -182,7 +182,7 @@ test("clear job: the snapshot is read twice, saved, read back and copied outside
   assert.ok((await deps.vault.list()).some((m) => m.kind === "fault-snapshot"));
 });
 
-test("clear job: codes that change between the two reads mean no trusted snapshot, so nothing is cleared", async () => {
+test("[SR-051] clear job: codes that change between the two reads mean no trusted snapshot, so nothing is cleared", async () => {
   const { pc, deps, runner, t } = setup();
   const plan = await planClear(deps, { kind: "module", address: 0x63 });
   const log = { append: (_j: string, ev: string, d?: Record<string, unknown>) => { if (ev === "step_start" && d?.step === "backup") pc.car.ecus.get(0x63)!.cfg.dtcs = []; } };
@@ -192,7 +192,7 @@ test("clear job: codes that change between the two reads mean no trusted snapsho
   assert.deepEqual(t.clears, []);
 });
 
-test("clear job: a second copy that cannot be saved stops the job before anything is cleared", async () => {
+test("[SR-051] clear job: a second copy that cannot be saved stops the job before anything is cleared", async () => {
   const store = new MemoryStorage();
   store.write = () => {
     throw new Error("disk full");
