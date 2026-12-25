@@ -105,6 +105,9 @@ export function composeCheck(o: { bytes: readonly number[]; protectedModule: boo
   }
   if (sid === 0x19) {
     if (b.length < 2 || b.length > 8) return NO("a fault memory read is 2 to 8 bytes");
+    // A protected module on a real car, the airbag module among them, is asked only the report sub-functions the standard names. A
+    // sub-function a maker made up is not asked there: we cannot say what it does.
+    if (strict && !REPORT_SUBS.has(b[1] as number)) return NO("protected module on a real car: only the standard fault report sub-functions are asked here");
     return YES("fault memory read");
   }
   if (sid === 0x22) {
@@ -129,6 +132,9 @@ export function composeCheck(o: { bytes: readonly number[]; protectedModule: boo
   if (named) return NO(`${named} is not asked from the console: it can change the car or it is not on the list of reads`);
   return NO(`service 0x${hex2(sid)} is not on the console's list of reads`);
 }
+
+/** The report sub-functions of ISO 14229 service 0x19. Every one only reads. */
+const REPORT_SUBS: ReadonlySet<number> = new Set([0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x42, 0x55, 0x56]);
 
 /** What one composed frame got back. The frames themselves are in the log, redacted like every other. */
 export interface LookFrameReply {

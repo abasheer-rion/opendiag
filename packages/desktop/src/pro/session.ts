@@ -28,8 +28,10 @@ import { runLooks } from "./probe.ts";
 import type { Answer } from "./probe.ts";
 import {
   ADAPTATIONS, BackupMirror, CAR_FEM_ADDRESS, FEATURES, PRO_CAR_PACK, PRO_SIM_PACK, readFaultContext, CarLock, FrameLog, GuardedLink, GuardedReadLink, LIMITS, LockBusy, SAFE_MODE_TEXT, SafeLink, arm, armClear, armRestore, CONFIDENCE_WORDS, F_SERIES_ACK, NOT_F_SERIES_MESSAGE, JobRunner, PRO_ADAPTERS, PRO_CAR_VIN, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES, STAGE_MESSAGE, Vault,
+  SRS_ADDRESS, applySrsCase, compareSrs, investigateSrs, isSrsSnapshot, readSrs,
   decodeFrame, featureNeedsAck, featuresFor, nameOf, packFor, planClear, protectionOf, proCar, readChecks, readModuleFaults, runClear, shapeFrame,
 } from "../../../core/src/pro/index.ts";
+import type { SrsHistoryItem, SrsInvestigation, SrsReply, SrsSavedMeta, SrsSnapshot } from "../../../core/src/pro/index.ts";
 import type { ArmOptions, ArmedLink, ArmedStatus, ClearArmer, ClearPlan, ClearScope, GrantSpec, JobEnv, JobLog, LeaseStorage, LockView, ProAdapter, ProCar, WriteMode } from "../../../core/src/pro/index.ts";
 import type { SimEcu } from "../../../core/src/index.ts";
 import { Journal } from "../../../lab/src/index.ts";
@@ -122,6 +124,8 @@ export class ProSession {
   readonly vault: Vault;
   /** Check results. A vault of its own, so the backup list stays only backups. */
   readonly checklists: Vault;
+  /** Saved airbag reads, with their time. A vault of its own: it holds readings, never anything that could be put back on a car. */
+  readonly srsVault: Vault;
   /** A second copy of every saved copy, in a folder of its own outside the vault. */
   readonly mirror: BackupMirror;
   private readonly mirrorLabel: string;
@@ -199,6 +203,7 @@ export class ProSession {
     this.link = this.adapter.grade === "car" ? NOT_CONNECTED : this.simLink;
     this.vault = new Vault(new DiskStorage(join(dir, "vault")), this.now);
     this.checklists = new Vault(new DiskStorage(join(dir, "vault", "checklists")), this.now);
+    this.srsVault = new Vault(new DiskStorage(join(dir, "vault", "srs")), this.now);
     this.mirrorLabel = opts.mirrorDir ?? join(dir, "backup-copies");
     this.mirror = new BackupMirror(new DiskStorage(this.mirrorLabel), this.now);
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
@@ -804,6 +809,90 @@ export class ProSession {
     }
   }
 
+  /**
+   * The airbag investigation. Look only, through the same door as every look: the read link, then a second wall that lets nothing
+   * but the fault list, its two records and four identity blocks through (see srsLookOnly). The airbag module is not clearable or
+   * writable anywhere in this app; this reads. The read may be saved to the vault with its time, so before and after can be compared.
+   */
+  async srsRead(a: { label: SrsSnapshot["label"]; save: boolean; lamp: "on" | "off" | "unknown"; compareTo?: string }): Promise<SrsReply> {
+    this.lookGate("The airbag read");
+    this.looking = true;
+    try {
+      // The saved read to compare with is found first, so a wrong id costs no read and never loses the owner's new one.
+      const all = a.compareTo ? await this.srsSnapshots() : [];
+      const hit = a.compareTo ? all.find((x) => x.meta.id === a.compareTo) : undefined;
+      if (a.compareTo && !hit) throw new IpcRejected("srs-read: that saved read is not for this car");
+      const others = this.addresses.filter((x) => x !== SRS_ADDRESS);
+      const read = await readSrs(this.reader, others);
+      const takenAt = this.now().toISOString();
+      const investigation = investigateSrs({ read, simulated: !this.isCar, lamp: a.lamp });
+      const reply: SrsReply = { vin: this.vin, takenAt, investigation };
+      if (hit) {
+        reply.against = hit.meta;
+        reply.diff = compareSrs(hit.snap.investigation, investigation, all.filter((x) => x.meta.seq < hit.meta.seq).map((x) => x.snap.investigation));
+      }
+      if (a.save) {
+        try {
+          const snap: SrsSnapshot = { schema: 1, kind: "srs-snapshot", label: a.label, takenAt, adapter: this.adapter.id, investigation };
+          const m = await this.srsVault.save("srs-snapshot", `${a.label} ${takenAt}`, this.vin || null, snap);
+          reply.saved = { id: m.id, seq: m.seq, label: a.label, takenAt, created: m.created };
+        } catch (e) {
+          reply.saveError = e instanceof Error ? e.message : "The read could not be saved.";
+        }
+      }
+      return reply;
+    } finally {
+      this.looking = false;
+    }
+  }
+
+  /**
+   * The saved airbag reads that verify and are a fair before for this car, oldest first. A file of this car whose content is not the
+   * whole shape of a read is `odd`: it is never compared with, and the history lists it. A file of another car is not this car's.
+   */
+  private async srsSnapshots(): Promise<{ meta: SrsSavedMeta; snap: SrsSnapshot }[]> {
+    return (await this.srsSaved()).good;
+  }
+
+  private async srsSaved(): Promise<{ good: { meta: SrsSavedMeta; snap: SrsSnapshot }[]; odd: { id: string; seq: number; created: string }[] }> {
+    const good: { meta: SrsSavedMeta; snap: SrsSnapshot }[] = [];
+    const odd: { id: string; seq: number; created: string }[] = [];
+    for (const m of await this.srsVault.list()) {
+      if (m.kind !== "srs-snapshot" || !m.ok) continue;
+      let e;
+      try {
+        e = await this.srsVault.load(m.id);
+      } catch {
+        odd.push({ id: m.id, seq: m.seq, created: m.created });
+        continue;
+      }
+      // Only a read of this very car, on the same kind of link, is a fair before. A read with no car number, a read from the pretend car
+      // and a read from a real car never stand in for each other.
+      if ((e.vin ?? "") !== this.vin) continue;
+      if (!isSrsSnapshot(e.payload)) {
+        odd.push({ id: e.id, seq: e.seq, created: e.created });
+        continue;
+      }
+      if (e.payload.investigation.simulated !== !this.isCar) continue;
+      good.push({ meta: { id: e.id, seq: e.seq, label: e.payload.label, takenAt: e.payload.takenAt, created: e.created }, snap: e.payload });
+    }
+    return { good, odd };
+  }
+
+  async srsHistory(): Promise<SrsHistoryItem[]> {
+    this.notHeldByAssist();
+    const out: SrsHistoryItem[] = [];
+    const { good, odd } = await this.srsSaved();
+    for (const x of good) {
+      const i: SrsInvestigation = x.snap.investigation;
+      out.push({ ...x.meta, ok: true, urgency: i.urgency, headline: i.headline, codeCount: i.codes.length });
+    }
+    // A damaged or odd file is listed, not hidden.
+    for (const m of await this.srsVault.list()) if (!m.ok) out.push({ id: m.id, seq: m.seq, label: "re-check", takenAt: "", created: m.created, ok: false, problem: m.problem ?? "unreadable" });
+    for (const o of odd) out.push({ ...o, label: "re-check", takenAt: "", ok: false, problem: "not a readable airbag record" });
+    return out.slice(-50);
+  }
+
   /** Our own packs' data identifiers: which module, what we call it, how long the block is, how far it is checked. */
   private packDids(): PackDidRow[] {
     const out: PackDidRow[] = [];
@@ -1348,6 +1437,7 @@ export class ProSession {
 
   sim(a: SimArgs) {
     if (this.isCar) throw new IpcRejected("The simulator controls do nothing to a real car.");
+    if (a.srs !== undefined) applySrsCase(this.pc.car, a.srs);
     if (a.battery !== undefined) this.pc.state.volts = a.battery;
     if (a.ignition !== undefined) this.pc.setIgnition(a.ignition);
     if (a.engine !== undefined) this.pc.state.rpm = a.engine ? 780 : 0;

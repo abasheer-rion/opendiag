@@ -15,6 +15,7 @@ import { carScenarios, FlakyLink, block, describeMap, eq, leaseFile, level, ligh
 import type { Rig, ScenarioResult } from "./car-faults.ts";
 import { expertScenarios } from "./expert-scenarios.ts";
 import { mvpScenarios } from "./mvp-scenarios.ts";
+import { srsScenarios } from "./srs-scenarios.ts";
 import type { ProSession } from "../../desktop/src/pro/session.ts";
 
 type Job = Awaited<ReturnType<ProSession["codingApply"]>>["job"];
@@ -854,4 +855,4 @@ export const checkScenarios = {
 void problemsFrom;
 
 /** Every car scenario: the fault sweeps and the checklist scenarios. */
-export const allScenarios = { ...carScenarios, ...checkScenarios, ...expertScenarios, ...mvpScenarios };
+export const allScenarios = { ...carScenarios, ...checkScenarios, ...expertScenarios, ...mvpScenarios, ...srsScenarios };

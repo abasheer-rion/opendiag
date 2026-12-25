@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseValueProbe, parseValueRead } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
@@ -114,6 +114,11 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           const a = parseLookFrame(args);
           return s.lookFrame(a.target, a.frame);
         }
+        case PRO_CHANNELS.srsRead:
+          return s.srsRead(parseSrsRead(args));
+        case PRO_CHANNELS.srsHistory:
+          noArgs(args, "srs-history");
+          return s.srsHistory();
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
         case PRO_CHANNELS.assistStart:

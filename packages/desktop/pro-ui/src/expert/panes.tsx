@@ -14,6 +14,7 @@ import { DidPane } from "./did-pane.tsx";
 import { SourcesPane } from "./sources-pane.tsx";
 import { CodingPane } from "./coding-pane.tsx";
 import { RulesPane } from "./rules-pane.tsx";
+import { SrsPane } from "./srs-pane.tsx";
 import type { RulesState } from "./hooks.ts";
 import type { Hint } from "./state.ts";
 import { ConsolePane } from "./console-pane.tsx";
@@ -254,7 +255,8 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
         <Src src="pro:vehicle" at={ctx.vehicleAt} now={ctx.now} />
       </>
     );
-  if (mod && sub === "faults") return <FaultPane api={ctx.api} rules={ctx.rules.list} subjects={ctx.rules.subjects} {...(ctx.hint ? { hint: ctx.hint } : {})} address={mod.address} title={`${mod.hex} ${mod.name}`} lang={ctx.lang} now={ctx.now} resetKey={ctx.vehicleAt} vin={ctx.vehicle?.vin ?? ""} />;
+  if (mod && sub === "srs" && mod.address === 0x01) return <SrsPane api={ctx.api} title={`${mod.hex} ${mod.name}`} now={ctx.now} onOpen={() => ctx.onOpenSimple("srs")} />;
+  if (mod && sub === "faults") return <FaultPane {...(mod.address === 0x01 ? { onInvestigate: () => ctx.onOpenSimple("srs") } : {})} api={ctx.api} rules={ctx.rules.list} subjects={ctx.rules.subjects} {...(ctx.hint ? { hint: ctx.hint } : {})} address={mod.address} title={`${mod.hex} ${mod.name}`} lang={ctx.lang} now={ctx.now} resetKey={ctx.vehicleAt} vin={ctx.vehicle?.vin ?? ""} />;
   if (mod && sub === "live") return <DidPane api={ctx.api} rules={ctx.rules.list} subjects={ctx.rules.subjects} {...(ctx.hint ? { hint: ctx.hint } : {})} address={mod.address} title={`${mod.hex} ${mod.name}`} protectedModule={mod.protected} realCar={ctx.status?.stage === "car"} vin={ctx.vehicle?.vin ?? ""} lang={ctx.lang} now={ctx.now} />;
 
   if (mod && sub === "coding") return <CodingPane api={ctx.api} address={mod.address} title={`${mod.hex} ${mod.name}`} {...(ctx.status ? { status: ctx.status } : {})} now={ctx.now} vin={ctx.vehicle?.vin ?? ""} />;

@@ -92,7 +92,7 @@ function Detail({ api, address, v, lang, seenLine }: { api: ProApi; address: num
   );
 }
 
-export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules = [], subjects, hint }: { api: ProApi; address: number; title: string; lang: Lang; now: number; resetKey: number; vin: string; rules?: readonly Rule[]; subjects?: Subjects; hint?: { code?: string; n: number } }) {
+export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules = [], subjects, hint, onInvestigate }: { onInvestigate?: () => void; api: ProApi; address: number; title: string; lang: Lang; now: number; resetKey: number; vin: string; rules?: readonly Rule[]; subjects?: Subjects; hint?: { code?: string; n: number } }) {
   const [reply, setReply] = useState<ModuleFaultsReply>();
   const [err, setErr] = useState("");
   const [at, setAt] = useState(0);
@@ -199,10 +199,16 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
         </button>
         <span className="ex-dim">{pick(lang, "language L", "Sprache L")}</span>
       </p>
+      {onInvestigate && (
+        <p className="ex-line">
+          <button type="button" className="lk-btn" onClick={onInvestigate}>airbag investigation</button>{" "}
+          <span className="ex-dim">airbag rows are never hidden, never skipped and never cleared here</span>
+        </p>
+      )}
       {ruleHidden > 0 && <p className="ex-line ex-dim">{ruleHidden} hidden by rules  F8 shows the list. Hidden codes are still read.</p>}
       {(f.hidden > 0 || f.pinned > 0) && (
         <p className="ex-line ex-dim">
-          {f.hidden} hidden by the filter{f.pinned > 0 ? `  ${f.pinned} emissions row${f.pinned === 1 ? "" : "s"} kept: a filter never hides those` : ""}
+          {f.hidden} hidden by the filter{f.pinned > 0 ? `  ${f.pinned} emissions or airbag row${f.pinned === 1 ? "" : "s"} kept: a filter never hides those` : ""}
         </p>
       )}
       {every.length === 0 ? (

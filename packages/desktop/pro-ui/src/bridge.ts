@@ -7,7 +7,10 @@ import type { SourcesReply } from "./expert/source-rules.ts";
 import type { LookFrameReply } from "./expert/console-rules.ts";
 import type { CodingViewReply } from "./expert/coding-rules.ts";
 import type { Rule, RulesReply } from "./expert/rules-rules.ts";
-import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature } from "../../../core/src/pro/index.ts";
+import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature, SrsHistoryItem, SrsLabel, SrsLamp, SrsReply } from "../../../core/src/pro/index.ts";
+import type { SrsCaseId } from "../../../core/src/pro/srs-sim.ts";
+
+export type { SrsHistoryItem, SrsReply };
 
 export interface ModuleRow {
   address: number;
@@ -130,7 +133,7 @@ export interface Proposal {
   warnings: string[];
 }
 export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
-export type SimArgs = { battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
+export type SimArgs = { srs?: SrsCaseId; battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
 
 export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing };
 
@@ -185,6 +188,10 @@ export interface ProApi {
   rulesRead(): Promise<RulesReply>;
   /** Saves the whole list. Main checks every rule again and refuses emissions. */
   rulesSave(a: { rules: Rule[] }): Promise<RulesReply>;
+  /** Look only: reads the airbag module and explains it. Saves the read when asked. Cannot clear, write or test anything. */
+  srsRead(a?: { label?: SrsLabel; save?: boolean; lamp?: SrsLamp; compareTo?: string }): Promise<SrsReply>;
+  /** The airbag reads saved for this car. */
+  srsHistory(): Promise<SrsHistoryItem[]>;
 }
 
 declare global {
@@ -195,7 +202,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   status: "pro:status", connect: "pro:connect", realCar: "pro:real-car", vehicle: "pro:vehicle", faults: "pro:faults", checks: "pro:checks", clearPlan: "pro:clear-plan", clearRun: "pro:clear-run",
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
-  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save",
+  faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save", srsRead: "pro:srs-read", srsHistory: "pro:srs-history",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

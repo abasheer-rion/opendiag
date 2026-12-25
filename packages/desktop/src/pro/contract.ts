@@ -6,6 +6,10 @@
  * No electron import, so the tests run on plain Node.
  */
 import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
+import { SRS_LABELS } from "../../../core/src/pro/srs.ts";
+import type { SrsLabel, SrsLamp } from "../../../core/src/pro/srs.ts";
+import { SRS_CASE_IDS } from "../../../core/src/pro/srs-sim.ts";
+import type { SrsCaseId } from "../../../core/src/pro/srs-sim.ts";
 import { IpcRejected, isLocalIpv4 } from "../contract.ts";
 // The connection rules are plain TypeScript with no imports, shared with the window on purpose: the window warns, this side refuses.
 import { NAME_RE, MAX_PROFILES, TIMING_DEFAULT, gatewayReason, profileProblems, testerReason, timingRefusal } from "../../pro-ui/src/expert/link-rules.ts";
@@ -67,6 +71,10 @@ export const PRO_CHANNELS = {
   rulesRead: "pro:rules-read",
   /** Saves the whole list of rules for this car. Each rule is checked again here. Changes nothing on the car. */
   rulesSave: "pro:rules-save",
+  /** Look only: reads the airbag module (0x19 and a few identity blocks, nothing else), and may save the read to the vault. */
+  srsRead: "pro:srs-read",
+  /** Look only: the saved airbag reads for this car, newest last. */
+  srsHistory: "pro:srs-history",
   assistStart: "pro:assist-start",
   assistView: "pro:assist-view",
   assistStop: "pro:assist-stop",
@@ -358,6 +366,8 @@ export function parseLogRead(v: unknown): { since: number } {
 }
 
 export interface SimArgs {
+  /** Puts a made-up case on the pretend car's airbag module. */
+  srs?: SrsCaseId;
   battery?: number;
   ignition?: boolean;
   engine?: boolean;
@@ -367,8 +377,12 @@ export interface SimArgs {
 /** Controls for the pretend car only. On a real car they are refused. */
 export function parseSim(v: unknown): SimArgs {
   const o = plain(v, "sim");
-  only(o, ["battery", "ignition", "engine", "fault"], "sim");
+  only(o, ["battery", "ignition", "engine", "fault", "srs"], "sim");
   const out: SimArgs = {};
+  if (o.srs !== undefined) {
+    if (typeof o.srs !== "string" || !(SRS_CASE_IDS as readonly string[]).includes(o.srs)) throw new IpcRejected("sim: unknown airbag case");
+    out.srs = o.srs as SrsCaseId;
+  }
   if (o.battery !== undefined) {
     if (typeof o.battery !== "number" || !Number.isFinite(o.battery) || o.battery < 8 || o.battery > 15) throw new IpcRejected("sim: battery must be 8 to 15 volts");
     out.battery = o.battery;
@@ -408,4 +422,19 @@ export function parseAssistAnswer(v: unknown): { choice: "keep" | "put-back" } {
   if (o.choice !== "keep" && o.choice !== "put-back") throw new IpcRejected("assist-answer: choice must be keep or put-back");
   if (o.confirm !== true) throw new IpcRejected("assist-answer: needs an explicit yes");
   return { choice: o.choice };
+}
+
+/**
+ * The airbag investigation. Read only: it has no service, no module and no code to name. The window says which label to save
+ * the read under, whether to save it, whether the owner says the airbag light is on, and which saved read to compare with.
+ */
+export function parseSrsRead(v: unknown): { label: SrsLabel; save: boolean; lamp: SrsLamp; compareTo?: string } {
+  const o = v === undefined || v === null ? {} : plain(v, "srs-read");
+  only(o, ["label", "save", "lamp", "compareTo"], "srs-read");
+  if (o.label !== undefined && !(SRS_LABELS as readonly string[]).includes(o.label as string)) throw new IpcRejected("srs-read: unknown label");
+  if (o.save !== undefined && typeof o.save !== "boolean") throw new IpcRejected("srs-read: save must be true or false");
+  if (o.lamp !== undefined && o.lamp !== "on" && o.lamp !== "off" && o.lamp !== "unknown") throw new IpcRejected("srs-read: lamp must be on, off or unknown");
+  const out: { label: SrsLabel; save: boolean; lamp: SrsLamp; compareTo?: string } = { label: (o.label as SrsLabel | undefined) ?? "re-check", save: o.save === true, lamp: (o.lamp as SrsLamp | undefined) ?? "unknown" };
+  if (o.compareTo !== undefined) out.compareTo = uuid(o.compareTo, "compareTo");
+  return out;
 }
