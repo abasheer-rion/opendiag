@@ -138,7 +138,7 @@ export const SRS_FAMILIES: Record<SrsFamilyId, SrsFamily> = {
     id: "seat-occupancy",
     label: "Passenger seat occupancy mat",
     about: "A mat under the passenger seat cover decides if someone is sitting there. That decides whether the passenger airbag is on or off.",
-    airbag: "The passenger airbag may stay off with an adult in the seat, or be on when it should be off. The other airbags are not directly affected.",
+    airbag: "The passenger airbag may stay off with an adult in the seat, or be on when it should be off. This code is about that one airbag. Other airbags have their own codes, so read the whole list.",
     causes: [
       { text: "Moisture or a stain on the seat (a spilled drink, wet clothes, a damp car)", evidence: "verified-public" },
       { text: "A loose ground connection of the mat", evidence: "verified-public" },
@@ -330,24 +330,25 @@ export interface SrsCheck {
 export const SRS_CHECKS: Readonly<Record<string, SrsCheck>> = Object.freeze({
   "read-save": { id: "read-save", title: "Read and save the fault list", detail: "Read the airbag module, save the result, and keep the printout. Do this before touching anything.", who: "owner", evidence: "product-rule" },
   "lamp-note": { id: "lamp-note", title: "Note what the lamps do", detail: "Is the airbag light on with the engine running? Is the passenger airbag status lamp showing on or off with someone sitting there?", who: "owner", evidence: "community-lore" },
-  "other-codes": { id: "other-codes", title: "Look at the other control units", detail: "Codes in the gateway, body module or engine computer at the same time point to a supply or network cause. Fix that first.", who: "owner", evidence: "verified-public" },
-  power: { id: "power", title: "Test the battery and charging", detail: "Low voltage causes airbag codes. Test the battery and the charging with a normal battery check and fix any weakness before anything else. A public bulletin says to look at power management faults first.", who: "owner-if-competent", evidence: "verified-public" },
+  "other-codes": { id: "other-codes", title: "Look at the other control units", detail: "Codes in the gateway, body module or engine computer at the same time may point to a supply or network cause. That is our inference, not a published rule. If you see them, look at them first.", who: "owner", evidence: "guess" },
+  power: { id: "power", title: "Test the battery and charging", detail: "Low voltage causes airbag codes. Test the battery and the charging with a normal battery check and fix any weakness before anything else. A public bulletin says to look at power management faults first. That the battery itself is the usual cause is garage lore.", who: "owner-if-competent", evidence: "community-lore" },
   "seat-objects": { id: "seat-objects", title: "Clear the passenger seat", detail: "Nothing on the passenger seat: no laptop, phone or bag. A 2025 bulletin says objects on the seat can set the light.", who: "owner", evidence: "verified-public" },
-  "seat-wet": { id: "seat-wet", title: "Check the passenger seat for moisture", detail: "Look for a wet patch or a stain on the seat cover. Dry it as the car's owner manual describes, and let it dry fully. Public bulletins name moisture as the most common cause.", who: "owner", evidence: "verified-public" },
+  "seat-wet": { id: "seat-wet", title: "Check the passenger seat for moisture", detail: "Look for a wet patch or a stain on the seat cover. Dry it as the car's owner manual describes, and let it dry fully. Public bulletins list moisture first, and say a stored code with the light off is probably humidity.", who: "owner", evidence: "verified-public" },
   "seat-heater": { id: "seat-heater", title: "Switch the seat heater off", detail: "Bulletins say the heater can interfere with the mat. Switch it off and read again.", who: "owner", evidence: "verified-public" },
   "recent-work": { id: "recent-work", title: "Think what was touched", detail: "Seat, door, bodywork, steering wheel or battery work shortly before the light came on points at a plug that was missed or loosened.", who: "owner", evidence: "community-lore" },
-  "look-connectors": { id: "look-connectors", title: "Look at the yellow plugs, do not touch them", detail: "Look under the front seats for dirt, bent wires or things stuffed there. Look only. Do not unplug, wiggle or measure anything with the ignition on.", who: "owner-if-competent", evidence: "community-lore", danger: "Yellow plugs are airbag circuits. Never put a meter, test lamp or battery on them." },
+  "look-connectors": { id: "look-connectors", title: "Look at the yellow plugs, do not touch them", detail: "Look under the front seats for dirt, bent wires or things stuffed there. Look only. Do not unplug, wiggle or measure anything.", who: "owner-if-competent", evidence: "community-lore", danger: "Yellow plugs are airbag circuits. Never put a meter, test lamp or battery on them." },
   "wheel-angle": { id: "wheel-angle", title: "Note when it happens", detail: "Does the fault only show at some steering wheel angles? Write it down for the specialist. Do not test the circuit yourself.", who: "owner", evidence: "community-lore" },
   "reseat-battery-off": { id: "reseat-battery-off", title: "Battery off, wait, then reseat the plugs", detail: "Only if you are competent and have the official wait time for this car. Disconnect the battery, wait that time, reseat the plugs under the seat, reconnect. If you do not have the official time, stop and book a specialist.", who: "owner-if-competent", evidence: "community-lore", danger: "Touching an airbag plug with the battery connected, or too soon after disconnecting, can set an airbag off. We do not give a wait time: use the official repair information." },
   "dealer-seat-plan": { id: "dealer-seat-plan", title: "Dealer: seat occupancy test plan and cover", detail: "If it is still failing after the steps above, the dealer has the test plan. Ask whether your VIN is covered by the seat mat warranty extension. Replacing the airbag module usually does not fix this fault.", who: "dealer-or-specialist", evidence: "verified-public" },
   "book-garage": { id: "book-garage", title: "Book a garage", detail: "Take the saved report. This needs a battery or network check with proper tools.", who: "garage", evidence: "guess" },
-  "book-specialist": { id: "book-specialist", title: "Book a dealer or airbag specialist", detail: "Take the saved report. They can measure the circuit safely. This is not a job for a meter in the garage.", who: "dealer-or-specialist", evidence: "product-rule", danger: "Do not measure airbag circuits yourself." },
-  "crash-stop": { id: "crash-stop", title: "Stop. Do not rely on the airbag", detail: "The module shows a crash record or parts that have gone off. Have the car checked by a dealer or an airbag specialist before it is relied on. Do not reuse a part that has gone off.", who: "dealer-or-specialist", evidence: "verified-public" },
-  reread: { id: "reread", title: "After any repair, read again. Do not clear.", detail: "Reconnect, start the car, read again, then drive several ignition cycles and read again. The car itself should drop the light. This app never clears airbag codes.", who: "owner", evidence: "verified-public" },
+  "book-specialist": { id: "book-specialist", title: "Book a dealer or airbag specialist", detail: "Take the saved report. They have the tools and the official procedure to test the circuit. This is not a job for a meter in the garage.", who: "dealer-or-specialist", evidence: "product-rule", danger: "Do not measure airbag circuits yourself." },
+  "crash-stop": { id: "crash-stop", title: "Stop. Do not rely on the airbag", detail: "The module shows a crash record or parts that have gone off. Have the car checked by a dealer or an airbag specialist before it is relied on. Do not reuse a part that has gone off.", who: "dealer-or-specialist", evidence: "product-rule" },
+  "many-stop": { id: "many-stop", title: "Stop. Do not rely on the airbag", detail: "Several codes are failing at once. That can follow a crash, and it can follow a power or network fault. We cannot tell which. Until it is found, treat the airbag as not working. Check the battery and the other control units, then book a dealer or airbag specialist.", who: "dealer-or-specialist", evidence: "guess" },
+  reread: { id: "reread", title: "After any repair, read again. Do not clear.", detail: "Reconnect, start the car, read again, then drive several ignition cycles and read again. Some faults drop the light by themselves once the cause is gone. Others stay stored until a dealer clears them. This app never clears airbag codes.", who: "owner", evidence: "community-lore" },
 });
 
 /** The order checks are shown in, whatever order the families list them. Power first, the final read last. */
-const CHECK_ORDER = ["crash-stop", "read-save", "lamp-note", "other-codes", "power", "seat-objects", "seat-wet", "seat-heater", "recent-work", "wheel-angle", "look-connectors", "reseat-battery-off", "dealer-seat-plan", "book-garage", "book-specialist", "reread"];
+const CHECK_ORDER = ["crash-stop", "many-stop", "read-save", "lamp-note", "other-codes", "power", "seat-objects", "seat-wet", "seat-heater", "recent-work", "wheel-angle", "look-connectors", "reseat-battery-off", "dealer-seat-plan", "book-garage", "book-specialist", "reread"];
 
 export interface SrsDanger {
   text: string;
@@ -369,7 +370,7 @@ export const SRS_CLEAR_ROUTE: readonly string[] = Object.freeze([
   "This app does not clear airbag codes, and it is built so that it cannot.",
   "A code that stays stored after a repair can remain until it is cleared with a tool made for the airbag module. A dealer or an airbag specialist does that.",
   "Take the saved report. Ask them to read the module first and keep a copy, so the before and after are on record, then clear it, then run the system check or a test drive and read again.",
-  "Clearing hides nothing if the cause is still there. The module tests itself again and the code and the light come back. That is how you know the repair did not hold.",
+  "Clearing removes the stored record, not the cause. A clear can turn the light off for a while. That proves nothing until the module has tested itself over several ignition cycles. If the cause is still there, the code and the light come back, and that is how you know the repair did not hold.",
   "Do not buy a plug-in that switches the light off. It leaves the airbag unprotected and the car looks fine.",
 ]);
 
@@ -497,16 +498,17 @@ export function investigateSrs(input: SrsInvestigateIn): SrsInvestigation {
   });
 
   const crashReasons: string[] = [];
-  if (codes.some((c) => c.classification.family === "crash-record")) crashReasons.push("A code says a crash was recorded or a part has gone off.");
+  const crashRecorded = codes.some((c) => c.classification.family === "crash-record");
+  if (crashRecorded) crashReasons.push("A code says a crash was recorded or a part has gone off.");
   const activeCount = codes.filter((c) => c.state === "active").length;
-  if (activeCount >= 4) crashReasons.push(`${activeCount} codes are failing at once. Several parts failing together can follow a crash (guess).`);
+  if (activeCount >= 4) crashReasons.push(`${activeCount} codes are failing at once. That can follow a crash, and it can follow a power or network fault. We cannot tell which (guess).`);
   const crashPlausible = crashReasons.length > 0;
 
   let urgency: SrsUrgency = "green";
   if (codes.some((c) => c.urgency === "red") || crashPlausible) urgency = "red";
   else if (codes.length > 0) urgency = "yellow";
   if (!read.answered) urgency = "red";
-  else if (codes.length === 0 && lamp === "on") urgency = "red";
+  else if (lamp === "on") urgency = "red";
 
   const lampOnCodes = codes.filter((c) => c.lampRequested).length;
   let headline: string;
@@ -519,17 +521,23 @@ export function investigateSrs(input: SrsInvestigateIn): SrsInvestigation {
     airbagNow = "The module shows no code, but you say the light is on. Treat the airbag as not working. Do not take a clean list as good news. Book a dealer or specialist.";
   } else if (codes.length === 0) {
     headline = "No airbag codes stored";
-    airbagNow = lamp === "off" ? "The module lists no codes and you say the light is off. Nothing is reported now. An empty list does not prove the system is perfect: it only means nothing is stored." : "The module lists no codes. If the airbag light is on in the car, tell us above: a light with no code is not a clean result.";
+    airbagNow = lamp === "off" ? "The module lists no codes and you say the light is off. Nothing is reported now. An empty list does not prove the system is perfect: it only means nothing is stored." : "The module lists no codes. If the airbag light is on in the car, say so and read again: a light with no code is not a clean result.";
   } else if (crashPlausible) {
-    headline = "A crash record is possible: do not rely on the airbag";
-    airbagNow = "The data points at a crash, or at several parts failing together. Treat the airbag system as not working, and have it checked by a dealer or an airbag specialist.";
+    headline = crashRecorded ? "A crash record is possible: do not rely on the airbag" : "Several airbag codes are failing at once: do not rely on the airbag";
+    airbagNow = crashRecorded ? "The data points at a crash. Treat the airbag system as not working, and have it checked by a dealer or an airbag specialist." : "Several parts are failing together. That can be a crash, or a power or network fault. Treat the airbag system as not working until it is found, and check the battery and the other control units first.";
+  } else if (lamp === "on") {
+    headline = "You say the airbag light is on: treat the airbag as not working";
+    airbagNow = "The light is on in the car, whatever the codes say. One or more airbags or belt tighteners may not fire. Do not rely on them until the cause is found and the light is off.";
   } else if (urgency === "red") {
     headline = lampOnCodes > 0 ? "The airbag light is requested: treat the airbag as not working" : "An airbag code is failing now: treat the airbag as not working";
-    airbagNow = "The car considers this a warning. One or more airbags or belt tighteners may not fire. Do not rely on them until the cause is found and the car itself drops the light.";
+    airbagNow = "The car considers this a warning. One or more airbags or belt tighteners may not fire. Do not rely on them until the cause is found and the light is off.";
   } else {
     headline = "Airbag codes are stored, but none is failing now";
     airbagNow = "The module remembers a fault that is not there at this moment. It can come back. If the airbag light is on in the car, treat the airbag as not working.";
   }
+  // Said whatever else is true: a code we cannot rate is never a reassurance, and a light the owner reports is never talked down.
+  if (read.answered && codes.some((c) => !c.classification.known)) airbagNow += " Some codes are not known to us, so we cannot say how serious they are. Treat the colour above as the least it can be.";
+  if (read.answered && lamp === "off" && lampOnCodes > 0) airbagNow += " You said the light is off, but the module is asking for it. Believe the module.";
 
   const ids = new Set<string>(["read-save", "lamp-note"]);
   if (codes.length > 0 || !read.answered || lamp === "on") {
@@ -541,8 +549,15 @@ export function investigateSrs(input: SrsInvestigateIn): SrsInvestigation {
     }
     ids.add("reread");
   }
-  // A crash record stops the plan: the only step is to stop.
-  const ordered = crashPlausible ? ["crash-stop", "read-save", "reread"] : CHECK_ORDER.filter((id) => ids.has(id));
+  // A crash record stops the plan: the only step is to stop. Several codes failing at once may still be a power or network fault, so the
+  // plan keeps the checks that find that, after the stop step, and drops the ones that put hands on airbag plugs.
+  const HANDS_ON = new Set(["look-connectors", "reseat-battery-off", "wheel-angle"]);
+  if (crashPlausible && !crashRecorded) {
+    ids.add("many-stop");
+    ids.add("book-specialist");
+    for (const h of HANDS_ON) ids.delete(h);
+  }
+  const ordered = crashRecorded ? ["crash-stop", "read-save", "reread"] : CHECK_ORDER.filter((id) => ids.has(id));
   const checks = ordered.map((id) => SRS_CHECKS[id] as SrsCheck);
 
   const who = !read.answered || (codes.length === 0 && lamp === "on") ? "dealer-or-specialist" : worstWho([...codes.map((c) => c.who), ...(crashPlausible ? (["dealer-or-specialist"] as SrsWho[]) : [])]);
@@ -604,6 +619,8 @@ export interface SrsDiff {
   /** Shown when a code is still stored: how the owner can have it cleared by the proper route. */
   clearRoute: readonly string[] | null;
   lampStillRequested: boolean;
+  /** The module still asks for the light, or a crash record or the owner's lit light is in the newer read. Never shown as a good result. */
+  warned: boolean;
 }
 
 /**
@@ -649,22 +666,34 @@ export function compareSrs(before: SrsInvestigation, after: SrsInvestigation, ea
   let verdict: SrsVerdict;
   let headline: string;
   if (!after.answered) (verdict = "unreadable"), (headline = "The airbag module did not answer this time");
+  else if (!before.answered) (verdict = "unreadable"), (headline = "The first read did not get an answer, so there is nothing to compare with");
   else if (countAfter === 0 && countBefore > 0) (verdict = "gone"), (headline = "The codes are no longer listed");
   else if (bad) (verdict = "worse"), (headline = "Something is worse, new or has come back");
   else if (rows.length > 0 && rows.every((r) => r.change === "gone" || r.change === "better")) (verdict = "better"), (headline = "Better: nothing is failing now, but some codes are still stored");
   else if (rows.every((r) => r.change === "still-active" || r.change === "still-stored")) (verdict = "same"), (headline = "No change");
   else (verdict = "mixed"), (headline = "Some change, not all of it good");
 
+  // The car's own warnings outrank a tidy-looking list: a better list never reads as a good result while the module still asks for the
+  // light, a crash record is there, or the owner says the light is on.
+  const stillWarned = after.answered && before.answered && (lampStillRequested || after.crashPlausible || after.lamp === "on");
+  if (stillWarned && (verdict === "gone" || verdict === "better")) {
+    verdict = "mixed";
+    headline = lampStillRequested ? "Not failing now, but the module still asks for the airbag light" : after.crashPlausible ? "The list is shorter, but the airbag still shows signs of a crash or several faults at once" : "The list is shorter, but you say the airbag light is still on";
+  }
   const honest = [
     "A stored code can stay until it is cleared. That does not mean the repair failed.",
     "This product does not clear airbag codes. Gone from the list is only proof if the car dropped it itself.",
   ];
   if (verdict === "gone") honest.push("Drive several ignition cycles and read again. A cause that is still there brings the code back.");
   if (lampStillRequested) honest.push("The module still asks for the airbag light. Treat the airbag as not working until the light is off.");
+  if (after.lamp === "on" && !lampStillRequested) honest.push("You say the airbag light is on. Treat the airbag as not working until it is off, whatever the list says.");
   if (before.crashPlausible || after.crashPlausible) honest.push("A crash record is not repaired by this kind of check. Have a dealer or specialist look.");
   if (verdict === "unreadable") honest.push("No answer is not the same as a clean list.");
   const stored = after.codes.some((c) => c.state !== "active");
-  return { verdict, headline, countBefore, countAfter, countChanged: countBefore !== countAfter, codes: rows, honest, clearRoute: stored && verdict !== "worse" ? SRS_CLEAR_ROUTE : null, lampStillRequested };
+  // The way to a proper clear is only shown when the list is quiet. With the light still requested, a crash record, or a fault that is
+  // still failing, the cause comes first and a clear would only hide it for a while.
+  const quiet = !lampStillRequested && !before.crashPlausible && !after.crashPlausible && !after.codes.some((c) => c.state === "active") && after.lamp !== "on";
+  return { verdict, headline, countBefore, countAfter, countChanged: countBefore !== countAfter, codes: rows, honest, clearRoute: stored && verdict !== "worse" && verdict !== "unreadable" && quiet ? SRS_CLEAR_ROUTE : null, lampStillRequested, warned: stillWarned || (after.answered && after.urgency === "red") };
 }
 
 /* ----------------------------------------------------------------- the saved snapshot */
@@ -682,9 +711,22 @@ export interface SrsSnapshot {
   investigation: SrsInvestigation;
 }
 
+const STATES: readonly string[] = ["active", "intermittent", "stored", "pending", "not-completed", "empty"];
+const FAMILIES: readonly string[] = Object.keys(SRS_FAMILIES);
+const isSrsCode = (c: unknown): boolean => {
+  const o = c as Partial<SrsCode> | null;
+  return typeof o === "object" && o !== null && typeof o.raw === "string" && /^[0-9A-F]{6}$/.test(o.raw) && typeof o.status === "number" && Number.isInteger(o.status) && o.status >= 0 && o.status <= 0xff && typeof o.state === "string" && STATES.includes(o.state) && typeof o.lampRequested === "boolean" && typeof o.classification === "object" && o.classification !== null && typeof o.classification.family === "string" && FAMILIES.includes(o.classification.family) && typeof o.snapshot === "object" && o.snapshot !== null && typeof o.extended === "object" && o.extended !== null;
+};
+
+/**
+ * A saved read must have the whole shape of an investigation before it may be compared with. A file that is only roughly right is
+ * not trusted: it is left out of the comparison, and the history still lists it.
+ */
 export const isSrsSnapshot = (v: unknown): v is SrsSnapshot => {
   const o = v as Partial<SrsSnapshot> | null;
-  return typeof o === "object" && o !== null && o.schema === 1 && o.kind === "srs-snapshot" && typeof o.takenAt === "string" && typeof o.label === "string" && typeof o.investigation === "object" && o.investigation !== null && Array.isArray(o.investigation.codes);
+  if (typeof o !== "object" || o === null || o.schema !== 1 || o.kind !== "srs-snapshot" || typeof o.takenAt !== "string" || typeof o.label !== "string" || !(SRS_LABELS as readonly string[]).includes(o.label) || typeof o.adapter !== "string") return false;
+  const i = o.investigation as Partial<SrsInvestigation> | null | undefined;
+  return typeof i === "object" && i !== null && i.schema === 1 && typeof i.answered === "boolean" && typeof i.simulated === "boolean" && typeof i.crashPlausible === "boolean" && (i.urgency === "red" || i.urgency === "yellow" || i.urgency === "green") && typeof i.headline === "string" && (i.lamp === "on" || i.lamp === "off" || i.lamp === "unknown") && Array.isArray(i.codes) && i.codes.length <= 512 && i.codes.every(isSrsCode);
 };
 
 /* ----------------------------------------------------------------- the owner's checklist */
@@ -746,10 +788,10 @@ export function srsReportText(inv: SrsInvestigation, o: SrsReportOpts = {}): str
   L.push("");
   L.push(`WHO SHOULD DO THE WORK: ${SRS_WHO_WORD[inv.who]}`);
   L.push("");
-  L.push("SRS_CHECKS, IN ORDER");
+  L.push("WHAT TO CHECK, IN ORDER");
   inv.checks.forEach((c, i) => L.push(`${i + 1}. [${o.done?.includes(c.id) ? "x" : " "}] ${c.title}  (${c.evidence})`));
   L.push("");
-  L.push("SRS_DANGERS");
+  L.push("BEFORE YOU TOUCH ANYTHING");
   for (const d of inv.dangers) L.push(`- ${d.text}`);
   if (o.diff) {
     L.push("");

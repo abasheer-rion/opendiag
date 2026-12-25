@@ -236,7 +236,7 @@ test("before and after: a seat mat code that dried is better, still stored, and 
   assert.ok(d.honest.some((h) => /does not clear airbag codes/.test(h)));
   assert.ok(d.honest.some((h) => /stay until it is cleared/.test(h)));
   assert.equal(d.clearRoute, SRS_CLEAR_ROUTE);
-  assert.ok(SRS_CLEAR_ROUTE.some((l) => /hides nothing if the cause is still there/.test(l)));
+  assert.ok(SRS_CLEAR_ROUTE.some((l) => /removes the stored record, not the cause/.test(l)));
   assert.ok(SRS_CLEAR_ROUTE.some((l) => /dealer or an airbag specialist/.test(l)));
 });
 
@@ -305,7 +305,8 @@ test("the report keeps every airbag row, red or not, known or not, and says it c
   assert.match(t, /Read only\. This report was made without clearing or changing anything/);
   assert.match(t, /WBA000A05F0000001/);
   assert.match(t, /Unknown code\. Raw bytes only/);
-  assert.match(t, /DANGERS/);
+  assert.match(t, /BEFORE YOU TOUCH ANYTHING/);
+  assert.doesNotMatch(t, /SRS_[A-Z]+/, "no internal name in a report the owner takes to a dealer");
   const none = srsReportText(inv([], { answered: false }));
   assert.match(none, /did not answer\. That is not the same as no codes/);
   const withDiff = srsReportText(inv([row("930A60", 0x28)]), { diff: compareSrs(inv([row("930A60", 0x89)]), inv([row("930A60", 0x28)])), done: ["power"] });

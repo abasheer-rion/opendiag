@@ -818,15 +818,16 @@ export class ProSession {
     this.lookGate("The airbag read");
     this.looking = true;
     try {
+      // The saved read to compare with is found first, so a wrong id costs no read and never loses the owner's new one.
+      const all = a.compareTo ? await this.srsSnapshots() : [];
+      const hit = a.compareTo ? all.find((x) => x.meta.id === a.compareTo) : undefined;
+      if (a.compareTo && !hit) throw new IpcRejected("srs-read: that saved read is not for this car");
       const others = this.addresses.filter((x) => x !== SRS_ADDRESS);
       const read = await readSrs(this.reader, others);
       const takenAt = this.now().toISOString();
       const investigation = investigateSrs({ read, simulated: !this.isCar, lamp: a.lamp });
       const reply: SrsReply = { vin: this.vin, takenAt, investigation };
-      if (a.compareTo) {
-        const all = await this.srsSnapshots();
-        const hit = all.find((x) => x.meta.id === a.compareTo);
-        if (!hit) throw new IpcRejected("srs-read: that saved read is not for this car");
+      if (hit) {
         reply.against = hit.meta;
         reply.diff = compareSrs(hit.snap.investigation, investigation, all.filter((x) => x.meta.seq < hit.meta.seq).map((x) => x.snap.investigation));
       }
@@ -845,27 +846,50 @@ export class ProSession {
     }
   }
 
-  /** The saved airbag reads that verify and belong to this car (or to no car), oldest first. A damaged file is skipped here and shown in the history. */
+  /**
+   * The saved airbag reads that verify and are a fair before for this car, oldest first. A file of this car whose content is not the
+   * whole shape of a read is `odd`: it is never compared with, and the history lists it. A file of another car is not this car's.
+   */
   private async srsSnapshots(): Promise<{ meta: SrsSavedMeta; snap: SrsSnapshot }[]> {
-    const out: { meta: SrsSavedMeta; snap: SrsSnapshot }[] = [];
+    return (await this.srsSaved()).good;
+  }
+
+  private async srsSaved(): Promise<{ good: { meta: SrsSavedMeta; snap: SrsSnapshot }[]; odd: { id: string; seq: number; created: string }[] }> {
+    const good: { meta: SrsSavedMeta; snap: SrsSnapshot }[] = [];
+    const odd: { id: string; seq: number; created: string }[] = [];
     for (const m of await this.srsVault.list()) {
       if (m.kind !== "srs-snapshot" || !m.ok) continue;
-      const e = await this.srsVault.load(m.id);
-      if (!isSrsSnapshot(e.payload) || (e.vin !== null && this.vin && e.vin !== this.vin)) continue;
-      out.push({ meta: { id: e.id, seq: e.seq, label: e.payload.label, takenAt: e.payload.takenAt, created: e.created }, snap: e.payload });
+      let e;
+      try {
+        e = await this.srsVault.load(m.id);
+      } catch {
+        odd.push({ id: m.id, seq: m.seq, created: m.created });
+        continue;
+      }
+      // Only a read of this very car, on the same kind of link, is a fair before. A read with no car number, a read from the pretend car
+      // and a read from a real car never stand in for each other.
+      if ((e.vin ?? "") !== this.vin) continue;
+      if (!isSrsSnapshot(e.payload)) {
+        odd.push({ id: e.id, seq: e.seq, created: e.created });
+        continue;
+      }
+      if (e.payload.investigation.simulated !== !this.isCar) continue;
+      good.push({ meta: { id: e.id, seq: e.seq, label: e.payload.label, takenAt: e.payload.takenAt, created: e.created }, snap: e.payload });
     }
-    return out;
+    return { good, odd };
   }
 
   async srsHistory(): Promise<SrsHistoryItem[]> {
     this.notHeldByAssist();
     const out: SrsHistoryItem[] = [];
-    for (const x of await this.srsSnapshots()) {
+    const { good, odd } = await this.srsSaved();
+    for (const x of good) {
       const i: SrsInvestigation = x.snap.investigation;
       out.push({ ...x.meta, ok: true, urgency: i.urgency, headline: i.headline, codeCount: i.codes.length });
     }
-    // A damaged file is listed, not hidden.
+    // A damaged or odd file is listed, not hidden.
     for (const m of await this.srsVault.list()) if (!m.ok) out.push({ id: m.id, seq: m.seq, label: "re-check", takenAt: "", created: m.created, ok: false, problem: m.problem ?? "unreadable" });
+    for (const o of odd) out.push({ ...o, label: "re-check", takenAt: "", ok: false, problem: "not a readable airbag record" });
     return out.slice(-50);
   }
 

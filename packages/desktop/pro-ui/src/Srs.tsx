@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Animate, Badge, Button, Checkbox, EmptyState, Icon, KeyValues, PageHeader, Panel, Segmented, Status, staggerDelay, toast } from "@opendiag/ui";
 import type { SrsCode, SrsHistoryItem, SrsLamp, SrsReply } from "../../../core/src/pro/index.ts";
-import { SRS_CLEAR_ROUTE, SRS_WHO_WORD, srsReportText } from "../../../core/src/pro/srs.ts";
+import { SRS_WHO_WORD, srsReportText } from "../../../core/src/pro/srs.ts";
 import type { ProApi } from "./bridge.ts";
 import { Info } from "./bits.tsx";
 import { CHANGE_WORD, EVIDENCE_WORD, STEPS, URGENCY_WORD, changeTone, loadChecklist, reportFileName, saveChecklist, urgencyTone, verdictTone, whenWord, withTick } from "./srs-rules.ts";
@@ -69,7 +69,8 @@ function CodeCard({ c, i }: { c: SrsCode; i: number }) {
         <p className="pro-muted"><span className="pro-mono">status {c.statusHex}</span>. Set: {c.bits.filter((b) => b.set).map((b) => b.plain.toLowerCase()).join("; ") || "nothing"}.</p>
         {c.causes.length > 0 ? (
           <div>
-            <h3 className="srs-h3">Usual causes, most likely first</h3>
+            <h3 className="srs-h3">Usual causes, in the order public sources and garages give them</h3>
+            <p className="pro-muted">This is not a measured likelihood. Each cause says where it comes from.</p>
             <ol className="srs-causes">
               {c.causes.map((x) => (
                 <li key={x.text}>
@@ -301,9 +302,9 @@ export function Srs({ api, onError }: { api: ProApi; onError: Fail }) {
           {now?.diff && (
             <>
               <Animate>
-                <section className={`srs-verdict ${verdictTone(now.diff.verdict)}`} aria-live="polite">
+                <section className={`srs-verdict ${now.diff.warned ? "alert" : verdictTone(now.diff.verdict)}`} aria-live="polite">
                   <div className="pro-row">
-                    <Status value={now.diff.headline} tone={verdictTone(now.diff.verdict)} />
+                    <Status value={now.diff.headline} tone={now.diff.warned ? "alert" : verdictTone(now.diff.verdict)} />
                     {now.against && <span className="pro-muted">Compared with the {now.against.label} of {whenWord(now.against.takenAt)}</span>}
                   </div>
                   <KeyValues cols={3} items={[["Codes before", String(now.diff.countBefore)], ["Codes now", String(now.diff.countAfter)], ["Airbag light", now.diff.lampStillRequested ? "Still requested" : "Not requested"]]} />
@@ -320,9 +321,15 @@ export function Srs({ api, onError }: { api: ProApi; onError: Fail }) {
                   <ul className="srs-honest">{now.diff.honest.map((h) => <li key={h}>{h}</li>)}</ul>
                 </section>
               </Animate>
-              <Panel title="If a code stays stored after the repair" icon="info">
-                <ul className="srs-honest">{(now.diff.clearRoute ?? SRS_CLEAR_ROUTE).map((l) => <li key={l}>{l}</li>)}</ul>
-              </Panel>
+              {now.diff.clearRoute ? (
+                <Panel title="If a code stays stored after the repair" icon="info">
+                  <ul className="srs-honest">{now.diff.clearRoute.map((l) => <li key={l}>{l}</li>)}</ul>
+                </Panel>
+              ) : (
+                <Panel title="Before anyone clears anything" icon="info">
+                  <p>The cause comes first. A clear removes the record of a fault, not the fault. While the module still asks for the airbag light, or shows signs of a crash or of codes failing now, treat the airbag as not working and find the cause.</p>
+                </Panel>
+              )}
             </>
           )}
           {now && !now.diff && <p className="pro-muted">The newest read is shown in Understand. Pick a saved read and press Check again to see a before and after.</p>}
