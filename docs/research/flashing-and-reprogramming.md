@@ -24,7 +24,7 @@ The owner asked about "complete FLM or whatever its called flashing" to get rid 
 - **What changes:** the module's software and calibration, stored in flash memory. The whole program is replaced.
 - **Needs:** the maker's data files and the maker's dealer tool, plus a stable power supply. Vehicle data is usually checked against the maker's servers.
 - **Risks:** see "Why a flash can brick a module". An interrupted or wrong flash can leave a module dead.
-- **Law and warranty:** this is the maker's own repair route, so it is covered. Dealers do it with the maker's data.
+- **Law and warranty:** this is the maker's own repair route, so it is normally covered (general knowledge; not checked for any country or car). Dealers do it with the maker's data.
 - **Who:** the dealer. Some independents with licensed maker access.
 - **OpenDiag:** no. We have no legal right to the maker's firmware.
 
@@ -46,7 +46,7 @@ The owner asked about "complete FLM or whatever its called flashing" to get rid 
 - **Needs:** a diagnostic link. No firmware.
 - **Risks:** the car may idle or shift roughly for a while. It also clears the "readiness" status, so an emissions test can fail until the car has driven enough.
 - **Fixes the cause?** Usually not. It only helps after a repair that changes what the car should learn.
-- **OpenDiag:** only within the guarded path, and only for what the checks allow. Not verified on a real car yet.
+- **OpenDiag:** no adaptation-reset feature was found in the code. The hard ceiling refuses routines and module resets (`ceiling.ts`, services 0x31 and 0x11), which is how most resets are done, so assume this is not offered. Clearing stored codes is a different thing (below). Not verified on a real car.
 
 ## Why a flash can brick a module
 
@@ -83,13 +83,13 @@ A code is a note that a check failed. Clearing the note does not fix the failed 
 ## What OpenDiag does and does not do
 
 **Does not and will not:**
-- Flash, reprogram, unlock or bypass security on any module. No maker firmware is legally available to us. A wrong flash can destroy the module. The hard ceiling refuses these services at the link, below every feature (`packages/core/src/pro/ceiling.ts`: flashing and transfer services, programming session, routines, resets, key guessing, memory writes). There is no setting that loosens it.
-- Hide emissions codes. Emissions codes stay visible. The clear step never sends the emissions-only group.
+- Flash, reprogram, unlock or bypass security on any module. We have no licence to the maker's firmware (the owner's reading; not legal advice). A wrong flash can destroy the module. The hard ceiling refuses these services at the link, below every feature (`packages/core/src/pro/ceiling.ts`: flashing and transfer services, programming session, routines, resets, key guessing, memory writes). There is no setting that loosens it.
+- Hide emissions codes in our own screens, history or reports. They stay visible there. Precision: the clear step never sends the emissions-only group, but the "clear every stored code of one module" request it does send to the engine module can erase stored emissions codes from the car's memory and resets readiness (`ceiling.ts`, `clear.ts`). Permanent codes are not cleared. The pre-clear list is saved first and kept in history. Whether that fits the owner's "never hidden" rule is open.
 - Write airbag, ABS, steering or immobiliser modules. Those stay read-only.
 
 **Does instead:**
 - **Root-cause investigation:** read codes and live data, point to likely causes and the checks to do first.
-- **History over time:** keep codes and mileage for each car, so you can see when a code first appeared and how often it returns. Design in `docs/design/data-schema.md`. Whether every item is built yet: not checked in this task.
+- **History over time (designed, not built):** keep codes and mileage for each car, so you can see when a code first appeared and how often it returns. Today nothing keeps per-connect fault history or mileage in the Mac app (checked in review). Design: `docs/design/car-history-and-logging.md`. Never synced to an account.
 - **Proof-of-fix re-test:** after a repair, look again after the car has driven, to show whether the code stays gone.
 - **Clearing stored codes after repair,** through the guarded path, where allowed (`packages/core/src/pro/clear.ts`). Clearing needs the lock, a verified saved copy of the fault list, the checklist, an armed link and the hard ceiling. It cannot be undone. No real car has run it yet (stated in `ceiling.ts`).
 - **Reversible coding** in Pro with a verified backup first.
@@ -132,4 +132,4 @@ A code is a note that a check failed. Clearing the note does not fix the failed 
 - Warranty (Magnuson-Moss Warranty Act, 15 U.S.C. 2301 onward): cited from general knowledge, not fetched.
 - Internal: `docs/research/coding-security-failsafe.md`, `docs/research/deep/bmw-ecu-flash-security-public.md`, `docs/research/deep/legal-regulatory-landscape-deep.md`.
 
-Not verified: the "FLM" term, exact permanent-code rules in the standard, and BMW pairing rules by model. No page here was re-fetched in this task; web claims come from earlier research files in this repo.
+Not legal advice: every legal point here is a plain summary for the owner to check, not a ruling. Not verified: the "FLM" term, exact permanent-code rules in the standard, and BMW pairing rules by model. No page here was re-fetched in this task; web claims come from earlier research files in this repo.

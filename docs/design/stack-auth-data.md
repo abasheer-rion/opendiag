@@ -19,17 +19,17 @@ Related: [failsafe-coding-spec.md](failsafe-coding-spec.md), [read-and-write-rul
 | Package manager | pnpm workspace. Only `app`, `cli`, `desktop`, `site`, `ui` are workspace members; `core`, `lab`, `sim` are plain folders imported by relative path. | `pnpm-workspace.yaml` |
 | Native add-ons | Bluetooth and USB add-ons are off by default. | `pnpm-workspace.yaml` |
 
-Everything above is our own stack (TypeScript, React, Vite, Electron, Supabase, Cloudflare). No Rust is present in the repo today, although [architecture.md](architecture.md) still describes a Rust core (stale, see gaps).
+Everything above is TypeScript and open tooling, but three pieces are outside services we depend on, not our own hardware: Supabase (accounts), Resend (auth email) and Cloudflare (hosting). No Rust is present in the repo today, although [architecture.md](architecture.md) still describes a Rust core (stale, see gaps).
 
 ### Test runners and commands
 
 - `pnpm test` runs `node --test "packages/*/test/*.test.ts"`: the built-in Node test runner, no extra framework.
-- `pnpm typecheck` runs `tsc` over root, app, desktop, site and ui. **Not run in this audit.**
+- `pnpm typecheck` runs `tsc` over root, app, desktop, site and ui. **Not run in this audit.** CI (`.github/workflows/ci.yml`) does run typecheck, the site and app builds, `pnpm test`, `pnpm sim:smoke` and a link check (read in review).
 - `pnpm lint:dtc` (fault-code list lint), `pnpm sim` and `pnpm sim:smoke` (simulator soak) exist.
 
 ### Result of this audit's run
 
-`pnpm test` on a clean worktree of origin/main: **1455 tests, 1455 pass, 0 fail, 0 skipped, 238 s.** No file needed a rerun. Output was written to the scratchpad, not the repo.
+`pnpm test` on a clean worktree of origin/main: **1455 tests, 1455 pass, 0 fail, 0 skipped, 238 s** (figure from the audit run; not re-run in the review pass, and the output file is not in the repo, so treat it as unverified here).
 
 ### UI tests that exist, and what they enforce
 
@@ -53,7 +53,7 @@ Counts are by file; the list is of tests found in the repo, all of which ran gre
 | `site/test/vault.test.ts` | Browser vault limits, name cleaning, damaged records refused, memory-only fallback, undo never overwrites newer records, backups restore leaves service counters alone. |
 | `desktop/test/pro-ui-controls.test.ts`, `pro-mvp-ui.test.ts`, `pro-assist-ui.test.ts`, `pro-expert-console.test.ts` | Pro screens: Cancel states and wording, countdown speech thresholds, stopped put-back wording, the assisted job screen has no skip or loosen control, uses status colours with a word and icon, no inline styles or hex colours, no `linear`. |
 
-Not covered by any test I found: a real-browser visual or screenshot test of the site or the Pro screens. All UI tests read source, CSS and pure functions. Unverified: whether CI runs `pnpm typecheck` as well as `pnpm test`.
+Not covered by any test I found: a real-browser visual or screenshot test of the site or the Pro screens. All UI tests read source, CSS and pure functions.
 
 ## 2. Sign-in (auth)
 
@@ -130,7 +130,7 @@ Root: `app.getPath("userData")/pro` (on a Mac, under `~/Library/Application Supp
 | `rules-<VIN>.json` | Per-car "skip these modules or identifiers" rules for the data browser. The filename contains the **full VIN**. | Temp file then rename; checked on save and on read. |
 | `~/Documents/OpenDiag backup copies/*.json` | **Second copy** of every saved backup, car list and fault snapshot, outside the vault (`core/src/pro/mirror.ts`). | One file per save, named by time, kind and hash; never overwritten; read back and compared before the job goes on; never deleted by the app; nothing reads it during a job. Contents include the full VIN. |
 
-Not stored anywhere in Pro today (code searched): **mileage**, a history of fault codes per connect, a "last coded" marker. Odometer is only a readable sensor (`core/src/sensors.ts`); Pro refuses any odometer or mileage change (`lab/src/policy.ts`, `core/src/pack-policy.ts`). Fault snapshots are saved only **before a clear** and by the airbag investigator. Vault entries do give a coding-change history (`coding-change` with from/to values, backup hash, time), which is the only "when was this last coded" record, and only for jobs run in this app on this computer.
+Not stored anywhere in Pro today (code searched): **mileage**, a history of fault codes per connect, a "last coded" marker. Odometer is only a readable sensor (`core/src/sensors.ts`, PID 0xA6); Pro refuses coding options whose label, id, category or tags contain "odometer" or "mileage", and any option on a blocked module class (`lab/src/policy.ts` word list, `core/src/pack-policy.ts`). That is a **word match on pack options, not a block on a mileage data identifier**: the hard ceiling (`core/src/pro/ceiling.ts`) allows a 0x2E write to any block a grant lists. A pack entry that wrongly names a mileage block with innocent words would not be caught by the word list. Not tested against that case; see open items. Fault snapshots are saved only **before a clear** and by the airbag investigator. Vault entries do give a coding-change history (`coding-change` with from/to values, backup hash, time), which is the only "when was this last coded" record, and only for jobs run in this app on this computer.
 
 CLI store (`core/src/store.ts`, default `~/.opendiag/backups`): `index.json` with a check code over the entry list, then `v1/<vehicle-hash>/0x<module>/<time>-<id>.json`. The VIN is not used in paths (a one-way 16-hex id is). Files are never edited after writing; an index from a newer layout is refused; `backups verify` checks every file hash. The oldest backup of each module is flagged `first_seen` (the "factory coding" entry). `exportSanitised` makes a shareable copy: VIN replaced by a one-way hash, serials dropped unless asked, adapter address removed, and a backup that holds the VIN or serial block itself is refused.
 
@@ -165,13 +165,34 @@ What is deleted, and when:
 | Mirror verification later | `BackupMirror.holds` checks one payload on demand; no whole-folder verify and no reconciliation between vault and mirror. |
 | Web backups | Simulated car only, 20 kept, FNV checksum. |
 
+### Backup failure modes (review addition)
+
+Each row says what happens today or, where marked, what is guessed. "Unverified" means not tested on a machine.
+
+| Failure | Today |
+|---|---|
+| Vault disk full or read-only | Write fails, job stops with nothing sent (stated in code comments and tests). The health check warns on low space. |
+| One vault file damaged | New saves are refused until handled ("nothing was changed on the car"). Reads of the rest still work. No repair tool. |
+| Vault folder deleted or moved by hand | Chain is gone; the outside copy is then the only record. Nothing in the app notices a vanished folder except an empty list. Unverified. |
+| Mirror folder missing, renamed or on an unplugged drive | `DiskStorage` creates the folder if absent (`mkdirSync recursive`), so a path on an unmounted volume could silently become a plain local folder. Not tested. Needs a check that the mirror path is the one the owner chose. |
+| `~/Documents` synced by iCloud with "optimise storage" | Files may be evicted to the cloud and read back slowly or fail; full VINs leave the device. Unverified; not detected by the app. |
+| Vault and mirror both on the same disk that dies | Both lost. No off-device copy exists (see gaps). |
+| App reinstalled or renamed | The vault lives under the Electron `userData` folder, whose name follows the app name. A renamed build would look at an empty folder and "lose" history. Unverified. |
+| Wrong clock | File names and `created` use the clock; order inside the vault uses a sequence number, so order survives. Dates in reports would be wrong. Unverified. |
+| Power cut mid-write | Temp file plus rename, fsync, read-back: a torn write leaves the old state. A leftover temp file is possible. Unverified after an actual crash. |
+| Backup read is wrong because the car was in a bad state (low voltage, module busy) | Two reads must match and hash back; a mismatch stops the job. A module that returns the same wrong thing twice would pass. Cannot be ruled out. |
+| Saved copy is fine but restore fails on the car | The put-back path has run on simulators only. **No real-car restore has ever been run** (see `ceiling.ts` comment). A backup is unproven until a restore works on a real module. |
+| Module software changed after the backup | A copy made on older software may not be valid to write back. The code does compare identity in places; whether restore refuses on a changed software version: unverified. |
+| The owner empties `_to_delete` or the folder by mistake | App never deletes, but nothing stops a human. No off-device copy. |
+| Plain files, no encryption | Anyone with the account or a stolen laptop without disk encryption reads full VINs and coding. |
+
 ### Recommended backup policy (proposal, not implemented)
 
-1. **At every connect (read only):** after the VIN and module scan, read the identity blocks and each non-protected module's coding blocks that Pro can already read, and save one `connect-snapshot` per car. Skip saving if its hash equals the previous snapshot for that car (record only a "seen again" line with time and mileage). Airbag, ABS, steering and immobiliser modules: save identity and fault list only, no coding writes, ever. No new write capability is needed; this is reads.
+1. **At every connect (read only):** after the VIN and module scan, read the identity blocks and each non-protected module's coding blocks that Pro can already read, and save one `connect-snapshot` per car. If its hash equals the previous snapshot for that car, record only a "seen again" line with time and mileage. Faults are never deduplicated away: any module with a fault gets a full record every scan. Airbag, ABS, steering and immobiliser modules: save identity and fault list only, no coding writes, ever. No new write capability is needed; this is reads.
 2. **Before any write (already true, keep it):** verified vault copy, outside copy, checklist, armed link, ceiling. Make it a hard rule in the engine that a write step cannot start unless both copies exist for that exact module and block hash, checked again immediately before the write (the code checks `backup fresh` at one hour; tighten to the same job).
 3. **Second path:** choose the mirror folder in settings, default outside iCloud-synced folders; warn if the path is under a cloud-synced folder. Keep the second copy on a different volume when one is available (external drive).
 4. **Optional encrypted export:** a button that writes one archive of vault plus mirror, encrypted with a passphrase the owner types (scrypt, AES-256-GCM from Node `crypto`, no new package). The passphrase is never stored. For off-device storage only this encrypted file, never the plain folders.
-5. **Retention:** never delete `first_seen` per module, any backup linked to a `coding-change`, or any `clear-report` and its snapshot. Connect snapshots: keep the newest 30 per car plus the oldest one of each calendar month. Pruning moves files to a `_pruned` folder (no deletion) and needs one owner click; the app never silently removes anything.
+5. **Retention:** never delete or move anything in the vault, the mirror or the history chain. Moving a vault file breaks its hash chain and the app would then treat it as damaged and refuse saves. Disk growth is small (history estimates are in the design note). If the owner wants a cap later, it is a deliberate "start a new segment" step with the old segment kept whole, never a silent prune. Connect snapshots that are identical to the previous one are stored as a short "seen again" line, which is the only space saving.
 6. **Restore drill:** monthly prompt, and after every app update: run vault verify and mirror verify, then restore the newest backup of one module into the simulator twin and compare byte for byte. Show pass or fail and the date.
 7. **Never upload:** coding blocks, raw frames, journals, fault snapshots, VIN, serial numbers, adapter addresses, mileage history. The only exports that may leave the device are the sanitised ones (VIN hashed, serials removed) and only by the owner's explicit action.
 
@@ -183,7 +204,7 @@ What is deleted, and when:
 | Chassis, model, year, fuel, tune | yes | yes (optional, owner registers) | |
 | **VIN** | yes (garage, scans, vault, mirror, rules file name) | yes today, **only if the owner enters it when registering a car** | VIN to NHTSA from the site (site sends make, model, year only); CLI `--online` sends 10 of the 17 characters, opt-in, never the serial part |
 | Scans, fault codes, freeze frames, readiness | yes (20 scans in browser; Pro snapshots on disk) | no | |
-| Mileage (odometer) | yes, inside a browser scan | no | not stored by Pro; never changed |
+| Mileage (odometer), since-clear counters, fault history | yes, inside a browser scan; future history on the Mac | **no, never** (see rule below) | never written to the car |
 | Coding backups, change records, journals | yes (Pro disk, mirror) | no | never uploaded; never in the account |
 | Service log, documents, photos | yes (IndexedDB) | no | |
 | Sensor logs | open tab or browser storage | no | |
@@ -192,17 +213,29 @@ What is deleted, and when:
 | Analytics, ads, cookies | | | none (privacy page; site uses browser storage, not cookies) |
 | Pro desktop network use | | | none: no sign-in, `connect-src 'none'` |
 
+Rule for any future sync (proposal, nothing built): an account may hold only what the `vehicles` table holds today, minus the raw VIN if the owner chooses. **No mileage, odometer reading, fault code, scan, marker or history record syncs to an account**, because mileage plus a car identity is personal data and a mileage trail is a tamper-evidence record we should not move off the owner's machine. Any sanitised export that includes mileage must say so on the confirm step.
+
+## 5b. Where a stored fault could be hidden today (review finding)
+
+The owner's rule is that a stored airbag or emissions fault is never hidden. What the code does:
+
+- **Expert rules file** (`rules-<VIN>.json`, `pro-ui/src/expert/rules-rules.ts`): "hide" leaves a module, fault or identifier out of a view; "skip" stops a module or identifier being asked in the Expert window's own reads. The airbag module (0x01) and the emissions modules (0x12, 0x7DF, 0x7E0 to 0x7EF) cannot be named by any rule. **ABS, steering and every other module can be skipped or hidden.** A skipped ABS module is then never read by that window, so no fault of it is seen or stored.
+- **"Mute in OpenDiag"** policy in [fault-handling.md](fault-handling.md) section 6 says emissions and safety faults "can be hidden locally only with limits". The Expert rules code is stricter (it refuses emissions and airbag outright). The two should say the same thing. Which one the product follows for the simple screens: unverified.
+- **Browser scans** keep 20 and drop older ones (section 3b): a fault seen only in scan 21 ago is gone.
+
+Required for history (carried into [car-history-and-logging.md](car-history-and-logging.md) section 1.10): history capture reads every answering module regardless of any hide, skip or mute rule, and stores what it got. Views may hide; the stored record may not. A module skipped by rule appears in history as "not read (owner skip rule)", never as "no faults".
+
 ## 6. Gaps and prioritised fixes
 
 **P0 (before real-car use broadens)**
-1. Decide the VIN rule. Today the account stores the full VIN in Supabase and the CLI can send 10 characters to NHTSA. Either record "our own account host is not a third party" in [decisions.md](../plan/decisions.md), or store a one-way hash of the VIN on the account and keep the real VIN local. (The `vehicles` unique-per-account index could use the hash.)
+1. Decide the VIN rule. Today the account stores the full VIN in Supabase and the CLI can send 10 characters to NHTSA (opt-in). The owner's rule is "VIN never sent to third parties"; Supabase is a hosted third-party service, and the 10 characters go to a government site. Either the owner records that their own account host is not a third party (in [decisions.md](../plan/decisions.md)), or stop storing the raw VIN on the account. **A plain hash of the VIN is not a fix**: VINs are guessable, so a hash can be reversed by trying candidates (the history design says the same, section 1.4). If the account must recognise a car, use a random id the app makes, or a keyed hash whose key stays on the owner's Mac. Not checked: whether the CLI `--online` path or the privacy page wording matches the owner's rule exactly.
 2. Check that the Documents mirror is not iCloud-synced on the owner's machine and warn in the app if it is. Mirror files hold the full VIN.
 3. Stop dropping history: the 20-scan limit deletes older scans, odometer and fault history. Raise the limit or move scans to IndexedDB, and never drop the first scan per car.
 
 **P1**
-4. Connect-time read-only snapshot and per-car history (faults, mileage, identity, "last coded" from `coding-change`) in the Pro vault, with the dedupe rule above. Add `connect-snapshot` and `history` to the vault kinds.
+4. Connect-time read-only snapshot and per-car history (faults, mileage, identity, "last coded" from `coding-change`) in the Pro vault, with the dedupe rule above. The history lives in its own hash-chained folder as in [car-history-and-logging.md](car-history-and-logging.md) section 1.2, not as new vault kinds, so a damaged history never blocks a coding backup and the reverse.
 5. Encrypted export of vault plus mirror with a typed passphrase; add a whole-folder verify for the mirror and a vault-versus-mirror reconcile.
-6. Retention and prune-by-move, with the never-delete list above.
+6. Size warning and an owner-chosen "start a new segment" step, instead of pruning (see backup policy item 5).
 7. Restore drill (monthly) with a stored pass or fail record.
 8. Run `rls_check.sql` against the live project and record the date; add it to CI if a database is available there.
 
@@ -211,4 +244,4 @@ What is deleted, and when:
 10. Multi-factor sign-in and an account action log; account deletion from the same page as Erase so one path removes both.
 11. Fix stale docs: [architecture.md](architecture.md) still describes a Rust core; `docs/README.md` index lists few design docs.
 12. Advanced sensor logging by sensor type (rate, trigger, min/max, thresholds) with local storage and CSV, using the existing `core/src/sensors.ts` decoder. Read only.
-13. "Stubborn code" clearing is not flashing: it is the existing clear pipeline (snapshot, lock, armed link; emissions codes never hidden; permanent codes are not clearable). Re-flashing a module (BMW FLM or any programming) is **out of scope by the hard limits** and stays so; the only supported route for a code that returns is to fix the cause and let the car's own tests clear it.
+13. "Stubborn code" clearing is not flashing: it is the existing clear pipeline (snapshot, lock, armed link; permanent codes are not clearable). **Precision on "emissions never hidden":** the hard ceiling refuses the emissions-only clear group (0xFFFF33) but allows clearing "every stored code of one module" (0xFFFFFF), and the engine module is in the clear list (`ceiling.ts`, `clear.ts`). So a clear can erase stored emissions codes from the car's own memory and resets readiness. What is kept: the fault snapshot saved to the vault and the outside folder first, and the report. The history must therefore record every clear with the full pre-clear fault list. Whether the owner is happy with that reading of the rule is open question 1 in the review summary. Re-flashing a module (BMW FLM or any programming) is **out of scope by the hard limits** and stays so; the only supported route for a code that returns is to fix the cause and let the car's own tests clear it.

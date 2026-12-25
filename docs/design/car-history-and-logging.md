@@ -14,10 +14,10 @@ Confidence tags used below:
 ## 0. Hard limits this design keeps
 
 - Read only. Nothing here sends a write, clear, routine, security-access, flash or programming request. Every read passes the existing allowlist (`site/src/coder/car/gate.ts`, `core/src/pro/gate.ts`).
-- Mileage is never written. Not by any feature, pack option or recovery path. `core/src/pack-policy.ts` already refuses pack options that mention odometer or mileage.
-- Emissions codes are never hidden, filtered or down-ranked in history, charts or exports.
+- Mileage is never written. Not by any feature, pack option or recovery path. Today's guard is a word list: `core/src/pack-policy.ts` and `lab/src/policy.ts` refuse pack options whose text mentions odometer or mileage. That is not a block on a mileage data identifier, and the hard ceiling still lets a granted 0x2E write through. Every mileage value in this design is something we read or the owner typed. The `write-ref` mileage field and the owner note are records, never a request to the car. Before slice 2 ships, add a test that a pack entry naming a cluster mileage block with innocent words is still refused (not built; open item).
+- Emissions codes are never hidden, filtered or down-ranked in history, charts or exports. Nor are airbag, ABS, steering or immobiliser codes. See 1.10 for how this is kept true.
 - Airbag, ABS, steering and immobiliser modules are read only. Reading their faults into history is allowed and wanted.
-- The raw VIN never leaves the computer. See 1.4.
+- The raw VIN never leaves the computer, and nothing in history (mileage, faults, markers, scans, logs) syncs to an account or any server. See 1.4.
 - No flashing, bootloader or programming support. We read markers that others left. We never create them.
 
 ## 1. Part A: car history, always stored
@@ -35,7 +35,7 @@ Confidence tags used below:
 | Scan diff | `core/src/diff.ts` | Compares coding bytes only. | No fault or identity diff (said in `pro-journey-v2.md`, stop 7). |
 | Odometer decode | `core/src/sensors.ts` | Decodes J1979 PID 0xA6 (0.1 km steps). Also PIDs 0x21, 0x31, 0x4E, 0x30. | Never read on purpose or saved. |
 
-Not verified: whether the Mac app saves anything automatically after a scan. The only `vault.save` calls found are in Pro coding (`desktop/src/pro/coding.ts`). The phone/web app is barred from file access by `app/test/no-store.test.ts`, so history lives in desktop and command line first.
+Not verified: whether the Mac app saves anything automatically after a scan (reading `desktop/src/pro` found no scan save). The only `vault.save` calls found are in Pro coding (`desktop/src/pro/coding.ts`). The phone/web app is barred from file access by `app/test/no-store.test.ts`, so history lives in desktop and command line first.
 
 ### 1.2 Where it is stored
 
@@ -107,7 +107,7 @@ Today `store.ts` `vehicleHash` is `SHA-256("opendiag-vehicle-v1\0" + VIN)` cut t
 
 Proposal for anything synced or exported:
 
-- `car_key = HMAC-SHA256(device_secret, VIN)`. The secret is a 32-byte random value kept in the macOS Keychain (dev-box rule: no secrets in files). Same car on another computer gets a different key unless the owner links them. That is acceptable; it also means no third party can match cars across owners.
+- `car_key = HMAC-SHA256(device_secret, VIN)`. The secret is a 32-byte random value kept in the macOS Keychain (dev-box rule: no secrets in files). How the Electron app reaches the Keychain is not decided and not checked (Electron `safeStorage` or the `security` command are the options; neither is used in the repo today, unverified). If the secret is lost, old exports can no longer be matched to new scans, but the local history still works through `car-id`. Same car on another computer gets a different key unless the owner links them. That is acceptable; it also means no third party can match cars across owners.
 - Raw VIN lives only in `car.json` and in the existing vault entries on this machine. Exports drop it unless the owner ticks "include VIN" for one file.
 - Existing fact to review: Supabase `vehicles.vin` (`supabase/migrations/20261213000000_vehicles.sql`) can hold a raw VIN for a signed-in user, protected by row-level security. That is the account's own vehicle list, not history. History sync, if built, must not copy it. Whether to keep raw VINs in that table is an open decision for the auth/data note.
 
@@ -129,7 +129,7 @@ Mileage regress check (read only, advisory): if a later scan reports a lower mil
 
 - The hash chain detects accidents and casual edits: a changed, dropped or reordered line breaks the chain from that line on. `Vault` and `Journal` already behave this way.
 - It is not a signature. Someone who can write the folder can rebuild the whole chain. Same limit `store.ts` and `frame-log.ts` state.
-- Optional strengthening (proposal): a `checkpoint` record every N scans holding the chain head, signed with an Ed25519 key kept in the Keychain, and the head hash shown to the owner so they can note or print it. This makes later tampering detectable by anyone holding an old checkpoint. It still proves nothing about the car itself.
+- Optional strengthening (proposal, Keychain access unverified as above): a `checkpoint` record every N scans holding the chain head, signed with an Ed25519 key kept in the Keychain, and the head hash shown to the owner so they can note or print it. This makes later tampering detectable by anyone holding an old checkpoint. It still proves nothing about the car itself.
 - Verify on open and before every export. A bad chain is shown as "history damaged from record N", the good part stays readable, and no new record is appended until the owner chooses "start a new segment" (the vault refuses saves while a damaged file exists, and we copy that rule).
 
 ### 1.7 Size and retention
@@ -144,13 +144,13 @@ Retention:
 
 - Scans are never deleted by the app. Disk is the only limit; at these sizes it is not one.
 - Compaction (optional, later): a scan that is byte-identical to the previous one in every module except timestamp becomes a short `same-as` record. Identification blocks dedupe by `ident_sha`. Nothing with a fault in it is compacted.
-- Deleting a car's history is a whole-folder action behind a typed confirmation, and the folder is moved, not erased (matches the dev-box `_to_delete` habit). There is no "delete one scan", because that would break the chain on purpose.
+- Deleting a car's history is a whole-folder action behind a typed confirmation, and the folder is moved, not erased (matches the dev-box `_to_delete` habit). There is no "delete one scan", because that would break the chain on purpose. The owner can still remove the whole history of their own car; that is their data. The app never offers a way to delete only the fault records, and a new owner or inspector who sees a car with an empty or newly started history is told so in the report ("history starts <date>").
 
 ### 1.8 Timeline, chart, compare, export
 
 Derived from the logs, never stored as truth (rebuildable from `index.json` or from scratch).
 
-- **Fault episodes.** Key = module address + 3-byte code (+ failure-type byte). An episode starts at the first scan where the fault is present and the module answered. It ends at the first later scan where the module answered and the fault is absent. A scan where the module did not answer neither starts nor ends anything, it shows as a grey gap.
+- **Fault episodes.** Key = module address + 3-byte code (+ failure-type byte). Built from every stored fault, with no filter by class, module, mute or hide rule. An episode starts at the first scan where the fault is present and the module answered. It ends at the first later scan where the module answered and the fault is absent. A scan where the module did not answer neither starts nor ends anything, it shows as a grey gap.
 - **Per fault:** first seen by us (date, km), last seen, episodes, scans present / scans where the module answered, current state, status-byte changes (stored to active and back).
 - **What "first seen" means:** first seen by OpenDiag. The car may have held it longer. If a pack tells us a field in the car's own record holds a first-occurrence mileage, we show that too, labelled "car says".
 - **Gone vs fixed:** "absent" after a clear we or the owner issued (a `write-ref` or clear report exists) is shown as "cleared on <date>", not "went away". A clear done by someone else shows up as: faults vanished, and `since_clear.km` is small. We say "codes were probably cleared around <km>", tagged [standard].
@@ -158,7 +158,7 @@ Derived from the logs, never stored as truth (rebuildable from `index.json` or f
 - **Fault-by-mileage chart:** x = odometer km (source shown; falls back to date), one row per fault, filled bar while present, hollow where the module did not answer. Second line: fault count against km. Emissions rows are drawn like every other row.
 - **Compare any two scans:** per module and fault: new, gone, still there, status changed; identification and software differences; readiness changes; mileage and voltage deltas. This is the diff `pro-journey-v2.md` stop 7 says is missing.
 - **Export:**
-  - JSON: the raw records, schema-versioned, no raw VIN by default.
+  - JSON: the raw records, schema-versioned, no raw VIN by default. Mileage is included (it is the point of the history) and the confirm step says so, because a mileage trail plus a car identity is personal data.
   - CSV: one row per fault per scan, for a spreadsheet.
   - Printable report: reuse `core/src/report.ts` style. Includes the integrity line (chain verified, head hash).
 
@@ -173,7 +173,25 @@ Derived from the logs, never stored as truth (rebuildable from `index.json` or f
 - Never count a scan as clean when the module did not answer or readiness shows "not complete" for the matching monitor.
 - Mileage and since-clear values come from 1.5 and carry their source into the report.
 
-### 1.10 Tests (Part A)
+### 1.10 Can history ever hide a stored fault? (rules, and the gaps found in review)
+
+Rules the design must keep:
+
+1. **Capture before filter.** A scan record stores every fault of every answering module as received. No hide, mute, skip or ignore rule, class or setting is applied on the way in. Views may hide; the record may not.
+2. **No class gets thinner records.** Emissions, airbag, ABS, steering and immobiliser faults are stored as full raw rows like any other. Compaction never touches a scan that holds a fault.
+3. **Silence is shown.** A module that did not answer, or that the owner's skip rule left unread, is stored as "not read" with the reason, never as zero faults.
+4. **Clears are recorded with what they cleared.** Any clear (ours, or seen from `since_clear` dropping) stores the full pre-clear fault list as a record. A clear of "every stored code of one module" can erase stored emissions codes from the car (see [stack-auth-data.md](stack-auth-data.md) item 13), so the history copy is the only place they survive.
+5. **Exports and reports include everything.** No export option drops a class of fault.
+6. **Whole-history removal is the owner's act** and is stated in the report (1.7).
+
+Gaps found in code (not fixed here, this is a docs-only change):
+
+- The Expert rules file (`desktop/pro-ui/src/expert/rules-rules.ts`) refuses rules naming the airbag module (0x01) and the emissions modules, but **ABS, steering and every other module can be skipped**, and skipped modules are not asked at all by that window's reads. History capture must not use those reads or must override the skip. Today there is no history capture, so nothing is lost yet, but a naive implementation that reused the Expert scan would hide a stored ABS or steering fault.
+- [fault-handling.md](fault-handling.md) section 6 allows "mute in OpenDiag" for emissions and safety faults "with limits". The history must ignore mute. The two documents should be made to agree (open question for the owner).
+- The browser scan list keeps only 20 scans and drops the oldest (`car/history.ts`). That is the one place today where a stored fault can disappear silently.
+- Address-based protection of the airbag module assumes 0x01; a car that puts the airbag module elsewhere is unprotected. Unverified for non-F-series.
+
+### 1.11 Tests (Part A)
 
 - Chain: tamper with a byte, drop a line, swap two lines, tear the last line; verifier reports the right record and the good prefix stays readable.
 - Round trip: scan to record to display; raw bytes unchanged.
@@ -181,7 +199,8 @@ Derived from the logs, never stored as truth (rebuildable from `index.json` or f
 - Episode logic on a scripted car (5 to 10 scans) for: appears, stays, clears, returns, status change, module silent for one scan, cleared-by-us, vanished-with-small-since-clear.
 - Mileage: A6 decode vector, PID 0x31 cap at 65,535, regress warning, owner entry never overwritten, no source gives empty list.
 - Schema: unknown newer `v` refused; older `v` upgraded without rewriting.
-- Privacy: raw VIN absent from exports by default and from any record marked for sync; grep test over a full history folder except `car.json`.
+- Privacy: raw VIN absent from exports by default and from any record marked for sync; grep test over a full history folder except `car.json`. No network call from history code (same style as `app/test/no-store.test.ts`).
+- Hidden-fault guard: with a skip rule on ABS, a mute on an emissions fault and a hide on a steering fault, a scan record still holds all three, and a module under a skip rule shows as "not read", not "no faults". A clear stores its pre-clear list. A scan holding a fault is never compacted.
 - Disk full or read-only: scan still shown, "could not save" says so, nothing half written.
 - UI: timeline, chart and compare screens render from fixtures and from an empty history; follow the existing UI test setup under `packages/*/test` (`node --test`). Which screen tests run in CI today is not verified here.
 
@@ -190,6 +209,8 @@ Derived from the logs, never stored as truth (rebuildable from `index.json` or f
 Read only. Everything here is a UDS 0x22 read in the default session, inside the existing allowlist. No 0x31 routine (even "check memory" is a routine, and routines are refused by the lab write door and the web gate), so no software-integrity routines.
 
 ### 2.1 What can be read, by confidence
+
+Marker reads cover every answering module, including airbag, ABS, steering and the key and immobiliser modules, but only the standard identification items below. We do not read key, security or learned-value blocks of the immobiliser, and we read nothing from them that a plain identification read does not return. Read-only on all of them.
 
 Standard identification DIDs, ISO 14229-1 annex of data identifiers. Numbers and names come from public summaries of the standard; `research/expert-bare-level.md` lists several. Whether a given BMW module answers each is [unknown] until read from a car.
 
@@ -301,7 +322,7 @@ Rates are starting points per channel, inside the total budget above. "Source" s
 | Wheel speeds, steering angle, tyre pressures | maker-specific UDS DIDs in the brake, steering and tyre modules | 1 to 2 Hz | [unknown]. No public DID list in our research. Reads of these modules are allowed (read only), but there is no profile until a pack entry exists with provenance. Until then the UI says "this car's module answers are not mapped yet" and offers raw DID watch (3.6). |
 | Engine speed, load, throttle | PIDs 0x0C, 0x04, 0x11 [standard] | 5 Hz | Used as context channel for every other profile. |
 
-A profile is data (pack entry), not code: channel list, rate, source, decode, unit, band references. Packs cannot run code (`data-schema.md` section 4.1).
+A profile is data (pack entry), not code: channel list, rate, source, decode, unit, band references. Pack entries are data files (see `data-schema.md`; I did not re-check that the schema forbids code, so treat that as unverified).
 
 ### 3.3 Record and replay
 
@@ -339,7 +360,7 @@ All of it is read of the log. Nothing talks to the car.
 ### 3.5 Triggers, size, export
 
 - **Pre/post roll:** always keep the last 30 s in a ring buffer while logging. On a trigger, write the 30 s before and 60 s after into the log with a marker. Defaults are [ours].
-- **Triggers:** owner presses "mark"; a channel crosses a threshold the owner sets; a new fault code appears in the engine computer's list (polled with mode 03/07 every 10 s, inside the budget); battery drops under a set voltage; link drops (marker only).
+- **Triggers:** owner presses "mark"; a channel crosses a threshold the owner sets; a new fault code appears in the engine computer's list (polled with mode 03/07 every 10 s, inside the budget) or in any other module's list (UDS 0x19, same read-only rule); battery drops under a set voltage; link drops (marker only).
 - **We log around what we observed.** The car's own freeze frame time may be earlier; the log says "trigger seen at <time>", not "fault happened at".
 - **Size:** about 10 channels at 5 Hz, about 50 samples per second, about 60 bytes per line = 3 KB/s, about 11 MB per hour raw, about 2 MB compressed. Estimate. The 60 minute cap keeps a file under about 12 MB.
 - **CSV export:** one row per time step, "no answer" in its own status column as `recording.ts` does today. Plus a second CSV with the summary stats.
