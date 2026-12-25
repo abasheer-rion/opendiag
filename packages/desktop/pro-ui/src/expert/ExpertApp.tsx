@@ -20,6 +20,7 @@ import { shownValue, stripFields } from "./strip.ts";
 import { moduleOfTab, SECTIONS, sectionOf } from "./sections.ts";
 import type { Section } from "./sections.ts";
 import { ModeSwitch, switchOff } from "./mode-switch.tsx";
+import { UpdateCheck } from "./update-check.tsx";
 import "./expert.css";
 
 export interface ExpertProps {
@@ -213,6 +214,7 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
   // Tabs that are not one of the seven (identity, jobs, backups, sources, trace) sit after them and can be closed.
   const extras = state.tabs.map((id, i) => ({ id, i })).filter((x) => !sectionOf(x.id));
   const [introGone, setIntroGone] = useState(false);
+  const [showUpdates, setShowUpdates] = useState(false);
   const intro = !introGone && state.tabs.length === 0;
   const firstEnabled = Math.max(0, SECTIONS.findIndex((x) => !x.needsModule || hasModule));
   const panelOwner = activeSec ? `ex-tab-${activeSec.id}` : activeId ? `ex-tab-x-${activeId}` : undefined;
@@ -232,7 +234,15 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
         <button type="button" className="ex-btn" onClick={() => dispatch({ t: "help" })} aria-keyshortcuts="?" title="Every key (?)">
           Keys
         </button>
+        <button type="button" className="ex-btn" aria-expanded={showUpdates} aria-controls="ex-updates" onClick={() => setShowUpdates((v) => !v)} title="Settings: check for updates">
+          Settings
+        </button>
       </header>
+      {showUpdates && (
+        <section id="ex-updates" className="ex-update" aria-label="Updates">
+          <UpdateCheck api={api} onError={(e) => toast(e instanceof Error ? e.message : "Something went wrong.")} />
+        </section>
+      )}
       <div className="ex-strip" role="status" aria-label="Car and link status">
         {fields.map((f) => (
           <span key={f.key} className={`ex-f t-${f.tone}`}>

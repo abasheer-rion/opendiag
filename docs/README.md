@@ -26,6 +26,8 @@ Clean-room rule for every doc here: public sources only, original wording, no OE
 | [design/fault-handling.md](design/fault-handling.md) | Reading, explaining and clearing fault codes, and the local-only "ignore a fault" policy. |
 | [design/failsafe-coding-spec.md](design/failsafe-coding-spec.md) | The write pipeline: backup, diff, consent, journal, verify, rollback; GREEN/AMBER/RED/BLOCKED tiers. |
 | [design/stack-auth-data.md](design/stack-auth-data.md) | Audit of the stack, tests, sign-in, saved data, backups, privacy table and a prioritised fix list. |
+| [design/pro-packaging-and-updates.md](design/pro-packaging-and-updates.md) | OpenDiag Pro as a Mac app: packaging, smoke test, the manual signed update check, owner-only steps, update policy. |
+| [ops/pro-release.md](ops/pro-release.md) | Owner steps to release OpenDiag Pro: certificate, notarization, DMG, checksum, signed update file, rollback. |
 
 ## Terminology note
 

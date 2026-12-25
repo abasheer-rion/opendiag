@@ -79,6 +79,10 @@ export const PRO_CHANNELS = {
   assistView: "pro:assist-view",
   assistStop: "pro:assist-stop",
   assistAnswer: "pro:assist-answer",
+  /** Network: only on a click. Fetches one signed release file and says whether a newer version exists. Sends no car data, downloads and installs nothing. */
+  updateCheck: "pro:update-check",
+  /** Network: opens the download page found by the last check in the system browser. Takes no address from the window. */
+  updateOpen: "pro:update-open",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];

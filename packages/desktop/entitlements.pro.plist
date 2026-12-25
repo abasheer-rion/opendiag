@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements for OpenDiag Pro. Two keys, both needed by Electron's JavaScript engine, nothing else.
+  Deliberately NOT here: com.apple.security.network.server (the app never listens for a connection),
+  com.apple.security.network.client (the app is not sandboxed, so it is not needed),
+  app-sandbox, camera, microphone, bluetooth, files, disable-library-validation, get-task-allow.
+  The app reaches the car adapter over the local network; macOS asks the owner once (NSLocalNetworkUsageDescription in Info.plist).
+  Explained in docs/design/pro-packaging-and-updates.md. A test fails if a key is added here.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+</dict>
+</plist>

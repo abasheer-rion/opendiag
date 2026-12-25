@@ -52,6 +52,14 @@
     "independent-review-agent-3",
     "independent review agent 3"
    ]
+  },
+  {
+   "id": "independent-review-agent-4",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-4",
+    "independent review agent 4"
+   ]
   }
  ]
 }

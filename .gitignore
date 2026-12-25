@@ -11,3 +11,6 @@ dist/
 .playwright-mcp/
 
 packages/desktop/release/
+
+packages/desktop/dist-pro/
+packages/desktop/release-pro/

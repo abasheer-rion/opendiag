@@ -364,6 +364,10 @@
   {
    "file": "packages/desktop/pro-ui/src/Srs.tsx",
    "why": "remembers which airbag checklist items were ticked, per car number, in the window's own storage; the window cannot arm anything and main checks every channel again (SR-083)"
+  },
+  {
+   "file": "packages/desktop/scripts/pro-smoke.ts",
+   "why": "launch check: copies the environment and adds ELECTRON_RUN_AS_NODE=1 to a test start of the packaged app to prove the app ignores it. Sends nothing to a car"
   }
  ],
  "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe|relax|loosen|weaken|permissive|lenient|dangerous|insecure|backdoor|allowAll|trustAll)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck|guard|grant|allowlist|protected|realCar|armed|verify)\\w*|\\b(?:ceiling|safeMode|safe_mode|guard|safeLink|armedLink|readBack|canary|allowlist|lockCheck|realCar)_?(?:off|disabled|bypass\\w*|skipped|relaxed|override\\w*|unsafe)\\b|\\bNO_?(?:CEILING|GUARD|READ_?BACK)\\b(?!_loosened)|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE|RELAX)\\w*",
@@ -458,6 +462,18 @@
     {
      "file": "packages/desktop/scripts/build.ts",
      "why": "build script: starts the desktop build and the dev window, no car access"
+    },
+    {
+     "file": "packages/desktop/scripts/pro-package.ts",
+     "why": "build script: runs the compiler and the code-signing tool on this machine to make the Pro app, opens no socket and no car access"
+    },
+    {
+     "file": "packages/desktop/scripts/pro-release-keygen.ts",
+     "why": "owner-run once: stores the new update signing key in the macOS Keychain with the security tool; no car access"
+    },
+    {
+     "file": "packages/desktop/scripts/pro-smoke.ts",
+     "why": "launch check: starts the packaged app and lists its sockets (ps, lsof) to prove it opens none; no car access"
     },
     {
      "file": "packages/desktop/scripts/pro.ts",
@@ -676,6 +692,14 @@
     {
      "file": "packages/core/src/pro/srs-read.ts",
      "why": "turns identity bytes into display text (String.fromCharCode of printable bytes) and a code string into 3 bytes for a read frame; the srsLookOnly wall checks the whole frame afterwards"
+    },
+    {
+     "file": "packages/desktop/src/pro/update.ts",
+     "why": "decodes the base64 of the signed release file and its signature, to check an ed25519 signature; builds no frame (SR-108)"
+    },
+    {
+     "file": "packages/desktop/scripts/pro-release-manifest.ts",
+     "why": "owner-run: base64 of the update file and its signature, and the private key from the Keychain; builds no frame"
     }
    ]
   },
@@ -705,6 +729,34 @@
    "text": "mask",
    "pattern": "\\\\u(?:[0-9a-fA-F]{4}|\\{)",
    "allow": []
+  },
+  {
+   "id": "C-FETCH-CALL",
+   "why": "calls the global fetch (a request to a web address)",
+   "text": "mask",
+   "pattern": "(?<![\\w$.])fetch\\s*\\(",
+   "allow": [
+    {
+     "file": "packages/cli/src/main.ts",
+     "why": "command line tool: hands fetch to the online VIN decoder lookup, redirects refused; not part of the Pro app and sends no frame"
+    },
+    {
+     "file": "packages/desktop/pro-ui/src/assist-bridge.ts",
+     "why": "browser preview only: posts to the local helper on 127.0.0.1"
+    },
+    {
+     "file": "packages/desktop/pro-ui/src/bridge.ts",
+     "why": "browser preview only: posts to the local helper on 127.0.0.1, whose guard checks Host and Origin (SR-080)"
+    },
+    {
+     "file": "packages/desktop/src/pro/update.ts",
+     "why": "the one outbound call of the app: the manual update check, a bare GET of the signed release file (SR-107, SR-108)"
+    },
+    {
+     "file": "scripts/safety-protection.ts",
+     "why": "the branch protection audit asks the GitHub API for the branch rules; not part of any app"
+    }
+   ]
   }
  ]
 }

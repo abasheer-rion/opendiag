@@ -1,17 +1,28 @@
-import { app, BrowserWindow, ipcMain, protocol, session } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, session, shell } from "electron";
 import type { IpcMainInvokeEvent } from "electron";
+import { mkdtempSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_SCHEME, APP_URL, CSP, MIME, WEB_PREFERENCES, isAllowedRequest, isAppUrl, resolveAppFile } from "../security.ts";
 import { PRO_ALLOWED } from "./contract.ts";
 import { createProDispatcher, handleProIpc } from "./handlers.ts";
 import { ProSession } from "./session.ts";
+import { fetchManifestText } from "./update.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** build.ts copies the built Pro window here. */
 const APP_ROOT = join(here, "..", "..", "..", "pro-app");
 const PRELOAD = join(here, "preload.cjs");
+
+/**
+ * Launch check, started by the smoke script only (pnpm --filter @opendiag/desktop pro:smoke). It uses a throw-away data folder,
+ * keeps the window hidden, waits until the window has drawn and the simulator answers, prints one result line and quits.
+ * It changes no guard: the same window, the same checks, the same simulator start.
+ */
+const SMOKE = process.argv.includes("--opendiag-smoke");
+if (SMOKE) app.setPath("userData", mkdtempSync(join(tmpdir(), "opendiag-pro-smoke-")));
 
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -49,10 +60,41 @@ function registerIpc(): void {
   }
 }
 
+function smokeRun(wc: Electron.WebContents): void {
+  const errors: string[] = [];
+  let failedLoad = "";
+  wc.on("console-message", (e) => {
+    if (e.level === "error") errors.push(String(e.message).slice(0, 200));
+  });
+  wc.on("did-fail-load", (_e, code, desc) => {
+    failedLoad = `${code} ${desc}`;
+  });
+  const done = (ok: boolean, detail: Record<string, unknown>): void => {
+    console.log(`SMOKE-RESULT ${JSON.stringify({ ok, pid: process.pid, version: app.getVersion(), ...detail })}`);
+    app.exit(ok ? 0 : 1);
+  };
+  const started = Date.now();
+  const poll = async (): Promise<void> => {
+    try {
+      const r = (await wc.executeJavaScript(`(async () => { const s = await window.opendiagPro.status(); return { stage: s.stage, drawn: (document.getElementById("root")?.childElementCount ?? 0) > 0, title: document.title }; })()`)) as { stage: string; drawn: boolean; title: string };
+      if (r.drawn && r.stage === "simulator") {
+        await new Promise((res) => setTimeout(res, 1500)); // let late console errors arrive
+        return done(errors.length === 0 && failedLoad === "", { stage: r.stage, errors, failedLoad });
+      }
+    } catch {
+      // the page is not there yet
+    }
+    if (Date.now() - started > 25_000) return done(false, { reason: "the window never reported ready", errors, failedLoad });
+    setTimeout(() => void poll(), 300);
+  };
+  wc.once("did-finish-load", () => void poll());
+}
+
 function openWindow(): void {
   const win = new BrowserWindow({ width: 1180, height: 820, minWidth: 720, title: "OpenDiag Pro", show: false, backgroundColor: "#141414", webPreferences: { ...WEB_PREFERENCES, preload: PRELOAD } });
-  win.once("ready-to-show", () => win.show());
+  if (!SMOKE) win.once("ready-to-show", () => win.show());
   const wc = win.webContents;
+  if (SMOKE) smokeRun(wc);
   wc.setWindowOpenHandler(() => ({ action: "deny" }));
   wc.on("will-navigate", (e, url) => {
     if (!isAppUrl(url)) e.preventDefault();
@@ -66,7 +108,10 @@ function openWindow(): void {
 
 void app.whenReady().then(() => {
   // A second copy of every saved copy goes to the Documents folder, outside the vault.
-  proSession = new ProSession(join(app.getPath("userData"), "pro"), { mirrorDir: join(app.getPath("documents"), "OpenDiag backup copies") });
+  const userData = app.getPath("userData");
+  // Update checks: this app's version, and how to open the download page. Nothing else leaves the app, and only on a click.
+  const update = { version: app.getVersion(), fetchText: fetchManifestText, openExternal: (url: string) => shell.openExternal(url) };
+  proSession = new ProSession(join(userData, "pro"), { mirrorDir: SMOKE ? join(userData, "backup-copies") : join(app.getPath("documents"), "OpenDiag backup copies"), update });
   dispatcher = createProDispatcher(proSession);
   lockDownSession();
   registerIpc();

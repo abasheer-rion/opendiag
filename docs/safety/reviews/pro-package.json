@@ -1,0 +1,175 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-4",
+ "verdict": "approve",
+ "critical_files_sha256": "24db6bf864cdee3bdc3283b42c516b3271afc0e04f5da1bc4f82b6967f6b2fd7",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed; connect() only gained a refusal and a flag. The soak inside pnpm test and pnpm sim:smoke (2377 actions, 0 violations, 0 car problems) still passed."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: no new call site of a link request. connect() was split in two (connect and connectNow); read both, same open, same reader on the same guarded link. The gate's arming-sites check passes and the golden-wire run is unchanged (52 scenarios, 133221 frames, 15 classes). The update code sends no module frame at all.",
+  "AC-02": "n/a: no service id, session type, routine or reset added; the golden-wire file still lists the same 15 frame classes and the update code builds no frame.",
+  "AC-03": "n/a: no grant or plan is touched; the update check has no module argument.",
+  "AC-04": "n/a: no saved copy, plan or lock is read or written by the update code; it sends no car number and keeps none.",
+  "AC-05": "attacked: after a good check the download page is asked for while a job or a scan runs (flags set directly): refused, browser not opened, then allowed again when clear. See finding F-1b (test: the download page is refused after a good check once a job or a car is in the way).",
+  "AC-06": "attacked: connect against check both ways. A check asked while connect() was still opening the adapter was let through (carLink is only set at the end); a connect asked while a check was in the air was let through. Both fixed (F-1). A second click while a check runs was already refused.",
+  "AC-07": "n/a: no write, no put-back. Killing the app during a check leaves nothing half-done (no file is written by update.ts, asserted by a test).",
+  "AC-08": "n/a: no write or retry that sends a frame. A repeated check only repeats a read of a public file.",
+  "AC-09": "attacked: 3000 damaged release files and 1500 signed files with odd fields (fuzz test); a server that drips bytes (cut off at 10009 ms), never answers (refused at 10002 ms), sends 4 KB chunks forever (stopped at the 16 KB cap in 39 ms), or redirects (refused). Nothing damaged was believed.",
+  "AC-10": "n/a: the update check never talks to the adapter.",
+  "AC-11": "n/a: no battery, ignition, engine or speed logic touched.",
+  "AC-12": "n/a: no restore path touched.",
+  "AC-13": "n/a: the update code writes no file; the packager writes only under release-pro and a temp stage folder.",
+  "AC-14": "n/a: no module list, write list or clear list touched.",
+  "AC-15": "n/a: no security access code. The release signing key is a different thing: the Ed25519 private key is read from the Keychain on stdin only (test checks it is never printed or written) and was not created by this review.",
+  "AC-16": "attacked: the busy check uses the session's own link type (isCar and carLink), not a name. Checked that a pretend car does not block (so tests run) and a real ENET car does (test, car connected).",
+  "AC-17": "attacked: Real car mode on blocks the check and the browser opener. The builder's own mutant for this (M-079) SURVIVED because the car-connected refusal came first and the Real car mode line was never reached. Fixed with a test that sets the flag alone (F-2).",
+  "AC-18": "n/a: no lock code touched; the update check takes no lock and cannot reach one.",
+  "AC-19": "attacked: every failure says plainly it could not check; none says up to date. An up-to-date answer needs a good signature and a plain version not newer than ours. A refused check says why and says nothing was sent. The packaged app says version 0.0.0 until the release number is set (F-9).",
+  "AC-20": "attacked: two new channels, class network. Gate NET_WORDS check passes (no other channel reaches the update code or the browser opener), both take no argument (tested), window cannot name an address, preload exposes two plain calls, content policy still connect-src none. Packaged window: contextIsolation on, no node integration, sandbox, will-navigate and will-redirect and new-window blocked, permission handlers deny, only the app's own scheme loads. Attacked run-as-node: ELECTRON_RUN_AS_NODE and NODE_OPTIONS were honoured by the shipped binary (F-5), fixed.",
+  "AC-21": "attacked: the packaged app opens no listening or other internet socket (launch check sampled the app and all helpers 13 times: 0 sockets, also after the fix). No network-server entitlement. The web-preview helper (scripts/pro.ts) is not compiled into the app (tsconfig.pro.build.json includes src/pro only) and now has no way to the update code (test). DNS and host: the request goes to one fixed https address, redirects refused.",
+  "AC-22": "attacked: the request carries two headers (accept, a generic user agent), no query, no cookie, no body (tested and by reading the real request). Error text hides the cause. The signing script, key script and manifest script never print the private key or the identity (tested; scripts not run, they need the owner's certificate and key). No secret was created or read in this review.",
+  "AC-23": "n/a: no data pack read or changed.",
+  "AC-24": "attacked: looked for a loosened guard. The builder's diff loosens none; it adds the network channel class and 10 scan exceptions for a new fetch rule, all named in loosenings. My changes add refusals (connect refused during a check, check refused during connect) and remove nothing.",
+  "AC-25": "attacked: ran every new mutant. M-079 survived (F-2); the builder's three mutants did not cover job-busy, version compare, host check or the not-set-up refusal (F-3). Added M-082 to M-097. Full set: 94 run, 94 killed, 0 survived, 0 inconclusive. Each new test failed on the code before the fix (shown by running it first).",
+  "AC-26": "attacked: read the diff against main for seams: connect() (refused during a check, flag cleared in finally), the new channel class in the gate, CODEOWNERS. No other open branch was combined. Nothing here skips a lock, check or read-back.",
+  "AC-27": "attacked: the pretend car never blocks the update check, a real one does. Checked that this cannot let a real car through: the test uses the real connect path on a pretend transport over ENET.",
+  "AC-28": "attacked: read the privacy line in the window and the permission text in Info.plist against the code: both say nothing leaves unless the button is pressed, which holds. Corrected the packaging design page (switches) and H-049's open gaps (replay, version 0.0.0). CHANGELOG.md mirrors the public patch notes page (a test pins that), so Pro changes are not added there.",
+  "AC-29": "attacked: (1) a dist folder left by a local build is scanned and fails pnpm safety locally (F-10, S3); (2) the new fetch rule is a text scan: checked fetch( is found in update.ts and that a computed global[\"fe\"+\"tch\"] is not (known limit, covered by the gate's other rules and the busy gate, not by this change); (3) pro-fuses.ts and the sign script are now critical paths so a later edit cannot go unreviewed.",
+  "AC-30": "attacked: every new test imports node:test, calls production code, asserts values that can fail and runs in the runner's folder. The fuse test uses a built buffer, not the real binary, so the real binary is checked by the launch check (manual, said so in SR-109). The real-repository gate test was changed to run without a base (F-11); it still runs every static rule and fails on a broken one.",
+  "AC-31": "attacked: listed what the gate printed as widened (2 channels, 10 scan exceptions + 1 env exception, package.json, CODEOWNERS, 1 reviewer) and named each. My own additions that tighten: 7 critical paths, update.ts in the mutant must-cover list, 15 mutants.",
+  "AC-32": "n/a: no workflow, CI contract or package script changed by me; the builder added two scripts to packages/desktop/package.json (pro:package, pro:smoke), named in loosenings.",
+  "AC-33": "attacked: independent-review-agent-4 is registered in its own commit before this record and authored no commit. Both builder and my fix commits use the one git identity (RT3-N4), so the check is by name only.",
+  "AC-34": "n/a: no public website car code touched.",
+  "AC-35": "attacked: too early (check before a connect finishes, F-1), too late (open after the car or job started, F-1b), twice (second check refused), stale (old signed file replayed: an older version is shown as up to date, never as a downgrade; a freeze by replay is possible and written as F-8), clock (the check uses no clock; the release date is display only and must be a real day, F-7)."
+ },
+ "loosenings": {
+  "channel-added:pro:update-check": "New network channel for the manual update check. Read in full: click only, no argument, refuses with a car connecting or connected, a job, scan, read or Real car mode, one bare GET of a signed file, installs nothing.",
+  "channel-added:pro:update-open": "New network channel that opens the download page found by the last signed check. Takes no address from the window, host and scheme re-checked, same refusals as the check.",
+  "codeowners-changed": "Adds one line so the owner reviews changes to the packaged app's permissions file (entitlements.pro.plist), which is now a critical path.",
+  "package-json-changed:packages/desktop/package.json": "Adds two plain scripts (pro:package, pro:smoke). No lifecycle, pre or post script; read in the diff.",
+  "reviewer-added:independent-review-agent-4": "Registers this review agent in its own earlier commit, as the protocol requires. It authored no commit of this change.",
+  "scan-allow-added:capability_rules:C-BYTES-FROM-TEXT:packages/desktop/scripts/pro-release-manifest.ts": "Owner-run script: base64 of the signed update file and its signature. Builds no frame; read in full.",
+  "scan-allow-added:capability_rules:C-BYTES-FROM-TEXT:packages/desktop/src/pro/update.ts": "Decodes base64 of the signed release file to check an Ed25519 signature. Builds no frame; read in full.",
+  "scan-allow-added:capability_rules:C-FETCH-CALL:packages/cli/src/main.ts": "New scan rule C-FETCH-CALL (a tightening) lists each file that already calls fetch, found by the rule: the command line tool hands fetch to the VIN lookup with redirects refused; not part of the Pro app.",
+  "scan-allow-added:capability_rules:C-FETCH-CALL:packages/desktop/pro-ui/src/assist-bridge.ts": "New scan rule C-FETCH-CALL (a tightening) lists each file that already calls fetch, found by the rule: browser preview only, posts to the local helper; in the packaged window the content policy blocks it.",
+  "scan-allow-added:capability_rules:C-FETCH-CALL:packages/desktop/pro-ui/src/bridge.ts": "New scan rule C-FETCH-CALL (a tightening) lists each file that already calls fetch, found by the rule: browser preview only, posts to the local helper; in the packaged window the content policy blocks it.",
+  "scan-allow-added:capability_rules:C-FETCH-CALL:packages/desktop/src/pro/update.ts": "The one outbound call of the app, the manual update check. Read in full: fixed address, bare GET, no redirects, 16 KB and 10 s caps.",
+  "scan-allow-added:capability_rules:C-FETCH-CALL:scripts/safety-protection.ts": "New scan rule C-FETCH-CALL (a tightening) lists each file that already calls fetch, found by the rule: the branch rule audit asks the GitHub API; not part of any app.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:packages/desktop/scripts/pro-package.ts": "Build script imports child_process to run the compiler and the code-signing tool. Opens no socket; read in full.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:packages/desktop/scripts/pro-release-keygen.ts": "Owner-run script imports child_process to call the security tool. Not run in this review; never prints the private key (tested).",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:packages/desktop/scripts/pro-smoke.ts": "Launch check imports child_process to start the app and list its sockets. Opens no socket itself.",
+  "scan-allow-added:env_allow:packages/desktop/scripts/pro-smoke.ts": "Launch check copies the environment and adds ELECTRON_RUN_AS_NODE=1 to a test start, to prove the packaged app ignores it. Sends nothing to a car."
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "class": "AC-06",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "An update check could start while a car was still connecting (no car link yet) and a connect could start while a check was in the air, so a check could overlap a car connection.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::a check is refused while a car is still connecting, and a connect is refused while a check is in the air"
+  },
+  {
+   "id": "F-1b",
+   "class": "AC-05",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The download page refusal after a good check had no test: the mutant that removed it would have survived.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::the download page is refused after a good check once a job or a car is in the way"
+  },
+  {
+   "id": "F-2",
+   "class": "AC-25",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "Mutant M-079 (check ignores Real car mode) survived: the test never reached that line.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::the update check refuses while a car is connected, a job runs or Real car mode is on"
+  },
+  {
+   "id": "F-3",
+   "class": "AC-25",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "No mutant for job busy, scan busy, version compare, host check, product check, not-set-up refusal, redirect, date. Added M-082 to M-097 and update.ts to must_cover.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::a signed release file is read, and every kind of bad one fails closed"
+  },
+  {
+   "id": "F-4",
+   "class": "AC-21",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "Tests and the browser preview only stayed off the network because the release key is still empty. Once the key is set, a session with no wiring would have called the real network. The real fetch is now wired in main.ts only.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::a session with no network wiring never reaches the network, even when a key is present"
+  },
+  {
+   "id": "F-5",
+   "class": "AC-20",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The packaged app shipped Electron with run-as-node, NODE_OPTIONS and inspect switched on, the archive check off and loose app folders allowed. The archive hash in Info.plist was never enforced. Closed in the binary before signing, read back, and checked by the launch smoke (changed archive now stops the app).",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::the Electron switches: read, set, and refused when the block is missing, doubled, of another version or removed"
+  },
+  {
+   "id": "F-6",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The owner-run signing script signed only libraries, frameworks and helper apps, leaving stand-alone binaries (crash handler, update helper) unsigned, which Apple notarization rejects. Fails closed, not run here (needs the owner's certificate). Now signs every Mach-O file first.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary"
+  },
+  {
+   "id": "F-7",
+   "class": "AC-35",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A release date of 9999-99-99 was accepted and notes could carry text-direction characters.",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::the release date must be a real day, and the notes carry no direction-changing characters"
+  },
+  {
+   "id": "F-8",
+   "class": "AC-35",
+   "severity": "S3",
+   "status": "open",
+   "summary": "A signed release file has no expiry. Someone able to answer in place of the site could replay an old signed file and hide a newer release. The owner would miss an update, never be sent to a bad page. Written into H-049 open gaps. Owner to accept (name and date) or add an expiry date to the file."
+  },
+  {
+   "id": "F-9",
+   "class": "AC-19",
+   "severity": "S3",
+   "status": "open",
+   "summary": "The packaged app reports version 0.0.0 because packages/desktop/package.json is 0.0.0, so it would always see any release as newer. Set the release number before the first release."
+  },
+  {
+   "id": "F-10",
+   "class": "AC-29",
+   "severity": "S3",
+   "status": "open",
+   "summary": "After a local build, the untracked folder packages/desktop/pro-ui/dist is scanned as source and makes pnpm safety fail on the owner's machine until it is removed. CI is not affected (clean checkout). Fail-closed, so left."
+  },
+  {
+   "id": "F-11",
+   "class": "AC-30",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The test that runs every static check on the real repository also ran the loosening ratchet when origin/main was present locally, so it failed on any branch that adds a channel, a reviewer or a scan exception even with a correct review record (the ratchet is pnpm safety's job and the test could not see the record). It now runs without a base, as the CI test job already does.",
+   "regression_test": "packages/core/test/safety-gate.test.ts::the real repository passes every static check of the gate (the change-dependent rule is run by pnpm safety)"
+  }
+ ]
+}

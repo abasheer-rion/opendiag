@@ -22,7 +22,7 @@ Written 2026-12-06, updated the same day when the screens were wired to the Mac 
 - **Not tested on a real car or a real ENET adapter.** Only the simulator and the built-in fake gateway.
 - **Bluetooth (OBDLink CX) is not in this build.** Core has no Bluetooth transport yet. WiFi ELM327 and DoIP exist in core but are not offered here.
 - **Not signed, not notarised.** Mac will warn on first open (right-click, Open). Signing needs an Apple Developer account (99 USD a year) and then `osxSign` and `osxNotarize` options in `scripts/build.ts`, with the certificate and credentials kept in the Keychain, never in the repo. The platform decision says to say no to that fee for now.
-- **No auto-update, no installer (dmg), no app icon, Apple Silicon only** (the build uses the machine's own architecture).
+- **No auto-update, no installer (dmg), no app icon, Apple Silicon only** (this is the read-only app. OpenDiag Pro has its own packaging, a manual signed update check and a release runbook: [design/pro-packaging-and-updates.md](../design/pro-packaging-and-updates.md)) (the build uses the machine's own architecture).
 - **Visual check done only in this build's own window**, driven over the debug port: connect screen, demo car, vehicle, modules, faults, live data and an ENET refusal were all loaded and read. The scan progress bar was too quick on the simulator to catch in a screenshot. Never run against a real adapter.
 
 ## Running it

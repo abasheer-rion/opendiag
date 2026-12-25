@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Every desktop IPC channel with its class: read (sends read frames), look-only (sends no module frame), write (can change a car, only through the armed link). A new channel fails the gate until it is listed here and reviewed. For a write channel, armed_via names the function (or, with a file, the reviewed session calls) that arms for it.",
+ "note": "Every desktop IPC channel with its class: read (sends read frames), look-only (sends no module frame), write (can change a car, only through the armed link), network (reaches the internet from the main process, only on the owner's click, and never reaches a car or arming code). A new channel fails the gate until it is listed here and reviewed. For a write channel, armed_via names the function (or, with a file, the reviewed session calls) that arms for it.",
  "channels": [
   {
    "name": "adapters:list",
@@ -330,6 +330,18 @@
    "class": "look-only",
    "method": "srsHistory",
    "note": "lists saved airbag reads from the vault, sends no frame to any module"
+  },
+  {
+   "name": "pro:update-check",
+   "class": "network",
+   "method": "updateCheck",
+   "note": "manual update check: one bare GET of the signed release file on opendiag.endyland.com, only on a click, refused while a car is connected, a job runs or Real car mode is on; sends no car data; installs nothing"
+  },
+  {
+   "name": "pro:update-open",
+   "class": "network",
+   "method": "updateOpen",
+   "note": "opens the download page found by the last signed check in the system browser; the window names no address; same refusals as the check"
   }
  ]
 }

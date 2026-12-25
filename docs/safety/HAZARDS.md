@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 48 hazards: 26 S1, 19 S2, 3 S3.
+- 49 hazards: 26 S1, 20 S2, 3 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 10
+- mitigated-unproven: 11
 - open: 7
 - accepted: 2
 
@@ -77,6 +77,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-046 | S1 | mitigated-tested | Safety checks are bypassed or hollowed out | SR-099, SR-100, SR-101, SR-102, SR-106, SR-104, SR-105 |
 | H-047 | S1 | mitigated-tested | A guard is reached through a path nobody listed | SR-103, SR-100 |
 | H-048 | S2 | mitigated-unproven | Safety state is stale or out of order | SR-017, SR-042 |
+| H-049 | S2 | mitigated-unproven | An update check disturbs a car job, leaks owner data, or is fooled by a forged release file | SR-107, SR-108, SR-109 |
 
 ## Entries
 
@@ -481,3 +482,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-017, SR-042 (see REQUIREMENTS.md).
 - Residual risk: Time limits are guesses until a real car runs.
 - Open gap: No real-car timing evidence.
+
+### H-049 An update check disturbs a car job, leaks owner data, or is fooled by a forged release file
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The app reaches the internet to ask about a new version. It could do so while a car is connected or a job runs, send something about the owner or the car, install something by itself, or believe a forged release file and mislead the owner into installing unreviewed code.
+- Cause paths: a check started by a timer or by the page rather than by a click; a VIN or other identifier added to the request; a release file from a look-alike host or an altered file; a download page on another host; guard code replaced after install by a silent patch; the packaged app turned into a plain node program or given injected code through an environment variable.
+- Controls: SR-107, SR-108, SR-109 (see REQUIREMENTS.md).
+- Residual risk: A stolen release signing key could sign a bad release. The owner still installs by hand from the download page, and guard code changes only through a reviewed release.
+- Open gap: The real release key does not exist yet (owner approval needed), so the check refuses to run in this build. Nothing has been checked against the live site. A signed release file has no expiry: someone who can answer in place of the site could replay an old signed file and hide a newer release (the owner would only miss an update, never be sent to a bad page). The packaged app still says version 0.0.0 until packages/desktop/package.json gets the release number.

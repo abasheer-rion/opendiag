@@ -192,7 +192,17 @@ export interface ProApi {
   srsRead(a?: { label?: SrsLabel; save?: boolean; lamp?: SrsLamp; compareTo?: string }): Promise<SrsReply>;
   /** The airbag reads saved for this car. */
   srsHistory(): Promise<SrsHistoryItem[]>;
+  /** Network, on a click only: asks for the signed release file and says whether a newer version exists. Refused while a car is connected, a job runs or Real car mode is on. */
+  updateCheck(): Promise<UpdateReply>;
+  /** Opens the download page from the last check in the system browser. Downloads and installs nothing. */
+  updateOpen(): Promise<{ opened: boolean; message: string }>;
 }
+
+export type UpdateReply =
+  | { state: "blocked"; message: string }
+  | { state: "up-to-date"; message: string; current: string }
+  | { state: "available"; message: string; current: string; version: string; notes: string; released: string }
+  | { state: "failed"; message: string };
 
 declare global {
   interface Window { opendiagPro?: ProApi }
@@ -203,6 +213,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   codingList: "pro:coding-list", codingPlan: "pro:coding-plan", codingApply: "pro:coding-apply", codingUndo: "pro:coding-undo", vault: "pro:vault", sim: "pro:sim", cancel: "pro:cancel", disarm: "pro:disarm", leaveStopped: "pro:leave-stopped", checkResults: "pro:check-results", logRead: "pro:log-read",
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
   faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save", srsRead: "pro:srs-read", srsHistory: "pro:srs-history",
+  updateCheck: "pro:update-check", updateOpen: "pro:update-open",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {
