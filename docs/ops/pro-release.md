@@ -14,7 +14,7 @@ pnpm --filter @opendiag/desktop pro:smoke              # must print SMOKE OK
 
 Intel: `pnpm --filter @opendiag/desktop pro:package -- --arch x64` (downloads Electron's x64 build; ship a separate DMG).
 
-Bump the version first in `packages/desktop/package.json` (three plain numbers, for example `0.2.0`). The update check only understands that form.
+Bump the version first in `packages/desktop/package.json` (three plain numbers, for example `0.2.0`, or a beta such as `0.1.0-beta.1`). Release files in `pro-latest.json` carry plain numbers only; a beta app counts as older than the plain release with the same numbers.
 
 ## 1. Developer ID certificate (owner approval, Apple account)
 
@@ -87,3 +87,17 @@ Publish the checksum next to the DMG so a download can be checked by hand: `shas
 - A bad update file: upload the previous file. The app only trusts files signed by the release key.
 - A lost or exposed release key: ask before rotating. Make a new key, ship an app with the new public key, and stop signing with the old one. Old apps keep trusting the old key until they are replaced: tell people to install the new DMG by hand.
 - Guard code is never fixed by an update file: only by a new reviewed, signed, notarized app.
+
+## 7. Beta download (unsigned, no Apple account)
+
+Until step 1 is done, the Mac app is shared as an ad-hoc signed zip on a GitHub pre-release (the file is too big for a Cloudflare Pages file). The site page `/download/` links to it and shows its size and sha256.
+
+```
+pnpm --filter @opendiag/desktop pro:package && pnpm --filter @opendiag/desktop pro:smoke
+ditto -c -k --sequesterRsrc --keepParent "packages/desktop/release-pro/OpenDiag Pro-darwin-arm64/OpenDiag Pro.app" ~/opendiag-release/OpenDiag-Pro-0.1.0-beta.1-mac-arm64.zip
+node scripts/update-download-page.ts ~/opendiag-release/OpenDiag-Pro-0.1.0-beta.1-mac-arm64.zip   # rewrites packages/site/src/data/download.ts
+```
+
+Upload that exact zip to a pre-release tagged `pro-v<version>` in `abasheer-rion/opendiag`, then publish the site. Rebuilding makes a new zip with a new hash (zip timestamps), so re-run the script after every rebuild and never upload a different zip than the one hashed. `node scripts/update-download-page.ts <zip> --check` says whether the page matches.
+
+What macOS does with it (the app is ad-hoc signed: `spctl --assess` says `rejected`, with or without the download mark): a file downloaded in a browser carries `com.apple.quarantine`, so first launch shows a block message. Works on current macOS: System Settings, Privacy & Security, Open Anyway. Control-click, Open works on macOS 13 and 14 only. `xattr -dr com.apple.quarantine` is the user's own choice. The block message itself was not seen on screen by the agent that wrote this.

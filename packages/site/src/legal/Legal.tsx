@@ -5,6 +5,7 @@ import { SiteTop } from "../components/SiteTop.tsx";
 import { BLOB, REPO } from "../data/content.ts";
 import { Accessibility } from "./Accessibility.tsx";
 import { Changelog } from "./Changelog.tsx";
+import { Download } from "./Download.tsx";
 import { Privacy } from "./Privacy.tsx";
 import { Support } from "./Support.tsx";
 import { Terms } from "./Terms.tsx";
@@ -24,7 +25,7 @@ function Missing() {
   );
 }
 
-const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support };
+const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support, download: Download };
 
 export function Legal({ page }: { page: string | undefined }) {
   const Body = PAGES[page ?? ""] ?? Missing;

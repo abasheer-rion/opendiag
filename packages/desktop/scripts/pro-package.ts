@@ -71,7 +71,7 @@ const made = await packager({
   prune: false, // the stage has no node_modules at all
   overwrite: true,
   extendInfo: {
-    LSMinimumSystemVersion: "12.0",
+    LSMinimumSystemVersion: "13.0", // the Electron binary itself needs macOS 13 (its Mach-O header says so)
     // Shown by macOS the first time the app talks to the car adapter on the local network. The only permission Pro asks for.
     NSLocalNetworkUsageDescription: "OpenDiag Pro talks to your car's network adapter on your local network. It sends nothing to the internet unless you press Check for updates.",
   },

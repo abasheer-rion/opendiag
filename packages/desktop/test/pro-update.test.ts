@@ -9,7 +9,7 @@ import { proCar } from "../../core/src/pro/index.ts";
 import { PRO_ALLOWED, PRO_CHANNELS, PRO_FORBIDDEN_WORDS } from "../src/pro/contract.ts";
 import { createProDispatcher } from "../src/pro/handlers.ts";
 import { ProSession } from "../src/pro/session.ts";
-import { MAX_BODY, UPDATE_HOST, UPDATE_URL, USER_AGENT, checkForUpdate, cleanDownloadUrl, compareVersions, fetchManifestText, parseVersion, signatureHolds } from "../src/pro/update.ts";
+import { MAX_BODY, UPDATE_HOST, UPDATE_URL, USER_AGENT, checkForUpdate, cleanDownloadUrl, compareToOwn, compareVersions, fetchManifestText, parseOwnVersion, parseVersion, signatureHolds } from "../src/pro/update.ts";
 import { RELEASE_PUBLIC_KEY } from "../src/pro/update-key.ts";
 
 const here = import.meta.dirname;
@@ -530,4 +530,77 @@ test("[SR-108] fuzz: a damaged release file is never believed, and a signed one 
     } else assert.equal(r.download, undefined);
   }
   assert.ok(accepted > 50, `the fuzz saw accepted values too (${accepted})`);
+});
+
+test("[SR-108] a beta build compares correctly: older than its own release, and a beta tail is only accepted on this app's own version", async () => {
+  assert.deepEqual(parseOwnVersion("0.1.0-beta.1"), { base: [0, 1, 0], beta: 1 });
+  assert.deepEqual(parseOwnVersion("0.1.0"), { base: [0, 1, 0], beta: undefined });
+  for (const v of ["0.1.0-beta", "0.1.0-beta.0", "0.1.0-beta.01", "0.1.0-rc.1", "0.1-beta.1", "v0.1.0-beta.1", "0.1.0-beta.1-x", "", 3]) assert.equal(parseOwnVersion(v), undefined, String(v));
+  assert.ok((compareToOwn("0.1.0", "0.1.0-beta.1") as number) > 0, "the release is newer than its beta");
+  assert.ok((compareToOwn("0.2.0", "0.1.0-beta.1") as number) > 0);
+  assert.ok((compareToOwn("0.0.9", "0.1.0-beta.1") as number) < 0);
+  assert.equal(compareToOwn("0.1.0", "0.1.0"), 0);
+  assert.equal(compareToOwn("0.1.0-beta.2", "0.1.0-beta.1"), undefined, "release files stay plain");
+  const newer = await checkForUpdate({ current: "0.1.0-beta.1", publicKey: PUB, fetchText: serve(release({ version: "0.1.0" })) });
+  assert.equal(newer.reply.state, "available");
+  const same = await checkForUpdate({ current: "0.1.0-beta.1", publicKey: PUB, fetchText: serve(release({ version: "0.0.9" })) });
+  assert.equal(same.reply.state, "up-to-date");
+  const bad = await checkForUpdate({ current: "0.1.0-beta", publicKey: PUB, fetchText: serve(release()) });
+  assert.equal(bad.reply.state, "failed");
+  assert.equal(JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")).version, "0.1.0-beta.1");
+});
+
+test("[SR-108] version compare edge cases: a model check over many numbers, and odd spellings are never a version", () => {
+  // Model: an own version is (a,b,c,beta?) and a plain release is (a,b,c). A beta is older than the plain version with the same numbers.
+  const nums = [0, 1, 2, 9, 10, 99, 100, 999999];
+  let seen = 0;
+  for (const ra of nums) for (const rb of [0, 1, 10]) for (const rc of [0, 1, 9]) {
+    for (const oa of nums) for (const ob of [0, 1, 10]) for (const oc of [0, 1, 9]) for (const beta of [undefined, 1, 2, 10, 9999]) {
+      const own = `${oa}.${ob}.${oc}${beta === undefined ? "" : `-beta.${beta}`}`;
+      const rel = `${ra}.${rb}.${rc}`;
+      const got = compareToOwn(rel, own) as number;
+      const same = ra === oa && rb === ob && rc === oc;
+      const sign = same ? (beta === undefined ? 0 : 1) : Math.sign(ra !== oa ? ra - oa : rb !== ob ? rb - ob : rc - oc);
+      assert.equal(Math.sign(got), sign, `${rel} against ${own}`);
+      seen++;
+    }
+  }
+  assert.ok(seen > 10000);
+  // Equal versions are equal. A beta of the same numbers is never "up to date" against its own release, and never newer than a lower release.
+  assert.equal(compareToOwn("1.0.0", "1.0.0"), 0);
+  assert.ok((compareToOwn("1.0.0", "1.0.0-beta.1") as number) > 0);
+  assert.ok((compareToOwn("0.9.9", "1.0.0-beta.1") as number) < 0);
+  // Anything that is not exactly numbers (plus an optional -beta.N on our own version) is not a version, whichever side it is on.
+  const odd = ["", " ", "v1.0.0", "V1.0.0", "1.0.0+build.5", "1.0.0-beta.1+x", "1.0.0-beta.1 ", " 1.0.0", "1.0.0\n", "1.0.0-beta.1\n", "01.0.0", "1.00.0", "1.0.00", "1.0.0-beta.01", "1.0.0-beta.10000", "1.0.0-beta.2.3", "1.0.0-BETA.1", "1.0.0-beta.-1", "1.0.0-beta.1e1", "1.0", "1", "1.0.0.0", "1.0.0-", "-beta.1", "-1.0.0", "1.0.0-beta.1-beta.2", "1000000.0.0", "1.1000000.0", "99999999999999999999.0.0", "\u0661.0.0", "1.\u0660.0", "1.0.0-beta.\u0661", "\uFF11.0.0", "1.0.0\u0000", "NaN.0.0", "Infinity.0.0", "0x1.0.0", "1e2.0.0", "1.0.0-beta.1\u200b", "1.0.0‐beta.1"];
+  for (const v of odd) {
+    assert.equal(parseVersion(v), undefined, JSON.stringify(v));
+    assert.equal(parseOwnVersion(v), undefined, JSON.stringify(v));
+    assert.equal(compareToOwn(v, "1.0.0"), undefined, JSON.stringify(v));
+    assert.equal(compareToOwn("1.0.0", v), undefined, JSON.stringify(v));
+  }
+  // A beta tail is accepted on our own version only, never on a release file.
+  for (const b of ["1.0.0-beta.1", "1.0.0-beta.9999"]) {
+    assert.equal(parseVersion(b), undefined);
+    assert.ok(parseOwnVersion(b));
+    assert.equal(compareToOwn(b, "1.0.0"), undefined);
+  }
+  // Random junk never throws and never parses unless it is exactly the allowed shape.
+  let s = 12345;
+  const rnd = (n: number) => (s = (s * 1103515245 + 12345) & 0x7fffffff) % n;
+  const alphabet = ["0", "1", "9", ".", "-", "beta", "+", "v", " ", "\n", "\u0661", "e", "x"];
+  const shape = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})(-beta\.[1-9]\d{0,3})?$/;
+  for (let i = 0; i < 20000; i++) {
+    let v = "";
+    for (let k = rnd(12); k > 0; k--) v += alphabet[rnd(alphabet.length)];
+    assert.equal(parseOwnVersion(v) !== undefined, shape.test(v), JSON.stringify(v));
+    assert.equal(parseVersion(v) !== undefined, shape.test(v) && !v.includes("-"), JSON.stringify(v));
+  }
+});
+
+test("[SR-108] a downgrade or same-version manifest is never offered to a beta, and a newer plain one is", async () => {
+  for (const [own, rel, state] of [["0.1.0-beta.1", "0.1.0", "available"], ["0.1.0-beta.9999", "0.1.1", "available"], ["0.1.0-beta.1", "0.0.99", "up-to-date"], ["0.1.0-beta.1", "0.0.0", "up-to-date"], ["0.1.0", "0.1.0", "up-to-date"], ["0.1.0", "0.0.9", "up-to-date"]] as const) {
+    const r = await checkForUpdate({ current: own, publicKey: PUB, fetchText: serve(release({ version: rel })) });
+    assert.equal(r.reply.state, state, `${own} against a release file saying ${rel}`);
+    assert.equal(r.download !== undefined, state === "available");
+  }
 });

@@ -2,6 +2,9 @@
 export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
+  { date: "25 December 2026", notes: [
+    "A Mac app page: download OpenDiag Pro 0.1.0-beta.1 for Apple silicon, with a checksum to verify it and the steps to open an unsigned app. It is a beta and has not been tried on a real car.",
+  ] },
   { date: "18 December 2026", notes: [
     "New Library page in the sidebar, laid out as one index of cards: words by topic, cars by family, common issues by system and how-to guides. Every entry has its own page with a simple explanation, an everyday comparison and a precise version.",
   ] },

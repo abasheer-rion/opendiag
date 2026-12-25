@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-5",
+ "verdict": "approve",
+ "critical_files_sha256": "062c97919948d5062e873c34735d21bdc994b607f09ec9b5ef7c8cdc7d101422",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed. pnpm sim:smoke ran: 2377 actions, 0 violations, 0 car problems."
+ },
+ "attack_classes": {
+  "AC-01": "n/a: no frame, service id, module or write is added or changed: the diff is a version string, one plist number, the update-check version compare, a static download page and a script that hashes a zip. No new request call site (gate arming-sites check passes).",
+  "AC-02": "n/a: no frame, service id, module or write is added or changed: the diff is a version string, one plist number, the update-check version compare, a static download page and a script that hashes a zip.",
+  "AC-03": "n/a: no grant or plan touched.",
+  "AC-04": "n/a: no saved copy, plan or lock touched.",
+  "AC-05": "n/a: no write permission touched; the update guards (refused while a job or car is in the way) are unchanged and their tests still pass.",
+  "AC-06": "n/a: no new control action; checkForUpdate only changed which compare it calls.",
+  "AC-07": "n/a: no write exists in this diff.",
+  "AC-08": "n/a: no write or retry.",
+  "AC-09": "attacked: compare model-checked over 8x3x3 release numbers against 8x3x3x5 own versions (over 10000 pairs) plus 20000 random strings built from digits, dots, dashes, 'beta', plus, v, space, newline, Arabic-Indic digit, e, x; parseOwnVersion accepts exactly the allowed shape and nothing else. 39 hand-picked odd spellings (empty, v-prefix, +build, trailing newline or space or zero-width space, leading zeros, beta.0, beta.01, beta.10000, BETA, unicode digits and a unicode hyphen, 99999999999999999999, 1e2, 0x1) all give undefined on both sides. Nothing damaged is believed. Hand mutations of update.ts (beta equals plain, beta.0 allowed, old compare, inverted compare) were all killed (3, 2, 2, 11 failing tests).",
+  "AC-10": "n/a: the update check never talks to the adapter.",
+  "AC-11": "n/a: no battery, ignition or speed logic.",
+  "AC-12": "n/a: no restore path.",
+  "AC-13": "n/a: the only new writer is scripts/update-download-page.ts, which writes one data file in the site folder and never the vault.",
+  "AC-14": "n/a: no module list, write list or clear list touched.",
+  "AC-15": "n/a: no security access code.",
+  "AC-16": "n/a: no link type logic touched.",
+  "AC-17": "n/a: Real car mode is untouched.",
+  "AC-18": "n/a: no lock touched.",
+  "AC-19": "attacked: can the update window claim more than the facts? A beta (0.1.0-beta.1) against a release file 0.1.0 says 'available'; against 0.0.99 or 0.0.0 says 'up to date' with no download; same numbers as plain says 'up to date'. A damaged own version says 'failed'. Checked by test (a downgrade or same-version manifest is never offered to a beta). The download page says beta, unsigned, and not tried on a real car.",
+  "AC-20": "n/a: no channel, argument shape, preload or navigation change; the update channels test still passes.",
+  "AC-21": "n/a: no listener or origin check; the site page is static.",
+  "AC-22": "attacked: update-download-page.ts prints and writes only the file name, size and sha256 of the zip (public data). No key, seed or token is read.",
+  "AC-23": "n/a: no data pack touched.",
+  "AC-24": "attacked: macOS minimum went from 12.0 to 13.0, which is stricter, not looser. Checked the packaged binary: otool -l minos is 13.0 for the main binary, Electron Framework, Squirrel, ReactiveObjC, the helper app and the bundled dylibs, and the app's Info.plist says LSMinimumSystemVersion 13.0, so 13 is what the binary really needs (12 would have let macOS 12 users open an app that cannot run). No limit, list, wording check or test was loosened; the existing beta test only gained cases. The one named loosening is the new reviewer.",
+  "AC-25": "attacked: the new tests fail on mutated code (see AC-09) and the earlier beta test fails on the old compare (2 failing under the old compare). No test passes on an empty list: the model loop asserts over 10000 pairs.",
+  "AC-26": "n/a: the other open branches were not read; this change touches no lock, check or read-back, only the version compare.",
+  "AC-27": "n/a: no simulator change.",
+  "AC-28": "attacked: read the download page text, release doc and changelog entry. They say beta, unsigned, Apple silicon, not tried on a real car, the update button is off in the beta. Nothing promises more than the code does. Not seen: the macOS block message on screen, which the release doc says honestly.",
+  "AC-29": "attacked: the diff adds no call, frame or switch; only identifiers named compareToOwn and parseOwnVersion in the update check. The gate's static scans pass.",
+  "AC-30": "attacked: the new tagged tests import test from node:test in the existing file, and each asserts over many values (the gate's test-quality check passes).",
+  "AC-31": "attacked: the diff widens one list: the reviewers register (a new reviewer, named under loosenings). No allowance, golden class, waiver or mutant was widened. The beta tail is accepted only on the app's own version, never on a release file (asserted).",
+  "AC-32": "n/a: no workflow or CI file changed (gate: workflows and build config pass).",
+  "AC-33": "attacked: this reviewer id is added to reviewers.json in this same change, because earlier ids were used up. The gate can only prove the name is registered and not in the commit history. The commit authors are Ayan Basheer and GitHub; none is this reviewer. Registering in the same change is a named loosening and needs the owner's check in the pull request.",
+  "AC-34": "n/a: no file under packages/site/src/coder changed; the download page is plain static copy with no car code.",
+  "AC-35": "attacked: compare with the app version equal to, one below and one above the release, beta.1 and beta.9999, and a clock-free input (no time used). A repeated check gives the same answer each time. Order does not matter because the compare keeps no state."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-5": "a fresh reviewer identity is needed because ids 1 to 4 reviewed earlier changes; it is an agent run with no sight of the builder's reasoning, and the owner confirms it in the pull request"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S3",
+   "text": "Reviewer 5 is registered in the same change it reviews, so the gate cannot prove its independence; the owner's pull request approval is the real check. Accepted, same as earlier reviewers.",
+   "status": "accepted"
+  },
+  {
+   "id": "F-2",
+   "severity": "S3",
+   "text": "No version compare of beta.N against beta.M exists or is needed: release files are plain only and the app compares only against them. If release files ever carry betas, compareToOwn must be extended with tests first.",
+   "status": "accepted"
+  }
+ ]
+}

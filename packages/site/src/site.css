@@ -240,6 +240,20 @@ main:focus { outline: none; }
 .legal a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .legal .legal-go a { display: inline-flex; align-items: center; min-height: 44px; margin-right: var(--space-5); }
 
+/* The download page. */
+.legal .dl-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.legal .dl-box { margin: var(--space-6) 0 0; }
+.legal .dl-box h2 { margin: 0; }
+.legal .dl-box .dl-hash-label { margin: var(--space-4) 0 var(--space-1); font-size: var(--fs-sm); }
+.legal .dl-hash { margin: 0; font: var(--fs-sm) / 1.6 var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.legal .dl-box .dl-go { margin: var(--space-6) 0 var(--space-4); }
+.legal .dl-box .dl-go a { text-decoration: none; max-width: 100%; }
+.legal .dl-small { margin: 0; font-size: var(--fs-sm); }
+.legal .ui-panel h2, .legal .ui-panel p { margin-top: 0; }
+.legal .ui-grid .ui-panel p { margin-bottom: 0; }
+.legal ol { display: grid; gap: var(--space-2); padding-left: var(--space-5); color: var(--text-2); line-height: 1.7; }
+@media (max-width: 640px) { .legal .ui-grid-2 { grid-template-columns: minmax(0, 1fr); } .legal .ui-kv.cols-2 { grid-template-columns: minmax(0, 1fr); } }
+
 /* Shown when a page cannot be drawn, or without JavaScript. */
 .crash, .noscript { max-width: 34rem; margin: 0 auto; padding: var(--space-6) var(--space-4); text-align: center; }
 .crash-go { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
