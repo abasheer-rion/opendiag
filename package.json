@@ -6,7 +6,9 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "test": "node --test \"packages/*/test/*.test.ts\"",
-    "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json && tsc -p packages/desktop/tsconfig.json && tsc -p packages/site/tsconfig.json && tsc -p packages/ui/tsconfig.json",
+    "typecheck": "node scripts/typecheck.ts",
+    "check:fast": "node scripts/check-fast.ts",
+    "test:shard": "node scripts/test-shard.ts",
     "safety": "node scripts/safety-gate.ts",
     "safety:golden": "node --expose-gc scripts/safety-golden.ts",
     "safety:mutate": "node scripts/safety-mutate.ts",

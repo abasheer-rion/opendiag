@@ -667,7 +667,7 @@ export function checkReviewer(ctx: Ctx, builder: string, reviewer: string, bad: 
 
 // ---------- workflows and build config ----------
 
-interface JobContract { name: string; run: string[]; env?: Record<string, string> }
+interface JobContract { name: string; run: string[]; env?: Record<string, string>; needs?: string[]; aggregate?: boolean }
 export interface CiContract {
   required_scripts: Record<string, string>;
   forbidden_in_workflows: string[];
@@ -750,6 +750,16 @@ export function checkWorkflows(ctx: Ctx): Finding[] {
       if (/^ {4}name\s*:/m.test(body)) out.push(f("CI", `${path}: job "${j.name}" has its own name:, which renames the check that branch protection waits for`));
       // A step can also change directory, pick another shell or run under another environment.
       if (/^\s+(?:working-directory|shell)\s*:/m.test(body)) out.push(f("CI", `${path}: job "${j.name}" changes the directory or shell of a step`));
+      // A group's last job (an aggregate) must run after the others fail, or a skipped required check would count as a pass. Only it may say "if: always()".
+      const alwaysAt = [...body.matchAll(/^( *)if\s*:\s*always\(\)\s*$/gm)].map((m) => (m[1] as string).length);
+      if (j.aggregate) {
+        if (alwaysAt.length !== 1 || alwaysAt[0] !== 4) out.push(f("CI", `${path}: job "${j.name}" is the last job of a group and must have exactly one job-level "if: always()", or a failed job it waits for would leave it skipped, which branch protection counts as passing`));
+      } else if (alwaysAt.length > 0) out.push(f("CI", `${path}: job "${j.name}" says "if: always()" but is not marked as an aggregate in the CI contract`));
+      if (j.needs) {
+        const m = /^ {4}needs:\s*\[([^\]]*)\]\s*$/m.exec(body);
+        const got = (m?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean).sort().join(",");
+        if (got !== [...j.needs].sort().join(",")) out.push(f("CI", `${path}: job "${j.name}" must wait for exactly [${j.needs.join(", ")}], it waits for [${got}]`));
+      }
       for (const [k, v] of Object.entries(j.env ?? {})) {
         const m = new RegExp(`^\\s+${k}:\\s*(.+?)\\s*$`, "m").exec(body);
         if (!m || m[1] !== v) out.push(f("CI", `${path}: job "${j.name}" must set ${k}: ${v}, it has ${m ? m[1] : "nothing"}`));
