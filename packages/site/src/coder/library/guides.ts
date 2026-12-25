@@ -13,6 +13,8 @@ export interface Guide {
   /** An everyday comparison. */
   like: string;
   steps: readonly Step[];
+  /** Extra headed lists after the steps, for reference material such as a report layout. */
+  parts?: readonly { heading: string; lines: readonly string[] }[];
   /** Something to know before starting. */
   note?: string;
   /** More to know that only holds in the real app. */
@@ -157,6 +159,73 @@ export const GUIDES: readonly Guide[] = [
     note: "Backups live in this browser. If you clear its data they are gone, so download the ones you care about.",
     link: ["Backups", "#backups"],
     related: ["backup", "coding", "vault", "retrofit"],
+  },
+  {
+    id: "history-and-backup",
+    title: "History and backup",
+    icon: "clock",
+    about: "Keep a record of each car you work on, and a locked copy of it somewhere else.",
+    like: "Like a workshop job card that fills itself in, plus a photocopy kept in a different building.",
+    steps: [
+      "Connect the car in the Mac app's Pro mode. As soon as it answers, OpenDiag reads its codes, its mileage and the coding data it can read, and keeps them. Nothing is written to the car.",
+      "Open Car history. The line at the top says whether the record checks out. If it is red, leave the files as they are and do not add to them.",
+      "Press Scan the car now before you start work, so the car's starting point is on record.",
+      "Do the job. If you clear codes, the list from before the clear stays in the history.",
+      "Scan again when you finish. Tick the two scans in the Scans list to see what is new, what is gone and what changed.",
+      "Read each code under Codes over time. Failing now means the check is failing in the latest scan. Pending means it was seen but not confirmed. Stored means it is in memory but was not failing in that scan.",
+      "Look at the mileage. Unknown means the car did not give one, and OpenDiag never fills it in. A red note means the car reported a lower number than before.",
+      "Open Backup file, pick the car, choose a passphrase of at least 12 characters and type it twice. Tick Include the car history, then save. The app reads the file back and opens it again to check it.",
+      "Move the file off this computer, to a USB drive or a cloud folder. Keep the passphrase somewhere else, such as a password manager or on paper.",
+      "To restore on a new computer, open the file before you connect the car there. Pick Look inside to check it, then Restore the copies. Nothing is sent to a car.",
+    ],
+    parts: [
+      {
+        heading: "What a mileage drop can mean",
+        lines: [
+          "A different module answered this time. The cluster, the front electronics module and the engine computer can each hold a figure, and they do not always match.",
+          "A module was replaced, swapped or recoded, and its figure was set again.",
+          "One reading was in miles and the other in kilometres.",
+          "One scan was only partly read, or the car gave no figure that time.",
+          "OpenDiag shows what the car reported and does not say why. Write down what you know about the car, and let the customer see the note.",
+        ],
+      },
+      {
+        heading: "Printable report layout, top to bottom",
+        lines: [
+          "Header: workshop name, job number, and the date and time of the scan in local time.",
+          "Car: model, and the car number (VIN).",
+          "Mileage: the figure the car reported and which module gave it. If the car gave none, print Not reported by this car.",
+          "Codes: one row per code with the module, the code, a plain description, its status in words and when it was first and last seen. Modules that did not answer are listed as Not read, never as no codes.",
+          "Work done: codes cleared, and any coding change with the module and the date. Add the codes that were listed just before a clear.",
+          "Before and after: the two scans side by side, as the Scans list shows them.",
+          "Footer: This report lists what the car's computers reported on the date shown. It is a record, not a diagnosis. A cleared code can return.",
+          "Signature and date lines for the workshop and for the customer.",
+        ],
+      },
+      {
+        heading: "What never goes on a report",
+        lines: [
+          "A promise that a repair will last, or that a cleared code will not return.",
+          "Any word that tells the customer the car is fine to drive. The report cannot know that.",
+          "No faults for a module that did not answer. Write Not read.",
+          "Any mileage other than what the car reported. Print the figure as it came, with its source.",
+          "A reason for a mileage drop that the car did not report.",
+        ],
+      },
+      {
+        heading: "Where to keep the file",
+        lines: [
+          "One copy on a USB drive kept away from the workshop computer, and one in a cloud folder. The passphrase lock protects both.",
+          "Never keep the passphrase in the same folder as the file.",
+          "A lost passphrase cannot be recovered by anyone, including us. Without it the file stays shut.",
+          "If a laptop is stolen, the file is still locked, but the saved copies and history on the laptop are plain files. Turn on the Mac's disk encryption (FileVault) so they are locked too.",
+          "Name the file with the job number. The car number in the file name tells a stranger which car it is.",
+        ],
+      },
+    ],
+    note: "Only in the Mac app's Pro mode, on a simulated car so far. History and the backup file stay on your computer unless you move them. Nothing here has been tried on a real car.",
+    real: true,
+    related: ["dtc", "clear", "vin", "backup", "vault", "module"],
   },
   {
     id: "coding-pages",

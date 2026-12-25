@@ -206,7 +206,7 @@ test("index: words by topic, cars by family, issues by system, then guides, with
 });
 
 test("guides: each has steps, a comparison and related words, and every link goes to a real page", () => {
-  assert.deepEqual(GUIDES.map((g) => g.id), ["start-here", "connect", "read-faults", "clear-faults", "hard-clear", "log-data", "back-up", "coding-pages"]);
+  assert.deepEqual(GUIDES.map((g) => g.id), ["start-here", "connect", "read-faults", "clear-faults", "hard-clear", "log-data", "back-up", "history-and-backup", "coding-pages"]);
   const pages = new Set(["connect", "scan", "sensors", "backups", "lighting", "demo"]);
   const words = new Set(glossaryWords().map((w) => w.id));
   for (const g of GUIDES) {
@@ -278,4 +278,25 @@ test("library: the page is built the way the layout asks, and holds still while 
 test("library: the featured cards sit under a heading, so the outline never jumps from h1 to h3", () => {
   const t = read("../src/coder/library/Library.tsx");
   assert.match(t, /<h2 id="lib-featured" className="sr-only">/);
+});
+
+test("guides: History and backup is a Pro-only guide with steps, a report layout, banned words kept out and no way to read it as editing mileage", () => {
+  const g = GUIDES.find((x) => x.id === "history-and-backup")!;
+  assert.equal(g.title, "History and backup");
+  assert.equal(g.real, true);
+  assert.ok(g.steps.length >= 8);
+  const heads = (g.parts ?? []).map((p) => p.heading);
+  for (const h of ["What a mileage drop can mean", "Printable report layout, top to bottom", "What never goes on a report", "Where to keep the file"]) assert.ok(heads.includes(h), h);
+  const text = JSON.stringify(g);
+  assert.doesNotMatch(text, /\bsafe(ly)?\b|brick|guarantee|bimmercode|bimmerlink|obdeleven|carista/i);
+  assert.doesNotMatch(text, /\b(edit|alter|correct|reset|roll back|adjust)\w*\b[^.]{0,30}mileage|mileage[^.]{0,30}\b(edit|altered|corrected|reset|rolled back|adjusted)\b/i);
+  // Honest about the limits: no recovery for a lost passphrase, and nothing tried on a real car.
+  assert.match(text, /cannot be recovered/);
+  assert.match(text, /has been tried on a real car/);
+  // It reaches the page: a real-app entry with its parts, left out of the demo.
+  const real = base(false).find((e) => e.key === "guide/history-and-backup")!;
+  assert.equal(real.parts?.length, 4);
+  assert.ok(!base(true).some((e) => e.key === "guide/history-and-backup"));
+  assert.match(read("../src/coder/library/Library.tsx"), /e\.parts\?\.map/);
+  assert.doesNotMatch(read("../src/coder/library/library.css"), /#[0-9a-f]{3,8}\b/i);
 });

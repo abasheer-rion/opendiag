@@ -60,6 +60,12 @@ export function clearBeforeList(look: ScanBody, plan: readonly { address: number
 /* ------------------------------------------------------------------ fault timeline */
 
 export type FaultState = "present" | "cleared-by-us" | "not-seen-now";
+/**
+ * What the module's own status byte said the last time the code was listed (ISO 14229 status bits):
+ * `active` = bit 0 testFailed, the check is failing now. `pending` = bit 2 set without bit 3: seen failing, not yet confirmed.
+ * `stored` = anything else: kept in memory (confirmed, or only listed), but the check was not failing in that look.
+ */
+export type FaultKind = "active" | "pending" | "stored";
 export type FaultEventKind = "first-seen" | "cleared-by-us" | "returned" | "not-seen";
 
 export interface FaultEvent {
@@ -73,6 +79,8 @@ export interface FaultLife {
   hex: string;
   module: string;
   code: string;
+  /** The three code bytes exactly as the module gave them, hex. BMW workshop software and parts lookups use this form (for example 480D01), not the SAE-style letter code. */
+  raw: string;
   text: string;
   state: FaultState;
   firstSeen: { seq: number; t: string };
@@ -83,8 +91,20 @@ export interface FaultLife {
   returned: number;
   /** An emissions code the car keeps until it passes its own tests. Shown like any other. */
   permanent: boolean;
+  /** From the status byte of the latest scan that listed it. A code in memory is not always failing now. */
+  kind: FaultKind;
+  /** The status byte of that latest listing, as the module gave it. */
+  lastStatusHex: string;
+  /** Bit 7 of that status byte: the module is asking for a warning lamp for this code. */
+  lampRequested: boolean;
   events: FaultEvent[];
 }
+
+const statusOf = (f: { status: number; statusHex?: string }): Pick<FaultLife, "kind" | "lastStatusHex" | "lampRequested"> => ({
+  kind: (f.status & 0x01) !== 0 ? "active" : (f.status & 0x04) !== 0 && (f.status & 0x08) === 0 ? "pending" : "stored",
+  lastStatusHex: `0x${hex2(f.status & 0xff)}`,
+  lampRequested: (f.status & 0x80) !== 0,
+});
 
 /**
  * Every code ever listed, with when it was first and last seen, when we cleared it and when it came back. A module that did not
@@ -104,7 +124,7 @@ export function faultTimeline(records: readonly HistoryRecord[]): FaultLife[] {
         now.add(key);
         const have = lives.get(key);
         if (!have) {
-          lives.set(key, { address: m.address, hex: `0x${hex2(m.address)}`, module: m.name, code: f.code, text: f.text, state: "present", firstSeen: { seq: r.seq, t: r.t }, lastSeen: { seq: r.seq, t: r.t }, seen: 1, returned: 0, permanent: f.permanent, events: [{ kind: "first-seen", seq: r.seq, t: r.t }] });
+          lives.set(key, { address: m.address, hex: `0x${hex2(m.address)}`, module: m.name, code: f.code, raw: f.raw, text: f.text, state: "present", firstSeen: { seq: r.seq, t: r.t }, lastSeen: { seq: r.seq, t: r.t }, seen: 1, returned: 0, permanent: f.permanent, ...statusOf(f), events: [{ kind: "first-seen", seq: r.seq, t: r.t }] });
           continue;
         }
         if (have.state !== "present") {
@@ -116,6 +136,7 @@ export function faultTimeline(records: readonly HistoryRecord[]): FaultLife[] {
         have.seen++;
         have.permanent ||= f.permanent;
         have.text = f.text;
+        Object.assign(have, statusOf(f));
       }
       for (const [key, l] of lives) {
         if (l.address !== m.address || l.state !== "present" || now.has(key)) continue;

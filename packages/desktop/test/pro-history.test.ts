@@ -313,3 +313,27 @@ test("[SR-118] the history and backup code never reaches the link, the transport
   const scan = readFileSync(join(here, "..", "src", "pro", "history-scan.ts"), "utf8");
   assert.doesNotMatch(scan, /\barmer\b|\bwriteDid\b|ArmedLink|\.request\(/);
 });
+
+test("[SR-112] a restore says plainly when the car history in the file was not added because this computer already has one", async () => {
+  const out = tmp("out-");
+  const a = await real();
+  await a.s.vehicle();
+  a.pick.save = join(out, "h.odbk");
+  assert.equal(await refusal(a.s.backupExport({ vin: PRO_CAR_VIN, history: true, passphrase: PASS, again: PASS })), "");
+  const b = await real();
+  await b.s.vehicle();
+  assert.ok((b.s.historyView().view?.scans.length ?? 0) >= 1, "the second computer already has its own history for the car");
+  b.pick.open = a.pick.save;
+  const look = await b.s.backupPreview({ passphrase: PASS });
+  assert.equal(look.ok, true);
+  assert.match(look.message, /NOT added/);
+  const done = await b.s.backupImport({ passphrase: PASS, history: true });
+  assert.equal(done.ok, true);
+  assert.match(done.message, /NOT added/);
+  assert.equal(done.historyWritten ?? 0, 0, "nothing was merged or overwritten");
+  // A computer with no history for the car gets it, and the message does not claim otherwise.
+  const c = rig();
+  c.pick.open = a.pick.save;
+  const fresh = await c.s.backupImport({ passphrase: PASS, history: true });
+  assert.doesNotMatch(fresh.message, /NOT added/);
+});

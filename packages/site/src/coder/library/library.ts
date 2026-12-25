@@ -107,6 +107,8 @@ export interface Entry {
   precise: string[];
   /** Guides: the steps, shown as a numbered list in the precise version. */
   steps?: string[];
+  /** Guides: extra headed lists after the steps. */
+  parts?: { heading: string; lines: string[] }[];
   note?: string;
   sources: Source[];
   /** Keys of other entries that are always there: words, cars and guides. */
@@ -244,6 +246,7 @@ export function guideEntries(demo = false): Entry[] {
       excerpt: g.about, simple: g.about, like: g.like,
       precise: [],
       steps: g.steps.map(stepText),
+      ...(g.parts ? { parts: g.parts.map((p) => ({ heading: p.heading, lines: [...p.lines] })) } : {}),
       ...(g.note || (!demo && g.realNote) ? { note: [g.note, !demo ? g.realNote : undefined].filter(Boolean).join(" ") } : {}),
       sources: [],
       related: g.related.map((r) => entryKey("word", r)),

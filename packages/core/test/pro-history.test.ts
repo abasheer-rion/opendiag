@@ -435,3 +435,22 @@ test("[SR-111] property: random passphrases and random bit flips never open a fi
     await assert.rejects(openArchive(bytes, pass + "x", OPEN), ArchiveError);
   }
 });
+
+test("[SR-119] a code in memory is not called failing unless its status byte says the check is failing (ISO 14229 bits 0, 2, 3, 7)", () => {
+  const x = store();
+  add(x.h, "scan", scan({ modules: [mod(0x12, [{ code: "A", status: 0x09 }, { code: "B", status: 0x08 }, { code: "C", status: 0x04 }, { code: "D", status: 0xaf }, { code: "E", status: 0x00, permanent: true }])] }));
+  const by = (c: string) => faultTimeline(x.h.load().records).find((l) => l.code === c)!;
+  assert.equal(by("A").kind, "active", "bit 0 testFailed");
+  assert.equal(by("B").kind, "stored", "confirmed only: in memory, not failing now");
+  assert.equal(by("C").kind, "pending", "pending bit without confirmed");
+  assert.equal(by("D").kind, "active");
+  assert.equal(by("D").lampRequested, true, "bit 7 warning lamp");
+  assert.equal(by("B").lampRequested, false);
+  assert.equal(by("A").lastStatusHex, "0x09");
+  assert.equal(by("A").raw, "A", "the code bytes as the module gave them travel with the code");
+  assert.equal(by("E").kind, "stored");
+  // The latest listing wins: the same code now only stored.
+  add(x.h, "scan", scan({ modules: [mod(0x12, [{ code: "A", status: 0x08 }])] }));
+  assert.equal(by("A").kind, "stored");
+  assert.equal(by("A").state, "present", "still listed, so still in memory");
+});

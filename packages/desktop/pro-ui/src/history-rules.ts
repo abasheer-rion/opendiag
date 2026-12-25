@@ -25,6 +25,16 @@ export const FAULT_WORD: Record<FaultLife["state"], { word: string; tone: Tone; 
   "not-seen-now": { word: "Not in the latest scan", tone: "warn", icon: "info" },
 };
 
+/**
+ * What a code that is in memory was doing when it was last listed (from the module's status byte). A stored code that is not failing
+ * now is a note, not an alarm: it is shown yellow with its own word. Only a check that is failing in the latest scan is red.
+ */
+export const KIND_WORD: Record<FaultLife["kind"], { word: string; tone: Tone; icon: string }> = {
+  active: { word: "Failing now", tone: "alert", icon: "alert" },
+  pending: { word: "Pending, not confirmed", tone: "warn", icon: "info" },
+  stored: { word: "Stored, not failing now", tone: "warn", icon: "info" },
+};
+
 export const MARKER_WORD: Record<CodingMarker["state"], { word: string; tone: Tone; icon: string }> = {
   ours: { word: "Coded by OpenDiag", tone: "ok", icon: "check" },
   "ours-unverified": { word: "Coded by OpenDiag, not read back", tone: "warn", icon: "info" },

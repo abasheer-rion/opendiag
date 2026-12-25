@@ -49,6 +49,10 @@
 .lib-sec p { margin: 0; color: var(--text); font-size: var(--fs-md); line-height: 1.6; overflow-wrap: anywhere; max-width: 72ch; }
 .lib-steps { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); color: var(--text); font-size: var(--fs-md); line-height: 1.6; }
 .lib-steps li::marker { color: var(--text-2); }
+.lib-part { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.lib-part h3 { margin: 0; color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+.lib-list { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); color: var(--text); font-size: var(--fs-md); line-height: 1.6; }
+.lib-list li::marker { color: var(--text-2); }
 .lib-sources { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--text-2); font-size: var(--fs-sm); }
 .lib-sources a { color: var(--accent-text); }
 

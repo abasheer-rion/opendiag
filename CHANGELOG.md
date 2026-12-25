@@ -6,6 +6,7 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 - Pro keeps a history of each car: every scan with its codes and the mileage the car reported, when a code was cleared and when it came back, and who last coded each module. A drop in mileage shows as a red notice. A new Backup file page seals your saved copies into one file locked with your passphrase. A real car gets a read-only backup when it connects. Not yet tried on a real car.
 - A Mac app page: download OpenDiag Pro 0.1.0-beta.1 for Apple silicon, with a checksum to verify it and the steps to open an unsigned app. It is a beta and has not been tried on a real car.
+- A new How-to guide, History and backup, takes a mechanic through the car history and the locked backup file, step by step, with a printable report layout, what a mileage drop can mean and where to keep the file. The history now tells a code that is failing now from one that is only stored or pending, shows the code bytes the module gave, and says plainly when a restore did not add the car history because the computer already had one.
 
 ## 18 December 2026
 
