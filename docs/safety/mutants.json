@@ -1587,6 +1587,230 @@
    "tests": [
     "packages/core/test/pro-history.test.ts"
    ]
+  },
+  {
+   "id": "M-108",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "headText === undefined && records.length > 1",
+   "replace": "false as boolean",
+   "why": "the history loses its head note and nobody is told",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-109",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "    if (last) this.store.write(HEAD, `${JSON.stringify({ seq: last.seq, sha: last.sha })}\\n`);\n    if (anchor)",
+   "replace": "    if (anchor)",
+   "why": "a history put back from a file that stops part way looks whole",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-110",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "    if (this.store.writeNew) {\n      if (!this.store.writeNew(name, text)) throw new HistoryError(\"A history file with that number already exists. Nothing was changed.\", \"damaged\");",
+   "replace": "    if (false as boolean) {\n      if (!this.store.writeNew!(name, text)) throw new HistoryError(\"A history file with that number already exists. Nothing was changed.\", \"damaged\");",
+   "why": "a second window overwrites a history record that is already there",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-111",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": ".length !== 1) throw new HistoryError(\"Two history files",
+   "replace": ".length < 0) throw new HistoryError(\"Two history files",
+   "why": "two history records with the same number are not noticed",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-112",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "if (anchor && !anchorShapeOk(anchor)) return",
+   "replace": "if (false as boolean) return",
+   "why": "a prune note with an impossible number is accepted from a file",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-113",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "if (!bodyShapeOk(r)) return bad(",
+   "replace": "if (false as boolean) return bad(",
+   "why": "a record the screen cannot read is accepted and breaks the history screen for good",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-114",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-view.ts",
+   "find": "if (Date.parse(q.t) < Date.parse(p.t)) events.push(",
+   "replace": "if (false as boolean) events.push(",
+   "why": "a clock that went back is not shown",
+   "requirements": [
+    "SR-114"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-115",
+   "tier": "quick",
+   "file": "packages/core/src/client.ts",
+   "find": "if (at(body, 0) !== pid) throw",
+   "replace": "if (false as boolean) throw",
+   "why": "an answer for another value is read as the mileage",
+   "requirements": [
+    "SR-114"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-116",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-session.ts",
+   "find": "if (this.d.vin() !== vin) throw new HistoryError(",
+   "replace": "if (false as boolean) throw new HistoryError(",
+   "why": "a scan of one car is filed in the history of another",
+   "requirements": [
+    "SR-119"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-117",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-session.ts",
+   "find": "created: olderOf(e.created, b.created_utc)",
+   "replace": "created: e.created",
+   "why": "a copy put back from a file is taken for a recent look at the car and no new backup is made",
+   "requirements": [
+    "SR-117"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-118",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-session.ts",
+   "find": "renameSync(target, `${target}.failed-check`);",
+   "replace": "void target;",
+   "why": "a backup file that failed its read-back stays under the name of a good one",
+   "requirements": [
+    "SR-110"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-119",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.runner.isBusy || this.current || this.active || this.scanning) throw new IpcRejected(\"A job or a scan is running. Restoring",
+   "replace": "if (false as boolean) throw new IpcRejected(\"A job or a scan is running. Restoring",
+   "why": "a backup file is restored into the vault while a job or scan holds the car",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-120",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-disk.ts",
+   "find": "    linkSync(tmp, abs);",
+   "replace": "    try {\n      unlinkSync(abs);\n    } catch {\n      // nothing there\n    }\n    linkSync(tmp, abs);",
+   "why": "a backup file replaces a file that is already at that name",
+   "requirements": [
+    "SR-110"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-121",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-disk.ts",
+   "find": "const t = target.toLowerCase();",
+   "replace": "const t = target;",
+   "why": "a place inside the app folders is allowed by spelling it with other letter case",
+   "requirements": [
+    "SR-110"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-122",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-disk.ts",
+   "find": "      linkSync(tmp, path);\n      return true;",
+   "replace": "      renameSync(tmp, path);\n      linkSync(path, tmp);\n      return true;",
+   "why": "a history record is replaced instead of created",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-123",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-view.ts",
+   "find": "&& (aimed === undefined || (Array.isArray(aimed) && aimed.includes(m.address)));",
+   "replace": ";",
+   "why": "a code that goes from a module a clear was not aimed at is credited to the clear",
+   "requirements": [
+    "SR-119"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
   }
  ]
 }

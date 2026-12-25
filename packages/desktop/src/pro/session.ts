@@ -1324,7 +1324,7 @@ export class ProSession {
       const before = await this.hist.snapshotBefore("before-clear");
       const run = await runClear(this.clearDeps(), this.runner, plan, { reason });
       const after = await this.hist.snapshotAfter("after-clear", run.job.jobId);
-      const rec = this.hist.recordClear({ jobId: run.job.jobId, scope: plan.title, reason, state: run.job.state, ok: run.job.state === "done", beforeScanId: before.scanId, ...(after.body ? { afterScanId: after.body.scanId } : {}), before: before.modules.filter((m) => m.answered).map((m) => ({ address: m.address, codes: m.faults.map((f) => f.code) })) });
+      const rec = this.hist.recordClear({ jobId: run.job.jobId, scope: plan.title, reason, state: run.job.state, ok: run.job.state === "done", addresses: plan.modules.filter((m) => m.willClear).map((m) => m.address), beforeScanId: before.scanId, ...(after.body ? { afterScanId: after.body.scanId } : {}), before: before.modules.filter((m) => m.answered).map((m) => ({ address: m.address, codes: m.faults.map((f) => f.code) })) });
       return { ...run, history: { ok: rec.ok && !after.note, message: after.note ?? rec.message } };
     }));
   }
@@ -1625,6 +1625,8 @@ export class ProSession {
   }
   backupImport(a: { passphrase: string; history: boolean }) {
     this.notHeldByAssist();
+    // Restoring writes saved copies into the vault. A job that is saving its own copy at the same moment would be refused, so nothing is restored while one runs.
+    if (this.runner.isBusy || this.current || this.active || this.scanning) throw new IpcRejected("A job or a scan is running. Restoring a backup file waits for it to finish.");
     return this.hist.restoreFile(a);
   }
 

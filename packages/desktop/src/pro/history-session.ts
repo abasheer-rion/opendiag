@@ -1,3 +1,4 @@
+import { renameSync } from "node:fs";
 import { join } from "node:path";
 import { NegativeResponse, TimeoutError, createBackup, verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup, DiagClient } from "../../../core/src/index.ts";
@@ -68,6 +69,13 @@ export interface RecordReply {
 }
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
+/** The earlier of two ISO times. A time that cannot be read counts as the oldest possible, so it never makes a copy look fresh. */
+export function olderOf(a: string, b: unknown): string {
+  const ta = Date.parse(a);
+  const tb = typeof b === "string" ? Date.parse(b) : Number.NaN;
+  if (Number.isNaN(ta) || Number.isNaN(tb)) return new Date(0).toISOString();
+  return ta <= tb ? a : (b as string);
+}
 const plain = (e: unknown): string => (e instanceof Error ? e.message : "Something went wrong.");
 
 export class HistoryService {
@@ -113,6 +121,7 @@ export class HistoryService {
 
   /** Reads the car and saves one scan record. Throws when the record cannot be saved (the caller decides whether that stops its job). */
   async scan(trigger: ScanTrigger, o: { jobId?: string; records?: boolean; fresh?: boolean; only?: readonly number[]; have?: Parameters<typeof readScan>[0]["have"] } = {}): Promise<{ record: HistoryRecord; body: ScanBody }> {
+    const vin = this.d.vin();
     const body = await readScan({ reader: this.d.reader(), addresses: o.only ? this.d.addresses().filter((a) => o.only!.includes(a)) : this.d.addresses(), nameOf: (a) => this.d.nameOf(a), trigger, engine: this.d.engine, coding: this.d.blocks().filter((b) => !o.only || o.only.includes(b.address)).map((b) => ({ address: b.address, did: b.did })), records: o.records ?? false, light: o.only !== undefined, ...(o.jobId ? { jobId: o.jobId } : {}), ...(o.have ? { have: o.have } : {}) });
     // Identity texts do not change between two looks in one connection. A quick refresh reuses them; an owner's scan reads them again.
     for (const m of body.modules) {
@@ -120,7 +129,9 @@ export class HistoryService {
       if (!o.fresh && Object.keys(m.ident).length === 0 && this.identCache.has(m.address)) m.ident = { ...(this.identCache.get(m.address) as Record<string, string>) };
       else if (Object.keys(m.ident).length > 0) this.identCache.set(m.address, { ...m.ident });
     }
-    return { record: this.append("scan", body), body };
+    // The car can change while it is being read (an adapter swap, a new connection). A scan is filed under the car it was read from, or not at all.
+    if (this.d.vin() !== vin) throw new HistoryError("The car changed while it was being read, so this scan was not filed. Nothing was saved to either car's history.", "other");
+    return { record: this.append("scan", body, vin), body };
   }
 
   async manualScan(): Promise<RecordReply> {
@@ -230,7 +241,8 @@ export class HistoryService {
         if (m.kind !== "coding-backup" || !m.ok) continue;
         const e = await this.d.vault.load(m.id);
         const b = e.payload as Backup;
-        if (e.vin === vin && b.vin === vin) copies.push({ module: b.module_addr, dids: b.dids.map((x) => x.did), created: e.created });
+        // A copy put back from a backup file is dated when it was restored, not when the car was read. Fresh means the car was read recently, so the older of the two dates counts.
+        if (e.vin === vin && b.vin === vin) copies.push({ module: b.module_addr, dids: b.dids.map((x) => x.did), created: olderOf(e.created, b.created_utc) });
       }
       for (const t of this.d.blocks()) {
         const key = `${t.address}:${t.did}`;
@@ -325,9 +337,19 @@ export class HistoryService {
       const bytes = await sealArchive(content, meta, a.passphrase, this.d.archive?.logN === undefined ? {} : { logN: this.d.archive.logN });
       writeNewFile(target, bytes);
       // Prove it: read it back from disk, open it with the same passphrase, and compare what is inside to what went in.
-      const back = readCapped(target);
-      const opened = await openArchive(back, a.passphrase, this.d.archive?.minLogN === undefined ? {} : { minLogN: this.d.archive.minLogN });
-      if (opened.plain.entries.length !== content.entries.length || opened.plain.entries.some((e, i) => e.sha !== content.entries[i]?.sha) || (opened.plain.history?.records.length ?? 0) !== (content.history?.records.length ?? 0)) throw new BundleError("The file was written but does not read back the same. Do not rely on it.");
+      try {
+        const back = readCapped(target);
+        const opened = await openArchive(back, a.passphrase, this.d.archive?.minLogN === undefined ? {} : { minLogN: this.d.archive.minLogN });
+        if (opened.plain.entries.length !== content.entries.length || opened.plain.entries.some((e, i) => e.sha !== content.entries[i]?.sha) || (opened.plain.history?.records.length ?? 0) !== (content.history?.records.length ?? 0)) throw new BundleError("The file was written but does not read back the same. Do not rely on it.");
+      } catch (e) {
+        // A file that failed its own check must not sit there looking like a backup. It is renamed, not deleted.
+        try {
+          renameSync(target, `${target}.failed-check`);
+        } catch {
+          // If it cannot be renamed the message below still says not to rely on it.
+        }
+        throw e;
+      }
       return { ok: true, message: `Saved ${meta.backups} backup${meta.backups === 1 ? "" : "s"}${meta.historyRecords ? ` and ${meta.historyRecords} history record${meta.historyRecords === 1 ? "" : "s"}` : ""}. The file was read back and opened again to check it. Keep the passphrase: without it nobody can open the file, and there is no recovery.`, path: target, backups: meta.backups, historyRecords: meta.historyRecords, bytes: bytes.length };
     } catch (e) {
       if (e instanceof IpcRejected) throw e;

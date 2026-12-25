@@ -82,7 +82,7 @@ export interface FaultLife {
  */
 export function faultTimeline(records: readonly HistoryRecord[]): FaultLife[] {
   const lives = new Map<string, FaultLife>();
-  const clearedJobs = new Set(records.filter((r): r is Rec<ClearBody> => r.kind === "clear").filter((r) => r.body.ok).map((r) => r.body.jobId));
+  const clearedJobs = new Map(records.filter((r): r is Rec<ClearBody> => r.kind === "clear").filter((r) => r.body.ok).map((r) => [r.body.jobId, r.body.addresses] as const));
   for (const r of scansOf(records)) {
     const b = r.body;
     for (const m of b.modules) {
@@ -108,7 +108,9 @@ export function faultTimeline(records: readonly HistoryRecord[]): FaultLife[] {
       }
       for (const [key, l] of lives) {
         if (l.address !== m.address || l.state !== "present" || now.has(key)) continue;
-        const byUs = b.trigger === "after-clear" && b.jobId !== undefined && clearedJobs.has(b.jobId);
+        // Only a module the clear was aimed at can have its codes credited to it. A code that went from another module went by itself.
+        const aimed = b.jobId === undefined ? undefined : clearedJobs.get(b.jobId);
+        const byUs = b.trigger === "after-clear" && b.jobId !== undefined && clearedJobs.has(b.jobId) && (aimed === undefined || (Array.isArray(aimed) && aimed.includes(m.address)));
         l.state = byUs ? "cleared-by-us" : "not-seen-now";
         l.events.push({ kind: byUs ? "cleared-by-us" : "not-seen", seq: r.seq, t: r.t });
       }
@@ -375,5 +377,12 @@ export function historyView(records: readonly HistoryRecord[]): HistoryView {
       events.push({ seq: r.seq, t: r.t, kind: "backup", tone: b.state === "failed" ? "alert" : "ok", text: b.message });
     } else if (r.kind === "note") events.push({ seq: r.seq, t: r.t, kind: "note", tone: "info", text: (r.body as { text: string }).text });
   }
+  // Records are in the order they were made. If the computer's clock went back between two of them, say so: the times alone would read as out of order.
+  for (let i = 1; i < records.length; i++) {
+    const p = records[i - 1] as HistoryRecord;
+    const q = records[i] as HistoryRecord;
+    if (Date.parse(q.t) < Date.parse(p.t)) events.push({ seq: q.seq, t: q.t, kind: "clock", tone: "warn", text: `This computer's clock went back between record ${p.seq} (${when(p.t)}) and record ${q.seq} (${when(q.t)}). The records are kept in the order they were made.` });
+  }
+  events.sort((x, y) => x.seq - y.seq);
   return { scans: scanRows(records), faults: faultTimeline(records), mileage: mileageView(records), markers: codingMarkers(records), events };
 }

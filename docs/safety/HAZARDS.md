@@ -505,7 +505,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - What goes wrong: The backup file holds saved coding copies and may hold the car history. If the car number, the contents or the passphrase can be read from the file, a log or a message, or the key settings are weak, a stranger who gets the file learns about the car.
 - Cause paths: the car number or a copy in the clear in the header; a passphrase written to a log, message or file; a weak or empty passphrase accepted; weak key settings from an altered file; the file written inside the app's own folder where it is swept up with the copies.
 - Controls: SR-110, SR-116 (see REQUIREMENTS.md).
-- Residual risk: A weak passphrase that the owner chooses can still be guessed. A lost passphrase means a lost file: there is no recovery. A copy of the file is only as private as where the owner keeps it.
+- Residual risk: A weak passphrase that the owner chooses can still be guessed. A lost passphrase means a lost file: there is no recovery. A copy of the file is only as private as where the owner keeps it. The label that opens without the passphrase holds a 16-character one-way fingerprint of the car number. Car numbers are structured, so someone holding the file can test guesses against it and may find the number. The owner is told in the Backup file page.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
 
 ### H-051 A damaged or altered backup file is trusted or partly restored
@@ -523,7 +523,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - What goes wrong: A backup from another car, a copy that was edited inside the file, or a duplicate could replace the owner's own saved copy, and an old copy could later be written to the wrong car.
 - Cause paths: no check of the car number against the label and each copy; no check of each copy's fingerprint; a duplicate that overwrites; a restore path that reaches the car link.
 - Controls: SR-112, SR-118 (see REQUIREMENTS.md).
-- Residual risk: A restored copy is only a file. Putting it back on a car still goes through the full write checks, which compare it with the connected car again.
+- Residual risk: A restored copy is only a file. Putting it back on a car still goes through the full write checks, which compare it with the connected car again. The file the owner picks to restore is picked again after the preview, so it can be a different file than the one looked at. Every file is checked in full on its own, so no unchecked copy goes in.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
 
 ### H-053 A changed or missing history record is trusted
@@ -532,7 +532,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - What goes wrong: The history is the owner's record of codes and coding. An edited, dropped or swapped record shown as true would mislead a later decision.
 - Cause paths: no chain between records; a broken chain repaired quietly; a history of another car mixed in; a half-written record after a crash.
 - Controls: SR-113, SR-119 (see REQUIREMENTS.md).
-- Residual risk: The chain finds accidents and casual edits. It is not a signature: someone who can write the folder can rebuild a whole chain.
+- Residual risk: The chain finds accidents and casual edits. It is not a signature: someone who can write the folder can rebuild a whole chain. A whole history folder removed by hand and then filled from an older backup file reads as an older, valid history: the app cannot know newer records ever existed. Moved-aside files and earlier exports are the only trace.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
 
 ### H-054 The mileage is written, edited, hidden or filled in

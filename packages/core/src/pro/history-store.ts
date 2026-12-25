@@ -106,6 +106,8 @@ export interface ClearBody {
   ok: boolean;
   beforeScanId: string;
   afterScanId?: string;
+  /** The modules this clear was meant to clear. A code that disappears from any other module is not credited to the clear. Missing in older records: then every module counts. */
+  addresses?: number[];
   /** Codes that were in the module(s) just before the clear, so the list is kept even when the clear works. */
   before: { address: number; codes: string[] }[];
 }
@@ -170,6 +172,8 @@ export interface Anchor {
 export interface HistoryStorage extends VaultStorage {
   /** Moves a file aside under a new name in the same folder. Never overwrites. Missing means this storage cannot prune. */
   rename?(from: string, to: string): void;
+  /** Creates a file only if no file of that name exists, whole or not at all. False when the name is taken. Missing means this storage cannot promise it. */
+  writeNew?(name: string, text: string): boolean;
 }
 
 export type HistoryProblem = "damaged" | "full" | "unwritable" | "other";
@@ -217,6 +221,23 @@ const parseName = (n: string): { seq: number; kind: string } | undefined => {
   const m = n.match(NAME_RE);
   return m ? { seq: Number(m[1]), kind: m[2] as string } : undefined;
 };
+/** File names carry six digits. A record number past that would not be found again. */
+export const MAX_SEQ = 999_999;
+const HEX64 = /^[0-9a-f]{64}$/;
+function anchorShapeOk(a: Anchor): boolean {
+  return !!a && typeof a === "object" && a.schema === 1 && Number.isInteger(a.firstSeq) && a.firstSeq >= 2 && a.firstSeq <= MAX_SEQ && Number.isInteger(a.prunedCount) && a.prunedCount >= 1 && typeof a.prevSha === "string" && HEX64.test(a.prevSha) && typeof a.sha === "string";
+}
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+/** The parts of a body that the screen reads without checking. A record whose body lacks them would break the screen for good, so it is refused as damaged. */
+function bodyShapeOk(r: HistoryRecord): boolean {
+  const b = r.body as unknown;
+  if (!isObj(b) || !isObj(r.safety)) return false;
+  if (r.kind === "scan") return Array.isArray(b.modules) && Array.isArray(b.coding) && Array.isArray(b.notRead) && Array.isArray(b.codingUnread) && isObj(b.odometer) && b.modules.every((m) => isObj(m) && Array.isArray(m.faults) && isObj(m.ident));
+  if (r.kind === "clear") return Array.isArray(b.before) && typeof b.beforeScanId === "string" && typeof b.jobId === "string";
+  if (r.kind === "coding") return typeof b.jobId === "string" && typeof b.address === "number" && typeof b.did === "number";
+  if (r.kind === "note") return typeof b.text === "string";
+  return typeof b.state === "string" && typeof b.message === "string";
+}
 const ANCHOR = "anchor.json";
 const HEAD = "head.json";
 
@@ -228,12 +249,16 @@ export interface HistoryChainResult {
 
 /** Pure chain check, used on disk and on records that came out of an archive. */
 export function verifyRecords(records: readonly HistoryRecord[], anchor?: Anchor, vin?: string): HistoryChainResult {
+  if (anchor && !anchorShapeOk(anchor)) return { ok: false, problem: "the prune note has a layout this version does not know", badSeq: 1 };
   let prev = anchor?.prevSha ?? HISTORY_GENESIS;
   let seq = (anchor?.firstSeq ?? 1) - 1;
+  if (records.length > MAX_SEQ) return { ok: false, problem: "there are more records than the file names can number", badSeq: MAX_SEQ };
   for (const r of records) {
     const bad = (problem: string): HistoryChainResult => ({ ok: false, problem, badSeq: typeof r?.seq === "number" ? r.seq : seq + 1 });
     if (!r || typeof r !== "object" || r.schema !== HISTORY_SCHEMA) return bad("a record has a layout this version does not know");
     if (!KINDS.includes(r.kind) || typeof r.t !== "string" || typeof r.vin !== "string" || typeof r.sha !== "string" || typeof r.prev !== "string") return bad("a record is missing a field");
+    if (!Number.isInteger(r.seq) || r.seq < 1 || r.seq > MAX_SEQ) return bad("a record has a number outside the allowed range");
+    if (!bodyShapeOk(r)) return bad("a record body has a layout this version does not know");
     if (r.seq !== seq + 1) return bad(r.seq > seq + 1 ? `a record is missing before number ${r.seq}` : "records are out of order");
     if (!sameHex(recordSha(r), r.sha)) return bad("a record was changed after it was saved");
     if (!sameHex(r.prev, prev)) return bad("a record does not follow the one before it");
@@ -353,6 +378,11 @@ export class HistoryStore {
     const head = last?.sha ?? anchor?.prevSha ?? HISTORY_GENESIS;
     // The head note catches newest records that went missing. It may lag by one: a crash between the record and the note.
     const headText = this.store.read(HEAD);
+    // A head note is written with every record. Without one, only a single record can be explained (a stop between the record and its note).
+    if (!problem && headText === undefined && records.length > 1) {
+      problem = "the head note is missing";
+      badSeq = headSeq;
+    }
     if (!problem && headText !== undefined) {
       try {
         const h = JSON.parse(headText) as { seq: number; sha: string };
@@ -429,8 +459,13 @@ export class HistoryStore {
     if (check.bytes + Buffer.byteLength(text, "utf8") > this.capBytes) throw new HistoryError(`The history is full (${mb(check.bytes)} of ${mb(this.capBytes)}), so this record was not added. Nothing was deleted. Export the history, then move the older records aside.`, "full");
     const name = fileOf(seq, kind);
     if (this.store.names().some((n) => n.startsWith(`${String(seq).padStart(6, "0")}-`))) throw new HistoryError("A history file with that number already exists. Nothing was changed.", "damaged");
-    this.store.write(name, text);
+    // Whole or not at all, and never over a file that is already there: a second window or a second copy of the app cannot overwrite a record.
+    if (this.store.writeNew) {
+      if (!this.store.writeNew(name, text)) throw new HistoryError("A history file with that number already exists. Nothing was changed.", "damaged");
+    } else this.store.write(name, text);
     if (this.store.read(name) !== text) throw new HistoryError("The history record did not read back the same. Nothing on the car was changed.", "damaged");
+    // Two writers that picked the same number for different kinds of record would make a fork. It is shown as a broken chain, never hidden.
+    if (this.store.names().filter((n) => n.startsWith(`${String(seq).padStart(6, "0")}-`)).length !== 1) throw new HistoryError("Two history files were made with the same number. The history is marked as damaged and nothing more is added until you look at it.", "damaged");
     this.store.write(HEAD, `${JSON.stringify({ seq, sha: rec.sha })}\n`);
     return rec;
   }
@@ -475,15 +510,19 @@ export class HistoryStore {
     if (anchor && !sameHex(anchorSha(anchor), anchor.sha)) throw new HistoryError("The prune note in the file does not check out.", "damaged");
     const bytes = records.reduce((n, r) => n + Buffer.byteLength(JSON.stringify(r), "utf8") + 1, 0);
     if (bytes > this.capBytes) throw new HistoryError("The history in the file is larger than this history may hold.", "full");
+    // The head note goes in first. A stop part way through then leaves a history that says its newest records are missing,
+    // never one that looks whole and is cut short.
+    const last = records[records.length - 1];
+    if (last) this.store.write(HEAD, `${JSON.stringify({ seq: last.seq, sha: last.sha })}\n`);
     if (anchor) this.store.write(ANCHOR, `${JSON.stringify(anchor)}\n`);
     for (const r of records) {
       const text = `${JSON.stringify(r)}\n`;
       const name = fileOf(r.seq, r.kind);
-      this.store.write(name, text);
+      if (this.store.writeNew) {
+        if (!this.store.writeNew(name, text)) throw new HistoryError("A history file with that number already exists. Nothing was overwritten.", "damaged");
+      } else this.store.write(name, text);
       if (this.store.read(name) !== text) throw new HistoryError("A history record did not read back the same.", "damaged");
     }
-    const last = records[records.length - 1];
-    if (last) this.store.write(HEAD, `${JSON.stringify({ seq: last.seq, sha: last.sha })}\n`);
     return { written: records.length };
   }
 }
