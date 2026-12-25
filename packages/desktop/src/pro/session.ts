@@ -43,6 +43,8 @@ import { IpcRejected, parseProfile } from "./contract.ts";
 import { checkForUpdate, cleanDownloadUrl } from "./update.ts";
 import type { UpdateDeps, UpdateOpenReply, UpdateReply } from "./update.ts";
 import type { Reason, SimArgs } from "./contract.ts";
+import { HistoryService } from "./history-session.ts";
+import type { BlockTarget, FileDialogs } from "./history-session.ts";
 
 const loadRows = () => loadModules();
 
@@ -130,6 +132,8 @@ export class ProSession {
   readonly srsVault: Vault;
   /** A second copy of every saved copy, in a folder of its own outside the vault. */
   readonly mirror: BackupMirror;
+  /** Car history and the encrypted backup file. Local files only; reads the car through the read-only link. */
+  readonly hist: HistoryService;
   private readonly mirrorLabel: string;
   readonly runner = new JobRunner();
   private link: DiagTransport;
@@ -194,7 +198,7 @@ export class ProSession {
   /** Set for the one synchronous moment in which the assisted job itself calls in. */
   private assistCall = false;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string; update?: { version?: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> } } = {}) {
+  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string; files?: FileDialogs; history?: { capBytes?: number; backupFreshMs?: number; archive?: { logN?: number; minLogN?: number } }; update?: { version?: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> } } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -223,6 +227,29 @@ export class ProSession {
     this.leases = opts.leases ?? new DiskLeaseStorage(join(dir, "vault"), opts.lockNow);
     this.lockSetup = { pid: opts.pid ?? process.pid, boot: opts.boot ?? Math.round(Date.now() - uptime() * 1000), pidAlive: opts.pidAlive ?? pidAlive, now: opts.lockNow ?? Date.now, ...(opts.lockTtlMs === undefined ? {} : { ttlMs: opts.lockTtlMs }) };
     this.journalPath = join(dir, "write-journal.ndjson");
+    this.hist = new HistoryService({
+      dir,
+      vin: () => this.vin,
+      isCar: () => this.isCar,
+      reader: () => this.reader,
+      addresses: () => this.addresses,
+      nameOf: (a) => nameOf(a, this.rows, this.sims),
+      engine: PRO_ENGINE,
+      blocks: () => this.codingBlocks(),
+      safety: () => {
+        const sm = this.safeModeView();
+        return { state: sm.state, realCarMode: this.realCar, writesEnabled: !this.isCar || this.realCar, link: sm.state === "armed" ? "armed" : "read-only", ceiling: "on" };
+      },
+      vault: this.vault,
+      mirror: this.mirror,
+      now: () => this.now(),
+      appVersion: () => this.upd.version,
+      files: opts.files,
+      protectedDirs: () => [dir, this.mirrorLabel],
+      capBytes: opts.history?.capBytes,
+      freshMs: opts.history?.backupFreshMs ?? 24 * 3600 * 1000,
+      archive: opts.history?.archive,
+    });
     const jobs = new Journal(join(dir, "jobs.ndjson"), this.now);
     this.jobLog = {
       append: (job, event, data) => {
@@ -1170,6 +1197,7 @@ export class ProSession {
     this.armedLink = undefined;
     this.lastStop = undefined;
     await this.dropCar();
+    this.hist.reset();
     if (adapter === "sim") {
       this.adapter = PRO_ADAPTERS.find((a) => a.id === "sim") as ProAdapter;
       this.link = this.simLink;
@@ -1201,6 +1229,8 @@ export class ProSession {
       await raw.close().catch(() => undefined);
       throw e;
     }
+    // First thing on a real car after it answers: a read-only backup of the coding data we can read. It never stops the connection.
+    await this.hist.backupNow("connect");
     return this.status();
   }
 
@@ -1243,8 +1273,10 @@ export class ProSession {
   async vehicle() {
     const c = this.reader;
     const modules = [];
+    const reads = new Map<number, Awaited<ReturnType<typeof readModuleFaults>>>();
     for (const a of this.addresses) {
       const m = await readModuleFaults(c, a);
+      reads.set(a, m);
       const p = protectionOf(a, this.rows, this.sims);
       const hex = "0x" + a.toString(16).toUpperCase().padStart(2, "0");
       const row = this.rows.find((r) => r.address.toLowerCase() === hex.toLowerCase() && r.families.includes("F"));
@@ -1262,7 +1294,10 @@ export class ProSession {
       });
     }
     const battery = (await this.checks()).find((t) => t.id === "battery");
-    return { vin: this.vin, model: this.isCar ? "BMW, real car" : "BMW F30 (simulated)", adapter: this.adapter, modules, battery: battery?.detail ?? "" };
+    // Every scan is kept. While a job holds the car nothing extra is asked of it, so that scan is not filed (the job files its own before and after).
+    const busy = this.runner.isBusy || this.current !== undefined || this.active !== undefined || this.assistHold;
+    const history = busy ? { ok: false, message: "Not filed: a job is running. The job files its own before and after." } : await this.hist.recordVehicleScan(reads);
+    return { vin: this.vin, model: this.isCar ? "BMW, real car" : "BMW F30 (simulated)", adapter: this.adapter, modules, battery: battery?.detail ?? "", history: { ok: history.ok, message: history.message } };
   }
 
   async faults(target: number) {
@@ -1285,7 +1320,12 @@ export class ProSession {
     return this.withLease(() => this.cancellable("clear", async () => {
       this.plans.delete(planId);
       await this.requireFem();
-      return runClear(this.clearDeps(), this.runner, plan, { reason });
+      // The list of codes as they stand is filed first. If it cannot be filed the clear does not start.
+      const before = await this.hist.snapshotBefore("before-clear");
+      const run = await runClear(this.clearDeps(), this.runner, plan, { reason });
+      const after = await this.hist.snapshotAfter("after-clear", run.job.jobId);
+      const rec = this.hist.recordClear({ jobId: run.job.jobId, scope: plan.title, reason, state: run.job.state, ok: run.job.state === "done", beforeScanId: before.scanId, ...(after.body ? { afterScanId: after.body.scanId } : {}), before: before.modules.filter((m) => m.answered).map((m) => ({ address: m.address, codes: m.faults.map((f) => f.code) })) });
+      return { ...run, history: { ok: rec.ok && !after.note, message: after.note ?? rec.message } };
     }));
   }
 
@@ -1394,7 +1434,10 @@ export class ProSession {
       this.proposals.delete(proposalId);
       await this.requireFem();
       const w = this.watchers.step;
-      return applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name, { ...(w ? { onStep: (rec: StepRecord) => w("write", rec) } : {}), ...(canaryOnly ? { canaryOnly: true } : {}) });
+      const before = await this.hist.snapshotBefore("before-job", [p.proposal.address]);
+      const r = await applyCoding(this.codingDeps(ack), this.runner, p.proposal, p.backup, name, { ...(w ? { onStep: (rec: StepRecord) => w("write", rec) } : {}), ...(canaryOnly ? { canaryOnly: true } : {}) });
+      const h = await this.afterCoding({ kind: "write", jobId: r.job.jobId, featureId: p.proposal.feature.id, address: p.proposal.address, ok: r.done !== undefined, state: r.job.state, before, by: name });
+      return { ...r, history: h };
     }));
   }
 
@@ -1407,7 +1450,11 @@ export class ProSession {
     return this.withLease(() => this.cancellable("undo", async () => {
       await this.requireFem();
       const w = this.watchers.step;
-      return undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup, { ...(w ? { onStep: (rec: StepRecord) => w("undo", rec) } : {}), ...(holds !== undefined ? { holds } : {}) });
+      const before = await this.hist.snapshotBefore("before-job", [FEATURES.find((x) => x.id === feature)?.module.address ?? (entry.payload as Backup).module_addr]);
+      const r = await undoCoding(this.codingDeps(ack), this.runner, feature, entry.payload as Backup, { ...(w ? { onStep: (rec: StepRecord) => w("undo", rec) } : {}), ...(holds !== undefined ? { holds } : {}) });
+      const f = FEATURES.find((x) => x.id === feature);
+      const h = await this.afterCoding({ kind: "undo", jobId: r.job.jobId, featureId: feature, address: f?.module.address ?? (entry.payload as Backup).module_addr, ok: r.restored !== undefined, state: r.job.state, before });
+      return { ...r, history: h };
     }));
   }
 
@@ -1490,7 +1537,12 @@ export class ProSession {
         const prev = this.current;
         this.current = { kind: "recover", phase: "putting-back", cancelling: false, inWrite: false };
         try {
-          return await recoverCoding(this.codingDeps(true));
+          const done = await recoverCoding(this.codingDeps(true));
+          if (done.length > 0) {
+            this.hist.tryRecord("note", { text: `A put-back of ${done.length} unfinished write${done.length === 1 ? "" : "s"} ran (${done.map((x) => x.state).join(", ")}).` });
+            await this.hist.snapshotAfter("after-job", crypto.randomUUID());
+          }
+          return done;
         } finally {
           this.current = prev;
         }
@@ -1498,6 +1550,82 @@ export class ProSession {
     } catch (e) {
       throw new IpcRejected(plainRefusal(e));
     }
+  }
+
+  /** The coding blocks this app knows how to read for the adapter in use. Read only. */
+  private codingBlocks(): BlockTarget[] {
+    const out: BlockTarget[] = [];
+    const seen = new Set<string>();
+    for (const f of featuresFor(this.adapter)) {
+      const opt = packFor(f).coding.find((o) => o.id === f.optionId);
+      if (!opt) continue;
+      const k = `${f.module.address}:${opt.block.did}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ address: f.module.address, did: opt.block.did, ...(opt.block.length === undefined ? {} : { length: opt.block.length }), pack: packFor(f).pack_id, name: f.name });
+    }
+    return out;
+  }
+
+  /** After a coding job: the car is read again and the job is filed with the fingerprint of the block before and after. Never throws. */
+  private async afterCoding(o: { kind: "write" | "undo"; jobId: string; featureId: string; address: number; ok: boolean; state: string; before: { coding: { address: number; did: number; sha256: string }[] }; by?: string }): Promise<{ ok: boolean; message: string }> {
+    const f = FEATURES.find((x) => x.id === o.featureId);
+    const did = f ? packFor(f).coding.find((c) => c.id === f.optionId)?.block.did : undefined;
+    const after = await this.hist.snapshotAfter("after-job", o.jobId, [o.address]);
+    if (did === undefined) return { ok: false, message: after.note ?? "Not filed: the block of this change is not known." };
+    const rec = this.hist.recordCoding({ jobId: o.jobId, kind: o.kind, feature: o.featureId, address: o.address, did, ok: o.ok, state: o.state, ...(o.before.coding.find((c) => c.address === o.address && c.did === did)?.sha256 ? { shaBefore: o.before.coding.find((c) => c.address === o.address && c.did === did)?.sha256 as string } : {}), ...(after.body?.coding.find((c) => c.address === o.address && c.did === did)?.sha256 ? { shaAfter: after.body?.coding.find((c) => c.address === o.address && c.did === did)?.sha256 as string } : {}), ...(o.by ? { by: o.by } : {}) });
+    return { ok: rec.ok && !after.note, message: after.note ?? rec.message };
+  }
+
+  /* ------------------------------------------------------------------ car history and the encrypted backup file */
+
+  historyStatus() {
+    return this.hist.status();
+  }
+  historyView() {
+    return this.hist.view();
+  }
+  historyCompare(a: number, b: number) {
+    return this.hist.compare(a, b);
+  }
+  /** A full read of the car, filed in the history. Look only, through the same door as every other look. */
+  async historyScan() {
+    this.lookGate("The history scan");
+    this.scanning = true;
+    try {
+      return await this.hist.manualScan();
+    } finally {
+      this.scanning = false;
+    }
+  }
+  /** A read-only backup of the coding data we can read, on request. Same read path as the one at connect. */
+  async backupNow() {
+    this.lookGate("The backup");
+    this.scanning = true;
+    try {
+      return await this.hist.backupNow("manual");
+    } finally {
+      this.scanning = false;
+    }
+  }
+  /** Moves old history aside after a verified export. Only files in the app's own folders change; nothing is asked of the car. */
+  historyPrune(a: { keepLast: number; passphrase: string; again: string }) {
+    this.notHeldByAssist();
+    return this.hist.prune(a);
+  }
+  backupList() {
+    return this.hist.backupList();
+  }
+  backupExport(a: { vin: string; history: boolean; passphrase: string; again: string }) {
+    this.notHeldByAssist();
+    return this.hist.export(a);
+  }
+  backupPreview(a: { passphrase: string }) {
+    return this.hist.preview(a);
+  }
+  backupImport(a: { passphrase: string; history: boolean }) {
+    this.notHeldByAssist();
+    return this.hist.restoreFile(a);
   }
 
   sim(a: SimArgs) {

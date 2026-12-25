@@ -342,6 +342,66 @@
    "class": "network",
    "method": "updateOpen",
    "note": "opens the download page found by the last signed check in the system browser; the window names no address; same refusals as the check"
+  },
+  {
+   "name": "pro:history-status",
+   "class": "look-only",
+   "method": "historyStatus",
+   "note": "reads the history files on this computer and reports whether the chain holds; sends no frame, writes nothing"
+  },
+  {
+   "name": "pro:history-view",
+   "class": "look-only",
+   "method": "historyView",
+   "note": "works out the history screen from the saved records; sends no frame, writes nothing"
+  },
+  {
+   "name": "pro:history-compare",
+   "class": "look-only",
+   "method": "historyCompare",
+   "note": "puts two saved scans side by side; sends no frame, writes nothing"
+  },
+  {
+   "name": "pro:history-scan",
+   "class": "read",
+   "method": "historyScan",
+   "note": "reads faults, identifiers, mileage and coding checksums through the look gate and the read-only link, then adds one record to the local history; clears and writes nothing to the car"
+  },
+  {
+   "name": "pro:history-prune",
+   "class": "file-dialog",
+   "method": "historyPrune",
+   "note": "owner picks a save place in the system dialog, a verified export is written and read back, then older history files are renamed aside in the local folder; sends no frame, arms nothing, deletes nothing"
+  },
+  {
+   "name": "pro:backup-list",
+   "class": "look-only",
+   "method": "backupList",
+   "note": "lists which cars have saved copies on this computer; sends no frame, writes nothing"
+  },
+  {
+   "name": "pro:backup-now",
+   "class": "read",
+   "method": "backupNow",
+   "note": "a read-only backup of the coding data the car will give, through the look gate and the read-only link, saved and read back in the vault; writes nothing to the car"
+  },
+  {
+   "name": "pro:backup-export",
+   "class": "file-dialog",
+   "method": "backupExport",
+   "note": "seals the saved copies into one passphrase-locked file at a place the owner picks in the system dialog, never inside the vault; reads it back to check; sends no frame, arms nothing"
+  },
+  {
+   "name": "pro:backup-preview",
+   "class": "file-dialog",
+   "method": "backupPreview",
+   "note": "owner picks a file in the system dialog and the passphrase opens it for listing only; writes nothing, sends no frame"
+  },
+  {
+   "name": "pro:backup-import",
+   "class": "write-local",
+   "method": "backupImport",
+   "note": "puts verified saved copies from a backup file into the local vault folder after the owner confirms; never overwrites, never sends a frame, never arms the car"
   }
  ]
 }

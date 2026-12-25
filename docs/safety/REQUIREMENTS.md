@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 97 requirements.
-- tested: 78
+- 107 requirements.
+- tested: 88
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1032,3 +1032,130 @@ The app shall: The packaged Pro app shall carry only the files Pro needs, ask fo
   - `packages/desktop/test/pro-update.test.ts::the Electron switches: read, set, and refused when the block is missing, doubled, of another version or removed`
   - `packages/desktop/test/pro-update.test.ts::the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary`
 - Note: The launch smoke run (pnpm --filter @opendiag/desktop pro:smoke) checks the sockets, the Electron switches and the ELECTRON_RUN_AS_NODE claim on a real launch, but it needs the built app and Electron, so it is a manual run and not part of the test suite. A changed archive was shown to stop the app on the review run (ASAR Integrity Violation).
+
+### SR-110 (history-backup, tested)
+
+The app shall: The backup file shall be one file sealed with AES-256-GCM under a key made from the passphrase with scrypt and a new random salt and nonce each time, carry only a label and counts in the clear, require a passphrase of at least 12 characters with a visible strength hint, be written only to a place the owner picks and never inside the app's own folders or over an existing file, and be read back and opened again after it is written.
+
+- Controls hazards: H-050
+- Code: `packages/core/src/pro/backup-archive.ts`, `packages/core/src/pro/passphrase.ts`, `packages/desktop/src/pro/history-disk.ts`, `packages/desktop/src/pro/history-session.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-110] a backup file round trips, carries only a label in the clear and the format header is as written`
+  - `packages/core/test/pro-history.test.ts::[SR-110] known answer: the same salt and nonce give the same file, with the strong key setting in the header`
+  - `packages/core/test/pro-history.test.ts::[SR-110] the passphrase rules: a minimum length, a plain hint, and no weak passphrase is ever used to seal`
+  - `packages/desktop/test/pro-history.test.ts::[SR-110] export makes one file at the picked place, never inside the vault, and it reads back with the passphrase`
+  - `packages/desktop/test/pro-history.test.ts::[SR-110] export is refused for a weak or mismatched passphrase, for a place inside the backup folder, and over an existing file`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-110] the passphrase hint shows before export: a short one is refused with words, a mismatch is named, and the strength bar fills with the label`
+
+### SR-111 (history-backup, tested)
+
+The app shall: A wrong passphrase, a flipped bit in any part of the file, a cut file, extra bytes, a file that is not a backup, and a file that asks for weaker key settings shall all fail closed with one plain message, with nothing restored.
+
+- Controls hazards: H-051
+- Code: `packages/core/src/pro/backup-archive.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-111] a wrong passphrase opens nothing and says the one plain thing`
+  - `packages/core/test/pro-history.test.ts::[SR-111] a flipped bit in any region (header, label, length, ciphertext, tag) fails closed`
+  - `packages/core/test/pro-history.test.ts::[SR-111] a cut file and a file with extra bytes are refused, whatever the length`
+  - `packages/core/test/pro-history.test.ts::[SR-111] a file that asks for weak key settings is refused before any key work`
+  - `packages/core/test/pro-history.test.ts::[SR-111] property: random passphrases and random bit flips never open a file wrongly`
+  - `packages/desktop/test/pro-history.test.ts::[SR-111] a damaged file, a cut file and a text file are refused with the plain message and nothing is restored`
+
+### SR-112 (history-backup, tested)
+
+The app shall: A restore shall check the car number against the label and every copy's own car number and fingerprint before writing anything, add only copies that are not already saved, never overwrite, put the history only into an empty history, never reach the car link, and write nothing when any part is bad. An export shall refuse a damaged vault or history.
+
+- Controls hazards: H-051, H-052
+- Code: `packages/core/src/pro/backup-bundle.ts`, `packages/desktop/src/pro/history-session.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-112] import checks everything before writing: a wrong car number, a changed copy and a bad coding fingerprint refuse the whole file and write nothing`
+  - `packages/core/test/pro-history.test.ts::[SR-112] a second import adds nothing and overwrites nothing; one bad copy among good ones stops all of them`
+  - `packages/core/test/pro-history.test.ts::[SR-112] a restore is only files: the restore code has no link, no frame and no car`
+  - `packages/core/test/pro-history.test.ts::[SR-112] an export refuses a damaged vault or a damaged copy and names the problem`
+  - `packages/desktop/test/pro-history.test.ts::[SR-112] a backup restores into an empty vault of a fresh install, once, and never writes to a car`
+
+### SR-113 (history-backup, tested)
+
+The app shall: The car history shall be append only with a hash chain, written whole by temp file, flush and rename, survive a crash in a write, report a changed, dropped, swapped, unreadable or foreign record, stop adding records while the chain is broken without repairing it, and take a history from a file only into an empty history.
+
+- Controls hazards: H-053
+- Code: `packages/core/src/pro/history-store.ts`, `packages/desktop/src/pro/history-disk.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-113] history: records chain, read back, and survive a reload`
+  - `packages/core/test/pro-history.test.ts::[SR-113] history tamper: a changed, dropped, reordered, foreign or missing-newest record is reported and nothing more is added`
+  - `packages/core/test/pro-history.test.ts::[SR-113] a crash in the middle of a write leaves the history whole, and the next record takes the next number`
+  - `packages/core/test/pro-history.test.ts::[SR-113] a history from a file goes into an empty history and never into one that has records`
+  - `packages/desktop/test/pro-history.test.ts::[SR-113] a history file changed on disk is reported, the screen says so, and no new record is added`
+
+### SR-114 (history-backup, tested)
+
+The app shall: The mileage shall only be read and recorded as the car gave it, with its module and source or marked unknown, never filled in, edited or hidden; a reading lower than an earlier one shall show as a red notice with both numbers; no channel shall take a mileage.
+
+- Controls hazards: H-054
+- Code: `packages/core/src/pro/history-view.ts`, `packages/desktop/src/pro/history-scan.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-114] the mileage dropping between scans is a red notice with both numbers, never hidden or changed; unknown stays unknown`
+  - `packages/core/test/pro-history.test.ts::[SR-114] mileage rising normally gives no notice, and a huge jump is only a yellow note`
+  - `packages/core/test/pro-history.test.ts::[SR-114] nothing in the history code can ask a car for anything, and the only mileage request is a read of the standard value`
+  - `packages/desktop/test/pro-history.test.ts::[SR-114] the mileage dropping between two scans of the same car shows a red notice; nothing in the app can change it`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-114] a drop in mileage is red with an icon and words, a normal reading is plain, and unknown says Unknown`
+
+### SR-115 (history-backup, tested)
+
+The app shall: The history shall have a size limit with a warning before it, refuse new records with a plain message at the limit and delete nothing, and move records aside only on the owner's explicit yes and the head hash of an export that was written and read back, by renaming, never deleting.
+
+- Controls hazards: H-055
+- Code: `packages/core/src/pro/history-store.ts`, `packages/desktop/src/pro/history-session.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-115] the size cap warns first, then refuses new records with a plain message, and deletes nothing`
+  - `packages/core/test/pro-history.test.ts::[SR-115] pruning needs the owner's yes and a proof of a verified export of exactly this history, and only renames files`
+  - `packages/desktop/test/pro-history.test.ts::[SR-115] a full history refuses new records with a plain message and a connected car still works; nothing is deleted`
+  - `packages/desktop/test/pro-history.test.ts::[SR-115] pruning needs a verified export first, keeps the newest, and only moves old files aside`
+
+### SR-116 (history-backup, tested)
+
+The app shall: The passphrase shall be kept nowhere: not in any file, log, journal, history record, saved copy, message or console line; the window shall name no file path, and the new channels shall refuse stray fields and need an explicit yes for a restore and a prune.
+
+- Controls hazards: H-050
+- Code: `packages/desktop/src/pro/history-session.ts`, `packages/desktop/src/pro/contract.ts`
+- Tests: 
+  - `packages/desktop/test/pro-history.test.ts::[SR-116] the passphrase is never written to the log, the journal, the history, the saved copies, the console or any file`
+  - `packages/desktop/test/pro-history.test.ts::[SR-116] the window never names a file path: no channel takes one, and the parsers refuse stray fields`
+
+### SR-117 (history-backup, tested)
+
+The app shall: When a real car connects the app shall first take one read-only backup of the coding data the car will give, read it twice, check it and read it back from the vault, once per car per run and not again while a fresh copy exists, and say plainly when nothing could be read; it shall send no write-class frame doing so.
+
+- Controls hazards: H-056
+- Code: `packages/desktop/src/pro/history-session.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/desktop/test/pro-history.test.ts::[SR-117] connecting to a real car takes one read-only backup first, checked, once per car, and sends nothing that writes`
+  - `packages/desktop/test/pro-history.test.ts::[SR-117] the practice car takes no connect backup, and a reconnect of the same car in one run does not take another`
+
+### SR-118 (history-backup, tested)
+
+The app shall: The history and backup screens shall be look only apart from the named scan, backup, export, restore and prune buttons, use the plain always-dark look with no inline style, hex colour or motion beyond transform and opacity, keep the passphrase out of storage, and every new channel shall be on the fixed list, in the reviewed channel file, and reach no link, transport, ceiling or arming code.
+
+- Controls hazards: H-052
+- Code: `packages/desktop/src/pro/history-session.ts`, `packages/desktop/src/pro/history-scan.ts`, `docs/safety/channels.json`
+- Tests: 
+  - `packages/desktop/test/pro-history.test.ts::[SR-118] the new channels are on the fixed list, none takes a raw request, and every one is in the reviewed channel file`
+  - `packages/desktop/test/pro-history.test.ts::[SR-118] the history and backup code never reaches the link, the transport or the ceiling, and nothing in it can arm`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-118] the history and backup screens follow the repo rules: no inline styles, no hex colours, no 'linear', no motion but transform and opacity`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-118] the screens use only the history and backup calls, and the Expert pane has no button that scans, clears or writes`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-118] the Pro window bridge lists the ten calls with the same channel names as the contract`
+
+### SR-119 (history-backup, tested)
+
+The app shall: The history shall show each code's first and last sighting, whether it was cleared by this app or came back, treating a silent module as unknown rather than gone; compare any two scans; and tell coding as ours with the job, ours but not read back, elsewhere or unknown, never guessing who changed it.
+
+- Controls hazards: H-053, H-054
+- Code: `packages/core/src/pro/history-view.ts`
+- Tests: 
+  - `packages/core/test/pro-history.test.ts::[SR-119] the timeline: first seen, last seen, cleared by us, came back, and a silent module is not 'gone'`
+  - `packages/core/test/pro-history.test.ts::[SR-119] compare two scans: new, gone, changed status, version changes and modules that cannot be compared`
+  - `packages/core/test/pro-history.test.ts::[SR-119] coding markers: ours, changed elsewhere, and unknown are told apart and never guessed`
+  - `packages/desktop/test/pro-history.test.ts::[SR-119] a scan of the car is filed with codes, status bytes, identifiers, mileage and the safety state, and a clear keeps the list from before it`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-119] every fault and coding state has a word, an icon and a tone, green only for fine, yellow for a note, red for a code that is there`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-119] a broken history is red and says it is not repaired, a nearly full one is yellow, and a healthy one is green`
+  - `packages/desktop/test/pro-history-ui.test.ts::[SR-119] picking scans to compare keeps two, oldest first, and a second tap on one puts it back`

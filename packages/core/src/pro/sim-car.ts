@@ -25,6 +25,8 @@ export interface ProCarState {
   rpm: number;
   speed: number;
   ignition: boolean;
+  /** What the pretend car's engine computer reports for the standard mileage value. Nothing in the app can set it: tests do. */
+  odometerKm: number;
 }
 
 export interface ProCar {
@@ -42,7 +44,7 @@ const u16 = (n: number): number[] => {
 export function proCar(opts: { clock?: () => number; drl?: number } = {}): ProCar {
   const clock = opts.clock ?? Date.now;
   const car = demoCar({ clock });
-  const state: ProCarState = { volts: 12.8, rpm: 0, speed: 0, ignition: true };
+  const state: ProCarState = { volts: 12.8, rpm: 0, speed: 0, ignition: true, odometerKm: 84213.4 };
 
   const engine = car.ecus.get(PRO_ENGINE);
   if (engine) {
@@ -51,6 +53,10 @@ export function proCar(opts: { clock?: () => number; drl?: number } = {}): ProCa
       0x0c: () => u16(state.rpm * 4),
       0x0d: () => [state.speed],
       0x42: () => u16(state.volts * 1000),
+      0xa6: () => {
+        const v = Math.max(0, Math.min(0xffffffff, Math.round(state.odometerKm * 10)));
+        return [(v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff];
+      },
     };
     // P0011 has a cause that is still there: it comes straight back after a clear.
     engine.cfg.returnsAfterClear = [{ bytes: [...encodeDtc("P0011"), 0x00], status: 0x09 }];

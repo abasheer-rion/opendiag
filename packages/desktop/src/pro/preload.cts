@@ -58,6 +58,16 @@ const api = Object.freeze({
   assistAnswer: (a: unknown) => call("pro:assist-answer", a),
   updateCheck: () => call("pro:update-check"),
   updateOpen: () => call("pro:update-open"),
+  historyStatus: () => call("pro:history-status"),
+  historyView: () => call("pro:history-view"),
+  historyCompare: (a: unknown) => call("pro:history-compare", a),
+  historyScan: () => call("pro:history-scan"),
+  historyPrune: (a: unknown) => call("pro:history-prune", a),
+  backupList: () => call("pro:backup-list"),
+  backupNow: () => call("pro:backup-now"),
+  backupExport: (a: unknown) => call("pro:backup-export", a),
+  backupPreview: (a: unknown) => call("pro:backup-preview", a),
+  backupImport: (a: unknown) => call("pro:backup-import", a),
 });
 
 contextBridge.exposeInMainWorld("opendiagPro", api);

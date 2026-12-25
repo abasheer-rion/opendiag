@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, session, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, protocol, session, shell } from "electron";
 import type { IpcMainInvokeEvent } from "electron";
 import { mkdtempSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -111,7 +111,21 @@ void app.whenReady().then(() => {
   const userData = app.getPath("userData");
   // Update checks: this app's version, and how to open the download page. Nothing else leaves the app, and only on a click.
   const update = { version: app.getVersion(), fetchText: fetchManifestText, openExternal: (url: string) => shell.openExternal(url) };
-  proSession = new ProSession(join(userData, "pro"), { mirrorDir: SMOKE ? join(userData, "backup-copies") : join(app.getPath("documents"), "OpenDiag backup copies"), update });
+  // The only way a backup file gets a path: the owner picks it in the system's own save or open dialog. The window never names one.
+  const files = {
+    pickSave: async (suggestedName: string): Promise<string | undefined> => {
+      const win = BrowserWindow.getFocusedWindow() ?? undefined;
+      const r = await (win ? dialog.showSaveDialog(win, { title: "Save the backup file", defaultPath: join(app.getPath("documents"), suggestedName), filters: [{ name: "OpenDiag backup", extensions: ["odbk"] }], properties: ["createDirectory", "showOverwriteConfirmation"] }) : dialog.showSaveDialog({ title: "Save the backup file", defaultPath: join(app.getPath("documents"), suggestedName), filters: [{ name: "OpenDiag backup", extensions: ["odbk"] }], properties: ["createDirectory", "showOverwriteConfirmation"] }));
+      return r.canceled ? undefined : r.filePath;
+    },
+    pickOpen: async (): Promise<string | undefined> => {
+      const win = BrowserWindow.getFocusedWindow() ?? undefined;
+      const o = { title: "Open a backup file", defaultPath: app.getPath("documents"), filters: [{ name: "OpenDiag backup", extensions: ["odbk"] }], properties: ["openFile" as const] };
+      const r = await (win ? dialog.showOpenDialog(win, o) : dialog.showOpenDialog(o));
+      return r.canceled ? undefined : r.filePaths[0];
+    },
+  };
+  proSession = new ProSession(join(userData, "pro"), { files, mirrorDir: SMOKE ? join(userData, "backup-copies") : join(app.getPath("documents"), "OpenDiag backup copies"), update });
   dispatcher = createProDispatcher(proSession);
   lockDownSession();
   registerIpc();

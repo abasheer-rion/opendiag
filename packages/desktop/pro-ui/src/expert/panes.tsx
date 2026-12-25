@@ -12,6 +12,7 @@ import { ScanPane } from "./scan-pane.tsx";
 import { FaultPane } from "./fault-pane.tsx";
 import { DidPane } from "./did-pane.tsx";
 import { SourcesPane } from "./sources-pane.tsx";
+import { HistoryPane } from "./history-pane.tsx";
 import { CodingPane } from "./coding-pane.tsx";
 import { RulesPane } from "./rules-pane.tsx";
 import { SrsPane } from "./srs-pane.tsx";
@@ -210,6 +211,7 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
 
   if (id === "work:rules") return <RulesPane rules={ctx.rules} />;
 
+  if (id === "work:history") return <HistoryPane api={ctx.api} resetKey={ctx.vehicleAt} />;
   if (id === "work:sources") return <SourcesPane api={ctx.api} now={ctx.now} resetKey={ctx.vehicleAt} />;
 
   if (address !== undefined && !mod) {

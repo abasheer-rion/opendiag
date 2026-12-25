@@ -7,10 +7,22 @@ import type { SourcesReply } from "./expert/source-rules.ts";
 import type { LookFrameReply } from "./expert/console-rules.ts";
 import type { CodingViewReply } from "./expert/coding-rules.ts";
 import type { Rule, RulesReply } from "./expert/rules-rules.ts";
-import type { CheckTile, ClearPlan, ClearRun, FaultRow, JobReport, ProAdapter, ProFeature, SrsHistoryItem, SrsLabel, SrsLamp, SrsReply } from "../../../core/src/pro/index.ts";
+import type { CheckTile, ClearPlan, ClearRun, CompareReply, FaultRow, HistoryCheck, HistoryView, JobReport, ProAdapter, ProFeature, SrsHistoryItem, SrsLabel, SrsLamp, SrsReply } from "../../../core/src/pro/index.ts";
 import type { SrsCaseId } from "../../../core/src/pro/srs-sim.ts";
 
-export type { SrsHistoryItem, SrsReply };
+export type { CompareReply, HistoryCheck, HistoryView, SrsHistoryItem, SrsReply };
+
+/** How the backup taken when a real car connected went. `not-yet` until a real car has been connected. */
+export interface ConnectBackup { state: "saved" | "fresh-exists" | "nothing-readable" | "failed" | "not-yet"; at: string; message: string; backupIds: string[] }
+export interface HistoryStatusReply { vin: string; connected: boolean; check?: HistoryCheck; lastScan?: { seq: number; t: string }; connectBackup: ConnectBackup }
+export interface HistoryViewReply { vin: string; connected: boolean; mode: "practice" | "real-car"; check?: HistoryCheck; view?: HistoryView }
+export interface FiledReply { ok: boolean; seq?: number; scanId?: string; message: string }
+export interface BackupCar { vin: string; vinHash: string; copies: number; historyRecords: number | null; connected: boolean }
+export interface BackupListReply { cars: BackupCar[]; problem?: string }
+export interface ExportReply { ok: boolean; cancelled?: boolean; message: string; path?: string; backups?: number; historyRecords?: number; bytes?: number }
+export interface PreviewReply { ok: boolean; cancelled?: boolean; message: string; meta?: { vinHash: string; label: string; backups: number; historyRecords: number; appVersion: string; created: string }; vin?: string; matchesConnected?: boolean | null; items?: { seq: number; kind: string; label: string; created: string; duplicate: boolean }[]; toAdd?: number; duplicates?: number; history?: { records: number; action: string } }
+export interface ImportReply { ok: boolean; cancelled?: boolean; message: string; added?: number; skippedDuplicates?: number; historyWritten?: number; matchesConnected?: boolean | null }
+export interface PruneReply { ok: boolean; cancelled?: boolean; message: string; moved?: number; kept?: number; path?: string }
 
 export interface ModuleRow {
   address: number;
@@ -24,7 +36,7 @@ export interface ModuleRow {
   protected: boolean;
   reason?: string;
 }
-export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string }
+export interface Vehicle { vin: string; model: string; adapter: ProAdapter; modules: ModuleRow[]; battery: string; history?: { ok: boolean; message: string } }
 export interface ModuleFaultsReply { address: number; answered: boolean; faults: FaultRow[]; name: string; protected: boolean; reason?: string; rawHex?: string; availability?: number }
 export interface FaultRecordReply { raw: string; snapshotHex?: string; extendedHex?: string }
 /** What the running job is doing, as the session reports it. Only `putting-back` cannot be stopped. */
@@ -196,6 +208,26 @@ export interface ProApi {
   updateCheck(): Promise<UpdateReply>;
   /** Opens the download page from the last check in the system browser. Downloads and installs nothing. */
   updateOpen(): Promise<{ opened: boolean; message: string }>;
+  /** Look only: the history file check for this car, the newest scan, and how the backup at connect went. */
+  historyStatus(): Promise<HistoryStatusReply>;
+  /** Look only: the history worked out for the screen. */
+  historyView(): Promise<HistoryViewReply>;
+  /** Look only: two scans of this car side by side. */
+  historyCompare(a: { a: number; b: number }): Promise<CompareReply>;
+  /** Reads the car with the read-only link and files the scan. */
+  historyScan(): Promise<FiledReply>;
+  /** Exports the history to a file the owner picks, reads it back, then moves older records aside. Deletes nothing. */
+  historyPrune(a: { keepLast: number; passphrase: string; again: string; confirm: true }): Promise<PruneReply>;
+  /** Look only: the cars that have saved copies on this computer. */
+  backupList(): Promise<BackupListReply>;
+  /** A read-only backup of the coding data we can read, saved and checked. */
+  backupNow(): Promise<ConnectBackup>;
+  /** Seals the saved copies into one passphrase-locked file at a place the owner picks in a dialog. */
+  backupExport(a: { vin: string; history: boolean; passphrase: string; again: string }): Promise<ExportReply>;
+  /** Opens a backup file with its passphrase and says what is in it. Writes nothing. */
+  backupPreview(a: { passphrase: string }): Promise<PreviewReply>;
+  /** Restores the saved copies from a backup file into the vault. Never writes to a car. */
+  backupImport(a: { passphrase: string; history?: boolean; confirm: true }): Promise<ImportReply>;
 }
 
 export type UpdateReply =
@@ -214,6 +246,8 @@ const CHANNEL: Record<keyof ProApi, string> = {
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
   faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save", srsRead: "pro:srs-read", srsHistory: "pro:srs-history",
   updateCheck: "pro:update-check", updateOpen: "pro:update-open",
+  historyStatus: "pro:history-status", historyView: "pro:history-view", historyCompare: "pro:history-compare", historyScan: "pro:history-scan", historyPrune: "pro:history-prune",
+  backupList: "pro:backup-list", backupNow: "pro:backup-now", backupExport: "pro:backup-export", backupPreview: "pro:backup-preview", backupImport: "pro:backup-import",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

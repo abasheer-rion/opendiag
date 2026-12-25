@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseFindAdapters, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseBackupExport, parseBackupImport, parseBackupPreview, parseFindAdapters, parseHistoryCompare, parseHistoryPrune, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
@@ -125,6 +125,33 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.updateOpen:
           noArgs(args, "update-open");
           return s.updateOpen();
+        case PRO_CHANNELS.historyStatus:
+          noArgs(args, "history-status");
+          return s.historyStatus();
+        case PRO_CHANNELS.historyView:
+          noArgs(args, "history-view");
+          return s.historyView();
+        case PRO_CHANNELS.historyCompare: {
+          const a = parseHistoryCompare(args);
+          return s.historyCompare(a.a, a.b);
+        }
+        case PRO_CHANNELS.historyScan:
+          noArgs(args, "history-scan");
+          return s.historyScan();
+        case PRO_CHANNELS.historyPrune:
+          return s.historyPrune(parseHistoryPrune(args));
+        case PRO_CHANNELS.backupList:
+          noArgs(args, "backup-list");
+          return s.backupList();
+        case PRO_CHANNELS.backupNow:
+          noArgs(args, "backup-now");
+          return s.backupNow();
+        case PRO_CHANNELS.backupExport:
+          return s.backupExport(parseBackupExport(args));
+        case PRO_CHANNELS.backupPreview:
+          return s.backupPreview(parseBackupPreview(args));
+        case PRO_CHANNELS.backupImport:
+          return s.backupImport(parseBackupImport(args));
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
         case PRO_CHANNELS.assistStart:

@@ -522,7 +522,7 @@ export function checkSkips(ctx: Ctx): Finding[] {
 
 // ---------- channels (IPC) ----------
 
-export interface ChannelEntry { name: string; class: "read" | "look-only" | "write" | "network"; method?: string; file?: string; armed_via?: string[]; note: string }
+export interface ChannelEntry { name: string; class: "read" | "look-only" | "write-local" | "file-dialog" | "write" | "network"; method?: string; file?: string; armed_via?: string[]; note: string }
 
 /** A method body in a class source: from "  name(" or "  async name(" at two spaces to the closing "  }". */
 export function methodBody(text: string, name: string): string | undefined {
@@ -551,11 +551,11 @@ export function checkChannels(ctx: Ctx, names: { main: readonly string[]; pro: r
   for (const c of doc.channels) {
     if (listed.has(c.name)) out.push(f("IPC", `channel ${c.name} is listed twice`));
     listed.set(c.name, c);
-    if (!["read", "look-only", "write", "network"].includes(c.class)) out.push(f("IPC", `channel ${c.name}: class "${c.class}" is not read, look-only, write or network`));
+    if (!["read", "look-only", "write-local", "file-dialog", "write", "network"].includes(c.class)) out.push(f("IPC", `channel ${c.name}: class "${c.class}" is not read, look-only, write-local, file-dialog, write or network`));
     if (typeof c.note !== "string" || c.note.trim().length < 8) out.push(f("IPC", `channel ${c.name} needs a note`));
   }
   const live = new Set([...names.main, ...names.pro]);
-  for (const n of live) if (!listed.has(n)) out.push(f("IPC", `channel ${n} exists in the code but is not in ${SAFETY.channels}: classify it (read, look-only, write or network) and have it reviewed`));
+  for (const n of live) if (!listed.has(n)) out.push(f("IPC", `channel ${n} exists in the code but is not in ${SAFETY.channels}: classify it (read, look-only, write-local, file-dialog, write or network) and have it reviewed`));
   for (const n of listed.keys()) if (!live.has(n)) out.push(f("IPC", `channel ${n} is in ${SAFETY.channels} but not in the code: remove it`));
   for (const n of names.main) if (listed.get(n)?.class === "write") out.push(f("IPC", `channel ${n} is on the plain desktop list and is class write. That list may never write`));
 

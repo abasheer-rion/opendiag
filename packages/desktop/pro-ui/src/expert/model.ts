@@ -103,7 +103,7 @@ export function buildTree(vehicle?: Vehicle, scan?: readonly ScanRow[], hidden?:
       de: "Arbeit",
       en: "Work",
       built: true,
-      children: [leaf("work:jobs", "Aufträge", "Jobs", "R", true), leaf("work:backups", "Sicherung", "Backups", "R", true), leaf("work:sources", "Datenquellen", "Data sources", "R", true), leaf("work:rules", "Ignorieren", "Rules", "R", true), leaf("work:journal", "Diagnoseprotokoll", "Diagnosis log", "R", false, "not in this build")],
+      children: [leaf("work:jobs", "Aufträge", "Jobs", "R", true), leaf("work:backups", "Sicherung", "Backups", "R", true), leaf("work:history", "Verlauf", "History", "R", true), leaf("work:sources", "Datenquellen", "Data sources", "R", true), leaf("work:rules", "Ignorieren", "Rules", "R", true), leaf("work:journal", "Diagnoseprotokoll", "Diagnosis log", "R", false, "not in this build")],
     },
   ];
 }

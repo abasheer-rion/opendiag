@@ -1,0 +1,13 @@
+/* The history and backup-file screens. Tokens only: green is ok, yellow is warn, red is alert. Nothing here moves. */
+.hs-line { margin: 0; display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-2); }
+.hs-line svg { flex: none; margin-top: 3px; }
+.hs-line.ok { border-color: var(--ok); color: var(--ok); }
+.hs-line.warn { border-color: var(--warn); color: var(--warn); }
+.hs-line.alert { border-color: var(--alert); color: var(--alert); }
+.hs-pad { padding: var(--space-3) var(--space-4); margin: 0; }
+.hs-scan { display: grid; grid-template-columns: 24px 56px 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); cursor: pointer; }
+.hs-scan:first-child { border-top: 0; }
+.hs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.hs-form { display: grid; gap: var(--space-3); max-width: 520px; }
+.hs-meter { max-width: 520px; }
+.hs-result { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

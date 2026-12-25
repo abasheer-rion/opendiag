@@ -1445,6 +1445,148 @@
    "tests": [
     "packages/desktop/test/pro-update.test.ts"
    ]
+  },
+  {
+   "id": "M-098",
+   "tier": "quick",
+   "file": "packages/core/src/pro/backup-archive.ts",
+   "find": "d.setAuthTag(p.tag);",
+   "replace": "void p.tag;",
+   "why": "the backup file opens without checking its seal",
+   "requirements": [
+    "SR-111"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-099",
+   "tier": "quick",
+   "file": "packages/core/src/pro/backup-archive.ts",
+   "find": "d.setAAD(p.head);",
+   "replace": "void p.head;",
+   "why": "the header is no longer sealed with the file, so it can be edited",
+   "requirements": [
+    "SR-111"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-100",
+   "tier": "quick",
+   "file": "packages/core/src/pro/passphrase.ts",
+   "find": "export const MIN_PASSPHRASE = 12;",
+   "replace": "export const MIN_PASSPHRASE = 1;",
+   "why": "a one-letter passphrase is accepted for a backup file",
+   "requirements": [
+    "SR-110"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts",
+    "packages/desktop/test/pro-history-ui.test.ts"
+   ]
+  },
+  {
+   "id": "M-101",
+   "tier": "quick",
+   "file": "packages/core/src/pro/backup-bundle.ts",
+   "find": "if (vinHash(plain.vin) !== meta.vinHash)",
+   "replace": "if (false as boolean)",
+   "why": "a file whose label names another car is accepted",
+   "requirements": [
+    "SR-112"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-102",
+   "tier": "quick",
+   "file": "packages/core/src/pro/backup-bundle.ts",
+   "find": "if (inFile.has(k)) it.duplicate = true;",
+   "replace": "void inFile;",
+   "why": "a copy that is already here is added again",
+   "requirements": [
+    "SR-112"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-103",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "if (!sameHex(r.prev, prev)) return bad(\"a record does not follow the one before it\");",
+   "replace": "void prev;",
+   "why": "a dropped or swapped history record is no longer noticed",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-104",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "if (!sameHex(recordSha(r), r.sha)) return bad(\"a record was changed after it was saved\");",
+   "replace": "void r.sha;",
+   "why": "an edited history record is trusted",
+   "requirements": [
+    "SR-113"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-105",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-view.ts",
+   "find": "if (q.km < p.km) {",
+   "replace": "if (false as boolean) {",
+   "why": "a drop in mileage is no longer shown",
+   "requirements": [
+    "SR-114"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts",
+    "packages/desktop/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-106",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "if (o.confirm !== true) throw new HistoryError(\"Moving records aside needs an explicit yes.\");",
+   "replace": "void o.confirm;",
+   "why": "history is moved aside without the owner's yes",
+   "requirements": [
+    "SR-115"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
+  },
+  {
+   "id": "M-107",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-store.ts",
+   "find": "!sameHex(o.proof.headSha, check.head)",
+   "replace": "false",
+   "why": "history is moved aside without a verified export of exactly that history",
+   "requirements": [
+    "SR-115"
+   ],
+   "tests": [
+    "packages/core/test/pro-history.test.ts"
+   ]
   }
  ]
 }
