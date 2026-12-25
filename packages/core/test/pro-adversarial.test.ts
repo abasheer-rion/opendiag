@@ -282,7 +282,9 @@ test("architecture: the only code that calls a link's request is the short list 
     .sort();
   const reviewed = [
     "core/src/ble.ts", "core/src/client.ts", "core/src/doctor.ts", "core/src/dtc-detail.ts", "core/src/freeze.ts", "core/src/pro/checks-lib.ts", "core/src/pro/checks.ts",
-    "core/src/pro/faults.ts", "core/src/pro/nrc.ts", "core/src/pro/safe-link.ts", "core/src/readiness.ts", "core/src/trace.ts", "core/src/transport.ts",
+    "core/src/pro/faults.ts", "core/src/pro/nrc.ts", "core/src/pro/safe-link.ts",
+    // The airbag investigator: only 0x19 and 0x22 frames, behind its own look-only wrapper (a test sweeps it).
+    "core/src/pro/srs-read.ts", "core/src/readiness.ts", "core/src/trace.ts", "core/src/transport.ts",
     "lab/src/engine.ts", "lab/src/plan.ts", "lab/src/twin.ts", "lab/src/write-transport.ts",
     // The Expert frame console: one `this.safe.request` in `lookFrame`, after an allowlist check, on the read-only link (a test pins it).
     "desktop/src/pro/session.ts",

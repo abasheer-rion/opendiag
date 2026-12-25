@@ -29,7 +29,7 @@ export class MemoryStorage implements VaultStorage {
   }
 }
 
-export type VaultKind = "fault-snapshot" | "adaptations" | "coding-backup" | "clear-report" | "coding-change" | "checklist";
+export type VaultKind = "fault-snapshot" | "adaptations" | "coding-backup" | "clear-report" | "coding-change" | "checklist" | "srs-snapshot";
 
 export interface VaultEntry {
   schema: 1;

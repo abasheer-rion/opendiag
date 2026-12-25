@@ -49,6 +49,8 @@ function moduleNode(m: Vehicle["modules"][number]): TNode {
     children: [
       leaf(`${id}:identity`, "Identifikation", "Identity", "R", true),
       leaf(`${id}:faults`, "Fehlerspeicher", "Faults", "R", true),
+      // The airbag module gets its investigation beside its fault list. Look only.
+      ...(m.address === 0x01 ? [leaf(`${id}:srs`, "Airbag-Untersuchung", "Airbag (SRS) investigation", "R", true)] : []),
       leaf(`${id}:live`, "Istwerte", "Live values", "R", true),
       leaf(`${id}:actuators`, "Stellglieder", "Actuators", "X", false, "catalogue only, nothing can be sent"),
       leaf(`${id}:coding`, "Codierung", "Coding", prot ? "X" : "W", true),
