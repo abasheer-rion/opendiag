@@ -2,7 +2,7 @@
 
 Binding for every change to OpenDiag Pro. Written as an algorithm: follow the numbers, obey the stop conditions. If a step cannot be done, the answer is **blocked**, never "probably fine".
 
-**What is honest here.** No real car or adapter has run any of this. Several steps below name tools that do not exist yet (the CI gate, the mutation check). They are marked **[TO BUILD]**. Until they exist, the step is done by hand and its evidence is written in the pull request. Nothing here loosens `pro-safe-mode.md`, `pro-checks.md`, `failsafe-coding-spec.md` or `read-and-write-rules.md`. Where two documents differ, the stricter one applies.
+**What is honest here.** No real car or adapter has run any of this. The CI gate (`pnpm safety`), the mutation check (`pnpm safety:mutate`) and the golden-wire check (`pnpm safety:golden`) now exist and run as the required `safety` job. They are text and behaviour checks, not proofs: where a scan is a heuristic, its message says so. Anything the tools cannot check is still done by hand and its evidence is written in the pull request. Nothing here loosens `pro-safe-mode.md`, `pro-checks.md`, `failsafe-coding-spec.md` or `read-and-write-rules.md`. Where two documents differ, the stricter one applies.
 
 Registers this protocol uses (machine readable, pinned by `packages/core/test/safety-registers.test.ts`):
 
@@ -75,17 +75,17 @@ Every finding of severity S1 or S2 is fixed, and the same reviewer (fresh contex
 Run `pnpm typecheck`, `pnpm test`, `pnpm sim:smoke` on a clean checkout of the branch merged with current `main`. Repeat after any rebase.
 - *Stop:* any red. A safety test that fails once and passes on a second run is a flaky test: it is a defect (Part 4, S2), the run counts as red, and the change is blocked until the flake is found.
 
-**Step 9. Mutation check [TO BUILD].**
+**Step 9. Mutation check.**
 For each guard you changed or relied on, remove or invert it in a scratch copy (change a `<` to `<=`, delete a refusal, return `ok: true`, widen a list). The test suite must go red. A mutation that leaves the suite green is a missing test, a finding of severity S2.
-Until a tool exists, do five hand mutations per changed guard, chosen by the reviewer, and paste the command and the red test name into the PR.
+`pnpm safety:mutate:quick` runs the listed mutants in `docs/safety/mutants.json` on a scratch copy (the full set runs nightly). A surviving mutant, or one that breaks the build, fails the run. A new guard needs a new mutant in that file in the same change. Beyond the list, do five hand mutations per changed guard, chosen by the reviewer, and paste the command and the red test name into the PR.
 - Standard mutations: delete the guard; invert its condition; change a limit by one; replace `ok: false` with `ok: true`; make the time check always pass; skip the lock check; skip the read-back; swallow the exception.
 
 **Step 10. Fuzz check.**
 Run the existing fuzzers (`pro-adversarial`, `pro-assist-fuzz`, `pro-expert-fuzz`, `pro-assist-hostile`) as part of `pnpm test`. If the change adds an input surface (a channel, a frame kind, a pack field, a file the app reads), extend a fuzzer to cover it in the same change, and prove the fuzzer saw traffic (the existing fuzz does this; copy that check).
 - *Stop:* a new input surface with no fuzz case.
 
-**Step 11. Golden-wire check [TO BUILD].**
-For jobs that send frames (assisted job, clear, canary, restore), record the exact bytes sent on the simulator and keep them in a fixture. A change that alters the bytes shows up as a fixture diff the reviewer must read byte by byte. Until built, the reviewer reads the frame log (`frame-log.ts`) from a simulator run and lists every service id sent.
+**Step 11. Golden-wire check.**
+For jobs that send frames (assisted job, clear, canary, restore), `pnpm safety:golden` records the kind of every frame (service id, and sub-function where it matters) sent in each simulator scenario and compares it with `docs/safety/golden-wire.json`. A new kind of frame fails the run until the file is updated in a reviewed change, with a reason. It checks kinds, not every byte: the reviewer still reads the frame log for a change that alters data.
 - *Stop:* any byte sequence in the diff that the reviewer cannot explain.
 
 **Step 12. Simulator soak.**
@@ -211,8 +211,8 @@ Prompts to copy (replace the angle brackets):
 
 Written plainly so nobody assumes otherwise.
 
-- The CI gate that enforces Part 1 (classification, evidence, reviewer separation) **[TO BUILD]**. Today the protocol is followed by hand.
-- A mutation tool **[TO BUILD]**, and golden-wire fixtures **[TO BUILD]**.
+- The CI gate checks that a review record exists, is complete, matches the files, and names someone other than the builder. It cannot tell whether the review was any good, and a name in a file is not a login. The branch protection rules below are what stop a self-approval.
+- The mutation list and the golden-wire file are only as wide as what was listed. A guard with no mutant is not checked by the tool.
 - Branch protection on `main` was not inspected. It must require CI and a review from someone other than the author.
 - Everything that needs a real car: the block layout, the voltage floor, the timing numbers, the behaviour of the FEM, the adapter's honesty.
 - Suspected defect: restore does not check that a saved copy belongs to the connected car (H-019, SR-059). Needs a verify-and-fix under Part 1.

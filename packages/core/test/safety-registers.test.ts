@@ -51,7 +51,7 @@ test("hazard severity and status are from the scale, and an S1 hazard is never '
   }
 });
 
-test("every requirement cites code that exists and tests that exist", () => {
+test("[SR-071] every requirement cites code that exists and tests that exist", () => {
   for (const r of reqs) {
     for (const f of r.code) assert.ok(existsSync(join(root, f)), `${r.id}: missing code file ${f}`);
     for (const t of r.tests) {

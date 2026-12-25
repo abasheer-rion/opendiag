@@ -14,9 +14,9 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 ## Summary
 
 - 85 requirements.
-- tested: 63
-- partial: 8
-- untested: 8
+- tested: 66
+- partial: 9
+- untested: 4
 - manual: 6
 
 ## Not yet proven by an automated test
@@ -24,15 +24,12 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 | Id | Status | What is missing |
 |---|---|---|
 | SR-004 | partial | Checksum arithmetic is tested end to end in the simulator. The pack rule for the real FEM is a guess and unverified on a car. |
-| SR-032 | untested | Numbers are guesses. No test pins the value, and no real car has validated them. Add a constants test and a stage-4 evidence record. |
+| SR-032 | partial | The numbers are now pinned by a test, so loosening them fails. They are still guesses: no real car has validated them. A stage-4 evidence record is still missing. |
 | SR-033 | partial | Check logic is tested on the simulator. Real signals are unproven. |
 | SR-048 | partial | Blocked fixtures exist under packages/core/test/fixtures/packs/blocked; the tests are pack-wide, not specific to Pro entries. |
 | SR-059 | untested | A car-number check on restore is not pinned by a test of its own. Verify and add a test. |
 | SR-061 | untested | Atomic replace is tested for the lease file (pro-lock), not directly for the vault disk adapter. Add a test. |
 | SR-062 | partial | probe() exists and is simulated; a real full disk is not tested. |
-| SR-069 | untested | No mutation testing exists. Required by PROTOCOLS.md step 9. |
-| SR-070 | untested | The gate script is not written yet (next task). Until then the protocol is by convention. |
-| SR-072 | untested | No check for test.skip or retries in safety tests. To be added with the gate. |
 | SR-073 | manual | Exists in ci.yml. Branch protection requiring it is a GitHub setting that was not inspected. |
 | SR-074 | manual | CI uses --frozen-lockfile. No dependency review or provenance exists. |
 | SR-075 | untested | Process rule, not machine-checked. |
@@ -324,14 +321,15 @@ The app shall: Between writes the battery shall be read on every tick, and two m
 - Tests: 
   - `packages/core/test/pro-mvp-link.test.ts::battery: between writes it is read on every tick`
 
-### SR-032 (power, untested)
+### SR-032 (power, partial)
 
 The app shall: The 12.5 V floor and the sag limit shall be at least as strict as the first-car protocol and shall be checked against a real car before stage 4.
 
 - Controls hazards: H-006
 - Code: `packages/core/src/pro/checks.ts`
-- Tests: none
-- Note: Numbers are guesses. No test pins the value, and no real car has validated them. Add a constants test and a stage-4 evidence record.
+- Tests: 
+  - `packages/core/test/safety-constants.test.ts::the battery floor is at least 12.5 V`
+- Note: The numbers are now pinned by a test, so loosening them fails. They are still guesses: no real car has validated them. A stage-4 evidence record is still missing.
 
 ### SR-033 (power, partial)
 
@@ -645,23 +643,28 @@ The app shall: Hostile arguments to every channel, with Real car mode on or off,
   - `packages/desktop/test/pro-expert-fuzz.test.ts::fuzz: the merged channel set includes every assisted-job channel`
   - `packages/desktop/test/pro-expert-fuzz.test.ts::fuzz: the runs above really did put reads on the wire`
 
-### SR-069 (meta, untested)
+### SR-069 (meta, tested)
 
 The app shall: Every guard that gates a write shall have at least one test that fails when the guard is removed (a mutation check).
 
 - Controls hazards: H-023
-- Code: none
-- Tests: none
-- Note: No mutation testing exists. Required by PROTOCOLS.md step 9.
+- Code: `scripts/safety-mutate.ts`, `docs/safety/mutants.json`
+- Tests: 
+  - `packages/core/test/safety-gate.test.ts::the mutation tool kills a mutant the tests notice`
+  - `packages/core/test/safety-gate.test.ts::a failing test is a kill, a green run is a survivor`
+  - `packages/core/test/safety-gate.test.ts::the mutant list: a mutant whose text is gone`
 
-### SR-070 (process, untested)
+### SR-070 (process, tested)
 
 The app shall: A change that touches a critical path shall be classified, carry the evidence its class requires, and be reviewed by someone other than the builder, enforced by an automated gate in CI.
 
 - Controls hazards: H-022, H-044
-- Code: `docs/safety/critical-paths.json`, `docs/safety/PROTOCOLS.md`
-- Tests: none
-- Note: The gate script is not written yet (next task). Until then the protocol is by convention.
+- Code: `docs/safety/critical-paths.json`, `docs/safety/PROTOCOLS.md`, `scripts/safety-gate.ts`, `scripts/safety/checks.ts`, `.github/workflows/ci.yml`
+- Tests: 
+  - `packages/core/test/safety-gate.test.ts::a change to the ceiling with no review record fails closed`
+  - `packages/core/test/safety-gate.test.ts::a review by the builder`
+  - `packages/core/test/safety-gate.test.ts::an expired waiver fails`
+  - `packages/core/test/safety-gate.test.ts::a new channel that is not in the reviewed list fails`
 
 ### SR-071 (process, tested)
 
@@ -673,14 +676,15 @@ The app shall: Every requirement shall cite code that exists and tests that exis
   - `packages/core/test/safety-registers.test.ts::every requirement cites code that exists`
 - Note: Pinned by packages/core/test/safety-registers.test.ts.
 
-### SR-072 (process, untested)
+### SR-072 (process, tested)
 
 The app shall: A safety test shall never be retried to green, skipped, or edited to match a defect.
 
 - Controls hazards: H-022, H-040
-- Code: `.github/workflows/ci.yml`
-- Tests: none
-- Note: No check for test.skip or retries in safety tests. To be added with the gate.
+- Code: `scripts/safety/checks.ts`, `.github/workflows/ci.yml`
+- Tests: 
+  - `packages/core/test/safety-gate.test.ts::a skipped, to-do or only-ed safety test fails`
+  - `packages/core/test/safety-gate.test.ts::an unresolved safety marker in code fails`
 
 ### SR-073 (process, manual)
 

@@ -446,9 +446,9 @@
     "SR-068",
     "SR-069"
    ],
-   "residual_risk": "Cannot be zero. Reduced by fuzz, architecture test, and independent review. No mutation testing exists yet.",
+   "residual_risk": "Cannot be zero. Reduced by fuzz, architecture test, and independent review. A mutation check now covers the listed guards, not every guard.",
    "status": "open",
-   "open_gaps": "No mutation check. Fuzz covers the frame ceiling and channels, not every guard."
+   "open_gaps": "The mutation check covers only the listed guards. Fuzz covers the frame ceiling and channels, not every guard."
   },
   {
    "id": "H-024",

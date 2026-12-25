@@ -41,7 +41,7 @@ function everyCall(s: ProSession): [string, () => Promise<unknown>][] {
   ];
 }
 
-test("while an assisted job runs, every look, every other job and a reconnect turn away, and the job's own frames are the only writes", async () => {
+test("[SR-015][SR-076] while an assisted job runs, every look, every other job and a reconnect turn away, and the job's own frames are the only writes", async () => {
   await withRig(async (x) => {
     const calls = everyCall(x.s);
     const replies: Promise<{ name: string; why: string }>[] = [];
@@ -68,7 +68,7 @@ test("while an assisted job runs, every look, every other job and a reconnect tu
   });
 });
 
-test("an assisted job does not begin while a scan, a read, a probe, a job or another window is holding the car, and the refusal leaves nothing half started", async () => {
+test("[SR-043] an assisted job does not begin while a scan, a read, a probe, a job or another window is holding the car, and the refusal leaves nothing half started", async () => {
   await withRig(async (x) => {
     const priv = x.s as unknown as { looking: boolean; scanning: boolean; active: unknown; lockView: () => unknown };
     for (const [flag, why] of [["looking", /read of data identifiers/], ["scanning", /scan is running/], ["active", /job is running/]] as const) {

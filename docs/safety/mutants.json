@@ -1,0 +1,987 @@
+{
+ "version": 1,
+ "note": "One small wrong change to guard code per entry. scripts/safety-mutate.ts applies each in a scratch copy and runs the targeted tests; a mutant the tests do not notice survives and fails the run. 'quick' mutants run on every pull request, all of them nightly. The text to change must occur exactly once in the file: if the source moves, the gate says so.",
+ "min_total": 40,
+ "min_quick": 20,
+ "must_cover": [
+  "packages/core/src/pro/ceiling.ts",
+  "packages/core/src/pro/safe-link.ts",
+  "packages/core/src/pro/gate.ts",
+  "packages/core/src/pro/checks.ts",
+  "packages/core/src/pro/jobs.ts",
+  "packages/lab/src/engine.ts",
+  "packages/desktop/src/pro/session.ts",
+  "packages/desktop/src/pro/coding.ts",
+  "packages/core/src/pro/lock.ts",
+  "packages/core/src/pro/clear.ts",
+  "packages/core/src/pro/vault.ts",
+  "packages/core/src/pro/frame-log.ts",
+  "packages/core/src/pro/nrc.ts"
+ ],
+ "mutants": [
+  {
+   "id": "M-001",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "const LOOKING = new Set([0x01, 0x02, 0x03, 0x07, 0x09, 0x0a, 0x19, 0x22]);",
+   "replace": "const LOOKING = new Set([0x01, 0x02, 0x03, 0x07, 0x09, 0x0a, 0x19, 0x22, 0x31]);",
+   "why": "widen the read list so routines pass",
+   "requirements": [
+    "SR-001"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-002",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "return refuse(\"service-not-listed\", `Service ${hexOf(sid)} is not on the list of allowed requests.`);",
+   "replace": "return OK;",
+   "why": "let any unlisted service through",
+   "requirements": [
+    "SR-001"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-003",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (sub === 0x02) return refuse(\"programming-session\", \"The programming session is never opened by this app, by design.\");",
+   "replace": "if (sub === 0x02) return OK;",
+   "why": "allow the programming session",
+   "requirements": [
+    "SR-003"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-004",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (sub !== 0x03) return refuse(\"session-type\",",
+   "replace": "if (false) return refuse(\"session-type\",",
+   "why": "allow any other session type with a grant",
+   "requirements": [
+    "SR-003"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-005",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (target !== grant.target) return refuse(",
+   "replace": "if (false) return refuse(",
+   "why": "drop the wrong-module check",
+   "requirements": [
+    "SR-002"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-006",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (!(now < grant.expiresAt)) return refuse(\"expired\", \"The time allowed for writing has run out.\");",
+   "replace": "if (false) return refuse(\"expired\", \"The time allowed for writing has run out.\");",
+   "why": "drop the time limit on a write grant",
+   "requirements": [
+    "SR-017"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-007",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (!(now < grant.expiresAt)) return refuse(\"expired\", \"The time allowed for writing has run out.\");",
+   "replace": "if (!(now <= grant.expiresAt)) return refuse(\"expired\", \"The time allowed for writing has run out.\");",
+   "why": "one tick too long on the time limit",
+   "requirements": [
+    "SR-017"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-008",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "& ~(entry.mask[i] as number) & 0xff",
+   "replace": "& 0x00",
+   "why": "ignore which bits a write may change",
+   "requirements": [
+    "SR-002"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-009",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (value.length !== entry.len || entry.saved.length !== entry.len || entry.mask.length !== entry.len) {",
+   "replace": "if (entry.saved.length !== entry.len || entry.mask.length !== entry.len) {",
+   "why": "drop the exact block length check",
+   "requirements": [
+    "SR-006"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-010",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (group !== CLEAR_ALL_CODES) return refuse(",
+   "replace": "if (false) return refuse(",
+   "why": "allow a clear of a narrower group",
+   "requirements": [
+    "SR-049"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-011",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (!c.targets.has(target)) return refuse(",
+   "replace": "if (false) return refuse(",
+   "why": "allow a clear of a module not on the list",
+   "requirements": [
+    "SR-049"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-012",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (grant?.security !== \"sim-key\") return refuse(\"security-key\"",
+   "replace": "if (false) return refuse(\"security-key\"",
+   "why": "allow an unlock key on any link",
+   "requirements": [
+    "SR-044"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-013",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "return data.length === 2 && grant && grant.security !== \"none\" ? OK",
+   "replace": "return true ? OK",
+   "why": "allow a seed request when the grant says none",
+   "requirements": [
+    "SR-044"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-014",
+   "tier": "quick",
+   "file": "packages/core/src/pro/ceiling.ts",
+   "find": "if (grant.clear) return refuse(\"no-grant\", \"This permission is for clearing codes only.",
+   "replace": "if (false) return refuse(\"no-grant\", \"This permission is for clearing codes only.",
+   "why": "let a clear permission open a session",
+   "requirements": [
+    "SR-049"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-015",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "const v = checkFrame(target, data, undefined, 0);",
+   "replace": "const v: ReturnType<typeof checkFrame> = { ok: true };",
+   "why": "the read-only link stops checking frames",
+   "requirements": [
+    "SR-009"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-016",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "const v = checkFrame(target, data, grant, now);",
+   "replace": "const v: ReturnType<typeof checkFrame> = { ok: true };",
+   "why": "the armed link stops checking frames against the ceiling",
+   "requirements": [
+    "SR-001"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-017",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (isWrite && !putBack && this.needsReadBack !== undefined) {",
+   "replace": "if (false) {",
+   "why": "allow a second write before the first is read back",
+   "requirements": [
+    "SR-008"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-018",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (this.cleared.has(target)) {",
+   "replace": "if (false) {",
+   "why": "allow a second clear to one module",
+   "requirements": [
+    "SR-050"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-019",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (!answers(data, resp)) throw new ReplyMismatch(`The reply from",
+   "replace": "if (false) throw new ReplyMismatch(`The reply from",
+   "why": "trust a reply that does not match its request",
+   "requirements": [
+    "SR-016"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-020",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if ((data[0] === 0x2e || data[0] === 0x14) && this.state === \"armed\" && this.o.volts) {",
+   "replace": "if (false) {",
+   "why": "skip the battery read before a write",
+   "requirements": [
+    "SR-030"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-021",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (v < w.minVolts) {",
+   "replace": "if (v > w.minVolts) {",
+   "why": "flip the battery floor comparison",
+   "requirements": [
+    "SR-030"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-022",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (this.voltsBase - v > w.sagVolts) {",
+   "replace": "if (this.voltsBase - v > w.sagVolts + 100) {",
+   "why": "make the battery sag limit unreachable",
+   "requirements": [
+    "SR-030"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-023",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (must || this.voltsMisses >= 2) this.disarm(",
+   "replace": "if (false) this.disarm(",
+   "why": "keep writing when the battery cannot be read",
+   "requirements": [
+    "SR-030"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-024",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (!(this.clock() < this.grant.expiresAt)) return this.disarm(\"expired\");",
+   "replace": "if (false) return this.disarm(\"expired\");",
+   "why": "never disarm on time",
+   "requirements": [
+    "SR-017"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-025",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (o.kind === \"adapter\" && simulated) throw new Error(",
+   "replace": "if (false) throw new Error(",
+   "why": "arm a real-adapter permission on a simulator",
+   "requirements": [
+    "SR-011"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-026",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (spec.security === \"sim-key\" && !simulated) throw new Error(",
+   "replace": "if (false) throw new Error(",
+   "why": "arm unlock keys on a real adapter",
+   "requirements": [
+    "SR-045"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-027",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "this.disarm(v.reason === \"expired\" ? \"expired\" : \"refused\", v.plain);",
+   "replace": "void 0;",
+   "why": "do not switch writing off after a refused frame",
+   "requirements": [
+    "SR-016"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-028",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "ttl <= 0 || ttl > ARM_TTL_MS)",
+   "replace": "ttl <= 0)",
+   "why": "let an option lengthen the write time limit",
+   "requirements": [
+    "SR-017"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-029",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (wait > 0) await this.sleep(wait);",
+   "replace": "void wait;",
+   "why": "skip the settle gap after a write",
+   "requirements": [
+    "SR-007"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts"
+   ]
+  },
+  {
+   "id": "M-030",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (this.state === \"ended\") throw new Disarmed(",
+   "replace": "if (false) throw new Disarmed(",
+   "why": "send after the job has ended",
+   "requirements": [
+    "SR-018"
+   ],
+   "tests": [
+    "packages/core/test/pro-ceiling.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-031",
+   "tier": "quick",
+   "file": "packages/core/src/pro/gate.ts",
+   "find": "if (mode.fSeries !== true) throw new WritesNotEnabled(NOT_F_SERIES_MESSAGE);",
+   "replace": "void 0;",
+   "why": "remove the F-series confirmation",
+   "requirements": [
+    "SR-013"
+   ],
+   "tests": [
+    "packages/core/test/pro-gate.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-032",
+   "tier": "quick",
+   "file": "packages/core/src/pro/gate.ts",
+   "find": "if (a.grade === \"car\" && mode.realCar === true) {",
+   "replace": "if (a.grade === \"car\") {",
+   "why": "write to a real car with Real car mode off",
+   "requirements": [
+    "SR-012"
+   ],
+   "tests": [
+    "packages/core/test/pro-gate.test.ts"
+   ]
+  },
+  {
+   "id": "M-033",
+   "tier": "quick",
+   "file": "packages/core/src/pro/gate.ts",
+   "find": "if (d.safetyCritical) {",
+   "replace": "if (false) {",
+   "why": "treat safety modules as writable",
+   "requirements": [
+    "SR-010"
+   ],
+   "tests": [
+    "packages/core/test/pro-gate.test.ts",
+    "packages/core/test/pro-jobs.test.ts",
+    "packages/core/test/pro-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-034",
+   "tier": "quick",
+   "file": "packages/core/src/pro/gate.ts",
+   "find": "if (d.candidates.length === 0) {",
+   "replace": "if (false) {",
+   "why": "treat unknown modules as writable",
+   "requirements": [
+    "SR-010"
+   ],
+   "tests": [
+    "packages/core/test/pro-gate.test.ts",
+    "packages/core/test/pro-jobs.test.ts",
+    "packages/core/test/pro-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-035",
+   "tier": "quick",
+   "file": "packages/core/src/pro/gate.ts",
+   "find": "use.category === \"lighting\" &&",
+   "replace": "use.category !== \"\" &&",
+   "why": "widen the body-module exception beyond lighting",
+   "requirements": [
+    "SR-010"
+   ],
+   "tests": [
+    "packages/core/test/pro-gate.test.ts",
+    "packages/core/test/pro-jobs.test.ts"
+   ]
+  },
+  {
+   "id": "M-036",
+   "tier": "quick",
+   "file": "packages/core/src/pro/checks.ts",
+   "find": "export const MIN_VOLTS = 12.5;",
+   "replace": "export const MIN_VOLTS = 9.0;",
+   "why": "lower the battery floor",
+   "requirements": [
+    "SR-032"
+   ],
+   "tests": [
+    "packages/core/test/pro-checks.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts",
+    "packages/core/test/safety-constants.test.ts"
+   ]
+  },
+  {
+   "id": "M-037",
+   "tier": "quick",
+   "file": "packages/core/src/pro/checks.ts",
+   "find": "{ id: \"engine\", label: \"Engine\", ok: rpm === 0,",
+   "replace": "{ id: \"engine\", label: \"Engine\", ok: true,",
+   "why": "write with the engine running",
+   "requirements": [
+    "SR-033"
+   ],
+   "tests": [
+    "packages/core/test/pro-checks.test.ts",
+    "packages/core/test/pro-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-038",
+   "tier": "quick",
+   "file": "packages/core/src/pro/checks.ts",
+   "find": "out.push({ id: \"battery\", label: \"Battery\", ok: v >= minVolts,",
+   "replace": "out.push({ id: \"battery\", label: \"Battery\", ok: true,",
+   "why": "write with a flat battery",
+   "requirements": [
+    "SR-030"
+   ],
+   "tests": [
+    "packages/core/test/pro-checks.test.ts",
+    "packages/core/test/pro-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-039",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "if (stopRequested()) {",
+   "replace": "if (false) {",
+   "why": "ignore Stop between steps",
+   "requirements": [
+    "SR-021"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts"
+   ]
+  },
+  {
+   "id": "M-040",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "await log.append(job.id, \"step_start\", { step: step.id, kind: step.kind });",
+   "replace": "",
+   "why": "run a step before it is journalled",
+   "requirements": [
+    "SR-023"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts"
+   ]
+  },
+  {
+   "id": "M-041",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "o.guard?.();",
+   "replace": "",
+   "why": "do not re-check Real car mode before each step",
+   "requirements": [
+    "SR-014"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts",
+    "packages/core/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-042",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "const state: JobState = allUndone ? \"rolled-back\" : \"rollback-failed\";",
+   "replace": "const state: JobState = \"rolled-back\";",
+   "why": "hide a put-back that failed",
+   "requirements": [
+    "SR-022"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts"
+   ]
+  },
+  {
+   "id": "M-043",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "if (!wrote) return end(",
+   "replace": "if (false) return end(",
+   "why": "report nothing written when a write may have landed",
+   "requirements": [
+    "SR-021"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts"
+   ]
+  },
+  {
+   "id": "M-044",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "await this.writeBlock(txn, target, did, plan.original.get(did) as Bytes, \"canary\");",
+   "replace": "",
+   "why": "skip the canary write",
+   "requirements": [
+    "SR-020"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts"
+   ]
+  },
+  {
+   "id": "M-045",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "if (!same(canary, plan.original.get(did) as Bytes)) throw new Error(",
+   "replace": "if (false) throw new Error(",
+   "why": "ignore a canary that changed the block",
+   "requirements": [
+    "SR-020"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts"
+   ]
+  },
+  {
+   "id": "M-046",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "if (!same(back, plan.intended.get(did) as Bytes)) throw new Error(",
+   "replace": "if (false) throw new Error(",
+   "why": "skip the read-back comparison",
+   "requirements": [
+    "SR-005"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts",
+    "packages/lab/test/hold-check.test.ts"
+   ]
+  },
+  {
+   "id": "M-047",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "if (volts < this.cfg.minVolts) throw new Error(`battery voltage fell",
+   "replace": "if (false) throw new Error(`battery voltage fell",
+   "why": "write on a low battery",
+   "requirements": [
+    "SR-030"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts"
+   ]
+  },
+  {
+   "id": "M-048",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "this.holdCheck?.(); // nothing goes out once the car's lock is gone",
+   "replace": "",
+   "why": "write after the car's lock is lost",
+   "requirements": [
+    "SR-041"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts",
+    "packages/lab/test/hold-check.test.ts",
+    "packages/desktop/test/pro-lock.test.ts"
+   ]
+  },
+  {
+   "id": "M-049",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "const body = expectPositive(0x2e, await this.wt.writeDid(target, did, bytes));",
+   "replace": "const body = Uint8Array.of(did >> 8, did & 0xff); await this.wt.writeDid(target, did, bytes);",
+   "why": "ignore the module's refusal of a write",
+   "requirements": [
+    "SR-022"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts"
+   ]
+  },
+  {
+   "id": "M-050",
+   "tier": "quick",
+   "file": "packages/lab/src/engine.ts",
+   "find": "if (after !== (opts.canaryOnly ? req.backup.sha256 : plan.preview.intendedSha256)) throw new Error(",
+   "replace": "if (false) throw new Error(",
+   "why": "skip the final read-back against the agreed state",
+   "requirements": [
+    "SR-005"
+   ],
+   "tests": [
+    "packages/lab/test/engine.test.ts",
+    "packages/lab/test/hold-check.test.ts"
+   ]
+  },
+  {
+   "id": "M-051",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "this.armedLink?.disarm(\"cancelled\");",
+   "replace": "",
+   "why": "Cancel does not switch writing off",
+   "requirements": [
+    "SR-021"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-controls.test.ts",
+    "packages/desktop/test/pro-safe-mode.test.ts",
+    "packages/desktop/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-052",
+   "tier": "full",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (fSeries !== true) throw new IpcRejected(\"Real car mode only works on F-series BMWs",
+   "replace": "if (false) throw new IpcRejected(\"Real car mode only works on F-series BMWs",
+   "why": "Real car mode on without the F-series tick",
+   "requirements": [
+    "SR-013"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-real-car.test.ts"
+   ]
+  },
+  {
+   "id": "M-053",
+   "tier": "full",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "return this.fSeriesConfirmed && this.carModules.includes(CAR_FEM_ADDRESS);",
+   "replace": "return this.fSeriesConfirmed;",
+   "why": "Real car mode without the body module answering",
+   "requirements": [
+    "SR-013"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-real-car.test.ts"
+   ]
+  },
+  {
+   "id": "M-054",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.armedLink?.armed) this.armedLink.disarm(\"owner\", \"Real car mode was switched off, so writing was switched off.\");",
+   "replace": "",
+   "why": "switching Real car mode off leaves writing armed",
+   "requirements": [
+    "SR-014"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-real-car.test.ts",
+    "packages/desktop/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-055",
+   "tier": "full",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (!this.realCar) throw new IpcRejected(STAGE_MESSAGE);",
+   "replace": "",
+   "why": "the per-step guard ignores Real car mode",
+   "requirements": [
+    "SR-014"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-real-car.test.ts"
+   ]
+  },
+  {
+   "id": "M-056",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "...(d.lock ? { holdCheck: () => d.lock?.assertHeld() } : {}),",
+   "replace": "",
+   "why": "the write engine is not given the lock check",
+   "requirements": [
+    "SR-041"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-lock.test.ts",
+    "packages/desktop/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-057",
+   "tier": "quick",
+   "file": "packages/core/src/pro/lock.ts",
+   "find": "if (!earlierBoot && this.o.pidAlive(lease.pid)) return { kind: \"live\", lease };",
+   "replace": "if (false) return { kind: \"live\", lease };",
+   "why": "take a lock from a live window",
+   "requirements": [
+    "SR-042"
+   ],
+   "tests": [
+    "packages/core/test/pro-lock.test.ts"
+   ]
+  },
+  {
+   "id": "M-058",
+   "tier": "quick",
+   "file": "packages/core/src/pro/clear.ts",
+   "find": "return p.protected ? (p.reason ?? \"Read only.\") : undefined;",
+   "replace": "return undefined;",
+   "why": "a clear permission may name a safety module",
+   "requirements": [
+    "SR-046"
+   ],
+   "tests": [
+    "packages/core/test/pro-clear.test.ts",
+    "packages/core/test/pro-mvp-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-059",
+   "tier": "quick",
+   "file": "packages/core/src/pro/clear.ts",
+   "find": "if (p.protected) return { ...base, willClear: false, skip: p.reason ?? \"Read only\" };",
+   "replace": "void 0;",
+   "why": "the clear plan lists a safety module as clearable",
+   "requirements": [
+    "SR-046"
+   ],
+   "tests": [
+    "packages/core/test/pro-clear.test.ts"
+   ]
+  },
+  {
+   "id": "M-060",
+   "tier": "quick",
+   "file": "packages/core/src/pro/vault.ts",
+   "find": "if ((await hashOf(e)) !== e.sha) problem = \"file was changed after it was saved\";",
+   "replace": "if (false) problem = \"file was changed after it was saved\";",
+   "why": "a changed vault file is read as good",
+   "requirements": [
+    "SR-056"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts",
+    "packages/core/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-061",
+   "tier": "quick",
+   "file": "packages/core/src/pro/vault.ts",
+   "find": "else if (e.prev !== prev) problem = \"does not follow the file before it\";",
+   "replace": "else if (false) problem = \"does not follow the file before it\";",
+   "why": "a removed or reordered vault file is not noticed",
+   "requirements": [
+    "SR-056"
+   ],
+   "tests": [
+    "packages/core/test/pro-jobs.test.ts",
+    "packages/core/test/pro-guard-edges.test.ts"
+   ]
+  },
+  {
+   "id": "M-062",
+   "tier": "quick",
+   "file": "packages/core/src/pro/frame-log.ts",
+   "find": "const SECRET_SIDS = new Set([0x27, 0x67, 0x29, 0x69]);",
+   "replace": "const SECRET_SIDS = new Set<number>();",
+   "why": "unlock data reaches the frame log",
+   "requirements": [
+    "SR-093"
+   ],
+   "tests": [
+    "packages/core/test/pro-frame-log.test.ts"
+   ]
+  },
+  {
+   "id": "M-063",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": "if (!changing && seenBefore && lostTries < 1 && this.canRetry()) {",
+   "replace": "if (seenBefore && lostTries < 1 && this.canRetry()) {",
+   "why": "retry a request that changes the car after a lost frame",
+   "requirements": [
+    "SR-016"
+   ],
+   "tests": [
+    "packages/core/test/pro-checks.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-064",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": "if (!changing && strayTries < 2 && this.canRetry()) {",
+   "replace": "if (strayTries < 2 && this.canRetry()) {",
+   "why": "retry a change after a stray reply",
+   "requirements": [
+    "SR-016"
+   ],
+   "tests": [
+    "packages/core/test/pro-checks.test.ts",
+    "packages/core/test/pro-adversarial.test.ts",
+    "packages/core/test/pro-mvp-link.test.ts"
+   ]
+  }
+ ]
+}

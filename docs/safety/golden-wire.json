@@ -1,0 +1,581 @@
+{
+ "note": "The request frame classes each simulator scenario and the assisted job may put on the simulated car. scripts/safety-golden.ts compares a fresh run with this. A new class needs a person to write its reason; the gate rejects UNREVIEWED.",
+ "version": 1,
+ "frame_classes": {
+  "14": {
+   "reason": "clear codes: only through the armed clear link, all-codes group, listed modules, once each"
+  },
+  "22": {
+   "reason": "read data by identifier: coding blocks, identity, read-back after a write"
+  },
+  "01": {
+   "reason": "OBD live-data read (mode 01): the battery, ignition, engine and speed checks and the live reads"
+  },
+  "03": {
+   "reason": "OBD stored-codes read (mode 03), used by the fault reads"
+  },
+  "07": {
+   "reason": "OBD pending-codes read (mode 07), used by the fault reads"
+  },
+  "0a": {
+   "reason": "OBD permanent-codes read (mode 0A), used by the fault reads and the clear plan"
+  },
+  "10/01": {
+   "reason": "default session: opens the read link and ends a write job's extended session"
+  },
+  "10/03": {
+   "reason": "extended session, only with a write grant for that module (the ceiling refuses it otherwise)"
+  },
+  "19/02": {
+   "reason": "read codes by status mask (0x19 0x02), the fault reads"
+  },
+  "19/04": {
+   "reason": "read one code's snapshot record (0x19 0x04), the fault detail read"
+  },
+  "19/06": {
+   "reason": "read one code's extended record (0x19 0x06), the fault detail read"
+  },
+  "27/key": {
+   "reason": "unlock key, simulator links only; the ceiling and the armed link refuse it on any real adapter"
+  },
+  "27/seed": {
+   "reason": "unlock seed request, only with a grant that allows it; a real car is armed with no security so none is sent"
+  },
+  "2e": {
+   "reason": "write by identifier: the canary, the change and the put-back, only through the armed link, only listed blocks and bits"
+  },
+  "3e/00": {
+   "reason": "tester present (keep-alive) to hold the extended session while a write job runs"
+  }
+ },
+ "scenarios": {
+  "adapterSwapped": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "afterTheWrite": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "assistedSoak": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "batterySag": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "batterySagSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "cancelDuringPutBack": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "cancelTruthSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "checklistNotSaved": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "clearCancelSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "clearIsGuarded": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "14",
+   "19/02",
+   "19/04",
+   "19/06",
+   "22",
+   "3e/00"
+  ],
+  "clearLinkDeathSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "clearStopSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "14",
+   "19/02",
+   "19/04",
+   "19/06",
+   "22",
+   "3e/00"
+  ],
+  "closeStoppedPutBack": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "codingCancelSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "codingFrameSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "codingLinkDeathSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "corruptBackup": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "14",
+   "19/02",
+   "19/04",
+   "19/06",
+   "22",
+   "3e/00"
+  ],
+  "everyCheckStops": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "expertBadLink": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertCodingBackupLivePack": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "expertConsoleNegatives": [
+   "22",
+   "3e/00"
+  ],
+  "expertConsoleOffDuringJob": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "expertConsoleRefuses": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertDidProbeStops": [
+   "22"
+  ],
+  "expertDidReads": [
+   "22"
+  ],
+  "expertFaultBackAfterClear": [
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertFaultStates": [
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertKeyboardWalk": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertOpenSimCar": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertRingCap": [
+   "03",
+   "07",
+   "0a",
+   "19/02"
+  ],
+  "expertRulesAgainstReads": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "expertScanMissingModule": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "expertScanSilentModule": [
+   "22",
+   "3e/00"
+  ],
+  "expertUnlockRedacted": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "frameChaos": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "14",
+   "19/02",
+   "19/04",
+   "19/06",
+   "22",
+   "3e/00"
+  ],
+  "libraryRules": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "midWritePowerLoss": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "pendingAndSilence": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "permissionExpiry": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "putBackCap": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "readRefusals": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "sessionLock": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "sessionTimeout": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "stopSweep": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "twoSessionsOneCar": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "14",
+   "19/02",
+   "19/04",
+   "19/06",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "undoMismatch": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ],
+  "valueNotOffered": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "19/02",
+   "22",
+   "3e/00"
+  ],
+  "writeRefusals": [
+   "01",
+   "03",
+   "07",
+   "0a",
+   "10/01",
+   "10/03",
+   "19/02",
+   "22",
+   "27/key",
+   "27/seed",
+   "2e",
+   "3e/00"
+  ]
+ },
+ "silent_scenarios": [
+  "expertLinkCounters",
+  "expertLinkDropAndReconnect",
+  "expertLinkGatewayBusy"
+ ]
+}

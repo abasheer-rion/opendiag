@@ -25,6 +25,28 @@ jobs:
       - name: Production rehearsal (smoke, about 20 seconds)
         run: pnpm sim:smoke
 
+  # Required check. Fails closed: any finding, any surviving mutant, any new kind of frame on the wire blocks the merge.
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SAFETY_BASE: origin/main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Safety gate (registers, traceability, review record, scans)
+        run: pnpm safety
+      - name: Golden wire (every scenario sends only reviewed kinds of frame)
+        run: pnpm safety:golden
+      - name: Mutation check, quick set (every mutant must be caught)
+        run: pnpm safety:mutate:quick
+
   checks:
     runs-on: ubuntu-latest
     steps:

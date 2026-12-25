@@ -267,8 +267,8 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - What goes wrong: The hard ceiling, the lock, the armed link or the gate has a defect that lets a forbidden action through.
 - Cause paths: logic error; missed case; guard bypassed by a new call site; test that passes on nothing.
 - Controls: SR-001, SR-009, SR-066, SR-067, SR-068, SR-069 (see REQUIREMENTS.md).
-- Residual risk: Cannot be zero. Reduced by fuzz, architecture test, and independent review. No mutation testing exists yet.
-- Open gap: No mutation check. Fuzz covers the frame ceiling and channels, not every guard.
+- Residual risk: Cannot be zero. Reduced by fuzz, architecture test, and independent review. A mutation check now covers the listed guards, not every guard.
+- Open gap: The mutation check covers only the listed guards. Fuzz covers the frame ceiling and channels, not every guard.
 
 ### H-024 The screen tells the owner something untrue
 

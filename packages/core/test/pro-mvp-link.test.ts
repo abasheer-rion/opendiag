@@ -27,7 +27,7 @@ const wrapper = (inner: DiagTransport): DiagTransport & { readonly [WRAPS]: Diag
 
 /* ------------------------------------------------------------------ (c) link type, not link name */
 
-test("link type: a made-up car is one by what it is, an adapter called 'simulator' is not", () => {
+test("[SR-011] link type: a made-up car is one by what it is, an adapter called 'simulator' is not", () => {
   const sim = new SimTransport();
   assert.equal(isSimulatorLink(sim), true);
   assert.equal(isSimulatorLink(new GuardedLink(sim)), true, "through the guarded link");
@@ -45,7 +45,7 @@ test("link type: a made-up car is one by what it is, an adapter called 'simulato
   assert.equal(isSimulatorLink(new SimTransport()), true);
 });
 
-test("link type: an unlock key can be armed only on a made-up car, never on an adapter with the same name", () => {
+test("[SR-045] link type: an unlock key can be armed only on a made-up car, never on an adapter with the same name", () => {
   assert.throws(() => arm(lookalike("simulator"), spec("sim-key"), { keepAliveMs: false }), /simulator/);
   assert.throws(() => arm(lookalike("simulator-1"), spec("sim-key"), { keepAliveMs: false }), /simulator/);
   assert.throws(() => arm(new GuardedLink(lookalike("simulator")), spec("sim-key"), { keepAliveMs: false }), /simulator/);
@@ -56,7 +56,7 @@ test("link type: an unlock key can be armed only on a made-up car, never on an a
   for (const s of ["none", "seed"] as const) arm(lookalike("enet"), spec(s), { keepAliveMs: false }).end();
 });
 
-test("link type: a permission can say which kind of link it is for, and a mismatch refuses to arm", () => {
+test("[SR-085] link type: a permission can say which kind of link it is for, and a mismatch refuses to arm", () => {
   assert.throws(() => arm(lookalike("simulator"), spec(), { keepAliveMs: false, kind: "simulator" }), /not one/);
   assert.throws(() => arm(new SimTransport(), spec(), { keepAliveMs: false, kind: "adapter" }), /real adapter/);
   arm(new SimTransport(), spec(), { keepAliveMs: false, kind: "simulator" }).end();
@@ -75,7 +75,7 @@ test("link type: every link built over a link knows whether it is a made-up car,
   b.end();
 });
 
-test("link type: nobody builds a made-up car outside the places that are allowed to", () => {
+test("[SR-011] link type: nobody builds a made-up car outside the places that are allowed to", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const allowed = new Set([
     "app/src/data/session.ts", "cli/src/main.ts", "desktop/src/handlers.ts", "lab/src/twin.ts", "lab/src/cli.ts", "sim/src/check-scenarios.ts", "sim/src/car-faults.ts", "sim/src/assist-soak.ts", "desktop/src/pro/session.ts",
@@ -129,7 +129,7 @@ test("checklists: a plain guarded link is not accepted where the job environment
   assert.ok(ok.link && bad);
 });
 
-test("checklists: no check, list or job code calls request on a link of its own", () => {
+test("[SR-067] checklists: no check, list or job code calls request on a link of its own", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pro");
   for (const f of ["checks-lib.ts", "checklist.ts", "lists.ts"]) assert.doesNotMatch(readFileSync(join(root, f), "utf8"), /\.link\??\.request\(/, f);
 });
@@ -163,7 +163,7 @@ function volts() {
 const opts = (c: { t: number }, extra: object = {}) => ({ now: () => c.t, sleep: async (ms: number) => void (c.t += ms), keepAliveMs: false as const, gapMs: 0, volts: { target: 0x12, minVolts: 12, sagVolts: 0.5 }, ...extra });
 const writes = (car: ReturnType<typeof volts>) => car.sent.filter((d) => d[0] === 0x2e).length;
 
-test("battery: read before every write, in the link's own queue, and a steady battery changes nothing", async () => {
+test("[SR-030] battery: read before every write, in the link's own queue, and a steady battery changes nothing", async () => {
   const car = volts();
   const a = arm(car.t, spec(), opts({ t: 0 }));
   await a.request(T, w(saved));
@@ -176,7 +176,7 @@ test("battery: read before every write, in the link's own queue, and a steady ba
   a.end();
 });
 
-test("battery: a battery under the floor, or sagging, switches writing off before the next write, and the saved copy can still go back", async () => {
+test("[SR-030] battery: a battery under the floor, or sagging, switches writing off before the next write, and the saved copy can still go back", async () => {
   for (const [v, word] of [[11.5, /battery fell to 11\.5 V/], [12.2, /dropped from 12\.8 V to 12\.2 V/]] as const) {
     const car = volts();
     const a = arm(car.t, spec(), opts({ t: 0 }));
@@ -193,7 +193,7 @@ test("battery: a battery under the floor, or sagging, switches writing off befor
   }
 });
 
-test("battery: a battery that cannot be read before a write stops the write, and a restore link is not held back", async () => {
+test("[SR-030] battery: a battery that cannot be read before a write stops the write, and a restore link is not held back", async () => {
   const car = volts();
   car.reading = false;
   const a = arm(car.t, spec(), opts({ t: 0 }));
@@ -206,7 +206,7 @@ test("battery: a battery that cannot be read before a write stops the write, and
   r.end();
 });
 
-test("battery: between writes it is read on every tick, two misses in a row stop writing, one does not", async () => {
+test("[SR-031] battery: between writes it is read on every tick, two misses in a row stop writing, one does not", async () => {
   const car = volts();
   let tick: (() => void) | undefined;
   const c = { t: 0 };
@@ -231,7 +231,7 @@ test("battery: between writes it is read on every tick, two misses in a row stop
 
 /* ------------------------------------------------------------------ (d) a copy outside the vault */
 
-test("copy outside the vault: written whole, read back, never overwritten, and a bad write is a plain refusal", async () => {
+test("[SR-020] copy outside the vault: written whole, read back, never overwritten, and a bad write is a plain refusal", async () => {
   const store = new MemoryStorage();
   const m = new BackupMirror(store, () => new Date("2026-12-18T10:00:00Z"));
   const n1 = await m.save("coding-backup", "Daytime lights, before", "WBA00000000000001", { a: 1 });

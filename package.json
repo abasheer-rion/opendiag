@@ -7,6 +7,11 @@
   "scripts": {
     "test": "node --test \"packages/*/test/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json && tsc -p packages/desktop/tsconfig.json && tsc -p packages/site/tsconfig.json && tsc -p packages/ui/tsconfig.json",
+    "safety": "node scripts/safety-gate.ts",
+    "safety:golden": "node --expose-gc scripts/safety-golden.ts",
+    "safety:mutate": "node scripts/safety-mutate.ts",
+    "safety:mutate:quick": "node scripts/safety-mutate.ts --quick",
+    "safety:all": "pnpm safety && pnpm safety:golden && pnpm safety:mutate:quick",
     "lint:dtc": "node scripts/lint-dtc.ts",
     "cli": "node packages/cli/src/main.ts",
     "lab": "node packages/lab/src/cli.ts",

@@ -1,0 +1,10 @@
+# Code that can send a frame to a car, and the documents that define what is allowed.
+# Branch protection must require review from code owners, and the "safety" check.
+/docs/safety/                      @abasheer-rion
+/scripts/safety*                   @abasheer-rion
+/.github/                          @abasheer-rion
+/packages/core/src/pro/            @abasheer-rion
+/packages/lab/src/                 @abasheer-rion
+/packages/desktop/src/pro/         @abasheer-rion
+/packages/desktop/src/contract.ts  @abasheer-rion
+/packages/sim/src/                 @abasheer-rion

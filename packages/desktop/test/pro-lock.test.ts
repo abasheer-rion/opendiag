@@ -106,7 +106,7 @@ test("holder crash then takeover, and the crashed window's late write is refused
   await assert.rejects(w.a.codingApply(pa.id, "A").then((r) => { if (r.job.state === "done") return; throw new Error(`stopped:${r.job.state}`); }), (e: unknown) => /stopped|Another Pro window|lock/.test((e as Error).message));
 });
 
-test("rollback stops, and says so, when another window changed the module after this one wrote", async () => {
+test("[SR-043] rollback stops, and says so, when another window changed the module after this one wrote", async () => {
   const w = windows();
   const p = await plan(w.a, 2);
   // After A's write, another tool writes a different value, so A's own read-back no longer matches.
@@ -123,7 +123,7 @@ test("rollback stops, and says so, when another window changed the module after 
   assert.equal(existsSync(lease(w.dir)), false, "still released");
 });
 
-test("a window that loses its lock mid-job stops before the next step and puts nothing back", async () => {
+test("[SR-041] a window that loses its lock mid-job stops before the next step and puts nothing back", async () => {
   const w = windows();
   const p = await plan(w.a, 2);
   const writes = w.a.pc.car.ecus.get(SIM_LIGHT_MODULE)!;
@@ -141,7 +141,7 @@ test("a window that loses its lock mid-job stops before the next step and puts n
   assert.equal(writes.writeCount, before + 2, "the no-change write and the change went in, and no put-back was sent");
 });
 
-test("clears need the lock too", async () => {
+test("[SR-043] clears need the lock too", async () => {
   const w = windows();
   const c = await w.a.clearPlan({ kind: "module", address: 0x63 });
   (w.b as unknown as { carLock(): { acquire(): void } }).carLock().acquire();
@@ -152,7 +152,7 @@ test("clears need the lock too", async () => {
   assert.equal(existsSync(lease(w.dir)), false);
 });
 
-test("recovery needs the lock, and with nothing unfinished it does not take it", async () => {
+test("[SR-024] recovery needs the lock, and with nothing unfinished it does not take it", async () => {
   const w = windows();
   (w.b as unknown as { carLock(): { acquire(): void } }).carLock().acquire();
   assert.deepEqual(await w.a.recover(), [], "nothing to recover, no lock needed");

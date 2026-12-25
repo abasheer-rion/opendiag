@@ -177,7 +177,7 @@ test("results that cannot be saved stop a job before the write and only warn aft
   assert.equal(sink.reports.at(-1)?.results.at(-1)?.verdict, "warn");
 });
 
-test("vault health sees damage, a full disk and a read-only disk", async () => {
+test("[SR-062] vault health sees damage, a full disk and a read-only disk", async () => {
   const store = new MemoryStorage();
   const v = new Vault(store, () => new Date("2026-01-01T00:00:00Z"));
   assert.deepEqual(await v.health(), { damaged: 0, writable: true });

@@ -7,7 +7,7 @@ import { APP_URL, CSP, WEB_PREFERENCES, isAllowedRequest, isAppUrl, resolveAppFi
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 
-test("web preferences: isolation on, node off, sandbox on", () => {
+test("[SR-082] web preferences: isolation on, node off, sandbox on", () => {
   assert.equal(WEB_PREFERENCES.contextIsolation, true);
   assert.equal(WEB_PREFERENCES.nodeIntegration, false);
   assert.equal(WEB_PREFERENCES.nodeIntegrationInWorker, false);
@@ -18,7 +18,7 @@ test("web preferences: isolation on, node off, sandbox on", () => {
   assert.equal(WEB_PREFERENCES.allowRunningInsecureContent, false);
 });
 
-test("CSP: nothing from outside, no inline or eval scripts, no network", () => {
+test("[SR-082] CSP: nothing from outside, no inline or eval scripts, no network", () => {
   assert.match(CSP, /default-src 'none'/);
   assert.match(CSP, /script-src 'self'(;|$)/);
   assert.match(CSP, /connect-src 'none'/);
@@ -27,7 +27,7 @@ test("CSP: nothing from outside, no inline or eval scripts, no network", () => {
   assert.doesNotMatch(CSP, /unsafe-inline|unsafe-eval|\*|https?:/);
 });
 
-test("only our own scheme is a page the window may show", () => {
+test("[SR-084] only our own scheme is a page the window may show", () => {
   assert.equal(isAppUrl(APP_URL), true);
   assert.equal(isAppUrl("opendiag://app/assets/x.js"), true);
   for (const u of ["https://example.com", "http://127.0.0.1:5173", "file:///etc/passwd", "opendiag://evil/index.html", "opendiag://app@evil/", "opendiag://user:pw@app/", "javascript:alert(1)", "about:blank", "", "not a url", "chrome://gpu"]) {
@@ -55,7 +55,7 @@ test("app files cannot be read from outside the app folder", () => {
   assert.equal(resolveAppFile(root, "opendiag://app/a%00b"), undefined);
 });
 
-test("source: main process blocks navigation, new windows, webviews and permissions, and loads no remote URL", () => {
+test("[SR-084] source: main process blocks navigation, new windows, webviews and permissions, and loads no remote URL", () => {
   const main = readFileSync(join(src, "main.ts"), "utf8");
   assert.match(main, /will-navigate/);
   assert.match(main, /will-redirect/);

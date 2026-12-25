@@ -172,7 +172,7 @@ function assertWire(rec: Recorder, label: string): void {
 }
 
 
-test("fuzz: hostile arguments to every channel, on the pretend car, never put a change on the wire", async () => {
+test("[SR-068] fuzz: hostile arguments to every channel, on the pretend car, never put a change on the wire", async () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const { s, pc } = rig();
     const before = counters(pc);
@@ -206,7 +206,7 @@ test("fuzz: with Real car mode switched on and a body module that answers, garba
   }
 });
 
-test("fuzz: the merged channel set includes every assisted-job channel, and none was left out of the fuzz", () => {
+test("[SR-068] fuzz: the merged channel set includes every assisted-job channel, and none was left out of the fuzz", () => {
   for (const c of ["assistStart", "assistView", "assistStop", "assistAnswer"] as const) assert.ok(ALL.includes(PRO_CHANNELS[c]), c);
   assert.ok(ALL.length >= 39, `the fuzz covers ${ALL.length} channels`);
 });
@@ -319,7 +319,7 @@ test("fuzz: every possible two-byte start, with every third byte, is refused by 
   }
 });
 
-test("fuzz: the runs above really did put reads on the wire (the check is not passing on an empty log)", () => {
+test("[SR-068] fuzz: the runs above really did put reads on the wire (the check is not passing on an empty log)", () => {
   assert.ok(sidsSeen.has(0x22), "data reads were sent");
   assert.ok(sidsSeen.has(0x19), "fault reads were sent");
   assert.ok(sidsSeen.has(0x3e), "keep-alives were sent");
@@ -358,7 +358,7 @@ test("one door: every look waits while a job holds the car, in this window or an
 
 import { webRequestAllowed } from "../src/pro/web-guard.ts";
 
-test("preview helper: another site's page cannot drive it, even though its request carries the right Host", () => {
+test("[SR-080] preview helper: another site's page cannot drive it, even though its request carries the right Host", () => {
   const H = "127.0.0.1:5199";
   assert.equal(webRequestAllowed(H, undefined, undefined, H), true, "the page's own GET");
   assert.equal(webRequestAllowed(H, `http://${H}`, "same-origin", H), true, "the page's own call");
@@ -370,7 +370,7 @@ test("preview helper: another site's page cannot drive it, even though its reque
   assert.match(readFileSync(join(import.meta.dirname, "..", "scripts", "pro.ts"), "utf8"), /webRequestAllowed\(/, "the helper uses it");
 });
 
-test("rules: main checks the list again when it is saved, even if a caller skipped the channel's check", () => {
+test("[SR-083] rules: main checks the list again when it is saved, even if a caller skipped the channel's check", () => {
   const { s } = rig();
   assert.throws(() => s.rulesSave([{ kind: "skip", what: "module", module: 0x12 } as never]), /emissions/);
   assert.throws(() => s.rulesSave([{ kind: "hide", what: "fault", module: 0x40, code: "P0420" } as never]), /generic form/);

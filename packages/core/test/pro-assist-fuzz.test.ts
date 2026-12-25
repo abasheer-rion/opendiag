@@ -18,7 +18,7 @@ function rng(seed: number): () => number {
 const STATES = ["done", "aborted", "rolled-back", "rollback-failed", "changed", "cancelled"] as const;
 const HOLDS: (CarHolds | "not-read")[] = ["original", "intended", "other", "unreadable", "not-read"];
 
-test("fuzz: no combination of facts ever reports success the facts do not support", () => {
+test("[SR-063] fuzz: no combination of facts ever reports success the facts do not support", () => {
   const r = rng(20261220);
   const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length)] as T;
   for (let i = 0; i < 20000; i++) {

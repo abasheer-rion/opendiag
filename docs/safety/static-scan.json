@@ -1,0 +1,310 @@
+{
+ "version": 1,
+ "note": "Reviewed lists for the static scans in scripts/safety/checks.ts. Every allowance has a reason. A hit outside the list fails the gate; a listed file with no hit also fails, so the list stays tight. These are text scans: they catch the ordinary mistakes and every new file that does the dangerous thing, not someone writing around them. The runtime ceiling is the guard; these scans keep the code that could bypass it on a short, named list.",
+ "frame_rules": [
+  {
+   "id": "F-PROGRAMMING-SESSION",
+   "why": "builds a programming-session request (0x10 0x02)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x10|SID\\.SESSION_CONTROL)\\s*,\\s*0x0?2\\b|sessionControl\\(\\s*0x0?2\\s*\\)",
+   "allow": []
+  },
+  {
+   "id": "F-SECURITY-ACCESS",
+   "why": "builds a security-access request (0x27)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x27|SID\\.SECURITY_ACCESS)\\b",
+   "allow": [
+    {
+     "file": "packages/lab/src/engine.ts",
+     "why": "seed request and key after the extended session, only through the armed link; the ceiling refuses it on a real car unless the link is a simulator"
+    }
+   ]
+  },
+  {
+   "id": "F-FLASH",
+   "why": "builds a flashing or memory-transfer request (0x34 to 0x38, 0x3D)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*0x3(?:[4-8]|[dD])\\b",
+   "allow": []
+  },
+  {
+   "id": "F-ROUTINE",
+   "why": "builds a routine-control request (0x31)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x31|SID\\.ROUTINE)\\b",
+   "allow": []
+  },
+  {
+   "id": "F-RESET-AND-BUS",
+   "why": "builds a reset, communication-control, timing, link-speed, output-control or memory-read request (0x11, 0x28, 0x83, 0x85, 0x87, 0x2F, 0x23)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x11|SID\\.ECU_RESET|0x28|0x83|0x85|0x87|0x2[fF]|0x23)\\b",
+   "allow": []
+  },
+  {
+   "id": "F-WRITE-DID",
+   "why": "builds a write-by-identifier request (0x2E)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x2[eE]|SID\\.WRITE_DID)\\b",
+   "allow": [
+    {
+     "file": "packages/lab/src/write-transport.ts",
+     "why": "the only builder of a write frame; it sends on the armed link it wraps, and the ceiling checks every one"
+    }
+   ]
+  },
+  {
+   "id": "F-CLEAR-CODES",
+   "why": "builds a clear-codes request (0x14)",
+   "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x14|SID\\.CLEAR_DTC)\\b|\\bclearDtc\\(",
+   "allow": [
+    {
+     "file": "packages/core/src/client-clear.ts",
+     "why": "clear client: used by the clear job on the armed clear link"
+    },
+    {
+     "file": "packages/core/src/uds.ts",
+     "why": "the request builder itself"
+    },
+    {
+     "file": "packages/sim/src/expert-data-scenarios.ts",
+     "why": "hands a clear straight to a simulated module to prove it is refused or logged"
+    }
+   ]
+  }
+ ],
+ "request_sites": [
+  {
+   "file": "packages/core/src/ble.ts",
+   "why": "adapter: forwards to its ELM327 transport"
+  },
+  {
+   "file": "packages/core/src/client.ts",
+   "why": "DiagClient: the one request path for reads, on whatever link it is given"
+  },
+  {
+   "file": "packages/core/src/doctor.ts",
+   "why": "connection doctor: a read and a tester-present"
+  },
+  {
+   "file": "packages/core/src/dtc-detail.ts",
+   "why": "fault detail reads, on a read-only link"
+  },
+  {
+   "file": "packages/core/src/freeze.ts",
+   "why": "freeze-frame reads, on a read-only link"
+  },
+  {
+   "file": "packages/core/src/pro/checks-lib.ts",
+   "why": "checklist tester-present, on the read-only reader link"
+  },
+  {
+   "file": "packages/core/src/pro/checks.ts",
+   "why": "battery, ignition, speed reads (mode 01)"
+  },
+  {
+   "file": "packages/core/src/pro/faults.ts",
+   "why": "fault reads (0x19)"
+  },
+  {
+   "file": "packages/core/src/pro/nrc.ts",
+   "why": "GuardedLink: forwards, checks replies, never retries a change"
+  },
+  {
+   "file": "packages/core/src/pro/safe-link.ts",
+   "why": "SafeLink and ArmedLink: the ceiling sits here, in front of every send"
+  },
+  {
+   "file": "packages/core/src/readiness.ts",
+   "why": "readiness monitors (mode 01), on a read-only link"
+  },
+  {
+   "file": "packages/core/src/trace.ts",
+   "why": "trace wrapper: records, forwards"
+  },
+  {
+   "file": "packages/core/src/transport.ts",
+   "why": "read-only wrapper helper"
+  },
+  {
+   "file": "packages/desktop/src/pro/session.ts",
+   "why": "Expert frame console: one call after an allow-list check, on the read-only link"
+  },
+  {
+   "file": "packages/lab/src/engine.ts",
+   "why": "write engine: only through the armed link it is given"
+  },
+  {
+   "file": "packages/lab/src/plan.ts",
+   "why": "lab planner: one battery read"
+  },
+  {
+   "file": "packages/lab/src/twin.ts",
+   "why": "lab twin: simulator only"
+  },
+  {
+   "file": "packages/lab/src/write-transport.ts",
+   "why": "write wrapper: forwards to whatever link it was given, which is the armed link"
+  },
+  {
+   "file": "packages/sim/src/car-faults.ts",
+   "why": "fault injector in front of the simulated car"
+  },
+  {
+   "file": "packages/sim/src/check-scenarios.ts",
+   "why": "scenario: one tester-present on a simulated link"
+  },
+  {
+   "file": "packages/sim/src/expert-console-scenarios.ts",
+   "why": "scenario wrapper: simulated replies"
+  },
+  {
+   "file": "packages/sim/src/expert-link-scenarios.ts",
+   "why": "scenario wrapper: simulated timing"
+  },
+  {
+   "file": "packages/sim/src/expert-scenarios.ts",
+   "why": "scenario wrapper: simulated replies"
+  }
+ ],
+ "send_sites": [
+  {
+   "file": "packages/core/src/discovery.ts",
+   "why": "UDP identify broadcast on the local network. Not a diagnostic request to a module"
+  }
+ ],
+ "arm_sites": [
+  {
+   "file": "packages/core/src/pro/safe-link.ts",
+   "why": "the definition of arm, armClear and armRestore"
+  },
+  {
+   "file": "packages/desktop/src/pro/session.ts",
+   "why": "makeArmed: the one place the app arms, under the lock, with the battery watch and the drift check"
+  },
+  {
+   "file": "packages/lab/src/cli.ts",
+   "why": "lab command line: simulator only"
+  },
+  {
+   "file": "packages/lab/src/twin.ts",
+   "why": "lab twin: simulator only"
+  }
+ ],
+ "constructor_rules": [
+  {
+   "class": "WriteTransport",
+   "why": "wraps a link so it can send write frames. Only the lab wrapper builds one",
+   "allow": [
+    {
+     "file": "packages/lab/src/write-transport.ts",
+     "why": "its own factory, which takes an armed link"
+    }
+   ]
+  },
+  {
+   "class": "ArmedLink",
+   "why": "the only thing that can write. Built by arm, armClear, armRestore only",
+   "allow": [
+    {
+     "file": "packages/core/src/pro/safe-link.ts",
+     "why": "the three factories, behind a private token"
+    }
+   ]
+  },
+  {
+   "class": "SafeLink",
+   "why": "the read-only link",
+   "allow": [
+    {
+     "file": "packages/desktop/src/pro/session.ts",
+     "why": "the session's read-only links"
+    },
+    {
+     "file": "packages/lab/src/cli.ts",
+     "why": "lab planner is read-only"
+    }
+   ]
+  },
+  {
+   "class": "GuardedLink",
+   "why": "the reply-checking link under every Pro link",
+   "allow": [
+    {
+     "file": "packages/desktop/src/pro/session.ts",
+     "why": "the session's one wire"
+    },
+    {
+     "file": "packages/sim/src/check-scenarios.ts",
+     "why": "scenarios on a simulated car"
+    }
+   ]
+  },
+  {
+   "class": "EnetLink",
+   "why": "a real car over ENET",
+   "allow": [
+    {
+     "file": "packages/cli/src/main.ts",
+     "why": "command line, read only"
+    },
+    {
+     "file": "packages/core/src/doctor.ts",
+     "why": "connection doctor: reads"
+    },
+    {
+     "file": "packages/desktop/src/handlers.ts",
+     "why": "plain desktop app: read channels only"
+    },
+    {
+     "file": "packages/desktop/src/pro/session.ts",
+     "why": "Pro session: every frame then goes through the guarded, read-only or armed links"
+    },
+    {
+     "file": "packages/sim/src/expert-link-scenarios.ts",
+     "why": "scenario: loopback server"
+    }
+   ]
+  },
+  {
+   "class": "DoipTransport",
+   "why": "a real car over DoIP",
+   "allow": [
+    {
+     "file": "packages/cli/src/main.ts",
+     "why": "command line, read only"
+    }
+   ]
+  },
+  {
+   "class": "Elm327Transport",
+   "why": "a real car over an ELM327 adapter",
+   "allow": [
+    {
+     "file": "packages/cli/src/main.ts",
+     "why": "command line, read only"
+    },
+    {
+     "file": "packages/core/src/ble.ts",
+     "why": "BLE adapter wraps ELM327"
+    },
+    {
+     "file": "packages/site/src/coder/connect/session.ts",
+     "why": "public site: read-only scan"
+    }
+   ]
+  },
+  {
+   "class": "BleTransport",
+   "why": "a real car over Bluetooth",
+   "allow": [
+    {
+     "file": "packages/cli/src/main.ts",
+     "why": "command line, read only"
+    }
+   ]
+  }
+ ],
+ "env_allow": [
+  {
+   "file": "packages/sim/src/migrate.ts",
+   "why": "simulator migration rehearsal reads PATH to find a local database. It sends nothing to a car"
+  }
+ ],
+ "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck)\\b|\\b(?:ceiling|safeMode|safe_mode)_?(?:off|disabled)\\b|NO_?CEILING|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE)\\w*"
+}

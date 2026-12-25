@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "class": "A",
+  "date": "YYYY-MM-DD",
+  "builder": "who wrote the change (name as in git)",
+  "reviewer": "someone else, who did not author any commit in this change",
+  "verdict": "approve",
+  "critical_files_sha256": "run: node scripts/safety-gate.ts --print-hash",
+  "checklist": {
+    "classified": false,
+    "hazards_and_requirements_named": false,
+    "failing_test_first": false,
+    "no_guard_loosened": false,
+    "independent_review_done": false,
+    "findings_fixed_and_rechecked": false,
+    "full_gate_green": false,
+    "docs_and_registers_updated": false
+  },
+  "evidence": { "mutation": false, "fuzz": false, "golden_wire": false, "soak": false },
+  "attack_classes": { "AC-01": "attacked: what was tried and what happened   OR   n/a: why it cannot apply" },
+  "findings": []
+}

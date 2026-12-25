@@ -14,7 +14,7 @@ const b = (...n: number[]) => Uint8Array.from(n);
 
 /* ----------------------------------------------------------------- redaction */
 
-test("redaction: the data of an unlock request and its answer never reaches the log", () => {
+test("[SR-093] redaction: the data of an unlock request and its answer never reaches the log", () => {
   const l = log();
   const seed = [0xde, 0xad, 0xbe, 0xef];
   const key = [0x12, 0x34, 0x56, 0x78];
@@ -64,7 +64,7 @@ test("chain: an untouched log verifies, and each entry names the one before it",
   assert.equal(l.head, e[e.length - 1]!.hash);
 });
 
-test("chain: editing, removing or reordering an entry breaks it, and says where", () => {
+test("[SR-093] chain: editing, removing or reordering an entry breaks it, and says where", () => {
   const l = log();
   for (let i = 0; i < 10; i++) l.tx(T, b(0x22, 0xf1, i), false);
   const e = l.all();

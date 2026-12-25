@@ -494,9 +494,11 @@
    "code": [
     "packages/core/src/pro/checks.ts"
    ],
-   "tests": [],
-   "status": "untested",
-   "note": "Numbers are guesses. No test pins the value, and no real car has validated them. Add a constants test and a stage-4 evidence record."
+   "tests": [
+    "packages/core/test/safety-constants.test.ts::the battery floor is at least 12.5 V"
+   ],
+   "status": "partial",
+   "note": "The numbers are now pinned by a test, so loosening them fails. They are still guesses: no real car has validated them. A stage-4 evidence record is still missing."
   },
   {
    "id": "SR-033",
@@ -1031,10 +1033,16 @@
    "hazards": [
     "H-023"
    ],
-   "code": [],
-   "tests": [],
-   "status": "untested",
-   "note": "No mutation testing exists. Required by PROTOCOLS.md step 9."
+   "code": [
+    "scripts/safety-mutate.ts",
+    "docs/safety/mutants.json"
+   ],
+   "tests": [
+    "packages/core/test/safety-gate.test.ts::the mutation tool kills a mutant the tests notice",
+    "packages/core/test/safety-gate.test.ts::a failing test is a kill, a green run is a survivor",
+    "packages/core/test/safety-gate.test.ts::the mutant list: a mutant whose text is gone"
+   ],
+   "status": "tested"
   },
   {
    "id": "SR-070",
@@ -1046,11 +1054,18 @@
    ],
    "code": [
     "docs/safety/critical-paths.json",
-    "docs/safety/PROTOCOLS.md"
+    "docs/safety/PROTOCOLS.md",
+    "scripts/safety-gate.ts",
+    "scripts/safety/checks.ts",
+    ".github/workflows/ci.yml"
    ],
-   "tests": [],
-   "status": "untested",
-   "note": "The gate script is not written yet (next task). Until then the protocol is by convention."
+   "tests": [
+    "packages/core/test/safety-gate.test.ts::a change to the ceiling with no review record fails closed",
+    "packages/core/test/safety-gate.test.ts::a review by the builder",
+    "packages/core/test/safety-gate.test.ts::an expired waiver fails",
+    "packages/core/test/safety-gate.test.ts::a new channel that is not in the reviewed list fails"
+   ],
+   "status": "tested"
   },
   {
    "id": "SR-071",
@@ -1079,11 +1094,14 @@
     "H-040"
    ],
    "code": [
+    "scripts/safety/checks.ts",
     ".github/workflows/ci.yml"
    ],
-   "tests": [],
-   "status": "untested",
-   "note": "No check for test.skip or retries in safety tests. To be added with the gate."
+   "tests": [
+    "packages/core/test/safety-gate.test.ts::a skipped, to-do or only-ed safety test fails",
+    "packages/core/test/safety-gate.test.ts::an unresolved safety marker in code fails"
+   ],
+   "status": "tested"
   },
   {
    "id": "SR-073",
