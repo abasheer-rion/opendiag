@@ -112,7 +112,7 @@ test("with Real car mode off, nothing is written to a real car and nothing is cl
   assert.equal(reasonOf(run.job), STAGE_MESSAGE);
   assert.equal(fem.writeCount, 0);
   assert.equal(pc.car.ecus.get(0x63)!.cfg.dtcs!.length, 1, "the code is still stored");
-  assert.deepEqual(await s.vaultList(), []);
+  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup"], "only the read-only backup taken when the car connected");
 });
 
 test("a session on the ENET adapter that never connected refuses everything with the same message", async () => {
@@ -162,7 +162,7 @@ test("an unverified entry without the owner's agreement is refused before anythi
   assert.match(reasonOf(r.job), new RegExp(REAL_CAR_ACK));
   assert.equal(r.proposal, undefined);
   assert.equal(fem.writeCount, 0);
-  assert.deepEqual(await s.vaultList(), []);
+  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup"], "only the read-only backup taken when the car connected");
 });
 
 test("the agreement is needed again at the write, even after a reviewed plan", async () => {
@@ -181,7 +181,7 @@ test("[SR-012] a simulated entry is never written to a real car, whatever else i
   assert.equal(r.job.state, "aborted");
   assert.match(reasonOf(r.job), /simulated data/);
   assert.equal(fem.writeCount, 0);
-  assert.deepEqual(await s.vaultList(), []);
+  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup"], "only the read-only backup taken when the car connected");
 });
 
 test("[SR-004][SR-087] an unverified entry works end to end on a real car: backup, review, write, read back, undo", async () => {
@@ -207,16 +207,16 @@ test("[SR-004][SR-087] an unverified entry works end to end on a real car: backu
   const undone = await s.codingUndo(p.backupId, FEATURE, true);
   assert.equal(undone.job.state, "done", reasonOf(undone.job));
   assert.equal(level(), 0);
-  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup", "adaptations", "coding-change", "coding-change"]);
+  assert.deepEqual((await s.vaultList()).map((m) => m.kind), ["coding-backup", "coding-backup", "adaptations", "coding-change", "coding-change"]);
 });
 
 test("[SR-020] the saved copy is on disk and checked before the write is allowed", async () => {
   const { s } = await connected();
   const { proposal } = await s.codingPlan(FEATURE, 1, true);
-  const [first] = await s.vaultList();
+  const first = (await s.vaultList()).find((m) => m.id === proposal!.backupId);
   assert.equal(first?.kind, "coding-backup");
   assert.equal(first?.ok, true);
-  assert.equal(first?.id, proposal!.backupId);
+  assert.notEqual((await s.vaultList())[0]?.id, proposal!.backupId, "the read-only backup taken at connect comes first");
 });
 
 test("[SR-005] failure injection: the module stores a wrong value, the saved copy goes back and is proven", async () => {

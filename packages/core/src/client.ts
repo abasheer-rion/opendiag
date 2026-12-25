@@ -80,6 +80,8 @@ export class DiagClient {
 
   async readPid(pid: number, target = 0x7e0): Promise<PidValue | undefined> {
     const body = await this.call(target, obdRequest(0x01, pid));
+    // The reply names the value it is for. An answer for another value is never read as this one.
+    if (at(body, 0) !== pid) throw new Error(`response echoed the wrong value (wanted 0x${pid.toString(16)})`);
     return decodeSensor(pid, body.subarray(1));
   }
 

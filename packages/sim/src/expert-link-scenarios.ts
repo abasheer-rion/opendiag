@@ -82,7 +82,8 @@ export async function expertLinkCounters(): Promise<ScenarioResult> {
     if (!held || held.testerPresentMs !== want.testerPresentMs || held.pendingWaitMs !== want.pendingWaitMs || held.maxPending !== want.maxPending || held.deadlineMs !== want.deadlineMs) r.problems.push("the link does not hold the timing the screen sent");
     if (!info.readOnly.some((m) => /custom port/.test(m)) || !info.readOnly.some((m) => /non-default timing/.test(m))) r.problems.push(`read-only reasons missing: ${info.readOnly.join("; ")}`);
     const v = linkVerdict(verdictIn(info));
-    if (!/^LINK OK \/ TRANSPORT OK \/ DIAG (OK|-)/.test(v.line)) r.problems.push(`verdict is ${v.line}`);
+    // The read-only backup taken at connect may ask a module for a block it does not hold. That reply (out of range) is routine and the verdict keeps its green tone.
+    if (!/^LINK OK \/ TRANSPORT OK \/ DIAG (OK|-|NEG [0-9A-Fa-fx]+ [0-9A-Fa-fx]+ requestOutOfRange)/.test(v.line) || v.tone !== "ok") r.problems.push(`verdict is ${v.line} (${v.tone})`);
     let refused = "";
     try {
       x.s.setRealCar(true, true);

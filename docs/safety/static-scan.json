@@ -540,6 +540,10 @@
      "why": "calls the job's own write step (a method named write), not a byte sink"
     },
     {
+     "file": "packages/core/src/pro/history-store.ts",
+     "why": "writes one history record to the history folder through the storage it was given (temp file, flush, rename, read back); never to a car or a socket"
+    },
+    {
      "file": "packages/core/src/pro/mirror.ts",
      "why": "writes the second copy of a saved file to storage, not to a car"
     },

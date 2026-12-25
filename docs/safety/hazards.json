@@ -927,6 +927,137 @@
    "residual_risk": "A stolen release signing key could sign a bad release. The owner still installs by hand from the download page, and guard code changes only through a reviewed release.",
    "status": "mitigated-unproven",
    "open_gaps": "The real release key does not exist yet (owner approval needed), so the check refuses to run in this build. Nothing has been checked against the live site. A signed release file has no expiry: someone who can answer in place of the site could replay an old signed file and hide a newer release (the owner would only miss an update, never be sent to a bad page). The packaged app still says version 0.0.0 until packages/desktop/package.json gets the release number."
+  },
+  {
+   "id": "H-050",
+   "title": "The exported backup file leaks something or opens without the passphrase",
+   "severity": "S2",
+   "description": "The backup file holds saved coding copies and may hold the car history. If the car number, the contents or the passphrase can be read from the file, a log or a message, or the key settings are weak, a stranger who gets the file learns about the car.",
+   "causes": [
+    "the car number or a copy in the clear in the header",
+    "a passphrase written to a log, message or file",
+    "a weak or empty passphrase accepted",
+    "weak key settings from an altered file",
+    "the file written inside the app's own folder where it is swept up with the copies"
+   ],
+   "controls": [
+    "SR-110",
+    "SR-116"
+   ],
+   "residual_risk": "A weak passphrase that the owner chooses can still be guessed. A lost passphrase means a lost file: there is no recovery. A copy of the file is only as private as where the owner keeps it. The label that opens without the passphrase holds a 16-character one-way fingerprint of the car number. Car numbers are structured, so someone holding the file can test guesses against it and may find the number. The owner is told in the Backup file page.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-051",
+   "title": "A damaged or altered backup file is trusted or partly restored",
+   "severity": "S2",
+   "description": "A flipped bit, a cut file, a swapped header or a wrong passphrase could be taken for good data, or half a file could be put into the vault.",
+   "causes": [
+    "the seal not checked",
+    "the header not covered by the seal",
+    "a cut file read as far as it goes",
+    "a restore that stops part way"
+   ],
+   "controls": [
+    "SR-111",
+    "SR-112"
+   ],
+   "residual_risk": "Someone who knows the passphrase can make a file that opens. The check finds accidents and edits, not a forger who holds the passphrase.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-052",
+   "title": "A restore puts the wrong car's copies in place, overwrites a saved copy, or writes to a car",
+   "severity": "S1",
+   "description": "A backup from another car, a copy that was edited inside the file, or a duplicate could replace the owner's own saved copy, and an old copy could later be written to the wrong car.",
+   "causes": [
+    "no check of the car number against the label and each copy",
+    "no check of each copy's fingerprint",
+    "a duplicate that overwrites",
+    "a restore path that reaches the car link"
+   ],
+   "controls": [
+    "SR-112",
+    "SR-118"
+   ],
+   "residual_risk": "A restored copy is only a file. Putting it back on a car still goes through the full write checks, which compare it with the connected car again. The file the owner picks to restore is picked again after the preview, so it can be a different file than the one looked at. Every file is checked in full on its own, so no unchecked copy goes in.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-053",
+   "title": "A changed or missing history record is trusted",
+   "severity": "S2",
+   "description": "The history is the owner's record of codes and coding. An edited, dropped or swapped record shown as true would mislead a later decision.",
+   "causes": [
+    "no chain between records",
+    "a broken chain repaired quietly",
+    "a history of another car mixed in",
+    "a half-written record after a crash"
+   ],
+   "controls": [
+    "SR-113",
+    "SR-119"
+   ],
+   "residual_risk": "The chain finds accidents and casual edits. It is not a signature: someone who can write the folder can rebuild a whole chain. A whole history folder removed by hand and then filled from an older backup file reads as an older, valid history: the app cannot know newer records ever existed. Moved-aside files and earlier exports are the only trace.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-054",
+   "title": "The mileage is written, edited, hidden or filled in",
+   "severity": "S1",
+   "description": "The history records the mileage the car reports. Anything that writes it, changes a stored value, hides a drop or fills a gap with a guess would turn the history into a tool for hiding what the car said.",
+   "causes": [
+    "a channel that takes a mileage",
+    "a stored reading changed",
+    "a drop left out of the view",
+    "an unknown reading filled from an earlier scan"
+   ],
+   "controls": [
+    "SR-114",
+    "SR-119"
+   ],
+   "residual_risk": "The app reports what the car says. A car that reports a wrong number is shown as it reported.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-055",
+   "title": "History is deleted or lost without the owner knowing",
+   "severity": "S3",
+   "description": "A size limit that quietly drops old records, or a prune with no export, would lose the record of past codes.",
+   "causes": [
+    "deleting old records to make room",
+    "a prune with no verified export",
+    "a prune without the owner's yes"
+   ],
+   "controls": [
+    "SR-115"
+   ],
+   "residual_risk": "The owner can still move records aside with a verified export. The folder can be deleted by hand outside the app.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-056",
+   "title": "The backup taken when a car connects writes to the car, hides a failure, or delays the owner",
+   "severity": "S2",
+   "description": "A backup at connect must only read. If it wrote, ran twice, or said all was well when nothing was saved, the owner would trust a copy that was not there.",
+   "causes": [
+    "a write-class frame in the backup read",
+    "a copy that is not read back",
+    "a failure reported as saved",
+    "a backup taken again at every reconnect"
+   ],
+   "controls": [
+    "SR-117"
+   ],
+   "residual_risk": "A car that gives no coding data yields no copy, and the message says so.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
   }
  ]
 }

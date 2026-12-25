@@ -83,6 +83,26 @@ export const PRO_CHANNELS = {
   updateCheck: "pro:update-check",
   /** Network: opens the download page found by the last check in the system browser. Takes no address from the window. */
   updateOpen: "pro:update-open",
+  /** Look only: this car's history file check, the last scan, and how the backup at connect went. Reads this computer's files only. */
+  historyStatus: "pro:history-status",
+  /** Look only: the history worked out for the screen (timeline, mileage, markers). Reads this computer's files only. */
+  historyView: "pro:history-view",
+  /** Look only: two scans of this car side by side. Reads this computer's files only. */
+  historyCompare: "pro:history-compare",
+  /** Reads the car (fault lists, identity blocks, one mileage value, the known coding blocks) and files the scan in the history. Frames are reads only. */
+  historyScan: "pro:history-scan",
+  /** File dialog: exports the history to a file the owner picks, reads it back, then moves the older history aside. Deletes nothing. No frame to the car. */
+  historyPrune: "pro:history-prune",
+  /** Look only: which cars have saved copies here. Reads this computer's files only. */
+  backupList: "pro:backup-list",
+  /** Reads the coding blocks of the car with the read-only link, twice, and saves a verified copy. Frames are reads only. */
+  backupNow: "pro:backup-now",
+  /** File dialog: seals the saved copies (and the history, if asked) with a passphrase into one file in a place the owner picks. No frame to the car. */
+  backupExport: "pro:backup-export",
+  /** File dialog: opens a backup file with its passphrase and says what it holds. Writes nothing. No frame to the car. */
+  backupPreview: "pro:backup-preview",
+  /** File dialog: restores the saved copies from a backup file into the vault. Never writes to a car. */
+  backupImport: "pro:backup-import",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -441,4 +461,46 @@ export function parseSrsRead(v: unknown): { label: SrsLabel; save: boolean; lamp
   const out: { label: SrsLabel; save: boolean; lamp: SrsLamp; compareTo?: string } = { label: (o.label as SrsLabel | undefined) ?? "re-check", save: o.save === true, lamp: (o.lamp as SrsLamp | undefined) ?? "unknown" };
   if (o.compareTo !== undefined) out.compareTo = uuid(o.compareTo, "compareTo");
   return out;
+}
+
+const VIN_17 = /^[A-HJ-NPR-Z0-9]{17}$/;
+function pass(v: unknown, what: string): string {
+  if (typeof v !== "string" || v.length < 1 || v.length > 256) throw new IpcRejected(`${what} must be text of 1 to 256 characters`);
+  return v;
+}
+
+export function parseHistoryCompare(v: unknown): { a: number; b: number } {
+  const o = plain(v, "history-compare");
+  only(o, ["a", "b"], "history-compare");
+  return { a: int(o.a, "a", 1, 2_000_000_000), b: int(o.b, "b", 1, 2_000_000_000) };
+}
+
+/** The passphrase is text in the call and nowhere else: it is never put in an error message, a log or a file. */
+export function parseBackupExport(v: unknown): { vin: string; history: boolean; passphrase: string; again: string } {
+  const o = plain(v, "backup-export");
+  only(o, ["vin", "history", "passphrase", "again"], "backup-export");
+  if (typeof o.vin !== "string" || !VIN_17.test(o.vin)) throw new IpcRejected("backup-export: pick a car");
+  if (typeof o.history !== "boolean") throw new IpcRejected("backup-export: history must be true or false");
+  return { vin: o.vin, history: o.history, passphrase: pass(o.passphrase, "passphrase"), again: pass(o.again, "the second passphrase") };
+}
+
+export function parseBackupPreview(v: unknown): { passphrase: string } {
+  const o = plain(v, "backup-preview");
+  only(o, ["passphrase"], "backup-preview");
+  return { passphrase: pass(o.passphrase, "passphrase") };
+}
+
+export function parseBackupImport(v: unknown): { passphrase: string; history: boolean } {
+  const o = plain(v, "backup-import");
+  only(o, ["passphrase", "history", "confirm"], "backup-import");
+  if (o.confirm !== true) throw new IpcRejected("backup-import: needs an explicit yes");
+  if (o.history !== undefined && typeof o.history !== "boolean") throw new IpcRejected("backup-import: history must be true or false");
+  return { passphrase: pass(o.passphrase, "passphrase"), history: o.history === true };
+}
+
+export function parseHistoryPrune(v: unknown): { keepLast: number; passphrase: string; again: string } {
+  const o = plain(v, "history-prune");
+  only(o, ["keepLast", "passphrase", "again", "confirm"], "history-prune");
+  if (o.confirm !== true) throw new IpcRejected("history-prune: moving history aside needs an explicit yes");
+  return { keepLast: int(o.keepLast, "keepLast", 1, 100_000), passphrase: pass(o.passphrase, "passphrase"), again: pass(o.again, "the second passphrase") };
 }

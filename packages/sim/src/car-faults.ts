@@ -112,6 +112,33 @@ export const result = (name: string): ScenarioResult => ({ name, runs: 0, proble
 export const tally = (r: ScenarioResult, key: string, map: Map<string, number>) => map.set(key, (map.get(key) ?? 0) + 1);
 export const describeMap = (m: Map<string, number>) => [...m].map(([k, v]) => `${k} x${v}`).join(", ");
 
+let clearLeadCache: number | undefined;
+/**
+ * Requests the car history makes before a clear starts (the look at every module that is filed first). A sweep that counts requests from the
+ * start of `clearRun` would otherwise spend its whole window on that look and never reach the clear's own frames.
+ */
+export async function clearLead(): Promise<number> {
+  if (clearLeadCache === undefined) {
+    const x = rig();
+    try {
+      await x.s.clearPlan({ kind: "car" });
+      const n = x.link.requests;
+      await x.s.hist.snapshotBefore("before-clear");
+      clearLeadCache = x.link.requests - n;
+    } finally {
+      x.cleanup();
+    }
+  }
+  return clearLeadCache;
+}
+/** Where to put a fault in a clear: a few inside the history look first, then every point of the clear's own requests, counted from its first request. */
+export const clearPoints = (lead: number, from: number, to: number, step: number): number[] => {
+  const out: number[] = [];
+  for (let k = -lead + 1; k < 0; k += 6) out.push(k);
+  for (let k = from; k <= to; k += step) out.push(k);
+  return out;
+};
+
 /** Vault files must all verify, whatever happened. */
 export async function vaultProblems(s: ProSession): Promise<string[]> {
   return (await s.vault.list()).filter((m) => !m.ok).map((m) => `vault file ${m.id} is bad: ${m.problem}`);
@@ -161,14 +188,15 @@ export async function codingLinkDeathSweep(maxRequest = 140): Promise<ScenarioRe
 export async function clearLinkDeathSweep(maxRequest = 220): Promise<ScenarioResult> {
   const r = result("clear: link dies at every request");
   const states = new Map<string, number>();
-  for (let k = 0; k <= maxRequest; k += 1) {
+  const lead = await clearLead();
+  for (const k of clearPoints(lead, 0, maxRequest, 1)) {
     const x = rig();
     try {
       const plan = await x.s.clearPlan({ kind: "car" });
       const adaptStart = JSON.stringify([x.s.pc.car.ecus.get(0x12)!.cfg.dids?.[0x4000], x.s.pc.car.ecus.get(0x18)!.cfg.dids?.[0x4010]]);
       const before29 = x.s.pc.car.ecus.get(0x29)!;
       const snap = JSON.stringify(before29.cfg.dtcs);
-      x.link.faults = { dieAtRequest: x.link.requests + k };
+      x.link.faults = { dieAtRequest: x.link.requests + lead + k };
       const run = await x.s.clearRun(plan.id, "other");
       r.runs++;
       tally(r, run.job.state, states);
@@ -197,12 +225,13 @@ export async function clearLinkDeathSweep(maxRequest = 220): Promise<ScenarioRes
 export async function frameChaos(maxRequest = 160): Promise<ScenarioResult> {
   const r = result("frames: lost, stale and swapped replies");
   const states = new Map<string, number>();
+  const lead = await clearLead();
   for (const kind of ["timeout", "stale", "swap"] as const) {
-    for (let k = 1; k <= maxRequest; k += 3) {
+    for (const k of clearPoints(lead, 1, maxRequest, 3)) {
       const x = rig();
       try {
         const plan = await x.s.clearPlan({ kind: "car" });
-        const at = x.link.requests + k;
+        const at = x.link.requests + lead + k;
         x.link.faults = kind === "timeout" ? { timeoutAt: new Set([at]) } : kind === "stale" ? { staleAt: at } : { swapAt: at };
         let run;
         try {

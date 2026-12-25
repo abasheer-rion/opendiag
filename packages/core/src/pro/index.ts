@@ -19,3 +19,8 @@ export * from "./assist.ts";
 export * from "./srs.ts";
 export * from "./srs-read.ts";
 export * from "./srs-sim.ts";
+export * from "./history-store.ts";
+export * from "./history-view.ts";
+export * from "./passphrase.ts";
+export * from "./backup-archive.ts";
+export * from "./backup-bundle.ts";

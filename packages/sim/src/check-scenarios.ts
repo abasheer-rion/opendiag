@@ -11,11 +11,12 @@ import type { DiagTransport, SimDtc } from "../../core/src/index.ts";
 import { encodeDtc } from "../../core/src/demo-car.ts";
 import { DRL_DID, FEATURES, sessionMargin, GuardedLink, GuardedReadLink, SIM_LIGHT_MODULE, jobChecks, preList, proCar, runChecks } from "../../core/src/pro/index.ts";
 import type { CarCtx, ChecklistReport, CheckResult, ListBase, Risk } from "../../core/src/pro/index.ts";
-import { carScenarios, FlakyLink, block, describeMap, eq, leaseFile, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
+import { carScenarios, FlakyLink, block, clearLead, clearPoints, describeMap, eq, leaseFile, level, light, original, problemsFrom, result, rig, tally, vaultProblems } from "./car-faults.ts";
 import type { Rig, ScenarioResult } from "./car-faults.ts";
 import { expertScenarios } from "./expert-scenarios.ts";
 import { mvpScenarios } from "./mvp-scenarios.ts";
 import { srsScenarios } from "./srs-scenarios.ts";
+import { historyScenarios } from "./history-scenarios.ts";
 import type { ProSession } from "../../desktop/src/pro/session.ts";
 
 type Job = Awaited<ReturnType<ProSession["codingApply"]>>["job"];
@@ -653,11 +654,12 @@ export async function cancelTruthSweep(maxRequest = 140): Promise<ScenarioResult
 export async function clearCancelSweep(maxRequest = 220): Promise<ScenarioResult> {
   const r = result("cancel: pressed at every request of a clear");
   const states = new Map<string, number>();
-  for (let k = 0; k <= maxRequest; k += 2) {
+  const lead = await clearLead();
+  for (const k of clearPoints(lead, 0, maxRequest, 2)) {
     const x = rig();
     try {
       const plan = await x.s.clearPlan({ kind: "car" });
-      const at = x.link.requests + k;
+      const at = x.link.requests + lead + k;
       x.link.faults = { hook: (n) => void (n === at && x.s.cancel()) };
       const run = await x.s.clearRun(plan.id, "testing");
       r.runs++;
@@ -855,4 +857,4 @@ export const checkScenarios = {
 void problemsFrom;
 
 /** Every car scenario: the fault sweeps and the checklist scenarios. */
-export const allScenarios = { ...carScenarios, ...checkScenarios, ...expertScenarios, ...mvpScenarios, ...srsScenarios };
+export const allScenarios = { ...carScenarios, ...checkScenarios, ...expertScenarios, ...mvpScenarios, ...srsScenarios, ...historyScenarios };

@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 49 hazards: 26 S1, 20 S2, 3 S3.
+- 56 hazards: 28 S1, 24 S2, 4 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 11
+- mitigated-unproven: 18
 - open: 7
 - accepted: 2
 
@@ -78,6 +78,13 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-047 | S1 | mitigated-tested | A guard is reached through a path nobody listed | SR-103, SR-100 |
 | H-048 | S2 | mitigated-unproven | Safety state is stale or out of order | SR-017, SR-042 |
 | H-049 | S2 | mitigated-unproven | An update check disturbs a car job, leaks owner data, or is fooled by a forged release file | SR-107, SR-108, SR-109 |
+| H-050 | S2 | mitigated-unproven | The exported backup file leaks something or opens without the passphrase | SR-110, SR-116 |
+| H-051 | S2 | mitigated-unproven | A damaged or altered backup file is trusted or partly restored | SR-111, SR-112 |
+| H-052 | S1 | mitigated-unproven | A restore puts the wrong car's copies in place, overwrites a saved copy, or writes to a car | SR-112, SR-118 |
+| H-053 | S2 | mitigated-unproven | A changed or missing history record is trusted | SR-113, SR-119 |
+| H-054 | S1 | mitigated-unproven | The mileage is written, edited, hidden or filled in | SR-114, SR-119 |
+| H-055 | S3 | mitigated-unproven | History is deleted or lost without the owner knowing | SR-115 |
+| H-056 | S2 | mitigated-unproven | The backup taken when a car connects writes to the car, hides a failure, or delays the owner | SR-117 |
 
 ## Entries
 
@@ -491,3 +498,66 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-107, SR-108, SR-109 (see REQUIREMENTS.md).
 - Residual risk: A stolen release signing key could sign a bad release. The owner still installs by hand from the download page, and guard code changes only through a reviewed release.
 - Open gap: The real release key does not exist yet (owner approval needed), so the check refuses to run in this build. Nothing has been checked against the live site. A signed release file has no expiry: someone who can answer in place of the site could replay an old signed file and hide a newer release (the owner would only miss an update, never be sent to a bad page). The packaged app still says version 0.0.0 until packages/desktop/package.json gets the release number.
+
+### H-050 The exported backup file leaks something or opens without the passphrase
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The backup file holds saved coding copies and may hold the car history. If the car number, the contents or the passphrase can be read from the file, a log or a message, or the key settings are weak, a stranger who gets the file learns about the car.
+- Cause paths: the car number or a copy in the clear in the header; a passphrase written to a log, message or file; a weak or empty passphrase accepted; weak key settings from an altered file; the file written inside the app's own folder where it is swept up with the copies.
+- Controls: SR-110, SR-116 (see REQUIREMENTS.md).
+- Residual risk: A weak passphrase that the owner chooses can still be guessed. A lost passphrase means a lost file: there is no recovery. A copy of the file is only as private as where the owner keeps it. The label that opens without the passphrase holds a 16-character one-way fingerprint of the car number. Car numbers are structured, so someone holding the file can test guesses against it and may find the number. The owner is told in the Backup file page.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-051 A damaged or altered backup file is trusted or partly restored
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A flipped bit, a cut file, a swapped header or a wrong passphrase could be taken for good data, or half a file could be put into the vault.
+- Cause paths: the seal not checked; the header not covered by the seal; a cut file read as far as it goes; a restore that stops part way.
+- Controls: SR-111, SR-112 (see REQUIREMENTS.md).
+- Residual risk: Someone who knows the passphrase can make a file that opens. The check finds accidents and edits, not a forger who holds the passphrase.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-052 A restore puts the wrong car's copies in place, overwrites a saved copy, or writes to a car
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A backup from another car, a copy that was edited inside the file, or a duplicate could replace the owner's own saved copy, and an old copy could later be written to the wrong car.
+- Cause paths: no check of the car number against the label and each copy; no check of each copy's fingerprint; a duplicate that overwrites; a restore path that reaches the car link.
+- Controls: SR-112, SR-118 (see REQUIREMENTS.md).
+- Residual risk: A restored copy is only a file. Putting it back on a car still goes through the full write checks, which compare it with the connected car again. The file the owner picks to restore is picked again after the preview, so it can be a different file than the one looked at. Every file is checked in full on its own, so no unchecked copy goes in.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-053 A changed or missing history record is trusted
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The history is the owner's record of codes and coding. An edited, dropped or swapped record shown as true would mislead a later decision.
+- Cause paths: no chain between records; a broken chain repaired quietly; a history of another car mixed in; a half-written record after a crash.
+- Controls: SR-113, SR-119 (see REQUIREMENTS.md).
+- Residual risk: The chain finds accidents and casual edits. It is not a signature: someone who can write the folder can rebuild a whole chain. A whole history folder removed by hand and then filled from an older backup file reads as an older, valid history: the app cannot know newer records ever existed. Moved-aside files and earlier exports are the only trace.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-054 The mileage is written, edited, hidden or filled in
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The history records the mileage the car reports. Anything that writes it, changes a stored value, hides a drop or fills a gap with a guess would turn the history into a tool for hiding what the car said.
+- Cause paths: a channel that takes a mileage; a stored reading changed; a drop left out of the view; an unknown reading filled from an earlier scan.
+- Controls: SR-114, SR-119 (see REQUIREMENTS.md).
+- Residual risk: The app reports what the car says. A car that reports a wrong number is shown as it reported.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-055 History is deleted or lost without the owner knowing
+
+- Severity: S3. Status: mitigated-unproven.
+- What goes wrong: A size limit that quietly drops old records, or a prune with no export, would lose the record of past codes.
+- Cause paths: deleting old records to make room; a prune with no verified export; a prune without the owner's yes.
+- Controls: SR-115 (see REQUIREMENTS.md).
+- Residual risk: The owner can still move records aside with a verified export. The folder can be deleted by hand outside the app.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-056 The backup taken when a car connects writes to the car, hides a failure, or delays the owner
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A backup at connect must only read. If it wrote, ran twice, or said all was well when nothing was saved, the owner would trust a copy that was not there.
+- Cause paths: a write-class frame in the backup read; a copy that is not read back; a failure reported as saved; a backup taken again at every reconnect.
+- Controls: SR-117 (see REQUIREMENTS.md).
+- Residual risk: A car that gives no coding data yields no copy, and the message says so.
+- Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
