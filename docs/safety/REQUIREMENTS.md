@@ -13,9 +13,9 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 85 requirements.
-- tested: 66
-- partial: 9
+- 94 requirements.
+- tested: 74
+- partial: 10
 - untested: 4
 - manual: 6
 
@@ -42,6 +42,7 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 | SR-095 | manual | Human step. The app reads only battery, ignition, engine and speed. |
 | SR-096 | manual | Human step. Not machine-checked. |
 | SR-097 | manual | Protocol text allows canary (1), change (2), restore (1). Counting is by hand. |
+| SR-105 | partial | The audit has never run against GitHub: the sandbox token is invalid. |
 
 ## Requirements
 
@@ -211,7 +212,7 @@ The app shall: A reply that does not match its request, or an adapter answering 
 
 The app shall: Arming shall have a time limit that options cannot lengthen, and a clock that stops being a number shall count as time up.
 
-- Controls hazards: H-008, H-018
+- Controls hazards: H-008, H-018, H-048
 - Code: `packages/core/src/pro/safe-link.ts`
 - Tests: 
   - `packages/core/test/pro-adversarial.test.ts::the limits cannot be lengthened or broken by options`
@@ -376,7 +377,7 @@ The app shall: A job that loses its lock shall stop before the next step and sha
 
 The app shall: A lease with a live process shall never be taken however late it is, and clock skew shall never make a lease look expired.
 
-- Controls hazards: H-009, H-037
+- Controls hazards: H-009, H-037, H-048
 - Code: `packages/core/src/pro/lock.ts`
 - Tests: 
   - `packages/core/test/pro-lock.test.ts::an expired lease with a live process is never taken`
@@ -894,3 +895,89 @@ The app shall: On the first day no more than three writes shall be made to the m
 - Code: `docs/design/pro-first-car-protocol.md`
 - Tests: none
 - Note: Protocol text allows canary (1), change (2), restore (1). Counting is by hand.
+
+### SR-098 (harness, tested)
+
+The app shall: The website's car code shall put on a link only lines from its one allow-list, and its files shall be class A or B.
+
+- Controls hazards: H-045
+- Code: `packages/site/src/coder/car/gate.ts`
+- Tests: 
+  - `packages/site/test/car.test.ts::[SR-098] gate: reads and setup pass; writes, clears, resets, sessions and routines do not`
+
+### SR-099 (harness, tested)
+
+The app shall: A change to the pipeline, package scripts or build settings shall fail the gate unless it matches the CI contract.
+
+- Controls hazards: H-046
+- Code: `docs/safety/ci-contract.json`, `scripts/safety/hardening.ts`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::[SR-099] the CI contract rejects a deleted job, a skipped step, a moving action tag and a narrowed test script`
+
+### SR-100 (harness, tested)
+
+The app shall: Every attack on the harness listed in the red-team file shall be reported by the gate, and the unchanged repository shall pass it.
+
+- Controls hazards: H-045, H-046, H-047
+- Code: `packages/core/test/safety-attacks.ts`, `scripts/safety/checks.ts`, `scripts/safety/hardening.ts`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::the red team's baseline: the real repository with no change passes every check, so every finding below comes from the attack`
+  - `packages/core/test/safety-redteam.test.ts::a loosening that the builder names with a reason in the record is accepted: the rule is to say it, not to forbid it`
+
+### SR-101 (harness, tested)
+
+The app shall: Scans shall read code with a real lexer, so a quote, comment or regex cannot hide a call or fake a test, and a tagged test shall call production code and assert on it.
+
+- Controls hazards: H-046
+- Code: `scripts/safety/lex.ts`, `scripts/safety/hardening.ts`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::the lexer: a quote that holds // or /* cannot hide code, a comment or a string cannot fake code, and positions never move`
+  - `packages/core/test/safety-redteam.test.ts::the lexer: test calls are found in code only, with their options and bodies, never in a comment or a string`
+  - `packages/core/test/safety-redteam.test.ts::assertion analysis: literals only, no assertion and a helper that asserts are told apart`
+
+### SR-102 (harness, tested)
+
+The app shall: A reviewer shall be a registered identity who is not the builder or any author of the change, under any spelling.
+
+- Controls hazards: H-046
+- Code: `scripts/safety/hardening.ts`, `docs/safety/reviewers.json`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::one person under any spelling is one identity: name, e-mail, local part, no-reply login, case and spacing`
+
+### SR-103 (harness, tested)
+
+The app shall: A channel registered as read-only shall not reach an armer through helpers, and every armer call shall sit in a registered function.
+
+- Controls hazards: H-047
+- Code: `scripts/safety/hardening.ts`, `docs/safety/channels.json`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::a method reaches everything it calls inside its file, through helpers, and a function is found by its enclosing name`
+
+### SR-104 (harness, tested)
+
+The app shall: Every test a requirement cites and every tagged test shall be seen passing in a real run, not skipped.
+
+- Controls hazards: H-046
+- Code: `scripts/safety-trace.ts`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::the trace run: a cited test that did not appear, ran as skipped, or failed is a problem; a pass is not`
+
+### SR-105 (harness, partial)
+
+The app shall: The branch rules on GitHub shall be audited, and no token shall be a failure.
+
+- Controls hazards: H-046
+- Code: `scripts/safety-protection.ts`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::the branch protection audit: every missing rule is a finding, and a good set of rules has none`
+- Note: The audit has never run against GitHub: the sandbox token is invalid.
+
+### SR-106 (harness, tested)
+
+The app shall: An empty or uncomputable diff on a pull request shall fail the gate, and generated-folder skips shall apply only where the folder really is generated.
+
+- Controls hazards: H-046
+- Code: `scripts/safety/lib.ts`
+- Tests: 
+  - `packages/core/test/safety-redteam.test.ts::the real context: a pull request whose diff against the base is empty fails closed, and so does an all-zero base`
+  - `packages/core/test/safety-redteam.test.ts::the real file list skips only generated folders where they really are: a folder called dist inside src is scanned`

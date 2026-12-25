@@ -356,6 +356,126 @@
    "class": "B",
    "glob": "SAFETY.md",
    "why": "public safety statement"
+  },
+  {
+   "class": "A",
+   "glob": "scripts/safety-*.ts",
+   "why": "the safety gate, mutation, golden-wire, trace and protection tools"
+  },
+  {
+   "class": "A",
+   "glob": "scripts/safety/**",
+   "why": "the checks of the safety gate"
+  },
+  {
+   "class": "A",
+   "glob": "packages/*/package.json",
+   "why": "scripts and lifecycle hooks decide what runs"
+  },
+  {
+   "class": "A",
+   "glob": "**/tsconfig*.json",
+   "why": "type-check settings"
+  },
+  {
+   "class": "A",
+   "glob": "pnpm-workspace.yaml",
+   "why": "which packages are built and which install scripts may run"
+  },
+  {
+   "class": "A",
+   "glob": ".npmr?",
+   "why": "package manager settings"
+  },
+  {
+   "class": "A",
+   "glob": ".github/**",
+   "why": "CODEOWNERS, templates and workflows"
+  },
+  {
+   "class": "A",
+   "glob": "packages/*/test/safety-*.test.ts",
+   "why": "tests of the gate itself"
+  },
+  {
+   "class": "A",
+   "glob": "packages/site/src/coder/car/gate.ts",
+   "why": "the public website's own list of lines an adapter may be sent"
+  },
+  {
+   "class": "A",
+   "glob": "packages/site/src/coder/car/elm.ts",
+   "why": "the public website's adapter: the one place a line goes to a port"
+  },
+  {
+   "class": "A",
+   "glob": "packages/site/src/coder/connect/*.ts",
+   "why": "the public website's connection and transports"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/src/coder/car/**",
+   "why": "the public website's car code"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/src/coder/coding/**",
+   "why": "the public website's coding screen and pretend car"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/**",
+   "why": "any core file or test: a guard can be moved out of a listed file into a new one"
+  },
+  {
+   "class": "B",
+   "glob": "packages/cli/src/**",
+   "why": "command line: reads cars"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/data/dtc/denylist.txt",
+   "why": "codes the app refuses to show"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/data/vehicles/**",
+   "why": "module and chassis tables that decide what is protected"
+  },
+  {
+   "class": "B",
+   "glob": ".gitattribute?",
+   "why": "changes how files are compared"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/src/coder/connect/**",
+   "why": "the public website's connection screens"
+  },
+  {
+   "class": "B",
+   "glob": "packages/lab/**",
+   "why": "write transport, engine and their tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/sim/**",
+   "why": "simulated scenarios and their tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/scripts/**",
+   "why": "desktop build and helper scripts"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/test/**",
+   "why": "desktop tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/site/test/car*.test.ts",
+   "why": "tests of the public website's car code"
   }
  ],
  "default_class": "C",

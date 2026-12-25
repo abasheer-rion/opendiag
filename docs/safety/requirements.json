@@ -295,7 +295,8 @@
    "text": "Arming shall have a time limit that options cannot lengthen, and a clock that stops being a number shall count as time up.",
    "hazards": [
     "H-008",
-    "H-018"
+    "H-018",
+    "H-048"
    ],
    "code": [
     "packages/core/src/pro/safe-link.ts"
@@ -575,7 +576,8 @@
    "text": "A lease with a live process shall never be taken however late it is, and clock skew shall never make a lease look expired.",
    "hazards": [
     "H-009",
-    "H-037"
+    "H-037",
+    "H-048"
    ],
    "code": [
     "packages/core/src/pro/lock.ts"
@@ -1443,6 +1445,154 @@
    "tests": [],
    "status": "manual",
    "note": "Protocol text allows canary (1), change (2), restore (1). Counting is by hand."
+  },
+  {
+   "id": "SR-098",
+   "group": "harness",
+   "text": "The website's car code shall put on a link only lines from its one allow-list, and its files shall be class A or B.",
+   "hazards": [
+    "H-045"
+   ],
+   "code": [
+    "packages/site/src/coder/car/gate.ts"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts::[SR-098] gate: reads and setup pass; writes, clears, resets, sessions and routines do not"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-099",
+   "group": "harness",
+   "text": "A change to the pipeline, package scripts or build settings shall fail the gate unless it matches the CI contract.",
+   "hazards": [
+    "H-046"
+   ],
+   "code": [
+    "docs/safety/ci-contract.json",
+    "scripts/safety/hardening.ts"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::[SR-099] the CI contract rejects a deleted job, a skipped step, a moving action tag and a narrowed test script"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-100",
+   "group": "harness",
+   "text": "Every attack on the harness listed in the red-team file shall be reported by the gate, and the unchanged repository shall pass it.",
+   "hazards": [
+    "H-045",
+    "H-046",
+    "H-047"
+   ],
+   "code": [
+    "packages/core/test/safety-attacks.ts",
+    "scripts/safety/checks.ts",
+    "scripts/safety/hardening.ts"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::the red team's baseline: the real repository with no change passes every check, so every finding below comes from the attack",
+    "packages/core/test/safety-redteam.test.ts::a loosening that the builder names with a reason in the record is accepted: the rule is to say it, not to forbid it"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-101",
+   "group": "harness",
+   "text": "Scans shall read code with a real lexer, so a quote, comment or regex cannot hide a call or fake a test, and a tagged test shall call production code and assert on it.",
+   "hazards": [
+    "H-046"
+   ],
+   "code": [
+    "scripts/safety/lex.ts",
+    "scripts/safety/hardening.ts"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::the lexer: a quote that holds // or /* cannot hide code, a comment or a string cannot fake code, and positions never move",
+    "packages/core/test/safety-redteam.test.ts::the lexer: test calls are found in code only, with their options and bodies, never in a comment or a string",
+    "packages/core/test/safety-redteam.test.ts::assertion analysis: literals only, no assertion and a helper that asserts are told apart"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-102",
+   "group": "harness",
+   "text": "A reviewer shall be a registered identity who is not the builder or any author of the change, under any spelling.",
+   "hazards": [
+    "H-046"
+   ],
+   "code": [
+    "scripts/safety/hardening.ts",
+    "docs/safety/reviewers.json"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::one person under any spelling is one identity: name, e-mail, local part, no-reply login, case and spacing"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-103",
+   "group": "harness",
+   "text": "A channel registered as read-only shall not reach an armer through helpers, and every armer call shall sit in a registered function.",
+   "hazards": [
+    "H-047"
+   ],
+   "code": [
+    "scripts/safety/hardening.ts",
+    "docs/safety/channels.json"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::a method reaches everything it calls inside its file, through helpers, and a function is found by its enclosing name"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-104",
+   "group": "harness",
+   "text": "Every test a requirement cites and every tagged test shall be seen passing in a real run, not skipped.",
+   "hazards": [
+    "H-046"
+   ],
+   "code": [
+    "scripts/safety-trace.ts"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::the trace run: a cited test that did not appear, ran as skipped, or failed is a problem; a pass is not"
+   ],
+   "status": "tested"
+  },
+  {
+   "id": "SR-105",
+   "group": "harness",
+   "text": "The branch rules on GitHub shall be audited, and no token shall be a failure.",
+   "hazards": [
+    "H-046"
+   ],
+   "code": [
+    "scripts/safety-protection.ts"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::the branch protection audit: every missing rule is a finding, and a good set of rules has none"
+   ],
+   "status": "partial",
+   "note": "The audit has never run against GitHub: the sandbox token is invalid."
+  },
+  {
+   "id": "SR-106",
+   "group": "harness",
+   "text": "An empty or uncomputable diff on a pull request shall fail the gate, and generated-folder skips shall apply only where the folder really is generated.",
+   "hazards": [
+    "H-046"
+   ],
+   "code": [
+    "scripts/safety/lib.ts"
+   ],
+   "tests": [
+    "packages/core/test/safety-redteam.test.ts::the real context: a pull request whose diff against the base is empty fails closed, and so does an all-zero base",
+    "packages/core/test/safety-redteam.test.ts::the real file list skips only generated folders where they really are: a folder called dist inside src is scanned"
+   ],
+   "status": "tested"
   }
  ]
 }

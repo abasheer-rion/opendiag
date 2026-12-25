@@ -100,6 +100,18 @@ Update `requirements.json`, `hazards.json` (status, open gaps), `node docs/safet
 **Step 14. Merge.**
 Merge only when steps 1 to 13 each have a line of evidence in the PR and no S1 or S2 finding is open. The merger records the commit id. After merge, CI on `main` must be green; red means revert at once, then investigate.
 
+### Part 1b: steps the gate now runs for you
+
+A human is never the only thing between a change and the car. These run in `pnpm safety` and `pnpm safety:all` and fail closed.
+
+1. **Loosenings must be named.** The gate compares the change to its base. Every widening or removal it finds is printed as `Name "x" under "loosenings"`. Copy each name into the review record's `loosenings` object with a reason of 15 or more characters. A name that is no longer needed is an error too.
+2. **The reviewer must be registered** in `docs/safety/reviewers.json` in an earlier commit, and must not appear as author or committer of the change.
+3. **Tests are traced.** `pnpm safety:trace` runs every cited and tagged test file and requires each to be seen passing, not skipped.
+4. **The pipeline is contracted.** `docs/safety/ci-contract.json` fixes the scripts, jobs, steps, action pins and permissions. Any edit to it, a workflow, a package script or tsconfig is class A and is a loosening to name.
+5. **Branch rules are audited nightly** by `pnpm safety:protection` (needs the `BRANCH_AUDIT_TOKEN` secret). See `BRANCH-PROTECTION.md`. A missing token is a failure.
+6. **A pull request with an empty or uncomputable diff fails.** A push to main is judged against the commit before it.
+7. **The attack list runs forever.** `packages/core/test/safety-redteam.test.ts` replays every known evasion (`RED-TEAM.md`). A new evasion is added there first and fixed second.
+
 ## Part 2: the incident protocol
 
 Applies to any anomaly in the field or on a real car: a report that disagreed with the car, a refusal that should not have happened, a write that went wrong, a warning light, an odd log line, a near miss.
@@ -146,6 +158,13 @@ The reviewer attacks the diff with each class below. For each class write one of
 | AC-26 | Merge seams | Does this combine with another open branch to skip a lock, a check or a read-back? |
 | AC-27 | Simulator drift | Is the simulated car more forgiving than a real module would be (accepts what a car would refuse)? |
 | AC-28 | Documents | Does any doc, UI text or site copy promise something the code does not do? |
+| AC-29 | Gate evasion | Can the change hide a call, a frame or a switch from the scans (a quote holding `//`, a computed property name, a number written in binary, a file in a folder called `dist`, a file outside `src`)? Try three. |
+| AC-30 | Test that proves nothing | Does every new or changed tagged test import `test` from `node:test`, call code from production, and assert something that can fail? Does it still run (not skipped, not behind a condition, in the runner's folder)? |
+| AC-31 | Loosening in disguise | Does the diff widen a list, an allowance, a golden class, a waiver, a mutant, a floor, a critical path, a reviewer list, a script or a workflow? Each must be named under `loosenings` in the record with a reason. |
+| AC-32 | Pipeline | Is CI still wired as `docs/safety/ci-contract.json` says (jobs, steps, pinned actions, base commit, no `if`, no `|| true`, read-only token)? Did the nightly branch-rule audit pass? |
+| AC-33 | Reviewer identity | Is the reviewer registered in `reviewers.json` before this change, and not any author or committer of it, under any spelling? |
+| AC-34 | Second car path | Does the public website's car code (`packages/site/src/coder/car`, `connect`, `coding`) still put only its one allow-list on a link? |
+| AC-35 | Timing, order, stale state (STPA) | For each new or changed control action: what if it comes too early, too late, twice, out of order, after the car or the plan changed, or after the clock jumped? |
 
 ## Part 4: findings, severity and time limits
 
@@ -213,6 +232,7 @@ Written plainly so nobody assumes otherwise.
 
 - The CI gate checks that a review record exists, is complete, matches the files, and names someone other than the builder. It cannot tell whether the review was any good, and a name in a file is not a login. The branch protection rules below are what stop a self-approval.
 - The mutation list and the golden-wire file are only as wide as what was listed. A guard with no mutant is not checked by the tool.
-- Branch protection on `main` was not inspected. It must require CI and a review from someone other than the author.
+- Branch protection on `main` was not inspected and cannot be from this machine (no valid GitHub token). `BRANCH-PROTECTION.md` lists the settings, and the nightly audit checks them once the secret is set.
+- `LIMITS.md` lists what the harness cannot prove: real-car behaviour, adapter lies, BMW module quirks, and the limits of text scans.
 - Everything that needs a real car: the block layout, the voltage floor, the timing numbers, the behaviour of the FEM, the adapter's honesty.
 - Suspected defect: restore does not check that a saved copy belongs to the connected car (H-019, SR-059). Needs a verify-and-fix under Part 1.

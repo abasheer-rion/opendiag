@@ -14,3 +14,6 @@ Does this touch code that can talk to a car, a safety document, or a guard test?
 - [ ] Soak run for any change to write, clear, job or lock code
 - [ ] New or changed safety rule: requirement and hazard updated, with a test whose name carries `[SR-xxx]`
 - [ ] No test skipped, no marker left, no switch added that turns a guard off
+- [ ] Every loosening the gate printed is named in the record's `loosenings` with a reason
+- [ ] The reviewer is registered in `docs/safety/reviewers.json` and wrote none of this change
+- [ ] `pnpm safety:trace` passes

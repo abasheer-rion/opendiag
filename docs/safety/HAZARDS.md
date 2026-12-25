@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 44 hazards: 23 S1, 18 S2, 3 S3.
-- mitigated-tested: 24
-- mitigated-unproven: 9
+- 48 hazards: 26 S1, 19 S2, 3 S3.
+- mitigated-tested: 27
+- mitigated-unproven: 10
 - open: 9
 - accepted: 2
 
@@ -73,6 +73,10 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-042 | S3 | accepted | Repeated writes wear the module | SR-008, SR-097 |
 | H-043 | S3 | accepted | Legal rules on lighting or emissions are broken | SR-047, SR-096 |
 | H-044 | S2 | open | Two safety branches merge into something unsafe | SR-070, SR-071, SR-076 |
+| H-045 | S1 | mitigated-tested | The public website's car path writes to a real car | SR-098, SR-100 |
+| H-046 | S1 | mitigated-tested | Safety checks are bypassed or hollowed out | SR-099, SR-100, SR-101, SR-102, SR-106, SR-104, SR-105 |
+| H-047 | S1 | mitigated-tested | A guard is reached through a path nobody listed | SR-103, SR-100 |
+| H-048 | S2 | mitigated-unproven | Safety state is stale or out of order | SR-017, SR-042 |
 
 ## Entries
 
@@ -445,3 +449,37 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-070, SR-071, SR-076 (see REQUIREMENTS.md).
 - Residual risk: Low. A seams test exists for one merge; the general rule is a protocol step.
 - Open gap: Only the assisted-job merge has a seams test.
+
+### H-045 The public website's car path writes to a real car
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: The website has its own car code, separate from Pro. If it ever put a changing request on a real adapter, nothing in Pro would stop it.
+- Cause paths: a new line added to the website's allow-list; the website's link code called from a new file; a pretend car swapped for a real one.
+- Controls: SR-098, SR-100 (see REQUIREMENTS.md).
+- Residual risk: The website's allow-list is one reviewed list and its line check is tested. A browser cannot prove what an adapter does with a line it accepts.
+
+### H-046 Safety checks are bypassed or hollowed out
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A change weakens the gate itself: CI edited, a test emptied, a list widened, a waiver renewed, a reviewer faked.
+- Cause paths: workflow edited; test kept by name but proves nothing; a loosening in the same commit as its reviewer; a reviewer who is the builder.
+- Controls: SR-099, SR-100, SR-101, SR-102, SR-106, SR-104, SR-105 (see REQUIREMENTS.md).
+- Residual risk: Text checks cannot prove a computed byte is absent. The runtime ceiling is the last guard. Reviewer identity is a registered name; GitHub branch rules are the real lock.
+- Open gap: Branch protection is audited by a nightly job that has never run against GitHub.
+
+### H-047 A guard is reached through a path nobody listed
+
+- Severity: S1. Status: mitigated-tested.
+- What goes wrong: A new channel, helper or file reaches the writing link while the register says it only reads.
+- Cause paths: transitive call through a helper; renamed or moved critical file; new folder outside the globs.
+- Controls: SR-103, SR-100 (see REQUIREMENTS.md).
+- Residual risk: Same-file closure only. A call across files is caught by the class A and B file lists and by the channel register, not by following imports.
+
+### H-048 Safety state is stale or out of order
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A grant, saved copy or read arrives after the car or the plan has changed (timing, ordering, stale state).
+- Cause paths: slow reply; clock jump; laptop sleep; second window.
+- Controls: SR-017, SR-042 (see REQUIREMENTS.md).
+- Residual risk: Time limits are guesses until a real car runs.
+- Open gap: No real-car timing evidence.

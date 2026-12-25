@@ -1,10 +1,31 @@
-# Code that can send a frame to a car, and the documents that define what is allowed.
-# Branch protection must require review from code owners, and the "safety" check.
-/docs/safety/                      @abasheer-rion
-/scripts/safety*                   @abasheer-rion
-/.github/                          @abasheer-rion
-/packages/core/src/pro/            @abasheer-rion
-/packages/lab/src/                 @abasheer-rion
-/packages/desktop/src/pro/         @abasheer-rion
-/packages/desktop/src/contract.ts  @abasheer-rion
-/packages/sim/src/                 @abasheer-rion
+# Code that can send a frame to a car, and the documents and tools that define what is allowed.
+# Branch protection on main must require review from code owners and the "safety" and "test" checks. See docs/safety/BRANCH-PROTECTION.md.
+# Last matching line wins, so the broad lines come first and the narrow ones after.
+/docs/safety/                                   @abasheer-rion
+/docs/design/pro-safe-mode.md                   @abasheer-rion
+/docs/design/pro-checks.md                      @abasheer-rion
+/docs/design/pro-first-car-protocol.md          @abasheer-rion
+/docs/design/failsafe-coding-spec.md            @abasheer-rion
+/docs/design/read-and-write-rules.md            @abasheer-rion
+/scripts/                                       @abasheer-rion
+/.github/                                       @abasheer-rion
+/package.json                                   @abasheer-rion
+/packages/*/package.json                        @abasheer-rion
+/pnpm-lock.yaml                                 @abasheer-rion
+/pnpm-workspace.yaml                            @abasheer-rion
+/.npmrc                                         @abasheer-rion
+/tsconfig.json                                  @abasheer-rion
+/packages/*/tsconfig*.json                      @abasheer-rion
+/SAFETY.md                                      @abasheer-rion
+/packages/core/src/                             @abasheer-rion
+/packages/core/data/dtc/denylist.txt            @abasheer-rion
+/packages/core/data/vehicles/                    @abasheer-rion
+/packages/cli/src/                              @abasheer-rion
+/packages/lab/src/                              @abasheer-rion
+/packages/desktop/src/                          @abasheer-rion
+/packages/sim/src/                              @abasheer-rion
+/packages/site/src/coder/car/                   @abasheer-rion
+/packages/site/src/coder/coding/                @abasheer-rion
+/packages/site/src/coder/connect/               @abasheer-rion
+/packages/*/test/pro-*.test.ts                  @abasheer-rion
+/packages/*/test/safety-*.test.ts               @abasheer-rion

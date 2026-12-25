@@ -323,6 +323,8 @@ test("[SR-068] fuzz: the runs above really did put reads on the wire (the check 
   assert.ok(sidsSeen.has(0x22), "data reads were sent");
   assert.ok(sidsSeen.has(0x19), "fault reads were sent");
   assert.ok(sidsSeen.has(0x3e), "keep-alives were sent");
+  // The traffic was driven through the real channel list: a list that shrank to nothing would make this pass for the wrong reason.
+  assert.ok(Object.keys(PRO_CHANNELS).length > 20, `${Object.keys(PRO_CHANNELS).length} channels`);
 });
 
 /* ----------------------------------------------------------------- one door for every look */

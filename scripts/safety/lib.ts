@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
+import { testCalls } from "./lex.ts";
 
 export type Cls = "A" | "B" | "C";
 export interface Finding {
@@ -36,6 +37,12 @@ export interface Ctx {
   authors: readonly string[];
   /** Set when the diff could not be computed. A critical-path rule cannot be judged, so the gate fails. */
   diffError?: string;
+  /** True when the files at the merge base can be read. The ratchet checks (nothing may loosen unnamed) need it. */
+  hasBase: boolean;
+  /** The file as it was at the merge base, or undefined when it did not exist there. */
+  readBase(path: string): string | undefined;
+  /** Repository-relative file list at the merge base. */
+  baseFiles: readonly string[];
 }
 
 export const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -106,35 +113,45 @@ export function parseJson<T>(ctx: Ctx, path: string, out: Finding[], check: stri
   }
 }
 
-/** Where a test file lives: packages/<pkg>/test/*.test.ts. */
-export const isTestFile = (p: string): boolean => /^packages\/[^/]+\/test\/.*\.test\.ts$/.test(p);
-/** Production source: not a test, not generated output. */
-export const isSource = (p: string): boolean => /^packages\/[^/]+\/(?:src|scripts)\/.*\.(?:ts|tsx|cts)$/.test(p) && !/\/(?:dist|dist-pro|node_modules)\//.test(p);
+/**
+ * Where a test file lives, exactly as far as the test runner looks: packages/<pkg>/test/<name>.test.ts, one level only
+ * (node --test "packages/STAR/test/STAR.test.ts"). A test file anywhere else is never run, so it can prove nothing: see isStrayTestFile.
+ */
+export const isTestFile = (p: string): boolean => /^packages\/[^/]+\/test\/[^/]+\.test\.ts$/.test(p);
+/** A file that looks like a test but sits where the runner does not look. It would never run. */
+export const isStrayTestFile = (p: string): boolean => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(p) && !isTestFile(p);
+const CODE_EXT = /\.(?:ts|tsx|cts|mts|js|jsx|mjs|cjs)$/;
+const NOT_SOURCE_DIR = /(?:^|\/)node_modules\/|^packages\/[^/]+\/(?:dist|dist-pro|public|test)\//;
+/** Production code, anywhere in the repository that can run: every package and the root scripts. Not tests, not generated output. */
+export const isSource = (p: string): boolean => (p.startsWith("packages/") || p.startsWith("scripts/")) && CODE_EXT.test(p) && !NOT_SOURCE_DIR.test(p) && !isStrayTestFile(p);
 
 export interface TestTitle {
   file: string;
   title: string;
 }
 
-/** Every test("..."), it("..."), describe("...") title in a test file, as written (template text is kept raw). */
+/**
+ * Every test("..."), it("..."), describe("...") title in a test file, as written (template text is kept raw). Found by the lexer,
+ * so a call inside a comment or a string is not a test, and a skipped or to-do test (test.skip, test.todo) is not a title either.
+ */
 export function testTitles(file: string, text: string): TestTitle[] {
-  const re = /\b(?:test|it|describe|suite)\s*(?:\.\s*\w+)*\s*\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
-  const out: TestTitle[] = [];
-  for (let m = re.exec(text); m; m = re.exec(text)) out.push({ file, title: m[2] as string });
-  return out;
+  return testCalls(text)
+    .filter((c) => !c.mods.some((m) => m === "skip" || m === "todo"))
+    .map((c) => ({ file, title: c.title }));
 }
 
 export const tagsOf = (title: string): string[] => [...title.matchAll(/\[(SR-\d{3})\]/g)].map((m) => m[1] as string);
 
 // ---------- real-disk context ----------
 
-const SKIP_DIRS = new Set(["node_modules", ".git", "_to_delete", "dist", "dist-pro", ".claude"]);
+/** Only generated or local-only folders are skipped, and only where they really are: a folder named "dist" inside src is source. */
+const skipPath = (rel: string): boolean => /(?:^|\/)(?:node_modules|\.git)$/.test(rel) || rel === "_to_delete" || rel === ".claude" || /^packages\/[^/]+\/(?:dist|dist-pro)$/.test(rel);
 
 export function walk(root: string, dir = ""): string[] {
   const out: string[] = [];
   for (const name of readdirSync(join(root, dir))) {
-    if (SKIP_DIRS.has(name)) continue;
     const rel = dir ? `${dir}/${name}` : name;
+    if (skipPath(rel)) continue;
     const st = statSync(join(root, rel));
     if (st.isDirectory()) out.push(...walk(root, rel));
     else out.push(rel);
@@ -146,6 +163,8 @@ const git = (root: string, args: string[]): string => execFileSync("git", args, 
 
 export function realCtx(root: string, env: Readonly<Record<string, string | undefined>> = process.env, opts: { base?: string; today?: string } = {}): Ctx {
   const files = walk(root).map((p) => p.split(sep).join("/")).sort();
+  let baseFiles: string[] = [];
+  let baseSha = "";
   const base = opts.base ?? env.SAFETY_BASE ?? "origin/main";
   const changed: Changed[] = [];
   const authors: string[] = [];
@@ -153,7 +172,10 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
   let branch = "";
   try {
     branch = git(root, ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
+    if (/^0+$/.test(base)) throw new Error("the base is the all-zero commit id (a first push): there is nothing to compare with");
     const mb = git(root, ["merge-base", base, "HEAD"]).trim();
+    baseSha = mb;
+    baseFiles = git(root, ["ls-tree", "-r", "--name-only", mb]).split("\n").filter((x) => x.trim());
     // Working tree against the merge base: committed, staged and unstaged changes all count.
     for (const line of git(root, ["diff", "--name-status", "-M", mb]).split("\n")) {
       if (!line.trim()) continue;
@@ -168,9 +190,15 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
       if (p.trim() && !p.startsWith("_to_delete/") && !p.startsWith(".claude/") && !changed.some((c) => c.path === p)) changed.push({ status: "A", path: p });
     }
     for (const a of git(root, ["log", "--format=%an%n%ae%n%cn%n%ce", `${mb}..HEAD`]).split("\n")) if (a.trim()) authors.push(a.trim());
+    // On a pull request an empty change means the base is wrong (the base is the head), not that nothing changed.
+    if (env.GITHUB_EVENT_NAME === "pull_request" && changed.length === 0) throw new Error("this is a pull request and the change against the base is empty, so the base ref is wrong");
   } catch (e) {
     diffError = `cannot compute the change against ${base}: ${(e as Error).message.split("\n")[0]}. Fetch it, or set SAFETY_BASE.`;
   }
+  const readBase = (p: string): string | undefined => {
+    if (!baseSha || !baseFiles.includes(p)) return undefined;
+    return git(root, ["show", `${baseSha}:${p}`]);
+  };
   const reviewNames: string[] = [];
   const add = (n: string | undefined): void => {
     if (n && n !== "HEAD") reviewNames.push(n.replace(/[^A-Za-z0-9._-]+/g, "-"));
@@ -189,8 +217,16 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
     today: opts.today ?? env.SAFETY_TODAY ?? new Date().toISOString().slice(0, 10),
     reviewNames,
     authors,
+    hasBase: !diffError && baseSha !== "",
+    readBase,
+    baseFiles,
     ...(diffError ? { diffError } : {}),
   };
+}
+
+/** A base repository for the tests of the gate: what main looked like. With it, the ratchet checks run. */
+export function withBase(ctx: Ctx, base: Record<string, string>): Ctx {
+  return { ...ctx, hasBase: true, readBase: (p) => base[p], baseFiles: Object.keys(base).sort() };
 }
 
 /** An in-memory repository, for the tests of the gate itself. */
@@ -208,6 +244,9 @@ export function memCtx(files: Record<string, string>, extra: Partial<Ctx> = {}):
     today: "2026-12-24",
     reviewNames: ["feature-x"],
     authors: ["Builder One"],
+    hasBase: false,
+    readBase: () => undefined,
+    baseFiles: [],
     ...extra,
   };
 }

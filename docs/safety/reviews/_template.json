@@ -18,5 +18,6 @@
   },
   "evidence": { "mutation": false, "fuzz": false, "golden_wire": false, "soak": false },
   "attack_classes": { "AC-01": "attacked: what was tried and what happened   OR   n/a: why it cannot apply" },
+  "loosenings": { "name-the-gate-printed": "why this widening is right, at least 15 characters" },
   "findings": []
 }

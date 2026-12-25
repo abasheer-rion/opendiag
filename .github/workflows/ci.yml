@@ -12,8 +12,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - run: corepack enable
@@ -30,12 +30,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SAFETY_BASE: origin/main
+      # A pull request is judged against main. A push to main is judged against what main was before it, so a direct push cannot skip the gate.
+      SAFETY_BASE: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - run: corepack enable
@@ -44,13 +45,15 @@ jobs:
         run: pnpm safety
       - name: Golden wire (every scenario sends only reviewed kinds of frame)
         run: pnpm safety:golden
-      - name: Mutation check, quick set (every mutant must be caught)
+      - name: Mutation check, quick set (every mutant must be caught, by a test that claims it)
         run: pnpm safety:mutate:quick
+      - name: Trace run (every test a requirement cites must actually run and pass)
+        run: pnpm safety:trace
 
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Required files exist
         run: |
           for f in README.md LICENSE SAFETY.md CONTRIBUTING.md packages/site/index.html; do

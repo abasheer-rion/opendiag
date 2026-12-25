@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Reviewed lists for the static scans in scripts/safety/checks.ts. Every allowance has a reason. A hit outside the list fails the gate; a listed file with no hit also fails, so the list stays tight. These are text scans: they catch the ordinary mistakes and every new file that does the dangerous thing, not someone writing around them. The runtime ceiling is the guard; these scans keep the code that could bypass it on a short, named list.",
+ "note": "Reviewed lists for the static scans in scripts/safety/checks.ts. Every allowance has a reason. A hit outside the list fails the gate; a listed file with no hit also fails, so the list stays tight. These scans run on code with comments, strings and regex bodies blanked by a lexer (scripts/safety/lex.ts), so a quote holding // cannot hide a call. These are text scans: they catch the ordinary mistakes and every new file that does the dangerous thing, not someone writing around them. The runtime ceiling is the guard; these scans keep the code that could bypass it on a short, named list.",
  "frame_rules": [
   {
    "id": "F-PROGRAMMING-SESSION",
@@ -160,6 +160,34 @@
   {
    "file": "packages/sim/src/expert-scenarios.ts",
    "why": "scenario wrapper: simulated replies"
+  },
+  {
+   "file": "packages/site/src/coder/car/elm.ts",
+   "why": "public site adapter: sends only lines that pass allowedLine in car/gate.ts"
+  },
+  {
+   "file": "packages/site/src/coder/car/link.ts",
+   "why": "public site link: forwards to the gated adapter"
+  },
+  {
+   "file": "packages/site/src/coder/car/live.ts",
+   "why": "public site live readings: reads through the gated link"
+  },
+  {
+   "file": "packages/site/src/coder/car/scan.ts",
+   "why": "public site scan: reads through the gated link"
+  },
+  {
+   "file": "packages/site/src/coder/connect/session.ts",
+   "why": "public site connection: identity read and keep-alive through the gated link"
+  },
+  {
+   "file": "packages/site/src/coder/demo/DemoCoder.tsx",
+   "why": "public site demo: a simulated car"
+  },
+  {
+   "file": "packages/site/src/coder/records/records.ts",
+   "why": "public site records: reads through the gated link"
   }
  ],
  "send_sites": [
@@ -304,7 +332,360 @@
   {
    "file": "packages/sim/src/migrate.ts",
    "why": "simulator migration rehearsal reads PATH to find a local database. It sends nothing to a car"
+  },
+  {
+   "file": "packages/desktop/pro-ui/src/App.tsx",
+   "why": "remembers a screen preference in the window's own storage; the window cannot arm anything, main checks every channel again (SR-083)"
+  },
+  {
+   "file": "scripts/safety-gate.ts",
+   "why": "the gate's own settings (base ref, review record name, test date). None of it can loosen a rule: CI sets the base itself and the CI contract forbids the rest"
+  },
+  {
+   "file": "scripts/safety-mutate.ts",
+   "why": "copies the environment for the child test run"
+  },
+  {
+   "file": "scripts/safety-protection.ts",
+   "why": "reads the audit token and repository name to call the GitHub API read-only"
+  },
+  {
+   "file": "scripts/safety-trace.ts",
+   "why": "copies the environment for the child test run"
+  },
+  {
+   "file": "scripts/safety/lib.ts",
+   "why": "reads the CI event names to find the base ref and the review record name"
   }
  ],
- "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck)\\b|\\b(?:ceiling|safeMode|safe_mode)_?(?:off|disabled)\\b|NO_?CEILING|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE)\\w*"
+ "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe|relax|loosen|weaken|permissive|lenient|dangerous|insecure|backdoor|allowAll|trustAll)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck|guard|grant|allowlist|protected|realCar|armed|verify)\\w*|\\b(?:ceiling|safeMode|safe_mode|guard|safeLink|armedLink|readBack|canary|allowlist|lockCheck|realCar)_?(?:off|disabled|bypass\\w*|skipped|relaxed|override\\w*|unsafe)\\b|\\bNO_?(?:CEILING|GUARD|READ_?BACK)\\b(?!_loosened)|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE|RELAX)\\w*",
+ "capability_rules": [
+  {
+   "id": "C-REQUEST-PROPERTY",
+   "why": "reads or passes along a link's request method without calling it (assigns it, binds it, destructures it)",
+   "text": "mask",
+   "pattern": "\\.\\s*request\\b(?!\\s*(?:\\?\\.\\s*)?\\()|\\{[^{}]*\\brequest\\b[^{}]*\\}\\s*=\\s*[\\w$.(]",
+   "allow": [
+    {
+     "file": "packages/desktop/pro-ui/src/expert/console-pane.tsx",
+     "why": "reads the text of a console result (r.request is a string the owner typed), not a link method"
+    },
+    {
+     "file": "scripts/safety-golden.ts",
+     "why": "wraps the simulated car's request method inside the check process only, to record frame classes, and puts it back; simulator only"
+    }
+   ]
+  },
+  {
+   "id": "C-SINK-BRACKET",
+   "why": "reaches request, send or write by a quoted property name, which the call-site scans do not see",
+   "text": "keep",
+   "pattern": "\\[\\s*[\"'`](?:request|send|write|sendRequest)[\"'`]\\s*\\]",
+   "allow": []
+  },
+  {
+   "id": "C-SEND-PROPERTY",
+   "why": "reads or passes along a socket's send method without calling it",
+   "text": "mask",
+   "pattern": "(?<!this)\\.\\s*send\\b(?!\\s*(?:\\?\\.\\s*)?\\()",
+   "allow": []
+  },
+  {
+   "id": "C-DYNAMIC-CODE",
+   "why": "runs code or reaches a member that is not written in the source (eval, Function, Reflect, Proxy, a computed import, require, vm, child process)",
+   "text": "mask",
+   "pattern": "\\beval\\s*\\(|\\bnew\\s+Function\\b|(?<![.\\w])Function\\s*\\(|Reflect\\s*\\.\\s*(?:get|apply|construct|set|defineProperty|ownKeys)|\\bProxy\\b|\\bimport\\s*\\(\\s*[^\"'`\\s)]|\\brequire\\s*\\(|createRequire|node:vm|\\bchild_process\\b",
+   "allow": [
+    {
+     "file": "packages/cli/src/ble-noble.ts",
+     "why": "command line loads the optional Bluetooth library by name; the command line is read only"
+    },
+    {
+     "file": "packages/desktop/pro-ui/src/bridge.ts",
+     "why": "window bridge: a Proxy that turns a method call into one named channel; the channel list is fixed in contract.ts and main checks it again"
+    },
+    {
+     "file": "packages/desktop/src/preload.cts",
+     "why": "preload loads Electron's own module, which is how a preload file works"
+    },
+    {
+     "file": "packages/desktop/src/pro/preload.cts",
+     "why": "preload loads Electron's own module, which is how a preload file works"
+    }
+   ]
+  },
+  {
+   "id": "C-COMPUTED-CALL",
+   "why": "calls a member picked by a computed name, x[name](...), which can be request",
+   "text": "mask",
+   "pattern": "(?:(?<![\\w$])(?!(?:get|set|static|async|return|typeof|await|yield|in|of|case|new)\\b)[\\w$]+|[)\\]])\\s*\\[\\s*[^\\]\\d\"'`\\s][^\\]]*\\]\\s*\\(",
+   "allow": []
+  },
+  {
+   "id": "C-NETWORK-IMPORT",
+   "why": "imports a way to open a socket, a process, a serial port or a Bluetooth adapter",
+   "text": "keep",
+   "pattern": "(?:from|import)\\s*\\(?\\s*[\"'](?:node:)?(?:net|dgram|http|https|http2|tls|child_process|worker_threads|vm|cluster|dns|serialport|@serialport\\/[\\w-]+|@abandonware\\/noble|@stoprocent\\/noble|noble|ws|usb|node-hid)[\"']",
+   "allow": [
+    {
+     "file": "packages/core/src/discovery.ts",
+     "why": "UDP identify broadcast on the local network, no diagnostic request"
+    },
+    {
+     "file": "packages/core/src/link.ts",
+     "why": "ENET link: the TCP socket to the gateway, under every guard"
+    },
+    {
+     "file": "packages/core/src/net.ts",
+     "why": "socket helpers used by the transports"
+    },
+    {
+     "file": "packages/core/src/sim-net.ts",
+     "why": "simulated network car: a local server that pretends to be a car"
+    },
+    {
+     "file": "packages/core/src/tcp.ts",
+     "why": "TCP transport under the guards"
+    },
+    {
+     "file": "packages/desktop/scripts/build.ts",
+     "why": "build script: starts the desktop build and the dev window, no car access"
+    },
+    {
+     "file": "packages/desktop/scripts/pro.ts",
+     "why": "browser preview helper: listens on 127.0.0.1 only and checks Host and Origin (SR-080, SR-081)"
+    },
+    {
+     "file": "packages/sim/src/migrate.ts",
+     "why": "simulator migration rehearsal: starts a local database process, sends nothing to a car"
+    },
+    {
+     "file": "packages/site/vite.config.ts",
+     "why": "site dev server configuration"
+    },
+    {
+     "file": "scripts/safety-mutate.ts",
+     "why": "starts the test runner on a scratch copy"
+    },
+    {
+     "file": "scripts/safety-trace.ts",
+     "why": "starts the test runner to see that cited tests pass"
+    },
+    {
+     "file": "scripts/safety/lib.ts",
+     "why": "asks git for the change under review"
+    }
+   ]
+  },
+  {
+   "id": "C-BROWSER-LINK",
+   "why": "asks the browser for a serial port or Bluetooth device",
+   "text": "mask",
+   "pattern": "\\brequestPort\\s*\\(|\\brequestDevice\\s*\\(|\\.\\s*getPorts\\s*\\(",
+   "allow": [
+    {
+     "file": "packages/site/src/coder/connect/transports.ts",
+     "why": "public site: opens the serial port or Bluetooth device the visitor picks. Every line then goes through the allow list in car/gate.ts, which is class A"
+    }
+   ]
+  },
+  {
+   "id": "C-WRITE-SINK",
+   "why": "calls .write(, which is how bytes reach a port, a socket or a file",
+   "text": "mask",
+   "pattern": "\\.\\s*write\\s*\\(",
+   "allow": [
+    {
+     "file": "packages/core/src/ble.ts",
+     "why": "BLE adapter: writes an adapter line to the characteristic, under the ceiling"
+    },
+    {
+     "file": "packages/core/src/elm327.ts",
+     "why": "ELM327 transport: writes the adapter line, under the ceiling"
+    },
+    {
+     "file": "packages/core/src/link.ts",
+     "why": "ENET link: writes the frame to the socket, under the ceiling"
+    },
+    {
+     "file": "packages/core/src/net.ts",
+     "why": "socket helper: writes to the socket it was given"
+    },
+    {
+     "file": "packages/core/src/pro/assist.ts",
+     "why": "calls the job's own write step (a method named write), not a byte sink"
+    },
+    {
+     "file": "packages/core/src/pro/mirror.ts",
+     "why": "writes the second copy of a saved file to storage, not to a car"
+    },
+    {
+     "file": "packages/core/src/pro/vault.ts",
+     "why": "writes a saved copy to storage, then reads it back (SR-020, SR-060)"
+    },
+    {
+     "file": "packages/core/src/sim-net.ts",
+     "why": "simulated car: answers on its own local socket"
+    },
+    {
+     "file": "packages/sim/src/cli.ts",
+     "why": "prints to the terminal"
+    },
+    {
+     "file": "packages/site/src/coder/car/elm.ts",
+     "why": "public site adapter: the one place a line goes to the port, after the allow list in car/gate.ts"
+    },
+    {
+     "file": "packages/site/src/coder/coding/apply.ts",
+     "why": "public site coding screen: writes to the pretend car that lives in the page (coding/car.ts), which has no transport"
+    },
+    {
+     "file": "packages/site/src/coder/connect/session.ts",
+     "why": "public site: hands a line to the port, which is the gated adapter"
+    },
+    {
+     "file": "packages/site/src/coder/connect/transports.ts",
+     "why": "public site: the serial or Bluetooth write, under the line allow list"
+    },
+    {
+     "file": "scripts/safety-golden.ts",
+     "why": "prints progress to the terminal"
+    }
+   ]
+  },
+  {
+   "id": "C-TYPE-SUPPRESS",
+   "why": "switches the type checker off for a line or a file",
+   "text": "raw",
+   "pattern": "@ts-(?:nocheck|ignore|expect-error)",
+   "allow": []
+  },
+  {
+   "id": "C-TYPE-ESCAPE",
+   "why": "uses any to get past the type checker",
+   "text": "mask",
+   "pattern": "\\bas\\s+any\\b|:\\s*any\\b|<any[,>]|\\bany\\[\\]",
+   "allow": []
+  },
+  {
+   "id": "C-BYTES-FROM-TEXT",
+   "why": "turns text into bytes or bytes into text in a way that can build a frame from a string (char codes, base64, hex strings)",
+   "text": "keep",
+   "pattern": "String\\s*\\.\\s*fromCharCode|\\batob\\s*\\(|\\bbtoa\\s*\\(|Buffer\\s*\\.\\s*from\\s*\\([^)]*[\"'](?:hex|base64)[\"']|\\bhexToBytes\\b|\\bfromHex\\b|\\bparseHex\\b",
+   "allow": [
+    {
+     "file": "packages/cli/src/dtc-cmd.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/backup-export.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/backup.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/ble.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/diff.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/dtc-detail.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/elm327.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/sim-net.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/trace.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/util.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/core/src/vehicle-order.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/desktop/pro-ui/src/expert/coding-rules.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/desktop/pro-ui/src/expert/did-rules.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/desktop/src/pro/coding.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/lab/src/cli.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/lab/src/engine.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/lab/src/plan.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/lab/src/twin.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/site/src/coder/car/elm.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/site/src/coder/car/scan.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/site/src/coder/car/sim.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/site/src/coder/records/vault.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    },
+    {
+     "file": "packages/site/src/coder/settings/device.ts",
+     "why": "turns bytes into text or text into bytes for display, storage or adapter lines. Matched by pattern, not read line by line: the runtime ceiling is what stops a bad frame"
+    }
+   ]
+  },
+  {
+   "id": "C-ARMER-REFERENCE",
+   "why": "mentions the session's armer (the thing that makes an armed link), which only the code of reviewed write channels may hold",
+   "text": "mask",
+   "pattern": "\\b(?:armer|clearArmer|makeArmed)\\b",
+   "allow": [
+    {
+     "file": "packages/core/src/pro/clear.ts",
+     "why": "the clear job: asks the armer for the clear link, in the function a write channel names"
+    },
+    {
+     "file": "packages/desktop/src/pro/coding.ts",
+     "why": "the coding jobs: ask the armer for the change or restore link, in the functions write channels name"
+    },
+    {
+     "file": "packages/desktop/src/pro/session.ts",
+     "why": "the session builds the armer (makeArmed): the one place the app arms, under the lock"
+    }
+   ]
+  }
+ ]
 }

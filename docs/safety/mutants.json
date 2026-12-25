@@ -982,6 +982,90 @@
     "packages/core/test/pro-adversarial.test.ts",
     "packages/core/test/pro-mvp-link.test.ts"
    ]
+  },
+  {
+   "id": "M-065",
+   "tier": "quick",
+   "file": "packages/site/src/coder/car/gate.ts",
+   "find": "`1902${B}`, `1904${B}{4}`",
+   "replace": "`1902${B}`, `31${B}{3}`, `1904${B}{4}`",
+   "why": "the website's list lets a routine request through",
+   "requirements": [
+    "SR-098"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts"
+   ]
+  },
+  {
+   "id": "M-066",
+   "tier": "quick",
+   "file": "packages/site/src/coder/car/gate.ts",
+   "find": "\"3E00\", \"1001\",",
+   "replace": "\"3E00\", \"1001\", \"1003\",",
+   "why": "the website's list lets an extended session through",
+   "requirements": [
+    "SR-098"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts"
+   ]
+  },
+  {
+   "id": "M-067",
+   "tier": "quick",
+   "file": "packages/site/src/coder/car/gate.ts",
+   "find": "`22${B}{2}`",
+   "replace": "`2[0-9A-F]${B}{2}`",
+   "why": "the website's list lets write-by-identifier style ids through",
+   "requirements": [
+    "SR-098"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts"
+   ]
+  },
+  {
+   "id": "M-068",
+   "tier": "quick",
+   "file": "packages/site/src/coder/car/gate.ts",
+   "find": "const REQUEST_LINE = new RegExp(`^(${REQUESTS.join(\"|\")})\\\\r$`);",
+   "replace": "const REQUEST_LINE = new RegExp(`(${REQUESTS.join(\"|\")})\\\\r$`);",
+   "why": "the website's request pattern loses its start anchor",
+   "requirements": [
+    "SR-098"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts"
+   ]
+  },
+  {
+   "id": "M-069",
+   "tier": "quick",
+   "file": "packages/site/src/coder/car/gate.ts",
+   "find": "\"ATZ\", \"ATE0\"",
+   "replace": "\"ATZ\", \"ATPP\", \"ATE0\"",
+   "why": "the website's setup list lets a program-parameter command through",
+   "requirements": [
+    "SR-098"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts"
+   ]
+  },
+  {
+   "id": "M-070",
+   "tier": "quick",
+   "file": "packages/site/src/coder/car/gate.ts",
+   "find": "\"ATFCSM0\", \"ATFCSM1\",",
+   "replace": "\"ATFCSM0\", \"ATFCSM1\", \"ATMA\",",
+   "why": "the website's setup list lets bus monitoring through",
+   "requirements": [
+    "SR-098"
+   ],
+   "tests": [
+    "packages/site/test/car.test.ts"
+   ]
   }
  ]
 }

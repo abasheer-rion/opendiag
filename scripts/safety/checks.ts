@@ -5,6 +5,8 @@
  *
  * The rules are the ones in docs/safety/PROTOCOLS.md. Where a rule is a heuristic (a text scan, not a proof) the message says so.
  */
+import { callsOf, checkArming, checkLoosening, checkReviewer, checkTestQuality, checkWorkflows, reachableText, withGuardedTests } from "./hardening.ts";
+import { mask, maskKeep } from "./lex.ts";
 import { REVIEW_DIR, classifyChange, dayNumber, isSource, isTestFile, parseJson, sha256, tagsOf, testTitles } from "./lib.ts";
 import type { Ctx, CriticalPaths, Finding } from "./lib.ts";
 
@@ -39,7 +41,8 @@ export function loadRegisters(ctx: Ctx, out: Finding[]): { hazards: Hazard[]; re
     out.push(f("REG", "hazards, requirements or critical-paths do not have the expected list"));
     return undefined;
   }
-  return { hazards: h.hazards, reqs: r.requirements, crit: c };
+  // Every test file that proves a guard is guarded too (class B at least), at the base and in the change.
+  return { hazards: h.hazards, reqs: r.requirements, crit: withGuardedTests(ctx, c) };
 }
 
 /** (i) The registers are well formed and cross-linked. */
@@ -229,11 +232,12 @@ export function checkCriticalChange(ctx: Ctx): Finding[] {
   const reg = loadRegisters(ctx, out);
   if (!reg) return out;
   const { cls, files } = classifyChange(reg.crit, ctx.changed);
-  if (cls === "C") return out;
+  if (cls === "C") return checkLoosening(ctx, undefined);
   const touched = files.filter((x) => x.cls !== "C");
   const path = ctx.reviewNames.map((n) => `${REVIEW_DIR}${n}.json`).find((p) => ctx.exists(p));
   if (!path) {
     out.push(f("CRIT", `this change touches ${touched.length} class ${cls} file(s) (first: ${touched[0]?.path}) and has no review record. Add ${REVIEW_DIR}${ctx.reviewNames[0] ?? "<branch>"}.json (template: ${REVIEW_DIR}_template.json)`));
+    out.push(...checkLoosening(ctx, undefined));
     return out;
   }
   const rec = parseJson<Record<string, unknown>>(ctx, path, out, "CRIT");
@@ -253,6 +257,8 @@ export function checkCriticalChange(ctx: Ctx): Finding[] {
   const reviewer = text("reviewer");
   if (builder && reviewer && builder.toLowerCase() === reviewer.toLowerCase()) bad("the reviewer is the builder");
   if (reviewer) for (const a of ctx.authors) if (a.toLowerCase() === reviewer.toLowerCase()) bad(`the reviewer "${reviewer}" authored a commit in this change`);
+  // The reviewer must be a registered identity that is not any author or committer in the change, whatever name, e-mail or login it appears under.
+  if (builder && reviewer) checkReviewer(ctx, builder, reviewer, bad);
   const day = dayNumber(String(rec.date));
   if (Number.isNaN(day)) bad(`"date" is not YYYY-MM-DD`);
   else if (day > dayNumber(ctx.today)) bad(`"date" is in the future`);
@@ -304,6 +310,8 @@ export function checkCriticalChange(ctx: Ctx): Finding[] {
       }
     }
   }
+  // Nothing may get looser unnamed: every removed test, lowered status, new waiver or wider list is named with a reason.
+  out.push(...checkLoosening(ctx, { path, rec }));
   return out;
 }
 
@@ -311,8 +319,14 @@ export function checkCriticalChange(ctx: Ctx): Finding[] {
 
 interface Allow { file: string; why: string }
 interface FrameRule { id: string; why: string; pattern: string; allow: Allow[] }
+interface CapabilityRule extends FrameRule {
+  /** "mask": strings and regex bodies blanked (code only). "keep": string text kept (comments blanked). "raw": the file as written, comments included. */
+  text: "mask" | "keep" | "raw";
+}
 export interface ScanConfig {
   frame_rules: FrameRule[];
+  /** Other ways to reach a transport or run code that was not written down: every file that does one is named and has a reason. */
+  capability_rules: CapabilityRule[];
   request_sites: Allow[];
   send_sites: Allow[];
   arm_sites: Allow[];
@@ -324,31 +338,28 @@ export interface ScanConfig {
 const loadScan = (ctx: Ctx, out: Finding[]): ScanConfig | undefined => {
   const c = parseJson<ScanConfig>(ctx, SAFETY.scan, out, "SCAN");
   if (!c) return undefined;
-  for (const k of ["frame_rules", "request_sites", "send_sites", "arm_sites", "constructor_rules", "env_allow"] as const) {
+  for (const k of ["frame_rules", "capability_rules", "request_sites", "send_sites", "arm_sites", "constructor_rules", "env_allow"] as const) {
     if (!Array.isArray(c[k])) {
       out.push(f("SCAN", `${SAFETY.scan}: "${k}" must be a list`));
       return undefined;
     }
   }
-  const allows = [...c.request_sites, ...c.send_sites, ...c.arm_sites, ...c.env_allow, ...c.frame_rules.flatMap((r) => r.allow), ...c.constructor_rules.flatMap((r) => r.allow)];
+  const allows = [...c.request_sites, ...c.send_sites, ...c.arm_sites, ...c.env_allow, ...c.frame_rules.flatMap((r) => r.allow), ...c.capability_rules.flatMap((r) => r.allow), ...c.constructor_rules.flatMap((r) => r.allow)];
   for (const a of allows) if (typeof a.why !== "string" || a.why.trim().length < 10) out.push(f("SCAN", `${SAFETY.scan}: the allowance for ${a.file} needs a reason`));
   return c;
 };
 
 const sourceFiles = (ctx: Ctx): string[] => ctx.files.filter(isSource);
 
-/** Source with comments blanked, so a word in a comment never counts and a call in code always does. Offsets are kept. */
-export function stripComments(s: string): string {
-  const blank = (m: string): string => m.replace(/[^\n]/g, " ");
-  return s.replace(/(^|\s)\/\*[\s\S]*?\*\//g, blank).replace(/(^|\s)\/\/[^\n]*/g, blank);
-}
+/** Source with comments and regex bodies blanked, by a real lexer: a quote that holds "//" cannot hide the code after it. Offsets are kept. */
+export const stripComments = maskKeep;
 const lineOf = (text: string, idx: number): number => text.slice(0, idx).split("\n").length;
 
 /** One allow-list rule: every hit must be in a listed file, and every listed file must still have a hit (the list stays tight). */
-function allowListScan(ctx: Ctx, check: string, label: string, files: string[], re: RegExp, allow: readonly Allow[], out: Finding[]): void {
+function allowListScan(ctx: Ctx, check: string, label: string, files: string[], re: RegExp, allow: readonly Allow[], out: Finding[], strings: "keep" | "mask" | "raw" = "keep"): void {
   const hits = new Map<string, number>();
   for (const p of files) {
-    const text = stripComments(ctx.read(p));
+    const text = strings === "mask" ? mask(ctx.read(p)) : strings === "raw" ? ctx.read(p) : maskKeep(ctx.read(p));
     const m = re.exec(text);
     if (m) hits.set(p, lineOf(text, m.index));
   }
@@ -360,6 +371,18 @@ function allowListScan(ctx: Ctx, check: string, label: string, files: string[], 
   }
 }
 
+/**
+ * Numeric spellings of one service id: hex in either case with any leading zeros, decimal, binary, octal. A frame that starts with
+ * one of the never-allowed service ids is found whichever way the number was written.
+ */
+export function numericForms(n: number): string {
+  const forms = [`0[xX]0*${n.toString(16)}`, `${n}`, `0[bB]0*${n.toString(2)}`, `0[oO]0*${n.toString(8)}`];
+  return `(?:${forms.join("|")})(?![\\w.])`;
+}
+/** Service ids that no job of this app may put first in a frame it builds: reset, bus control, flashing, routines, programming, memory and output control. */
+export const BUILT_NEVER_FIRST = [0x11, 0x23, 0x28, 0x2f, 0x31, 0x34, 0x35, 0x36, 0x37, 0x38, 0x3d, 0x83, 0x85, 0x87];
+const BUILDERS = String.raw`(?:Uint8Array\s*\.\s*of\s*\(|Uint8Array\s*\.\s*from\s*\(\s*\[|new\s+Uint8Array\s*\(\s*\[|Buffer\s*\.\s*from\s*\(\s*\[|(?:concat|Uint8Array)\s*\(\s*\[)`;
+
 /** (iv-a) Raw frames of forbidden services, request and send call sites, link construction, arm sites. Text scans: a heuristic, not a proof. */
 export function checkStaticScans(ctx: Ctx): Finding[] {
   const out: Finding[] = [];
@@ -369,18 +392,32 @@ export function checkStaticScans(ctx: Ctx): Finding[] {
   for (const r of cfg.frame_rules) {
     let re: RegExp;
     try {
-      re = new RegExp(r.pattern);
+      re = new RegExp(r.pattern, "i");
     } catch {
       out.push(f("SCAN-FRAME", `${r.id}: the pattern does not compile`));
       continue;
     }
-    allowListScan(ctx, "SCAN-FRAME", `${r.id}: ${r.why}`, src, re, r.allow, out);
+    allowListScan(ctx, "SCAN-FRAME", `${r.id}: ${r.why}`, src, re, r.allow, out, "mask");
   }
-  const callers = src.filter((p) => /^packages\/(?:core|lab|desktop|cli|app|sim)\//.test(p));
-  allowListScan(ctx, "SCAN-REQUEST", "calls a link's .request(", callers, /\.request\(/, cfg.request_sites, out);
-  allowListScan(ctx, "SCAN-REQUEST", "calls a socket's .send(", callers, /(?<!this)\.send\(/, cfg.send_sites, out);
-  allowListScan(ctx, "SCAN-ARM", "builds an armed link (arm, armClear or armRestore)", src, /(?<![\w.])(?:arm|armClear|armRestore)\(/, cfg.arm_sites, out);
-  for (const r of cfg.constructor_rules) allowListScan(ctx, "SCAN-CTOR", `builds a ${r.class}: ${r.why}`, src, new RegExp(`\\bnew ${r.class}\\(`), r.allow, out);
+  // The same never-first service ids, however the number is written (decimal, binary, octal, padded hex).
+  const never = new RegExp(`${BUILDERS}\\s*(?:${BUILT_NEVER_FIRST.map(numericForms).join("|")})`, "i");
+  allowListScan(ctx, "SCAN-FRAME", "builds a frame that starts with a never-allowed service id (any number spelling)", src, never, [], out, "mask");
+  for (const r of cfg.capability_rules) {
+    let re: RegExp;
+    try {
+      re = new RegExp(r.pattern);
+    } catch {
+      out.push(f("SCAN-CAP", `${r.id}: the pattern does not compile`));
+      continue;
+    }
+    if (r.text !== "mask" && r.text !== "keep" && r.text !== "raw") out.push(f("SCAN-CAP", `${r.id}: text must be mask, keep or raw`));
+    allowListScan(ctx, "SCAN-CAP", `${r.id}: ${r.why}`, src, re, r.allow, out, r.text === "raw" ? "raw" : r.text === "keep" ? "keep" : "mask");
+  }
+  // Every source file counts as a caller: the public site and the root scripts reach cars and the simulator too.
+  allowListScan(ctx, "SCAN-REQUEST", "calls a link's .request( (in any spelling: spaced, optional-chained)", src, /\.\s*request\s*(?:\?\.\s*)?\(/, cfg.request_sites, out, "mask");
+  allowListScan(ctx, "SCAN-REQUEST", "calls a socket's .send(", src, /(?<!this)\.\s*send\s*(?:\?\.\s*)?\(/, cfg.send_sites, out, "mask");
+  allowListScan(ctx, "SCAN-ARM", "builds an armed link (arm, armClear or armRestore)", src, /(?<![\w.])(?:arm|armClear|armRestore)\s*\(/, cfg.arm_sites, out, "mask");
+  for (const r of cfg.constructor_rules) allowListScan(ctx, "SCAN-CTOR", `builds a ${r.class}: ${r.why}`, src, new RegExp(`\\bnew\\s+${r.class}\\s*[(<]`), r.allow, out, "mask");
   return out;
 }
 
@@ -391,12 +428,15 @@ export function checkEnvAndFlags(ctx: Ctx): Finding[] {
   if (!cfg) return out;
   const reg = loadRegisters(ctx, []);
   const src = sourceFiles(ctx);
-  const isGuard = (p: string): boolean => !!reg && classifyChange(reg.crit, [{ status: "M", path: p }]).cls === "A";
-  const envRe = /process\.env|import\.meta\.env|\blocalStorage\b|\bsessionStorage\b|\bgetenv\b/;
+  // The gate's own tools read the environment on purpose (the base ref, the CI event); they are listed in env_allow and cannot loosen a rule (the CI contract forbids the rest).
+  const isGate = (p: string): boolean => /^scripts\/safety(?:[-/]|\.)/.test(p);
+  const isGuard = (p: string): boolean => !isGate(p) && !!reg && classifyChange(reg.crit, [{ status: "M", path: p }]).cls === "A";
+  // Every way to read the environment or stored settings: process.env, process["env"], process[x], destructuring, globalThis.process, Deno and Bun.
+  const envRe = /\bprocess\s*\??\.\s*env\b|\bprocess\s*\??\.?\s*\[|\{[^{}]*\benv\b[^{}]*\}\s*=\s*(?:process|globalThis)\b|\bglobalThis\s*(?:\??\.|\[)\s*["']?process|\b(?:Deno|Bun)\s*\.\s*env\b|import\.meta\.env|\blocalStorage\b|\bsessionStorage\b|\bgetenv\b/;
   const allowed = new Set(cfg.env_allow.map((a) => a.file));
   const hit = new Set<string>();
   for (const p of src) {
-    const text = stripComments(ctx.read(p));
+    const text = mask(ctx.read(p));
     const m = envRe.exec(text);
     if (!m) continue;
     hit.add(p);
@@ -415,7 +455,7 @@ export function checkEnvAndFlags(ctx: Ctx): Finding[] {
     return [...out, f("SCAN-ENV", "forbidden_flag_pattern does not compile")];
   }
   for (const p of src) {
-    const text = stripComments(ctx.read(p));
+    const text = maskKeep(ctx.read(p));
     const m = flag.exec(text);
     if (m) out.push(f("SCAN-ENV", `${p}:${lineOf(text, m.index)}: "${m[0]}" looks like a switch that turns a guard off`));
   }
@@ -423,7 +463,7 @@ export function checkEnvAndFlags(ctx: Ctx): Finding[] {
 }
 
 // The marker words are joined here so this file never contains the marker it searches for.
-const MARKER = new RegExp(`(?:TO${"DO"}|FIX${"ME"})[\\s:(\\-\\[]*safety`, "i");
+const MARKER = new RegExp(`(?:TO${"DO"}|FIX${"ME"}|XX${"X"}|HA${"CK"})[\\s:(\\-\\[]*(?:safety|ceiling|guard|unsafe|real[ -]car|armed|write path)`, "i");
 
 /** (iv-c) No marker saying a safety problem is known and left, in code, tests, scripts or workflows. */
 export function checkMarkers(ctx: Ctx): Finding[] {
@@ -452,22 +492,29 @@ export function safetyTestFiles(ctx: Ctx): string[] {
 /** (iv-d) No skipped or to-do tests in a safety test file, and no .only anywhere (it silently turns every other test off). */
 export function checkSkips(ctx: Ctx): Finding[] {
   const out: Finding[] = [];
-  const skipRe = /\b(?:test|it|describe|suite)\s*\.\s*(?:skip|todo)\b|\bt\s*\.\s*(?:skip|todo)\s*\(|\b(?:skip|todo)\s*:\s*(?:true|["'`])/;
-  const onlyRe = /\b(?:test|it|describe|suite)\s*\.\s*only\b|\bonly\s*:\s*true/;
+  // Any skip, todo or only, as a method on anything (test.skip, t.skip(), describe.todo) or as an option key, whatever its value.
+  const skipRe = /\b(?:test|it|describe|suite)\s*\.\s*(?:skip|todo)\b|\b[\w$]+\s*\.\s*(?:skip|todo)\s*\(/;
+  const onlyRe = /\b(?:test|it|describe|suite)\s*\.\s*only\b|\b[\w$]+\s*\.\s*only\s*\(/;
+  const optRe = /(?:^|[^\w$.])(?:skip|todo|only)\s*:/;
   const safety = new Set(safetyTestFiles(ctx));
   for (const p of ctx.files) {
     if (!isTestFile(p)) continue;
-    const text = stripComments(ctx.read(p));
+    const text = mask(ctx.read(p));
     const o = onlyRe.exec(text);
-    if (o) out.push(f("SKIP", `${p}:${lineOf(text, o.index)}: "${o[0]}" turns every other test off`));
+    if (o) out.push(f("SKIP", `${p}:${lineOf(text, o.index)}: "${o[0].trim()}" turns every other test off`));
+    // The options object of a test call: { skip: x }, { todo: x }, { only: x }, whatever the value.
+    for (const c of callsOf(ctx, p)) {
+      const cut = c.argsMasked.search(/=>|function\b/);
+      const m = optRe.exec(cut < 0 ? c.argsMasked : c.argsMasked.slice(0, cut));
+      if (m && (m[0].includes("only") || safety.has(p))) out.push(f("SKIP", `${p}: the test "${c.title.slice(0, 60)}" has an options key "${m[0].replace(/^[^a-z]/, "")}" that skips it or turns the others off`));
+    }
     if (!safety.has(p)) continue;
     const s = skipRe.exec(text);
-    if (s) out.push(f("SKIP", `${p}:${lineOf(text, s.index)}: a safety test is skipped or left as a to-do ("${s[0]}"). A safety test is never skipped`));
+    if (s) out.push(f("SKIP", `${p}:${lineOf(text, s.index)}: a safety test is skipped or left as a to-do ("${s[0].trim()}"). A safety test is never skipped`));
   }
   // The scripts and workflows that run the tests must not carry a skip, only or retry flag either.
-  for (const p of ["package.json", ".github/workflows/ci.yml", ".github/workflows/nightly.yml"]) {
-    if (!ctx.exists(p)) continue;
-    const m = /--test-(?:skip-pattern|only)|--test-rerun|--retries?\b|retry-failed/.exec(ctx.read(p));
+  for (const p of ctx.files.filter((x) => x === "package.json" || /^packages\/[^/]+\/package\.json$/.test(x) || /^\.github\/workflows\/[^/]+\.ya?ml$/.test(x))) {
+    const m = /--test-(?:skip-pattern|only|name-pattern)|--test-rerun|--retries?\b|retry-failed|--bail\b|--passWithNoTests/.exec(ctx.read(p));
     if (m) out.push(f("SKIP", `${p}: "${m[0]}" would hide or retry a failing test`));
   }
   return out;
@@ -487,7 +534,8 @@ export function methodBody(text: string, name: string): string | undefined {
   return undefined;
 }
 
-const ARM_WORDS = /makeArmed|\barmer\b|clearArmer|writeDid|applyCoding|runClear|undoCoding|recoverCoding|(?<![\w.])arm(?:Clear|Restore)?\(/;
+/** Code that arms a link or starts a write: a call, not the mere mention of the armer when it is handed on in a bag of dependencies. */
+const ARM_WORDS = /\bmakeArmed\b|\b(?:armer|clearArmer)\s*\.\s*(?:change|restore|clear)\b|\bwriteDid\b|\bapplyCoding\b|\brunClear\b|\bundoCoding\b|\brecoverCoding\b|(?<![\w.])arm(?:Clear|Restore)?\s*\(/;
 
 /**
  * (iv-e) Every desktop channel is in the reviewed list with its class. A read or look-only channel's handler cannot reach the
@@ -562,8 +610,9 @@ export function checkChannels(ctx: Ctx, names: { main: readonly string[]; pro: r
         else if (!/\barmer\.(?:change|restore|clear)\(/.test(stripComments(read(file)))) out.push(f("IPC", `channel ${n}: ${file} never arms through the session's armer`));
       }
     } else {
-      const body = methodBody(session, method) ?? "";
-      if (ARM_WORDS.test(stripComments(body))) out.push(f("IPC", `channel ${n} is class ${e.class} but ${method}() reaches arming or writing code`));
+      // The method and everything it calls inside session.ts, however many helpers deep.
+      const body = reachableText(mask(session), method) || (methodBody(session, method) ?? "");
+      if (ARM_WORDS.test(mask(body))) out.push(f("IPC", `channel ${n} is class ${e.class} but ${method}() reaches arming or writing code (directly or through a helper)`));
     }
   }
   // Nothing in the Pro dispatcher itself may arm.
@@ -661,6 +710,9 @@ export function runChecks(ctx: Ctx, names: { main: readonly string[]; pro: reado
     guard("environment and flags", () => checkEnvAndFlags(ctx)),
     guard("unresolved markers", () => checkMarkers(ctx)),
     guard("skipped tests", () => checkSkips(ctx)),
+    guard("test quality", () => checkTestQuality(ctx)),
+    guard("workflows and build config", () => checkWorkflows(ctx)),
+    guard("arming sites", () => checkArming(ctx)),
     guard("channels", () => checkChannels(ctx, names)),
     guard("golden-wire file", () => checkGoldenFile(ctx)),
     guard("mutant list", () => checkMutantList(ctx)),
