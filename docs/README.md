@@ -25,6 +25,7 @@ Clean-room rule for every doc here: public sources only, original wording, no OE
 | [design/data-schema.md](design/data-schema.md) | Data-pack file format, provenance and licence fields, community database and review flow. |
 | [design/fault-handling.md](design/fault-handling.md) | Reading, explaining and clearing fault codes, and the local-only "ignore a fault" policy. |
 | [design/failsafe-coding-spec.md](design/failsafe-coding-spec.md) | The write pipeline: backup, diff, consent, journal, verify, rollback; GREEN/AMBER/RED/BLOCKED tiers. |
+| [design/stack-auth-data.md](design/stack-auth-data.md) | Audit of the stack, tests, sign-in, saved data, backups, privacy table and a prioritised fix list. |
 
 ## Terminology note
 
