@@ -9,7 +9,7 @@ import { proCar } from "../../core/src/pro/index.ts";
 import { PRO_ALLOWED, PRO_CHANNELS, PRO_FORBIDDEN_WORDS } from "../src/pro/contract.ts";
 import { createProDispatcher } from "../src/pro/handlers.ts";
 import { ProSession } from "../src/pro/session.ts";
-import { MAX_BODY, UPDATE_HOST, UPDATE_URL, USER_AGENT, checkForUpdate, cleanDownloadUrl, compareVersions, fetchManifestText, parseVersion, signatureHolds } from "../src/pro/update.ts";
+import { MAX_BODY, UPDATE_HOST, UPDATE_URL, USER_AGENT, checkForUpdate, cleanDownloadUrl, compareToOwn, compareVersions, fetchManifestText, parseOwnVersion, parseVersion, signatureHolds } from "../src/pro/update.ts";
 import { RELEASE_PUBLIC_KEY } from "../src/pro/update-key.ts";
 
 const here = import.meta.dirname;
@@ -530,4 +530,22 @@ test("[SR-108] fuzz: a damaged release file is never believed, and a signed one 
     } else assert.equal(r.download, undefined);
   }
   assert.ok(accepted > 50, `the fuzz saw accepted values too (${accepted})`);
+});
+
+test("[SR-108] a beta build compares correctly: older than its own release, and a beta tail is only accepted on this app's own version", async () => {
+  assert.deepEqual(parseOwnVersion("0.1.0-beta.1"), { base: [0, 1, 0], beta: 1 });
+  assert.deepEqual(parseOwnVersion("0.1.0"), { base: [0, 1, 0], beta: undefined });
+  for (const v of ["0.1.0-beta", "0.1.0-beta.0", "0.1.0-beta.01", "0.1.0-rc.1", "0.1-beta.1", "v0.1.0-beta.1", "0.1.0-beta.1-x", "", 3]) assert.equal(parseOwnVersion(v), undefined, String(v));
+  assert.ok((compareToOwn("0.1.0", "0.1.0-beta.1") as number) > 0, "the release is newer than its beta");
+  assert.ok((compareToOwn("0.2.0", "0.1.0-beta.1") as number) > 0);
+  assert.ok((compareToOwn("0.0.9", "0.1.0-beta.1") as number) < 0);
+  assert.equal(compareToOwn("0.1.0", "0.1.0"), 0);
+  assert.equal(compareToOwn("0.1.0-beta.2", "0.1.0-beta.1"), undefined, "release files stay plain");
+  const newer = await checkForUpdate({ current: "0.1.0-beta.1", publicKey: PUB, fetchText: serve(release({ version: "0.1.0" })) });
+  assert.equal(newer.reply.state, "available");
+  const same = await checkForUpdate({ current: "0.1.0-beta.1", publicKey: PUB, fetchText: serve(release({ version: "0.0.9" })) });
+  assert.equal(same.reply.state, "up-to-date");
+  const bad = await checkForUpdate({ current: "0.1.0-beta", publicKey: PUB, fetchText: serve(release()) });
+  assert.equal(bad.reply.state, "failed");
+  assert.equal(JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")).version, "0.1.0-beta.1");
 });

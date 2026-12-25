@@ -2,6 +2,10 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 25 December 2026
+
+- A Mac app page: download OpenDiag Pro 0.1.0-beta.1 for Apple silicon, with a checksum to verify it and the steps to open an unsigned app. It is a beta and has not been tried on a real car.
+
 ## 18 December 2026
 
 - New Library page in the sidebar, laid out as one index of cards: words by topic, cars by family, common issues by system and how-to guides. Every entry has its own page with a simple explanation, an everyday comparison and a precise version.

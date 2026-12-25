@@ -55,6 +55,27 @@ export function compareVersions(a: string, b: string): number | undefined {
   return 0;
 }
 
+const BETA = /^(.+)-beta\.([1-9]\d{0,3})$/;
+/**
+ * This app's own version: three plain numbers, or three plain numbers plus "-beta.N" (for example 0.1.0-beta.1).
+ * Release files are always plain (no tail), so a beta is always older than the plain version with the same numbers,
+ * and beta.N is older than beta.N+1. Undefined for anything else.
+ */
+export function parseOwnVersion(v: unknown): { base: [number, number, number]; beta: number | undefined } | undefined {
+  if (typeof v !== "string") return undefined;
+  const m = BETA.exec(v);
+  const base = parseVersion(m ? m[1] : v);
+  return base ? { base, beta: m ? Number(m[2]) : undefined } : undefined;
+}
+/** Negative when a plain release version is older than this app, zero when equal, positive when newer. Undefined when either is not a version. */
+export function compareToOwn(release: string, own: string): number | undefined {
+  const r = parseVersion(release);
+  const o = parseOwnVersion(own);
+  if (!r || !o) return undefined;
+  for (let i = 0; i < 3; i++) if (r[i] !== o.base[i]) return (r[i] as number) - (o.base[i] as number);
+  return o.beta === undefined ? 0 : 1;
+}
+
 const SPKI_ED25519_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -110,7 +131,7 @@ const COULD_NOT = "Could not check for updates.";
 export async function checkForUpdate(d: UpdateDeps): Promise<UpdateResult> {
   const key = d.publicKey ?? RELEASE_PUBLIC_KEY;
   if (key === "") return fail(NOT_SET_UP);
-  if (!parseVersion(d.current)) return fail(`${COULD_NOT} This app's own version is not a plain number.`);
+  if (!parseOwnVersion(d.current)) return fail(`${COULD_NOT} This app's own version is not a plain number.`);
   let body: string;
   try {
     body = await (d.fetchText ?? fetchManifestText)(UPDATE_URL);
@@ -146,7 +167,7 @@ export async function checkForUpdate(d: UpdateDeps): Promise<UpdateResult> {
   if (m.product !== PRODUCT || !parseVersion(version) || !released || !isRealDay(released) || !notes || !download) {
     return fail(`${COULD_NOT} The signed answer is not for this app or is incomplete.`);
   }
-  const cmp = compareVersions(version, d.current) as number;
+  const cmp = compareToOwn(version, d.current) as number;
   if (cmp <= 0) return { reply: { state: "up-to-date", message: "Up to date", current: d.current } };
   return { reply: { state: "available", message: `Version ${version} available`, current: d.current, version, notes, released }, download };
 }
