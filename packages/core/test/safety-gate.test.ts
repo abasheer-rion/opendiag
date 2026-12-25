@@ -86,7 +86,9 @@ const changedGuard: Changed[] = [{ status: "M", path: GUARD }];
 test("[SR-070] the real repository passes every static check of the gate (the change-dependent rule is run by pnpm safety)", () => {
   // The change against the base is the job of pnpm safety. A shallow clone (CI test job) has no base ref, so drop that one finding here.
   const { diffError: _noBase, ...rest } = realCtx(root, {});
-  const ctx: Ctx = { ...rest, changed: [], authors: [] };
+  // No base either: the loosening ratchet compares against the base and is also pnpm safety's job. Without this a local run with origin/main present
+  // fails on any branch that adds a channel, a reviewer or a scan exception, which the review record names and this test cannot see.
+  const ctx: Ctx = { ...rest, changed: [], authors: [], hasBase: false };
   const results = runChecks(ctx, { main: ALLOWED_CHANNELS, pro: PRO_ALLOWED });
   const findings = results.flatMap((r) => r.findings.map((x) => `${r.name}: ${x.message}`));
   assert.deepEqual(findings, []);
