@@ -49,6 +49,14 @@ test("download: the page renders and shows the link, the checksum, the size and 
   assert.doesNotMatch(html, /\sstyle=/);
 });
 
+test("download: the page never says updates work while the app's release key is empty, and makes no blanket privacy claim", async () => {
+  const { html } = await drawn();
+  const keyEmpty = /RELEASE_PUBLIC_KEY = ""/.test(read("../../desktop/src/pro/update-key.ts"));
+  if (keyEmpty) assert.ok(html.includes("switched off in this beta and sends nothing"), "update button described as off");
+  else assert.ok(!html.includes("switched off in this beta"), "key is set: the copy must be revisited");
+  assert.doesNotMatch(html, /nothing else leaves|never leaves your mac|private by design/i);
+});
+
 test("download: copy passes the site's banned words and says nothing about real-car testing that did not happen", () => {
   const text = [read("../src/legal/Download.tsx"), read("../src/data/download.ts"), read("../download/index.html")].join("\n");
   assert.doesNotMatch(text, /\bsafe(ly)?\b|brick|guarantee/i);

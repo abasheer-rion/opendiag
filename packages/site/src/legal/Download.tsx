@@ -69,8 +69,8 @@ export function Download() {
         <Panel icon="wrenchOff" title="What it will not do">
           <p>It does not flash software. It does not hide emissions faults or turn off emissions equipment.</p>
         </Panel>
-        <Panel icon="refresh" title="Updates by hand">
-          <p>It checks for a new version only when you press Check for updates. Nothing else leaves your Mac.</p>
+        <Panel icon="refresh" title="No updates yet">
+          <p>The Check for updates button is switched off in this beta and sends nothing. New versions will be posted on this page.</p>
         </Panel>
         <Panel icon="carOff" title="Not tried on a real car">
           <p>Every result so far comes from the simulator. The first time it meets a real car, expect it to stop and tell you why.</p>
