@@ -46,6 +46,17 @@ export function scanRows(records: readonly HistoryRecord[]): ScanRow[] {
   });
 }
 
+/**
+ * The codes listed just before a clear, for the clear's record. From the look taken first; a module that did not answer in that look
+ * but was going to be cleared keeps the codes the clear plan listed a moment earlier, marked as such. A code is never dropped from the record because a read failed.
+ */
+export function clearBeforeList(look: ScanBody, plan: readonly { address: number; willClear: boolean; faults: readonly { code: string }[] }[]): ClearBody["before"] {
+  const seen = new Set(look.modules.filter((m) => m.answered).map((m) => m.address));
+  const out: ClearBody["before"] = look.modules.filter((m) => m.answered).map((m) => ({ address: m.address, codes: m.faults.map((f) => f.code) }));
+  for (const m of plan) if (m.willClear && !seen.has(m.address)) out.push({ address: m.address, codes: m.faults.map((f) => f.code), source: "plan" });
+  return out;
+}
+
 /* ------------------------------------------------------------------ fault timeline */
 
 export type FaultState = "present" | "cleared-by-us" | "not-seen-now";
@@ -368,7 +379,9 @@ export function historyView(records: readonly HistoryRecord[]): HistoryView {
     if (r.kind === "clear") {
       const b = (r as Rec<ClearBody>).body;
       const n = b.before.reduce((s, m) => s + m.codes.length, 0);
-      events.push({ seq: r.seq, t: r.t, kind: "clear", tone: b.ok ? "info" : "warn", text: b.ok ? `Codes cleared by OpenDiag (${b.scope}, ${b.reason}). ${n} code${n === 1 ? "" : "s"} were listed just before, and they are kept in scan ${b.beforeScanId.slice(0, 8)}.` : `A clear was tried (${b.scope}) and did not finish: ${b.state}.` });
+      const fromPlan = b.before.filter((m) => m.source === "plan").reduce((s, m) => s + m.codes.length, 0);
+      const planNote = fromPlan > 0 ? ` ${fromPlan} of them are from the clear plan, because that module did not answer in the scan.` : "";
+      events.push({ seq: r.seq, t: r.t, kind: "clear", tone: b.ok ? "info" : "warn", text: b.ok ? `Codes cleared by OpenDiag (${b.scope}, ${b.reason}). ${n} code${n === 1 ? "" : "s"} were listed just before, and they are kept in scan ${b.beforeScanId.slice(0, 8)}.${planNote}` : `A clear was tried (${b.scope}) and did not finish: ${b.state}.` });
     } else if (r.kind === "coding") {
       const b = (r as Rec<CodingBody>).body;
       events.push({ seq: r.seq, t: r.t, kind: "coding", tone: b.ok ? "info" : "warn", text: b.ok ? `Coding ${b.kind === "undo" ? "put back" : "changed"} by OpenDiag in module ${hex2(b.address)} (${b.feature}).` : `A coding ${b.kind} was tried in module ${hex2(b.address)} (${b.feature}) and did not finish: ${b.state}.` });

@@ -1811,6 +1811,48 @@
    "tests": [
     "packages/core/test/pro-history-review.test.ts"
    ]
+  },
+  {
+   "id": "M-124",
+   "tier": "quick",
+   "file": "packages/core/src/pro/history-view.ts",
+   "find": "if (m.willClear && !seen.has(m.address)) out.push(",
+   "replace": "if (false as boolean) out.push(",
+   "why": "codes of a module that could not be read just before a clear are left out of the clear's record",
+   "requirements": [
+    "SR-119"
+   ],
+   "tests": [
+    "packages/core/test/pro-history-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-125",
+   "tier": "quick",
+   "file": "packages/sim/src/car-faults.ts",
+   "find": "clearLeadCache = x.link.requests - n;",
+   "replace": "clearLeadCache = 0;",
+   "why": "the clear sweeps spend their window on the history look and never reach the clear's own requests",
+   "requirements": [
+    "SR-119"
+   ],
+   "tests": [
+    "packages/sim/test/clear-sweep-lead.test.ts"
+   ]
+  },
+  {
+   "id": "M-126",
+   "tier": "quick",
+   "file": "packages/sim/src/car-faults.ts",
+   "find": "x.link.faults = { dieAtRequest: x.link.requests + lead + k };",
+   "replace": "x.link.faults = { dieAtRequest: x.link.requests + k };",
+   "why": "the link-death sweep of a clear stops before the clear's own last requests",
+   "requirements": [
+    "SR-119"
+   ],
+   "tests": [
+    "packages/sim/test/clear-sweep-lead.test.ts"
+   ]
   }
  ]
 }

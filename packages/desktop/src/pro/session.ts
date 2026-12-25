@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { DiagClient, ClearingClient, NegativeResponse, TimeoutError, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan, verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
 import type { StepRecord } from "../../../core/src/pro/index.ts";
+import { clearBeforeList } from "../../../core/src/pro/history-view.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
 import { discoverAdapters, localInterfaces } from "../../../core/src/discovery.ts";
 import type { FoundAdapter } from "../../../core/src/discovery.ts";
@@ -1324,7 +1325,7 @@ export class ProSession {
       const before = await this.hist.snapshotBefore("before-clear");
       const run = await runClear(this.clearDeps(), this.runner, plan, { reason });
       const after = await this.hist.snapshotAfter("after-clear", run.job.jobId);
-      const rec = this.hist.recordClear({ jobId: run.job.jobId, scope: plan.title, reason, state: run.job.state, ok: run.job.state === "done", addresses: plan.modules.filter((m) => m.willClear).map((m) => m.address), beforeScanId: before.scanId, ...(after.body ? { afterScanId: after.body.scanId } : {}), before: before.modules.filter((m) => m.answered).map((m) => ({ address: m.address, codes: m.faults.map((f) => f.code) })) });
+      const rec = this.hist.recordClear({ jobId: run.job.jobId, scope: plan.title, reason, state: run.job.state, ok: run.job.state === "done", addresses: plan.modules.filter((m) => m.willClear).map((m) => m.address), beforeScanId: before.scanId, ...(after.body ? { afterScanId: after.body.scanId } : {}), before: clearBeforeList(before, plan.modules) });
       return { ...run, history: { ok: rec.ok && !after.note, message: after.note ?? rec.message } };
     }));
   }

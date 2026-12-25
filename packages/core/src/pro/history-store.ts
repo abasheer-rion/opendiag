@@ -109,7 +109,7 @@ export interface ClearBody {
   /** The modules this clear was meant to clear. A code that disappears from any other module is not credited to the clear. Missing in older records: then every module counts. */
   addresses?: number[];
   /** Codes that were in the module(s) just before the clear, so the list is kept even when the clear works. */
-  before: { address: number; codes: string[] }[];
+  before: { address: number; codes: string[]; /** `plan`: the module did not answer in the look just before the clear, so these are the codes the clear plan listed a moment earlier. */ source?: "plan" }[];
 }
 
 export interface CodingBody {

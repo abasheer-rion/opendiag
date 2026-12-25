@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-  ArchiveError, BundleError, HistoryError, HistoryStore, MemoryStorage, Vault, anchorSha, applyRestore, collectBundle, historyView, openArchive, planRestore, recordSha, sealArchive, verifyRecords, PRO_CAR_VIN,
+  ArchiveError, BundleError, HistoryError, HistoryStore, MemoryStorage, Vault, anchorSha, applyRestore, clearBeforeList, collectBundle, historyView, openArchive, planRestore, recordSha, sealArchive, verifyRecords, PRO_CAR_VIN,
 } from "../src/pro/index.ts";
 import type { Anchor, HistoryBody, HistoryRecord, HistoryStorage, SafetyState, ScanBody } from "../src/pro/index.ts";
 
@@ -258,4 +258,26 @@ test("[SR-119] review: a code that goes from a module the clear was not aimed at
   assert.equal(f.find((x) => x.code === "P0011")?.state, "cleared-by-us");
   assert.equal(f.find((x) => x.code === "C0010")?.state, "not-seen-now", "the clear was not aimed at that module");
   assert.equal(f.find((x) => x.code === "C0010")?.lastSeen.seq, 2, "it is still listed, with when it was last seen");
+});
+
+test("[SR-119] review: a code the clear plan listed is kept in the record even when the look just before the clear could not read that module", async () => {
+  const look = scanBody({ modules: [{ address: 0x12, hex: "0x12", name: "DME", answered: true, ident: {}, faults: [{ code: "P0011", raw: "P0011", status: 9, statusHex: "0x09", flags: [], active: true, pending: false, permanent: false, text: "t" }] }, { address: 0x60, hex: "0x60", name: "KOMBI", answered: false, ident: {}, faults: [] }] });
+  const plan = [
+    { address: 0x12, willClear: true, faults: [{ code: "P0011" }] },
+    { address: 0x60, willClear: true, faults: [{ code: "C0010" }, { code: "C0020" }] },
+    { address: 0x29, willClear: false, faults: [{ code: "B0001" }] },
+  ];
+  const before = clearBeforeList(look, plan);
+  assert.deepEqual(before.find((m) => m.address === 0x12), { address: 0x12, codes: ["P0011"] });
+  assert.deepEqual(before.find((m) => m.address === 0x60), { address: 0x60, codes: ["C0010", "C0020"], source: "plan" });
+  assert.equal(before.some((m) => m.address === 0x29), false, "a module the clear leaves alone is not part of its record");
+});
+
+test("[SR-119] review: the clear's line on the screen says which codes came from the clear plan", () => {
+  const h = mk(new Mem());
+  add(h, "scan", scanBody({ trigger: "before-clear", jobId: "j", modules: [] }));
+  h.append("clear", { jobId: "j", scope: "car", reason: "r", state: "done", ok: true, beforeScanId: "abcdefgh1234", before: [{ address: 0x60, codes: ["C0010", "C0020"], source: "plan" }, { address: 0x12, codes: ["P0011"] }] }, { mode: "practice", safety: SAFE });
+  const e = historyView(h.load().records).events.find((x) => x.kind === "clear");
+  assert.match(e?.text ?? "", /3 codes were listed just before/);
+  assert.match(e?.text ?? "", /2 of them are from the clear plan/);
 });

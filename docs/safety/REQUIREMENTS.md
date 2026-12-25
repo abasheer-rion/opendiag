@@ -1164,7 +1164,7 @@ The app shall: The history and backup screens shall be look only apart from the 
 
 ### SR-119 (history-backup, tested)
 
-The app shall: The history shall show each code's first and last sighting, whether it was cleared by this app or came back, treating a silent module as unknown rather than gone; compare any two scans; and tell coding as ours with the job, ours but not read back, elsewhere or unknown, never guessing who changed it. A scan is filed under the car it was read from or not at all, and a code that goes from a module a clear was not aimed at is not credited to the clear.
+The app shall: The history shall show each code's first and last sighting, whether it was cleared by this app or came back, treating a silent module as unknown rather than gone; compare any two scans; and tell coding as ours with the job, ours but not read back, elsewhere or unknown, never guessing who changed it. A scan is filed under the car it was read from or not at all, and a code that goes from a module a clear was not aimed at is not credited to the clear. The codes of a module that could not be read just before a clear are kept in the clear's record from the clear plan, marked as such.
 
 - Controls hazards: H-053, H-054
 - Code: `packages/core/src/pro/history-view.ts`
@@ -1178,3 +1178,6 @@ The app shall: The history shall show each code's first and last sighting, wheth
   - `packages/desktop/test/pro-history-ui.test.ts::[SR-119] picking scans to compare keeps two, oldest first, and a second tap on one puts it back`
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: a code that goes from a module the clear was not aimed at is not credited to the clear`
   - `packages/desktop/test/pro-history-review.test.ts::[SR-119] review: a scan is filed under the car it was read from, or not at all, even if the connection changes while it is read`
+  - `packages/core/test/pro-history-review.test.ts::[SR-119] review: a code the clear plan listed is kept in the record even when the look just before the clear could not read that module`
+  - `packages/sim/test/clear-sweep-lead.test.ts::[SR-119] review: the clear sweeps count from the clear's own first request`
+  - `packages/core/test/pro-history-review.test.ts::[SR-119] review: the clear's line on the screen says which codes came from the clear plan`
