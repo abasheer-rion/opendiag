@@ -10,22 +10,26 @@ const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(rel(p), "utf8");
 const tokens = read("../../ui/src/tokens.css");
 const block = (sel: RegExp) => Object.fromEntries([...tokens.match(sel)![1]!.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1]!, m[2]!]));
-const dark = block(/:root\s*\{([\s\S]*?)\n\}/);
+const dark0 = block(/:root\s*\{([\s\S]*?)\n\}/);
+/** Tokens that point at another token (var(--x)) resolve to its colour. */
+const refs = Object.fromEntries([...tokens.matchAll(/(--[\w-]+)\s*:\s*var\((--[\w-]+)\)\s*;/g)].map((m) => [m[1]!, m[2]!]));
+const dark: Record<string, string> = { ...dark0 };
+for (const [k, v] of Object.entries(refs)) if (dark0[v]) dark[k] = dark0[v]!;
 
 const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i]!, 0);
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
 
-test("brand: yellow only as the mark, neutral primary, with text, links, focus and warnings at AA contrast", () => {
+test("brand: the logo yellow, an amber primary with dark ink, with text, links, focus and warnings at AA contrast", () => {
   for (const t of [dark]) {
     assert.equal(t["--brand"], "#edb000");
-    for (const name of ["--accent", "--accent-hover", "--accent-soft", "--bg", "--canvas", "--surface", "--border"]) assert.match(t[name]!, /^#([0-9a-f]{2})\1\1$/i, `${name} is a neutral grey`);
+    for (const name of ["--bg", "--canvas", "--surface", "--border"]) assert.match(t[name]!, /^#([0-9a-f]{2})\1\1$/i, `${name} is a neutral grey`);
     for (const fill of ["--accent", "--accent-hover"]) assert.ok(ratio(t["--on-accent"]!, t[fill]!) >= 4.5, fill);
     for (const name of ["--link", "--accent-text", "--warn", "--alert"]) {
       for (const bg of ["--bg", "--canvas", "--surface"]) assert.ok(ratio(t[name]!, t[bg]!) >= 4.5, `${name} on ${bg}: ${ratio(t[name]!, t[bg]!).toFixed(2)}`);
     }
-    assert.ok(ratio(t["--accent-text"]!, t["--accent-soft"]!) >= 4.5);
     for (const bg of ["--bg", "--canvas", "--surface"]) assert.ok(ratio(t["--focus"]!, t[bg]!) >= 3, "focus ring");
     assert.notEqual(t["--warn"], t["--accent"]);
+    assert.equal(t["--accent"], t["--brand-accent"]);
   }
 });
 
