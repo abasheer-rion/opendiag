@@ -1,0 +1,30 @@
+name: PR title
+
+# One job, named "pr-title". It fails a pull request whose title is not plain language (rules: docs/ops/review-process.md, code: scripts/check-pr-title.ts).
+# It lives in its own file so that editing a title or a label re-runs only this check, not the whole of ci.yml.
+# The label "title-exempt" lets a bad title through. Only someone with write access can add a label: that is the owner, by policy.
+# The title is read from the event file by the script, never put into a shell line, so a title cannot run code.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The runner's own node is too old to run .ts files, so the script gets the same node as every other job.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: The title is plain language, or the owner has set title-exempt
+        run: node scripts/check-pr-title.ts --event
