@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-9",
+ "verdict": "approve",
+ "critical_files_sha256": "1a9f0b46f660853755ef3348c4d4491584f55f24b116e7536c19ffbd43d666d0",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed. pnpm sim:smoke ran in this review: 2377 actions, 0 violations, 0 car problems."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: recorded every request frame at the transport (new test pro-history-backup-readonly) over a whole use of a real-mode car: connect, scan, connect backup, history view and compare, backup export, preview and import. Every frame is a read; the file export, preview and import send zero frames. No new request call site; the gate's arming-sites check passes.",
+  "AC-02": "attacked: the same recording allows only 22, 19, 3e and OBD modes 01, 03, 07, 09, 0a. Not allowed, so would fail: 04, 10, 11, 14, 27, 2e, 2f, 31, 34 to 37, 3d, 85. The sent set was only reads.",
+  "AC-03": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-04": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-05": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-06": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-07": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-08": "n/a: no write path in this diff; History and Backup were shown to send only reads (AC-01), so a repeat has nothing to repeat.",
+  "AC-09": "attacked: the only logic changed is the update check's version string: the existing model test (10000 pairs, 20000 random strings, 39 odd spellings) still passes with 0.1.0-beta.2; run again in this review.",
+  "AC-10": "n/a: no adapter code touched.",
+  "AC-11": "n/a: no battery, ignition or speed logic touched.",
+  "AC-12": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-13": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-14": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-15": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-16": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-17": "attacked: Real car mode code is untouched (empty source diff against main); its tests pass in the full run (1813 tests). The page says it is switched on per connection and asks to confirm an F-series car and its body module, which matches the last Real car commit.",
+  "AC-18": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-19": "attacked: read each claim on the page against the code and the zip: size, hash, version, macOS 13, History, red mileage notice (a test shows a drop is red), backup locked by passphrase, update button off. I found one false claim (see F-1) and fixed it.",
+  "AC-20": "attacked: launched the packaged app from a fresh extraction with the smoke script: 17 socket samples, 0 network sockets, ELECTRON_RUN_AS_NODE ignored, 0 console errors. No channel or preload change in the diff.",
+  "AC-21": "n/a: no listener or origin check changed; smoke saw no network socket at all.",
+  "AC-22": "attacked: unpacked the shipped app archive and the zip listing: no .env, no source maps, no key or token pattern (sk-, ghp_, PRIVATE KEY), and no /Users path anywhere. The new script prints only name, size and hash.",
+  "AC-23": "n/a: no data pack touched.",
+  "AC-24": "attacked: no limit, list, wording check or test was loosened. The macOS minimum on the page (13) equals LSMinimumSystemVersion in the shipped Info.plist. The one test edit changes an expected version string to the new version, which is the point of the bump. The only widening is the reviewer list (named below).",
+  "AC-25": "attacked: the new tests fail on the old text (the guide-location test fails on the earlier page, which said the guide was in the app) and the read-only test fails if any frame outside the read list is sent. Neither passes on an empty list: both assert that frames and links really exist.",
+  "AC-26": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-27": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: the app source is byte-for-byte the same as main apart from the version string (git diff origin/main over packages/desktop/src and packages/core/src is empty).",
+  "AC-28": "attacked: read the page, patch notes and CHANGELOG against the shipped app. FOUND: they said the History and backup guide is in the app under Library then Guides. The Mac app has no Library or Guides (searched its bundle, 0 hits); the guide lives in the website's web app under Library, How to. Fixed on page, patch notes and CHANGELOG, now linked to the real address, with a test. Banned words (safe, brick, guarantee, rival names) and overclaims about signing or real-car testing: none. Previous version text checked against the beta.1 commit (it predates History and Backup).",
+  "AC-29": "attacked: the diff adds no call, frame or switch in app code; the gate's static scans, arming-sites and channels checks pass.",
+  "AC-30": "attacked: the two new tests import test from node:test, call production code (the page render, the guide list, the real session over the simulator) and assert things that can fail; the trace run sees them.",
+  "AC-31": "attacked: widened one list: the reviewers register (named under loosenings). No allowance, golden class, waiver, mutant or workflow was widened.",
+  "AC-32": "n/a: no workflow, package script or CI file changed (gate: workflows and build config pass).",
+  "AC-33": "attacked: independent-review-agent-9 was registered in its own earlier commit (a296314) before the fix and this record. Authors and committers in the change are Ayan Basheer only. The gate can prove only the name and the history, not independence.",
+  "AC-34": "n/a: nothing under packages/site/src/coder changed.",
+  "AC-35": "n/a: no control action changed; the update compare keeps no state and the same beta test passes."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-9": "a fresh reviewer identity is needed because ids 1 to 8 reviewed earlier changes; an agent run with no sight of the builder's reasoning, registered in its own earlier commit, and the owner confirms it in the pull request"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S2",
+   "text": "The download page, patch notes and CHANGELOG said the History and backup guide is in the Mac app under Library, then Guides. The Mac app has no Library or Guides; the guide is in the website's web app. Fixed: wording and link corrected, with a test. The shipped zip is unaffected (site text only).",
+   "status": "fixed",
+   "regression_test": "packages/site/test/download.test.ts::download: the mechanic guide is said to live on the website (it is not inside the Mac app) and links to the real entry"
+  },
+  {
+   "id": "F-2",
+   "severity": "S3",
+   "text": "The new reviewer is registered in a commit of the same change. The gate can only prove the name and the history; the owner's pull request approval is the real check.",
+   "status": "accepted"
+  },
+  {
+   "id": "F-3",
+   "severity": "S3",
+   "text": "The release does not exist yet, so the download link and checksum on the page cannot be fetched until the owner publishes tag pro-v0.1.0-beta.2 with the zip; until then the page links to a missing file. Publish the release before the site goes live.",
+   "status": "accepted"
+  }
+ ]
+}
