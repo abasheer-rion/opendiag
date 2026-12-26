@@ -184,14 +184,24 @@ test("[SR-131] review: the Logging screen can only call the logging channels, an
 });
 
 test("[SR-128] review: another Pro window taking the car while a log runs ends the log, and a log does not start while another window holds it", async () => {
-  const { s } = rig();
   const other = { state: "other", message: "Another Pro window holds this car." };
-  (s as unknown as { lockView: () => unknown }).lockView = () => other;
+  let setLock: ((v: unknown) => void) | undefined;
+  let steps = 0;
+  // The other window arrives after a fixed number of frames, not after a real-time wait, so the result cannot depend on how fast the machine is.
+  const base = fakeTime();
+  const look = {
+    clock: base.clock,
+    sleep: async (ms: number) => {
+      await base.sleep(ms);
+      if (++steps === 3) setLock?.(other);
+    },
+  };
+  const { s } = rig(look);
+  setLock = (v) => ((s as unknown as { lockView: () => unknown }).lockView = () => v);
+  setLock(other);
   await assert.rejects(() => s.logStart({ profile: "battery-voltage", durationS: 3 }), /Another Pro window/);
-  (s as unknown as { lockView: () => unknown }).lockView = () => ({ state: "free", message: "" });
+  setLock({ state: "free", message: "" });
   await s.logStart({ profile: "battery-voltage", durationS: 120 });
-  await new Promise((r) => setTimeout(r, 30));
-  (s as unknown as { lockView: () => unknown }).lockView = () => other;
   await s.logs.finished();
   const l = s.logLive();
   assert.equal(l.stop, "job");
