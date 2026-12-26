@@ -48,6 +48,14 @@
   --focus: #85a3e8;
   --control-on: #4b70cc;
   --on-control: #ffffff;
+  /* Marketing call to action: a solid blue-violet. White text on it is 5.1:1 (hover 6.2:1). Site buttons only; the app keeps the neutral accent. */
+  --cta: #5062dc;
+  --cta-hover: #4256c8;
+  --on-cta: #ffffff;
+  --glow: rgb(80 98 220 / 0.2);
+  --glow-soft: rgb(80 98 220 / 0.08);
+  --notice-bg: rgb(80 98 220 / 0.12);
+  --notice-border: rgb(133 163 232 / 0.35);
 
   /* Status (always with a word or icon) */
   --warn: #f08c4b;
@@ -73,7 +81,7 @@
   /* Type scale */
   --fs-xs: 13px; --fs-sm: 15px; --fs-nav: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 32px; --fs-3xl: 44px; --fs-hero: 60px;
   --lh-xs: 20px; --lh-sm: 24px; --lh-md: 24px; --lh-lg: 28px; --lh-xl: 30px; --lh-2xl: 40px; --lh-3xl: 52px; --lh-hero: 64px;
-  --fw-regular: 400; --fw-medium: 480; --fw-bold: 530;
+  --fw-regular: 400; --fw-medium: 480; --fw-bold: 530; --fw-display: 650;
 
   /* Space and radius (Parity) */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;

@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { Icon } from "./icons";
 import { Vx } from "./vars";
 
-export type ButtonVariant = "primary" | "secondary" | "tertiary" | "outline" | "danger";
+/** cta, ghost, link and quiet are the marketing set (solid blue-violet, outline, underlined text, plain text). The rest are the app's. */
+export type ButtonVariant = "primary" | "secondary" | "tertiary" | "outline" | "danger" | "cta" | "ghost" | "link" | "quiet";
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps {
@@ -23,8 +24,8 @@ export function Button({ variant = "secondary", size = "md", icon, iconRight, fu
       {iconRight && <Icon name={iconRight} size={px} />}
     </>
   );
-  if (href) return <a className={cls} href={href} title={title} {...rest} aria-disabled={disabled || undefined}>{inner}</a>;
-  return <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} title={title} {...rest}>{inner}</button>;
+  if (href) return <a className={cls} href={href} title={title} {...rest} aria-disabled={disabled || undefined} aria-busy={loading || undefined}>{inner}</a>;
+  return <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading || undefined} title={title} {...rest}>{inner}</button>;
 }
 
 /** A round icon-only button. Always needs a label. */

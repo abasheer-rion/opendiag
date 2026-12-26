@@ -1,10 +1,15 @@
 import { useEffect } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import { followHash } from "./lib/focus.ts";
-import { BLOB, BRANDS, DOES, HELP, REPO, SHOTS } from "./data/content.ts";
+import { BLOB, BRANDS, CANNOT, CAN, HELP, HOW, REPO, WHY } from "./data/content.ts";
+import { DOWNLOAD } from "./data/download.ts";
+import { StatusNotice } from "./components/StatusNotice.tsx";
+import { Showcase } from "./components/Showcase.tsx";
 import { Faq } from "./components/Faq.tsx";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
+
+const DOCS = { protocol: `${BLOB}/docs/design/pro-first-car-protocol.md`, safety: `${BLOB}/SAFETY.md`, limits: `${BLOB}/docs/safety/LIMITS.md` };
 
 export function App() {
   useEffect(followHash, []);
@@ -12,38 +17,74 @@ export function App() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <SiteTop />
-      <main id="main" tabIndex={-1}>
-        <section className="home-hero wrap">
-          <h1>Open-source car diagnostics and coding</h1>
-          <p>Read faults and live data from your own car. Free, and built in the open.</p>
-          <div className="home-actions">
-            <Button variant="primary" size="lg" href="/coder/#demo" icon="eye">Try the demo</Button>
-            <Button variant="secondary" size="lg" href="/coder/#account">Create an account</Button>
-          </div>
-          <img className="home-hero-shot" src="/shots/logs.jpg" alt="OpenDiag recording live engine data (demo)" width={1280} height={800} />
-          <p className="home-note">Early: not yet tried on a real car. Coding is not available yet.</p>
+      <main id="main" className="home" tabIndex={-1}>
+        <StatusNotice id={`mac-${DOWNLOAD.version}`}>
+          OpenDiag Pro {DOWNLOAD.version} is out for Apple silicon. It is an unsigned beta. <a href="/download/">See the download page</a>
+        </StatusNotice>
+        <section className="home-hero wrap" aria-labelledby="hero-h">
+          <Showcase>
+            <div className="home-hero-copy">
+              <h1 id="hero-h">Read and code your own car. Free, and in the open.</h1>
+              <p>OpenDiag reads fault codes and live data, and guards every coding change, starting with the BMW F30. It is open source, with a web app and a Mac beta.</p>
+              <div className="home-actions">
+                <Button variant="cta" size="lg" href="/coder/#demo">Try the web app</Button>
+                <Button variant="link" size="lg" href="/download/">Get the Mac app (beta)</Button>
+              </div>
+              <p className="home-note">Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.</p>
+            </div>
+          </Showcase>
         </section>
 
-        <section className="home-sec wrap" aria-label="What it does">
-          <ul className="home-cards">
-            {DOES.map((d) => (
-              <li key={d.title} className="rv">
-                <Icon name={d.icon} size={22} />
-                <h3>{d.title}</h3>
-                <p>{d.say}</p>
+        <section id="limits" className="home-sec wrap" aria-labelledby="limits-h">
+          <h2 id="limits-h">What it can and cannot do</h2>
+          <p className="home-lead">Written plainly, so you know before you plug anything in.</p>
+          <div className="can-grid">
+            <div className="can-col">
+              <h3>It can</h3>
+              <ul className="can-list">
+                {CAN.map((c) => (
+                  <li key={c.title}>
+                    <span className="can-tile"><Icon name={c.icon} size={18} /></span>
+                    <span><strong>{c.title}</strong><span className="can-say">{c.say}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="can-col">
+              <h3>It cannot, or will not</h3>
+              <ul className="can-list">
+                {CANNOT.map((c) => (
+                  <li key={c.title}>
+                    <span className={`can-tile ${"warn" in c ? "can-warn" : "can-no"}`}><Icon name={c.icon} size={18} /></span>
+                    <span><strong>{c.title}</strong><span className="can-say">{c.say}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p className="home-note">
+            Read the <a href={DOCS.protocol}>first-car protocol</a>, the <a href={DOCS.safety}>safety page</a> and <a href={DOCS.limits}>what the checks cannot prove</a>.
+          </p>
+        </section>
+
+        <section id="why" className="home-sec wrap" aria-labelledby="why-h">
+          <h2 id="why-h">Why we are building this</h2>
+          <div className="why">
+            {WHY.map((t) => <p key={t}>{t}</p>)}
+          </div>
+        </section>
+
+        <section id="how" className="home-sec wrap" aria-labelledby="how-h">
+          <h2 id="how-h">How it works</h2>
+          <ol className="home-cards home-steps">
+            {HOW.map((h, i) => (
+              <li key={h.title} className="rv">
+                <span className="home-step" aria-hidden="true">{i + 1}</span>
+                <h3>{h.title}</h3>
+                <p>{h.say}</p>
               </li>
             ))}
-          </ul>
-          {SHOTS.map((s) => (
-            <figure key={s.file} className="home-shot rv">
-              <img src={`/shots/${s.file}.jpg`} alt={s.alt} width={1280} height={800} loading="lazy" />
-              <figcaption>{s.say}</figcaption>
-            </figure>
-          ))}
-          <div className="home-actions">
-            <Button variant="primary" size="lg" href="/coder/#demo" icon="eye">Try the demo</Button>
-            <Button variant="tertiary" size="lg" href="/coder/">Add your own car</Button>
-          </div>
+          </ol>
         </section>
 
         <section id="cars" className="home-sec wrap" aria-labelledby="cars-h">
@@ -71,8 +112,8 @@ export function App() {
             ))}
           </ul>
           <div className="home-actions">
-            <Button variant="primary" href={`${BLOB}/CONTRIBUTING.md`}>How to contribute</Button>
-            <Button variant="tertiary" href={`${REPO}/issues`}>Open issues</Button>
+            <Button variant="cta" href={`${BLOB}/CONTRIBUTING.md`}>How to contribute</Button>
+            <Button variant="ghost" href={`${REPO}/issues`}>Open issues</Button>
           </div>
         </section>
 

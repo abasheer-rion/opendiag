@@ -3,16 +3,41 @@
 export const REPO = "https://github.com/abasheer-rion/opendiag";
 export const BLOB = `${REPO}/blob/main`;
 
-export const DOES = [
-  { icon: "engine", title: "Faults", say: "Read and understand stored fault codes. Export a report." },
-  { icon: "gauge", title: "Live data", say: "Pick your sensors, watch them and record a log." },
-  { icon: "wrench", title: "Coding", say: "Not available yet. It is the next big job." },
+/** What it does today. Each line names a thing a person can do now, not a plan. */
+export const CAN = [
+  { icon: "engine", title: "Read faults and live values", say: "On a BMW F30 over an ENET cable. Fault codes in plain words, and the values you choose to watch." },
+  { icon: "module", title: "Scan the whole car", say: "Asks every module who it is and what it has stored, then lists the answers together." },
+  { icon: "clock", title: "Keep the car's history", say: "Each scan, each code and the mileage the car reported, with a trend. A drop in mileage shows as a red notice." },
+  { icon: "backup", title: "Make an encrypted backup file", say: "Your saved copies in one file, locked with your passphrase." },
+  { icon: "gauge", title: "Log values and test limits", say: "Record chosen values, then check them against a limit you set, such as battery voltage staying above 12 V." },
+  { icon: "wrench", title: "Guide a coding job on the body module", say: "A verified backup first, a dry run on a copy, then the change, read back. If anything is unexpected the saved copy is put back by itself." },
+  { icon: "eye", title: "Show expert read-only views", say: "Frames and coding data laid out for people who want to look closer. Looking only." },
+  { icon: "flask", title: "Run without a car", say: "Practice mode runs everything against a pretend car, so you can learn the screens with nothing plugged in." },
 ] as const;
 
-/** Pictures of our own web app in demo mode. */
-export const SHOTS = [
-  { file: "battery", say: "Battery health at a glance. Demo readings are made up.", alt: "Battery page with voltage and healthy limits" },
-  { file: "features", say: "The coding list we are working towards.", alt: "List of car settings" },
+/** What it does not do, and what is still unknown. The last line is the one that matters most. */
+export const CANNOT = [
+  { icon: "chip", title: "Flash or reprogram control units, or unlock them", say: "Not built and not planned." },
+  { icon: "lock", title: "Attack security keys", say: "Nothing here gets around a protection the car has on purpose." },
+  { icon: "road", title: "Change mileage", say: "We show the mileage the car reports and flag a drop. We never write it." },
+  { icon: "shield", title: "Hide emissions or airbag codes", say: "Faults show as the car reports them. There is no setting that hides airbag or emissions ones." },
+  { icon: "car", title: "Work on other brands yet", say: "BMW F30 first. Other makes get generic engine codes and live data, nothing more, for now." },
+  { icon: "wifiOff", title: "Use Wi-Fi or Bluetooth adapters", say: "Not recommended. A link that drops mid-job is the case we worry about most, so coding is built around a wired ENET cable." },
+  { icon: "alert", title: "Claim it has run on a real car", say: "It has not. Every timing limit is a guess until it has.", warn: true },
+] as const;
+
+/** Why we are building it. Under 120 words in all. */
+export const WHY = [
+  "We think owners should be able to read and understand their own car. Too often that knowledge sits behind closed tools.",
+  "So OpenDiag is free and open source. Anyone can read the code and check what it does.",
+  "We are early, and we will get things wrong. That is why this page lists what we cannot do, and why guards come before features: a coding change has to pass every check before anything is written.",
+  "If you try it, tell us what happened.",
+] as const;
+
+export const HOW = [
+  { title: "Try the demo", say: "Open the web app and look around a made-up car. No account needed." },
+  { title: "Read your car", say: "Add your car, then read its fault codes and live data with an adapter." },
+  { title: "Code it with guards", say: "The Mac app (beta) checks each coding change before it writes. Not yet tried on a real car." },
 ] as const;
 
 export const BRANDS = [
@@ -34,7 +59,7 @@ export interface Faq {
 
 export const FAQS: readonly Faq[] = [
   { q: "Does it work on my car?", a: "Unknown. Nothing has been tried on a real car yet." },
-  { q: "Can it change my car?", a: "Not coding, not yet. The command-line tool can clear fault codes when asked." },
+  { q: "Can it change my car?", a: "The web app does no coding. The Mac app (beta) can run a guarded coding job on the BMW F30 body module, and the command-line tool can clear fault codes when asked. None of it has been tried on a real car yet." },
   { q: "Is it free?", a: "Yes. Apache-2.0." },
   { q: "Does it send my VIN anywhere?", a: "Only if you register a car to an account, or use the optional online lookup." },
   { q: "Do I need an account?", a: "No. It keeps your cars with you on other devices." },
