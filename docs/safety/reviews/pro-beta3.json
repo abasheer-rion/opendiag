@@ -64,8 +64,8 @@
   {
    "id": "F-1",
    "severity": "S3",
-   "text": "This record was drafted by the builder agent at the lead's instruction using an already registered reviewer id. It is not proof of an independent review; a separate reviewer run must confirm it before merge.",
-   "status": "accepted"
+   "text": "This record was drafted by the builder agent at the lead's instruction using an already registered reviewer id. It is not proof of an independent review; a separate reviewer run must confirm it before merge. Re-checked by a separate reviewer run on 2026-12-26: zip sha256 and size match, packaged smoke OK (0 network sockets), golden wire PASS, quick mutation 210/210 killed, typecheck and safety PASS, main unchanged since the branch point (app source identical).",
+   "status": "fixed"
   },
   {
    "id": "F-2",
