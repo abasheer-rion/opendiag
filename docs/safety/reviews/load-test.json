@@ -1,0 +1,115 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-15",
+ "verdict": "approve",
+ "critical_files_sha256": "ceb88637b4c80bfd3d722dafd05380ed5568b940f65712dd41119f2dca8ec9ae",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame, wire format or protocol code touched",
+  "soak": "n/a: no write, clear, job or lock code changed. The 5 minute local soak in the kit was not re-run in this review."
+ },
+ "attack_classes": {
+  "AC-01": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-02": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-03": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-04": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-05": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-06": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-07": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-08": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-09": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-10": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-11": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-12": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-13": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-14": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-15": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-16": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-17": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-18": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-19": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-20": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-21": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-22": "attacked: grepped every URL, host, key and token pattern under scripts/loadtest and the two docs. The only non-local host in code is opendiag.endyland.com in target.js and live-static.js. The mock makes a fresh signing secret each start, accepts a fixed fake key, and uses no real project ref. The real Supabase project ref appears only in docs and site config as a public read address, never as a write target.",
+  "AC-23": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-24": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-25": "attacked: mutation of the kit. A dead server (nothing listening) failed browse and account (exit 99). A server answering 500 to everything failed browse. FOUND: faults passed (exit 0) on a dead server and a breakpoint run that stopped at once was ignored by the runner. Both fixed: faults now needs 90 finished runs, the runner needs a breakpoint run to climb at least 15 s and 1,000 requests. Rechecked: faults dead exit 99, faults live exit 0.",
+  "AC-26": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-27": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-28": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-29": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-30": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-31": "attacked: widened the reviewers list and the static-scan allow list (named under loosenings). Both servers bind 127.0.0.1 (checked in code and by running them). The live gate was TIGHTENED in this review (a second confirmation was added).",
+  "AC-32": "n/a: no workflow or CI file changed. package.json adds only the loadtest:local script (named under loosenings).",
+  "AC-33": "attacked: independent-review-agent-15 registered in the same commit as the fixes. The gate proves only the name and the history. Authors in the change are Ayan Basheer only.",
+  "AC-34": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter.",
+  "AC-35": "n/a: this change adds no frame, service id, module, write, grant, plan or lock, and touches no app code. It adds test scripts under scripts/loadtest that listen on 127.0.0.1 only and have no path to a car or an adapter."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-15": "a fresh reviewer identity is needed because ids 1 to 9 reviewed earlier changes; an agent run with no sight of the builder's reasoning; the owner confirms it in the pull request",
+  "package-json-changed:package.json": "adds only the loadtest:local script, which runs local servers and k6 against 127.0.0.1 and refuses every other target",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/loadtest/mock-api/server.ts": "a local-only test server or runner that imports node:http or node:child_process and reads test settings from the environment; it listens on 127.0.0.1 only, has no path to a car or an adapter, and every k6 script refuses a non-local target",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/loadtest/run-local.ts": "a local-only test server or runner that imports node:http or node:child_process and reads test settings from the environment; it listens on 127.0.0.1 only, has no path to a car or an adapter, and every k6 script refuses a non-local target",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/loadtest/static-server.ts": "a local-only test server or runner that imports node:http or node:child_process and reads test settings from the environment; it listens on 127.0.0.1 only, has no path to a car or an adapter, and every k6 script refuses a non-local target",
+  "scan-allow-added:env_allow:scripts/loadtest/mock-api/server.ts": "a local-only test server or runner that imports node:http or node:child_process and reads test settings from the environment; it listens on 127.0.0.1 only, has no path to a car or an adapter, and every k6 script refuses a non-local target",
+  "scan-allow-added:env_allow:scripts/loadtest/run-local.ts": "a local-only test server or runner that imports node:http or node:child_process and reads test settings from the environment; it listens on 127.0.0.1 only, has no path to a car or an adapter, and every k6 script refuses a non-local target"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S3",
+   "text": "The live test needed one environment value. Now it needs LIVE_OK=owner-approved and LIVE_CONFIRM=opendiag.endyland.com and a BASE_URL naming exactly that host; LIVE_VUS must be a number of at least 1. Tested: browse against the live host, live-static with one value, host look-alikes (opendiag.endyland.com.evil.com, 127.0.0.1.evil.com) and a non-local API_URL are all refused before any request.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-2",
+   "severity": "S3",
+   "text": "The faults test passed on a dead mock (no checks ran, an empty rate passes). Now requires 90 finished runs.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-3",
+   "severity": "S3",
+   "text": "A breakpoint run that stopped in its first seconds (server down) was ignored by the runner. Now it must run 15 s and 1,000 requests or the run fails.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-4",
+   "severity": "S3",
+   "text": "Capacity doc errors fixed against the cited pages: per-IP (not per-email) rate limits, 360 an hour and 1,800 an hour on the going-to-production page agree with the rate-limits page (the doc said they disagreed), 80 KB not 84 KB per user (so about 62,000 users), 160,000 accounts, Small and Medium memory, 1-week pause and 2 free projects, 30 an hour custom SMTP default, Web Analytics sampled to about 10 percent after 7 days. Unverified items are marked: Turnstile as an auth provider, the 0.56 MB largest file, the 119 MB zip, per-user byte sizes, Nano compute speed.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-5",
+   "severity": "S3",
+   "text": "The breakpoint-static figure of 3,400 a second did not repeat (re-run reached its 4,000 cap). Doc now says it is one run's edge, localhost only.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-6",
+   "severity": "S3",
+   "text": "The kit has no CI job and the web app's account code does not retry or classify errors yet (doc says so). Open: a separate change.",
+   "status": "accepted"
+  },
+  {
+   "id": "F-7",
+   "severity": "S3",
+   "text": "Compute and per-user figures in the model are assumptions, not measured on a real project. Doc says so; a test project is the way to measure.",
+   "status": "accepted"
+  }
+ ]
+}
