@@ -16,6 +16,9 @@
 - [Safety rules](https://github.com/abasheer-rion/opendiag/blob/main/SAFETY.md)
 - [Contributing](https://github.com/abasheer-rion/opendiag/blob/main/CONTRIBUTING.md)
 
+## Legal
+- OpenDiag uses no proprietary material from BMW, Mercedes-Benz, Toyota, Lexus or any other carmaker or affiliated company, and is not affiliated with or endorsed by any of them. Use at your own risk. Provided as is, without warranty. See [Terms](https://opendiag.endyland.com/terms/) and [Safety](https://github.com/abasheer-rion/opendiag/blob/main/SAFETY.md).
+
 ## Author
 - [Ayan Basheer](https://endyland.com/): electrical engineering student at UT Dallas
 - [Project write-up](https://endyland.com/projects/opendiag/)

@@ -52,3 +52,7 @@ More commands: [docs/usage.md](docs/usage.md).
 
 Original code from public standards. No leaked software or data. No changes to airbags, immobiliser, mileage or emissions faults ([SAFETY.md](SAFETY.md)).
 Not affiliated with any car maker. [Apache-2.0](LICENSE).
+
+## Legal
+
+OpenDiag uses no proprietary material from BMW, Mercedes-Benz, Toyota, Lexus or any other carmaker or affiliated company: no factory software, data files, keys or decompiled code. It is written from public standards and open sources, and it is not affiliated with or endorsed by any carmaker. All brand names belong to their owners and appear only to say which cars are meant. You use OpenDiag at your own risk. Changing settings on a car can cause faults, affect its warranty or make it unfit for the road. The software is provided as is, without warranty, and the authors are not liable for loss or damage from using it. Use it only on your own car or with the owner's permission, and follow the laws where you live. See [SAFETY.md](SAFETY.md).
