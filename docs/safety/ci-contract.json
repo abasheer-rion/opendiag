@@ -3,7 +3,7 @@
  "note": "What the CI files must contain. The safety gate reads the workflow text and the package scripts and fails when any of it differs. This is the answer to \"what stops a change from editing the gate out of CI\": the gate checks its own CI wiring, a change to this file is a named loosening, and the repository's branch protection (docs/safety/BRANCH-PROTECTION.md, audited nightly by pnpm safety:protection) is what makes the check mandatory on GitHub.",
  "required_scripts": {
   "test": "node --test \"packages/*/test/*.test.ts\"",
-  "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json && tsc -p packages/desktop/tsconfig.json && tsc -p packages/site/tsconfig.json && tsc -p packages/ui/tsconfig.json",
+  "typecheck": "node scripts/typecheck.ts",
   "safety": "node scripts/safety-gate.ts",
   "safety:golden": "node --expose-gc scripts/safety-golden.ts",
   "safety:mutate": "node scripts/safety-mutate.ts",
@@ -17,7 +17,7 @@
   "continue-on-error",
   "\\|\\|\\s*(?:true|exit\\s+0|:)(?:\\s|$)",
   ";\\s*true(?:\\s|$)",
-  "^\\s*-?\\s*if\\s*:",
+  "^\\s*-?\\s*if\\s*:(?!\\s*always\\(\\)\\s*$)",
   "^\\s*paths(?:-ignore)?\\s*:",
   "branches-ignore\\s*:",
   "tags-ignore\\s*:",
@@ -63,30 +63,180 @@
    "secrets": "forbidden",
    "jobs": [
     {
-     "name": "test",
+     "name": "typecheck",
+     "needs": [
+      "checks"
+     ],
      "run": [
       "corepack enable",
       "pnpm install --frozen-lockfile",
-      "pnpm typecheck",
-      "pnpm --filter @opendiag/site build",
-      "pnpm --filter @opendiag/app build",
-      "pnpm test",
-      "pnpm sim:smoke"
+      "node scripts/ci-run.ts pnpm typecheck",
+      "node scripts/ci-run.ts pnpm --filter @opendiag/site build",
+      "node scripts/ci-run.ts pnpm --filter @opendiag/app build"
      ]
     },
     {
-     "name": "safety",
+     "name": "test-1",
+     "needs": [
+      "checks"
+     ],
      "run": [
       "corepack enable",
       "pnpm install --frozen-lockfile",
-      "pnpm safety",
-      "pnpm safety:golden",
-      "pnpm safety:mutate:quick",
-      "pnpm safety:trace"
+      "node scripts/ci-run.ts pnpm test:shard 1/3"
+     ]
+    },
+    {
+     "name": "test-2",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm test:shard 2/3"
+     ]
+    },
+    {
+     "name": "test-3",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm test:shard 3/3"
+     ]
+    },
+    {
+     "name": "smoke",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm sim:smoke"
+     ]
+    },
+    {
+     "name": "test",
+     "aggregate": true,
+     "needs": [
+      "typecheck",
+      "test-1",
+      "test-2",
+      "test-3",
+      "smoke"
+     ],
+     "run": [
+      "node scripts/ci-needs.ts typecheck test-1 test-2 test-3 smoke"
+     ]
+    },
+    {
+     "name": "safety-gate",
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "pnpm safety"
      ],
      "env": {
       "SAFETY_BASE": "${{ github.event_name == 'push' && github.event.before || 'origin/main' }}"
      }
+    },
+    {
+     "name": "safety-golden-1",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:golden --shard 1/3"
+     ]
+    },
+    {
+     "name": "safety-golden-2",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:golden --shard 2/3"
+     ]
+    },
+    {
+     "name": "safety-golden-3",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:golden --shard 3/3"
+     ]
+    },
+    {
+     "name": "safety-mutate-1",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:mutate:quick --shard 1/2"
+     ]
+    },
+    {
+     "name": "safety-mutate-2",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:mutate:quick --shard 2/2"
+     ]
+    },
+    {
+     "name": "safety-trace-1",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:trace --shard 1/2"
+     ]
+    },
+    {
+     "name": "safety-trace-2",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts pnpm safety:trace --shard 2/2"
+     ]
+    },
+    {
+     "name": "safety",
+     "aggregate": true,
+     "needs": [
+      "safety-gate",
+      "safety-golden-1",
+      "safety-golden-2",
+      "safety-golden-3",
+      "safety-mutate-1",
+      "safety-mutate-2",
+      "safety-trace-1",
+      "safety-trace-2"
+     ],
+     "run": [
+      "node scripts/ci-needs.ts safety-gate safety-golden-1 safety-golden-2 safety-golden-3 safety-mutate-1 safety-mutate-2 safety-trace-1 safety-trace-2"
+     ]
     }
    ]
   },
