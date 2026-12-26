@@ -2,6 +2,7 @@
 // live block, any saved copy or the pack default, a checksum self-test, and a draft. Read only. The draft lives in this
 // component's memory and is never handed to the bridge: the bridge has no call that takes the bytes of a block.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@opendiag/ui";
 import type { KeyboardEvent } from "react";
 import type { ProApi, Status } from "../bridge.ts";
 import { ROLE_WORD, bitCells, byteHex, bytesOf, checkBlock, checkWord, compareSource, diffBytes, didHex4, draftChanged, fieldValue, flipBit, gridRows, hexOf, parseByte, recompute, revertAll, revertByte, roleOf, selfTest, setByte, startDraft, writeReasons } from "./coding-rules.ts";
@@ -175,16 +176,16 @@ export function CodingPane({ api, address, title, status, now, vin }: { api: Pro
         <span className="ex-dim">{view.protectedModule ? "[X] protected" : "[W] stored option, only through a job"}  this view only looks</span>
       </p>
       <p className="ex-line fl-tools">
-        <button type="button" className="lk-btn" disabled={busy} onClick={load} aria-keyshortcuts="n">
+        <Button size="xs" disabled={busy} onClick={load} aria-keyshortcuts="n">
           read again  n
-        </button>
+        </Button>
         <label className="fl-find">
           <span className="ex-dim">block  d</span>
           <input ref={oneEl} className="lk-in lk-in-s" value={one} onChange={(e) => setOne(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && void readOne()} placeholder="5000" maxLength={6} spellCheck={false} autoComplete="off" aria-label="Block identifier, four hex digits" aria-keyshortcuts="d" />
         </label>
-        <button type="button" className="lk-btn" disabled={busy || one.trim() === ""} onClick={() => void readOne()}>
+        <Button size="xs" disabled={busy || one.trim() === ""} onClick={() => void readOne()}>
           read block
-        </button>
+        </Button>
         <span className="ex-dim">{view.badFiles ? `${view.badFiles} damaged file${view.badFiles === 1 ? "" : "s"} in the vault were skipped` : ""}</span>
       </p>
       {blocks.length === 0 ? (
@@ -193,9 +194,9 @@ export function CodingPane({ api, address, title, status, now, vin }: { api: Pro
         <>
           <p className="ex-line cd-blocks" role="tablist" aria-label="Blocks">
             {blocks.map((b) => (
-              <button key={b.did} type="button" role="tab" aria-selected={b.did === block?.did} className={`lk-btn cd-blk${b.did === block?.did ? " is-on" : ""}`} onClick={() => { setPickDid(b.did); setPickByte(0); setNote(""); }}>
+              <Button size="xs" key={b.did} role="tab" aria-selected={b.did === block?.did} className={`cd-blk${b.did === block?.did ? " is-on" : ""}`} onClick={() => { setPickDid(b.did); setPickByte(0); setNote(""); }}>
                 {didHex4(b.did)}  {b.label}  {b.length || bytesOf(b.hex).length}B{drafts[b.did] && draftChanged(drafts[b.did] as Draft).length ? "  draft" : ""}
-              </button>
+              </Button>
             ))}
           </p>
           {block && (
@@ -208,14 +209,14 @@ export function CodingPane({ api, address, title, status, now, vin }: { api: Pro
               <p className="ex-line cd-cmp" role="group" aria-label="Compare with">
                 <span className="ex-dim">compare  [ ]</span>
                 {(["none", "live", "default"] as const).map((id) => (
-                  <button key={id} type="button" className={`lk-btn cd-c${cmp === id ? " is-on" : ""}`} aria-pressed={cmp === id} onClick={() => setCmp(id)}>
+                  <Button size="xs" key={id} className={`cd-c${cmp === id ? " is-on" : ""}`} aria-pressed={cmp === id} onClick={() => setCmp(id)}>
                     {id === "default" ? "pack default" : id}
-                  </button>
+                  </Button>
                 ))}
                 {view.backups.map((b) => (
-                  <button key={b.id} type="button" className={`lk-btn cd-c${cmp === `backup:${b.id}` ? " is-on" : ""}`} aria-pressed={cmp === `backup:${b.id}`} onClick={() => setCmp(`backup:${b.id}`)} title={`${b.label}  ${b.created}`}>
+                  <Button key={b.id} size="xs" className={`cd-c${cmp === `backup:${b.id}` ? " is-on" : ""}`} aria-pressed={cmp === `backup:${b.id}`} onClick={() => setCmp(`backup:${b.id}`)} title={`${b.label}  ${b.created}`}>
                     #{b.seq}{b.vinMatch ? "" : " other car"}{b.real ? " real" : ""}
-                  </button>
+                  </Button>
                 ))}
               </p>
               {src?.note && <p className="ex-line ex-dim">{src.note}</p>}
@@ -302,9 +303,9 @@ export function CodingPane({ api, address, title, status, now, vin }: { api: Pro
                 {draft && changed.length ? (
                   <>
                     <span className="t-warn">{changed.length} byte{changed.length === 1 ? "" : "s"} moved: {changed.slice(0, 8).map((i) => `${i} ${byteHex(draft.base[i] as number)} to ${byteHex(draft.bytes[i] as number)}`).join(", ")}{changed.length > 8 ? ", ..." : ""}</span>
-                    <button type="button" className="lk-btn" onClick={() => withDraft(revertAll)} aria-keyshortcuts="v">
+                    <Button size="xs" onClick={() => withDraft(revertAll)} aria-keyshortcuts="v">
                       revert  v
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <span className="ex-dim">no draft. Press 0 to 7 on a byte to flip a bit, or type a value and Enter. Nothing leaves this window.</span>

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "reviewer-agent",
+ "verdict": "approve",
+ "critical_files_sha256": "7cf50879da7ccc32ed18b577de862995bbf750b28f15c8207b9bcdf4099f4e67",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame, write, clear or lock code changed; the report only reads saved history and writes one new file.",
+  "soak": "n/a: the report only reads saved history and writes one new file; no write, clear, job or lock code changed."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: grep of the diff for request call sites and transport imports: none added. The report builder has no Node imports; the page has no script, link, image or form (test asserts it).",
+  "AC-02": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-03": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-04": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-05": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-06": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-07": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-08": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-09": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-10": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-11": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-12": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-13": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-14": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-15": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-16": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-17": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-18": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-19": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-20": "attacked: the new channel is a file-dialog class entry with a parser that rejects unknown keys and over-long or non-text notes; the dispatcher routes it to one handler. Nothing is exposed to the page beyond the saved message and path.",
+  "AC-21": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-22": "attacked: owner notes, car name, VIN, module names and code texts all go through one HTML escape; a script tag with quotes and ampersands is escaped in the test, and the page carries a no-request content policy. Read every template slot in carReportHtml: all are escaped.",
+  "AC-23": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-24": "attacked: page and screen copy read for plain words, no AI wording, no fine-to-drive claim; ran the new tests and the site copy tests. No limit or wording check was loosened.",
+  "AC-25": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-26": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-27": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-28": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-29": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-30": "attacked: the 23 new tests import node:test, call the production builders and assert on ordering, escaping, missing mileage and unfinished scans; they pass.",
+  "AC-31": "attacked: the gate printed one widening, the new channel; named under loosenings.",
+  "AC-32": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-33": "attacked: reviewer-agent is registered and is not the author or committer (Ayan Basheer only). The gate proves the name and history only.",
+  "AC-34": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog).",
+  "AC-35": "n/a: this change adds no frame, service id, module, write, grant, plan or lock. It adds one read-only file save of a saved scan and a web download; nothing is sent to a car (the new channel is a file dialog)."
+ },
+ "loosenings": {
+  "channel-added:pro:history-report": "owner picks a save place in the system dialog and one web page of a saved scan is written there and read back; it sends no frame, arms nothing, deletes nothing and never replaces a file"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S3",
+   "text": "Reviewed correctness, order (worst first, then address, then code), escaping, print layout and copy. No defect found. Mileage is shown only when the car gave it, with its source; an unanswered list is never shown as no codes; emissions codes are kept.",
+   "status": "accepted"
+  },
+  {
+   "id": "F-2",
+   "severity": "S3",
+   "text": "Known limit: a code in both the stored and permanent lists appears twice on the web report. Nothing is hidden, so this is accepted.",
+   "status": "accepted"
+  }
+ ]
+}

@@ -77,7 +77,8 @@ export class DoipTransport implements DiagTransport {
       const f = await this.inbox.next(
         (x) =>
           x.type === DOIP_TYPE.DIAG_NACK ||
-          (x.type === DOIP_TYPE.DIAG_MESSAGE && parseDiagMessage(x.payload).source === target),
+          // A reply must come from the module asked and be addressed to this tester. Anything else is not for us.
+          (x.type === DOIP_TYPE.DIAG_MESSAGE && parseDiagMessage(x.payload).source === target && parseDiagMessage(x.payload).target === this.tester),
         timeoutMs,
       );
       if (f.type === DOIP_TYPE.DIAG_NACK) throw new Error(`DoIP diagnostic NACK (code 0x${at(f.payload, 4).toString(16)})`);

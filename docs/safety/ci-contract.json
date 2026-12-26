@@ -291,6 +291,21 @@
      ]
     }
    ]
+  },
+  "pr-title.yml": {
+   "triggers": [
+    "pull_request"
+   ],
+   "permissions": "read",
+   "secrets": "forbidden",
+   "jobs": [
+    {
+     "name": "pr-title",
+     "run": [
+      "node scripts/check-pr-title.ts --event"
+     ]
+    }
+   ]
   }
  }
 }

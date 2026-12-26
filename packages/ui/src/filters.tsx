@@ -1,6 +1,7 @@
 // Filtering and sorting: a row of chips above the data. An idle chip is quiet; an applied
 // filter turns accent-tinted and gains a remove button; "Reset" appears once anything is applied.
 import { useMemo, useState, type ReactNode } from "react";
+import { Button } from "./buttons";
 import { Icon } from "./icons";
 import { applyFilters, nextSort, sortRows, toggleId, type FilterDef, type SortState, type SortValue } from "./sort";
 
@@ -27,7 +28,7 @@ export function FilterBar({ children, right, onReset, count = 0 }: { children: R
     <div className="ui-filterbar">
       <div className="ui-filterbar-l">
         {children}
-        {count > 0 && onReset && <button type="button" className="ui-linkbtn" onClick={onReset}>Reset</button>}
+        {count > 0 && onReset && <Button variant="link" size="sm" onClick={onReset}>Reset</Button>}
       </div>
       {right && <div className="ui-filterbar-r">{right}</div>}
     </div>

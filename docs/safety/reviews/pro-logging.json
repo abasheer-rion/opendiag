@@ -1,0 +1,146 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-11",
+ "verdict": "approve",
+ "critical_files_sha256": "1efe1775c0b290f18ab24f9eff24b368f71fd1c1e5bc3389d1674f94714a37a4",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: soak was not run for this change; the log is a short read loop with a fixed budget and no new long-lived state, covered by the clock, slowdown and size-limit tests."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: every request a log makes goes through one read of one data identifier (service 22) on the look gate and read-only link. Tried hiding a service or write id in a profile with escapes, upper case, duplicate keys, __proto__, constructor, hex strings, floats, negatives, 2**53, 1e999, NaN. All refused at load. Also grepped the logging files for request(, send( and write service ids: none.",
+  "AC-02": "attacked: frame kinds a log sends are 22 only. The golden wire passed in 3 slices; no new write kind appeared.",
+  "AC-03": "n/a: no grant or plan is created or used by logging.",
+  "AC-04": "attacked: a recording made on one car opened on another: the car key is shown, not trusted; replay of a file never talks to the car.",
+  "AC-05": "attacked: a log starting while a job, scan or armed link holds the car, and a job starting during a log. Start is refused while armed; a running log ends on any job, link loss, or another window taking the car (tests M-174).",
+  "AC-06": "attacked: two logs at once and two windows: one look gate holds the car; a taken file name is never overwritten (create is exclusive).",
+  "AC-07": "attacked: power cut or truncation at every byte of a recording: it reads as interrupted or whole, never as an exception, and never shows a reading that was not written.",
+  "AC-08": "attacked: repeated start and stop; a stop request is idempotent; files are only created whole or appended, never rewritten or renamed.",
+  "AC-09": "attacked: decode for built-ins: byte order, signed and unsigned, scale and offset recomputed from stored raw bytes; a short answer, a refusal and a timeout are marked and never become numbers. Scale below 1e-5 was a silent zero (fixed F-4).",
+  "AC-10": "attacked: replay shown as live: every built-in and every file opens as a replay with its origin in the header; the practice car and the built-in simulation are labelled as made up; no live channel accepts a file.",
+  "AC-11": "n/a: no battery, ignition or speed logic changed.",
+  "AC-12": "attacked: a hand-edited recording: header and end marker are now checked like a profile file (fixed F-1, F-2); stop words come from the app.",
+  "AC-13": "attacked: file names with .., slashes, a link, pipe, folder or device carrying a recording name; a sparse file over the size limit; names that are not log-*.odlog. Reads are no-follow, plain files only and size capped; the history pointer was too loose (fixed F-3).",
+  "AC-14": "attacked: searched the UI and session code for any path from the window to a frame other than a read: the window sends only a profile id, a duration and a recording name. No path, no identifier, no bytes.",
+  "AC-15": "n/a: no security access frame is sent; a profile cannot name service 27.",
+  "AC-16": "n/a: no link kind logic changed.",
+  "AC-17": "attacked: real car mode on and off: a signal is asked again against the read-skip rules, protected modules and the real-car read rule before every request, so a rule saved during a log takes effect (fixed F-5).",
+  "AC-18": "attacked: another Pro window holding the car lock ends the log within a second (test M-174).",
+  "AC-19": "attacked: clock going backwards while a log runs and fractional milliseconds: a reading never gets an earlier time than the one before (fixed F-6).",
+  "AC-20": "attacked: eight new channels. Each is in channels.json with a class and a session method; none takes a path from the window except a recording name that the disk store re-checks; export takes its place only from the system save dialog and refuses the app's own folders.",
+  "AC-21": "n/a: no network code or listener added.",
+  "AC-22": "n/a: no key, passphrase or secret is read, stored or logged by this change.",
+  "AC-23": "n/a: no data pack touched.",
+  "AC-24": "attacked: compared with the base for a looser limit, list or test. The loosenings are listed below; no existing expected value was changed.",
+  "AC-25": "attacked: each new test is tied to a mutant (M-151 to M-174); 148 quick mutants ran in two slices and all were killed.",
+  "AC-26": "n/a: other open branches were not read; no skip of a lock or check was added.",
+  "AC-27": "attacked: the practice car answers every built-in identifier with a steady made-up value; a real car may refuse or time out. Those cases are tested as refused, no-answer and short. Not tried on a real car.",
+  "AC-28": "attacked: every line of replay and recording text says made up or read-only where it applies; a threshold pass says how many odd readings were left out instead of passing quietly (fixed F-8).",
+  "AC-29": "attacked: grepped the new files for computed property access to a link, fromCharCode, hex frame strings and numeric spellings of write services: none.",
+  "AC-30": "attacked: every new tagged test calls production code and asserts something that fails under a mutant. Added a seeded fuzz of profile files (6000 inputs) and recordings (3000 inputs) in pro-logging-fuzz.test.ts that counts accepted and refused inputs; the four existing fuzzers (76 tests) pass.",
+  "AC-31": "attacked: loosenings are listed below: eight channels and one reviewer. No waiver, floor, critical path or script was widened.",
+  "AC-32": "n/a: no workflow, package script, tsconfig or CI file changed.",
+  "AC-33": "attacked: independent-review-agent-11 is registered in this change; the register cannot prove independence, branch protection is the human check. All commits are under the owner name.",
+  "AC-34": "n/a: no site coder file changed; the changelog entry has no banned words.",
+  "AC-35": "attacked: timing and order: replies that get slower, a clock that jumps back, a stop during the last request, a rule saved mid-run, a CSV of a recording as long as the size limit (Math.min over a huge list threw; fixed F-7)."
+ },
+ "loosenings": {
+  "channel-added:pro:log-export": "New channel for sensor logging (file dialog). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "channel-added:pro:log-list": "New channel for sensor logging (look only). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "channel-added:pro:log-live": "New channel for sensor logging (look only). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "channel-added:pro:log-open": "New channel for sensor logging (look only). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "channel-added:pro:log-profiles": "New channel for sensor logging (look only). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "channel-added:pro:log-start": "New channel for sensor logging (reads only). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "channel-added:pro:log-stop": "New channel for sensor logging (look only). It is on the fixed list with a class, its session method reaches no arming code (gate channel check passes), and it takes no path or frame from the window.",
+  "reviewer-added:independent-review-agent-11": "This review is by a new agent identity that is not an author or committer of any commit in the change; the register cannot prove independence, branch protection is the human check."
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "class": "AC-12",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "A recording file's header was trusted as it was: a hand-edited header could carry any module, identifier, decode layout, check or trigger into the reader, list, spreadsheet and checks.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: a header from a file is checked"
+  },
+  {
+   "id": "F-2",
+   "class": "AC-12",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "An end marker from a file was trusted, including the words for why the log stopped.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: an end marker that does not fit"
+  },
+  {
+   "id": "F-3",
+   "class": "AC-13",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The history pointer to a recording accepted any plain file name, so a name like ../x could point outside the logs folder.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: a header from a file is checked"
+  },
+  {
+   "id": "F-4",
+   "class": "AC-09",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A scale below 1e-5 was accepted and every reading rounded silently to 0.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-127] review: a service, a write or a frame cannot be hidden"
+  },
+  {
+   "id": "F-5",
+   "class": "AC-17",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "A read-skip rule or a protected module that changed while a log ran was not applied until the next log; the signal was still asked.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-128] review: a signal that stops being allowed while the log runs"
+  },
+  {
+   "id": "F-6",
+   "class": "AC-19",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A reading at a fractional millisecond could be called time going backwards and stop the log with a disk error.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: the writer keeps time in whole milliseconds"
+  },
+  {
+   "id": "F-7",
+   "class": "AC-35",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A threshold check over a recording as long as the size limit threw (too many arguments), so the check never ran.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-132] review: a spread check over a recording as long as the size limit allows"
+  },
+  {
+   "id": "F-8",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "Readings marked outside the usual range were left out of a check and it still said pass without saying so.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-132] review: readings marked outside the usual range"
+  },
+  {
+   "id": "F-9",
+   "class": "AC-09",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A negative reading was written to the spreadsheet with a leading quote, turning a number into text.",
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: a negative reading stays a number"
+  }
+ ]
+}

@@ -448,7 +448,7 @@ test("apply: the checks, Simple faults, the vehicle list, the clear plan and the
   assert.doesNotMatch(src("expert/fault-rules.ts"), /rules-rules/);
 });
 
-test("apply: rules are read in the Expert reads only. The main file names them in five methods and nowhere near a check, a clear, a snapshot or a report", () => {
+test("apply: rules are read in the Expert reads only. The main file names them in six methods and nowhere near a check, a clear, a snapshot or a report", () => {
   const code = readFileSync(join(import.meta.dirname, "..", "src", "pro", "session.ts"), "utf8");
   const sites = [...code.matchAll(/this\.rulesNow\(\)/g)].map((m) => m.index!);
   assert.ok(sites.length >= 5);
@@ -457,7 +457,7 @@ test("apply: rules are read in the Expert reads only. The main file names them i
     const found = [...head.matchAll(/\n  (?:private )?(?:async )?([a-zA-Z]+)\([^)]*\)[^{;]*\{\n/g)];
     return found[found.length - 1]![1]!;
   };
-  assert.deepEqual([...new Set(sites.map(methods))].sort(), ["codingView", "lookFrame", "scanRead", "valueProbe", "valueRead"]);
+  assert.deepEqual([...new Set(sites.map(methods))].sort(), ["codingView", "logAllow", "lookFrame", "scanRead", "valueProbe", "valueRead"]);
   // The core's Pro code does not know the word, and neither do the vault, the lock, the reports or the clear.
   const core = join(import.meta.dirname, "..", "..", "core", "src", "pro");
   for (const f of readdirSync(core)) if (f.endsWith(".ts")) assert.doesNotMatch(readFileSync(join(core, f), "utf8"), /rules-rules|hiddenModules|skippedModules|hidesFault|skipsDid/, f);

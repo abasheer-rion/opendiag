@@ -129,7 +129,7 @@ function SensorPicker({ open, initial, onClose, onApply }: { open: boolean; init
       width={520}
       footer={
         <>
-          <button type="button" className="ui-btn ui-btn-secondary ui-btn-md" onClick={onClose}>Cancel</button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={!draft.length} onClick={() => onApply(orderIds(draft))}>Apply</Button>
         </>
       }
