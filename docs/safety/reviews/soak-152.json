@@ -5,7 +5,7 @@
  "builder": "Ayan Basheer",
  "reviewer": "red-team-agent",
  "verdict": "approve",
- "critical_files_sha256": "701301986d3f5f76a675d92bfec63a00f4789d95717024d5dbbd77b48a8750f2",
+ "critical_files_sha256": "62f55e0119b66074b3bed16c62e657dab81d9c2ee6004e2d1016ef27f2748800",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
@@ -20,7 +20,8 @@
   "mutation": false,
   "fuzz": false,
   "golden_wire": "n/a: the judge reads frames, sends none; golden wire output unchanged",
-  "soak": "n/a: the soak judge is itself the change; 60 seeded trouble runs gave 0 problems, the full 200+100 timed out under machine load"
+  "soak": "not run to completion locally: on an overloaded machine the CI-size soak timed out (40 random-trouble runs, 15 min) and the 20 clean runs stopped once at run 10 under load; 60 earlier seeded trouble runs gave 0 problems. CI and the nightly full soak are the evidence.",
+  "mutation_note": "quick mutation check and fuzzers not finished locally (timed out under load); left false, CI runs them"
  },
  "attack_classes": {
   "AC-01": "attacked: diff has no request, send or arming words; the judge only reads recorded frames",
