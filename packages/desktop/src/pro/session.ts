@@ -47,6 +47,10 @@ import { checkForUpdate, cleanDownloadUrl } from "./update.ts";
 import type { UpdateDeps, UpdateOpenReply, UpdateReply } from "./update.ts";
 import type { Reason, SimArgs } from "./contract.ts";
 import { HistoryService } from "./history-session.ts";
+import { LogService } from "./logging.ts";
+import { DiskLogStorage } from "./log-disk.ts";
+import type { LogExportReply, LogListView, LogLiveView, LogProfilesView, LogReplayView } from "../../pro-ui/src/log-rules.ts";
+import type { Reply as LogReply, SignalDef as LogSignal, StopWhy as LogStopWhy } from "../../../core/src/pro/index.ts";
 import type { BlockTarget, FileDialogs } from "./history-session.ts";
 
 const loadRows = () => loadModules();
@@ -140,6 +144,8 @@ export class ProSession {
   readonly mirror: BackupMirror;
   /** Car history and the encrypted backup file. Local files only; reads the car through the read-only link. */
   readonly hist: HistoryService;
+  /** Sensor logging: look only. It holds the car's look gate while it runs, so no job, scan or other read can start meanwhile. */
+  readonly logs: LogService;
   private readonly mirrorLabel: string;
   readonly runner = new JobRunner();
   private link: DiagTransport;
@@ -279,6 +285,24 @@ export class ProSession {
       capBytes: opts.history?.capBytes,
       freshMs: opts.history?.backupFreshMs ?? 24 * 3600 * 1000,
       archive: opts.history?.archive,
+    });
+    this.logs = new LogService({
+      dir,
+      storage: new DiskLogStorage(join(dir, "logs")),
+      vin: () => this.vin,
+      isCar: () => this.isCar,
+      hold: () => this.logHold(),
+      ask: (module, did) => this.logAsk(module, did),
+      allow: (sig) => this.logAllow(sig),
+      interrupt: () => this.logInterrupt(),
+      record: (text, log) => this.hist.tryRecord("note", { text, log }),
+      now: () => this.now(),
+      // Logging waits on the real clock even for the practice car: a loop that never sleeps would starve the app.
+      clock: opts.look?.clock ?? (() => performance.now()),
+      sleep: opts.look?.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms))),
+      appVersion: () => this.upd.version,
+      files: opts.files,
+      protectedDirs: () => [dir, this.mirrorLabel],
     });
     const jobs = new Journal(join(dir, "jobs.ndjson"), this.now);
     this.jobLog = {
@@ -869,6 +893,75 @@ export class ProSession {
 
 
   /* ------------------------------------------------------------------ the fault table and the data browser: look only */
+
+  /* ------------------------------------------------------------------ sensor logging: look only */
+
+  /** The gate for a log: the same look gate as every read, and not while writing is armed. Holds the car until released. */
+  private logHold(): () => void {
+    this.lookGate("Logging");
+    if (this.armedLink) throw new IpcRejected("Writing is armed. Logging waits until it is off.");
+    this.looking = true;
+    this.lookStop = undefined;
+    return () => {
+      this.looking = false;
+    };
+  }
+
+  /** Why a signal must not be asked on this car. The same rules as the data browser: no such module, a read-skip rule, a protected module on a real car. */
+  private logAllow(sig: LogSignal): string | undefined {
+    if (!this.addresses.includes(sig.module)) return "this car has no module at that address";
+    const rules = this.rulesNow();
+    if (skippedModules(rules).has(sig.module) || skipsDid(rules, sig.module, sig.did)) return "a read-skip rule covers it";
+    const prot = protectionOf(sig.module, this.rows, this.sims).protected;
+    const a = readAllowed({ did: sig.did, protectedModule: prot, realCar: this.isCar });
+    return a.allowed ? undefined : a.why;
+  }
+
+  /** The one request a log makes: a read of one identifier, answered by the same single read the data browser uses. */
+  private async logAsk(module: number, did: number): Promise<LogReply> {
+    const a = await this.lookAsk(module, did);
+    if (a.kind === "ok") return { kind: "ok", ms: a.ms, data: Uint8Array.from((a.hex ?? "").match(/[0-9A-Fa-f]{2}/g)?.map((x) => parseInt(x, 16)) ?? []) };
+    if (a.kind === "nrc") return { kind: "nrc", nrc: a.nrc, ms: a.ms };
+    return { kind: "timeout", ms: a.ms };
+  }
+
+  /** A log yields to anything that wants the car, and ends when the connection goes. */
+  private logInterrupt(): LogStopWhy | undefined {
+    if (this.isCar && !this.carLink) return "link";
+    if (this.runner.isBusy || this.current || this.active || this.armedLink) return "job";
+    // Another Pro window that takes the car (a job of its own, maybe in an extended session) ends the log: the same rule that keeps a log from starting then.
+    // Looked at once a second, not on every request.
+    const now = this.lookClock();
+    if (now - this.logLockCheckedAt >= 1000) {
+      this.logLockCheckedAt = now;
+      const lv = this.lockView();
+      if (lv.state === "other" || lv.state === "waiting") return "job";
+    }
+    return undefined;
+  }
+  private logLockCheckedAt = -Infinity;
+
+  logProfiles(): LogProfilesView {
+    return this.logs.profiles();
+  }
+  async logStart(a: { profile: string; durationS?: number | null }): Promise<LogLiveView> {
+    return this.logs.start(a);
+  }
+  logStop(): { stopping: boolean } {
+    return this.logs.stop();
+  }
+  logLive(): LogLiveView {
+    return this.logs.live();
+  }
+  logList(): LogListView {
+    return this.logs.list();
+  }
+  logOpen(a: { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> }): LogReplayView {
+    return this.logs.open(a, a.limits ?? {});
+  }
+  async logExport(a: { file?: string; builtin?: string }): Promise<LogExportReply> {
+    return this.logs.exportCsv(a);
+  }
 
   /**
    * One door for every look-only read the Expert window asks for: nothing runs while a job holds the car, a scan runs, or

@@ -1205,6 +1205,124 @@
    "residual_risk": "The panel is advice. It cannot stop an owner who connects anyway, and it cannot see what hardware a private address runs on (a guess from the address).",
    "status": "mitigated-unproven",
    "open_gaps": "The link kind is guessed from the address. No real Wi-Fi or cable adapter has been connected."
+  },
+  {
+   "id": "H-065",
+   "title": "A logging profile smuggles in a write, a session, a routine or any other request that is not a plain read",
+   "severity": "S1",
+   "description": "A profile is data the owner can edit. If it could name a service, a frame or a hidden field, a text file would become a way to send a command to the car.",
+   "causes": [
+    "a field named service, frame, bytes or similar",
+    "a profile that builds a request from its numbers",
+    "a file that changes after it was loaded"
+   ],
+   "controls": [
+    "SR-127"
+   ],
+   "residual_risk": "A profile can only name a module, one identifier to read, how to read the answer, and how often. The request is built by the app, the ceiling is asked again at run time.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
+  },
+  {
+   "id": "H-066",
+   "title": "Logging floods the car's bus, starves the keep-alive, or runs while a job or an armed write holds the car",
+   "severity": "S2",
+   "description": "Asking too often, or asking while a job runs, could slow the car's modules or hide a job's own traffic.",
+   "causes": [
+    "a profile that asks for more than the budget",
+    "a car that answers slowly and is asked faster",
+    "a log started during a job, a scan or an armed link"
+   ],
+   "controls": [
+    "SR-128",
+    "SR-133"
+   ],
+   "residual_risk": "Pace is fixed by the app and only ever slows. A log refuses while anything else holds the car.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
+  },
+  {
+   "id": "H-067",
+   "title": "A recording is silently cut short, lost or rewritten",
+   "severity": "S2",
+   "description": "If a size limit, a crash or a full disk ended a recording without saying so, the owner would trust a test over data that is not all there.",
+   "causes": [
+    "a size limit that drops readings quietly",
+    "a torn last line taken for a whole one",
+    "an old recording deleted to make room"
+   ],
+   "controls": [
+    "SR-129",
+    "SR-133"
+   ],
+   "residual_risk": "The file is append-only and chained, the end is marked, a limit stops the log with a warning, and nothing is deleted for the owner.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
+  },
+  {
+   "id": "H-068",
+   "title": "A wrong unit or scale is shown for a reading",
+   "severity": "S2",
+   "description": "A value shown in the wrong unit would mislead the owner about the car's state.",
+   "causes": [
+    "a unit typed freely in a profile",
+    "a recording whose stored value does not match its bytes"
+   ],
+   "controls": [
+    "SR-130"
+   ],
+   "residual_risk": "Units come from a fixed list and the reader recomputes every value from its bytes.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
+  },
+  {
+   "id": "H-069",
+   "title": "Readings out of time order make a chart or a test lie",
+   "severity": "S3",
+   "description": "A clock that goes backwards would make a rate or a time-to-reach wrong.",
+   "causes": [
+    "a clock step",
+    "lines written out of order"
+   ],
+   "controls": [
+    "SR-129"
+   ],
+   "residual_risk": "The writer refuses a step backwards and the reader flags one.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
+  },
+  {
+   "id": "H-070",
+   "title": "A replay is mistaken for a live car",
+   "severity": "S2",
+   "description": "A recording shown like live values could lead the owner to think the car is doing that now.",
+   "causes": [
+    "the same look for live and replay",
+    "a built-in simulation shown without saying so"
+   ],
+   "controls": [
+    "SR-131"
+   ],
+   "residual_risk": "Live and replay are different types with different banners, and simulated recordings say they are made up.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
+  },
+  {
+   "id": "H-071",
+   "title": "A threshold test claims a diagnosis or hides a broken reading",
+   "severity": "S2",
+   "description": "Words like faulty, or a pass over a missing reading, would tell the owner something the data does not show.",
+   "causes": [
+    "a result sentence that names a cause",
+    "a missing reading skipped in a pass",
+    "limits presented as facts"
+   ],
+   "controls": [
+    "SR-132"
+   ],
+   "residual_risk": "Results are the measured numbers and the readings that broke the limit, end with a line that it is not a diagnosis, and unverified limits are marked as guesses.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car."
   }
  ]
 }

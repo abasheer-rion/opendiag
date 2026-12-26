@@ -106,6 +106,20 @@ export const PRO_CHANNELS = {
   backupPreview: "pro:backup-preview",
   /** File dialog: restores the saved copies from a backup file into the vault. Never writes to a car. */
   backupImport: "pro:backup-import",
+  /** Look only: the built-in logging profiles and the owner's own, each checked. Reads this computer's files only. */
+  logProfiles: "pro:log-profiles",
+  /** Reads the car: starts one logging profile. Each request is a read of one data identifier through the look gate, and nothing else. */
+  logStart: "pro:log-start",
+  /** Ends a running log at its next request. Sends nothing. */
+  logStop: "pro:log-stop",
+  /** Look only: the live values, chart points and state of the log that is running or just ended. Sends nothing. */
+  logLive: "pro:log-live",
+  /** Look only: the recordings in this computer's logs folder, and the built-in simulated ones. Sends nothing. */
+  logList: "pro:log-list",
+  /** Look only: opens a recording (or a built-in simulated one) as a replay, with its threshold tests. Reads this computer's files only. */
+  logOpen: "pro:log-open",
+  /** File dialog: saves one recording as a spreadsheet file the owner places. Sends no frame, arms nothing. */
+  logExport: "pro:log-export",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -527,4 +541,58 @@ export function parseHistoryPrune(v: unknown): { keepLast: number; passphrase: s
   only(o, ["keepLast", "passphrase", "again", "confirm"], "history-prune");
   if (o.confirm !== true) throw new IpcRejected("history-prune: moving history aside needs an explicit yes");
   return { keepLast: int(o.keepLast, "keepLast", 1, 100_000), passphrase: pass(o.passphrase, "passphrase"), again: pass(o.again, "the second passphrase") };
+}
+
+const LOG_FILE = /^log-[\w.-]+\.odlog$/;
+const BUILTIN_ID = /^sim-[a-z0-9-]{1,40}$/;
+const PROFILE_ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
+
+/** A profile to run, by its id, and optionally a different length. The profile itself is never sent from the window: it is looked up and checked again in main. */
+export function parseLogStart(v: unknown): { profile: string; durationS?: number | null } {
+  const o = plain(v, "log-start");
+  only(o, ["profile", "durationS"], "log-start");
+  if (typeof o.profile !== "string" || !PROFILE_ID.test(o.profile)) throw new IpcRejected("log-start: pick a profile");
+  const out: { profile: string; durationS?: number | null } = { profile: o.profile };
+  if (o.durationS !== undefined) out.durationS = o.durationS === null ? null : int(o.durationS, "durationS", 1, 3600);
+  return out;
+}
+
+/** One recording, by file name or by the id of a built-in simulated one. Never a path. Limits are numbers for the checks the recording has. */
+export function parseLogOpen(v: unknown): { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> } {
+  const o = plain(v, "log-open");
+  only(o, ["file", "builtin", "limits"], "log-open");
+  if ((o.file === undefined) === (o.builtin === undefined)) throw new IpcRejected("log-open: name one recording");
+  const out: { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> } = {};
+  if (o.file !== undefined) {
+    if (typeof o.file !== "string" || o.file.length > 120 || !LOG_FILE.test(o.file)) throw new IpcRejected("log-open: that is not a recording name");
+    out.file = o.file;
+  } else {
+    if (typeof o.builtin !== "string" || !BUILTIN_ID.test(o.builtin)) throw new IpcRejected("log-open: that is not a built-in recording");
+    out.builtin = o.builtin;
+  }
+  if (o.limits !== undefined) {
+    const l = plain(o.limits, "limits");
+    const keys = Object.keys(l);
+    if (keys.length > 16) throw new IpcRejected("limits: too many");
+    const lim: Record<string, Record<string, number>> = {};
+    for (const k of keys) {
+      if (!/^[a-z][a-z0-9-]{0,23}$/.test(k)) throw new IpcRejected("limits: not a check name");
+      const one = plain(l[k], "limits");
+      only(one, ["min", "max", "value", "maxSpread", "forS", "withinS"], "limits");
+      const nums: Record<string, number> = {};
+      for (const [n, x] of Object.entries(one)) {
+        if (typeof x !== "number" || !Number.isFinite(x)) throw new IpcRejected("limits: each limit is a number");
+        nums[n] = x;
+      }
+      lim[k] = nums;
+    }
+    out.limits = lim;
+  }
+  return out;
+}
+
+export function parseLogExport(v: unknown): { file?: string; builtin?: string } {
+  const o = parseLogOpen(v);
+  if (o.limits !== undefined) throw new IpcRejected("log-export: takes no limits");
+  return o;
 }

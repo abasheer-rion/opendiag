@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseBackupExport, parseBackupImport, parseBackupPreview, parseFindAdapters, parseHistoryCompare, parseHistoryPrune, parseHistoryReport, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseLogExport, parseLogOpen, parseLogStart, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseBackupExport, parseBackupImport, parseBackupPreview, parseFindAdapters, parseHistoryCompare, parseHistoryPrune, parseHistoryReport, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
@@ -154,6 +154,24 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
           return s.backupPreview(parseBackupPreview(args));
         case PRO_CHANNELS.backupImport:
           return s.backupImport(parseBackupImport(args));
+        case PRO_CHANNELS.logProfiles:
+          noArgs(args, "log-profiles");
+          return s.logProfiles();
+        case PRO_CHANNELS.logStart:
+          return s.logStart(parseLogStart(args));
+        case PRO_CHANNELS.logStop:
+          noArgs(args, "log-stop");
+          return s.logStop();
+        case PRO_CHANNELS.logLive:
+          noArgs(args, "log-live");
+          return s.logLive();
+        case PRO_CHANNELS.logList:
+          noArgs(args, "log-list");
+          return s.logList();
+        case PRO_CHANNELS.logOpen:
+          return s.logOpen(parseLogOpen(args));
+        case PRO_CHANNELS.logExport:
+          return s.logExport(parseLogExport(args));
         case PRO_CHANNELS.sim:
           return s.sim(parseSim(args));
         case PRO_CHANNELS.assistStart:

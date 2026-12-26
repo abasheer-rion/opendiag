@@ -408,6 +408,48 @@
    "class": "write-local",
    "method": "backupImport",
    "note": "puts verified saved copies from a backup file into the local vault folder after the owner confirms; never overwrites, never sends a frame, never arms the car"
+  },
+  {
+   "name": "pro:log-profiles",
+   "class": "look-only",
+   "method": "logProfiles",
+   "note": "lists the built-in logging profiles and reads the owner's own profile file, each checked again; sends no frame, writes nothing"
+  },
+  {
+   "name": "pro:log-start",
+   "class": "read",
+   "method": "logStart",
+   "note": "starts a log: each request is a read of one data identifier (service 0x22) through the look gate and the read-only link, at a limited pace, and the readings are appended to a file in the logs folder; holds the look gate so no job or scan can start; no write, no session, no routine, arms nothing"
+  },
+  {
+   "name": "pro:log-stop",
+   "class": "look-only",
+   "method": "logStop",
+   "note": "asks the running log to stop at its next request; sends no frame"
+  },
+  {
+   "name": "pro:log-live",
+   "class": "look-only",
+   "method": "logLive",
+   "note": "the live values and chart points of the log in memory; sends no frame"
+  },
+  {
+   "name": "pro:log-list",
+   "class": "look-only",
+   "method": "logList",
+   "note": "lists recordings in the logs folder (first and last line of each) and the built-in simulated ones; sends no frame, deletes nothing"
+  },
+  {
+   "name": "pro:log-open",
+   "class": "look-only",
+   "method": "logOpen",
+   "note": "opens one recording by name or one built-in simulated recording as a replay and runs its threshold tests with limits the owner may edit; reads this computer's files only; sends no frame"
+  },
+  {
+   "name": "pro:log-export",
+   "class": "file-dialog",
+   "method": "logExport",
+   "note": "owner picks a place in the system dialog and one recording is written there as a spreadsheet file, never inside the app's own folders; sends no frame, arms nothing"
   }
  ]
 }

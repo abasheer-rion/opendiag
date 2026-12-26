@@ -124,6 +124,14 @@
     "independent-review-agent-13",
     "independent review agent 13"
    ]
+  },
+  {
+   "id": "independent-review-agent-11",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-11",
+    "independent review agent 11"
+   ]
   }
  ]
 }

@@ -2194,6 +2194,358 @@
    "tests": [
     "packages/desktop/test/pro-link-security.test.ts"
    ]
+  },
+  {
+   "id": "M-151",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-sched.ts",
+   "find": "    if (bad) {\n      p.skipped = bad;",
+   "replace": "    if (false) {\n      p.skipped = bad;",
+   "why": "a profile's request is not checked again against the ceiling when the log runs",
+   "requirements": [
+    "SR-127"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-152",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-sched.ts",
+   "find": "const spacing = Math.max(gapMs, 1000 / budgetHz);",
+   "replace": "const spacing = gapMs;",
+   "why": "the pace ignores the total budget, so a log can ask faster than the limit",
+   "requirements": [
+    "SR-128"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-153",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "if (!Number.isFinite(s.ms) || Math.round(s.ms) < this.lastMs) return \"disk\";",
+   "replace": "if (!Number.isFinite(s.ms)) return \"disk\";",
+   "why": "the writer accepts time going backwards",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-154",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "if (this.size + bytes > this.cap - FOOTER_RESERVE) return \"cap\";",
+   "replace": "if (this.size + bytes > this.cap * 10) return \"cap\";",
+   "why": "a recording goes past its size limit",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts",
+    "packages/desktop/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-155",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "sha16(prev, JSON.stringify(rest)) !== h ||",
+   "replace": "false ||",
+   "why": "the reader does not check the hash chain, so an edited line is shown as whole",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-156",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "Math.abs(d.value - sample.v) > 1e-6 * Math.max(1, Math.abs(d.value))",
+   "replace": "Math.abs(d.value - sample.v) > 1e12",
+   "why": "the reader no longer notices a value that does not match its bytes (wrong scale or unit)",
+   "requirements": [
+    "SR-130"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-157",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-profile.ts",
+   "find": "    if (!allowed.includes(k)) return `${what}: unknown field",
+   "replace": "    if (false) return `${what}: unknown field",
+   "why": "a profile may carry fields the schema does not know",
+   "requirements": [
+    "SR-127"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-158",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-profile.ts",
+   "find": "export const LOG_MIN_GAP_MS = 40;",
+   "replace": "export const LOG_MIN_GAP_MS = 5;",
+   "why": "the logging gap goes below the data browser's minimum",
+   "requirements": [
+    "SR-128"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging.test.ts",
+    "packages/core/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-159",
+   "tier": "quick",
+   "file": "packages/desktop/pro-ui/src/log-rules.ts",
+   "find": "\"Replay of a recording. Not a live car.",
+   "replace": "\"Recording.",
+   "why": "a replay no longer says it is not a live car",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging.test.ts"
+   ]
+  },
+  {
+   "id": "M-160",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "if (typeof v === \"string\" && /^[=+\\-@\\t\\r]/.test(s)) s = `'${s}`;",
+   "replace": "if (/^[=+\\-@\\t\\r]/.test(s)) s = `'${s}`;",
+   "why": "a negative reading is turned into text in the spreadsheet file",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-161",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "if (!Number.isFinite(s.ms) || Math.round(s.ms) < this.lastMs) return \"disk\";",
+   "replace": "if (!Number.isFinite(s.ms) || s.ms < this.lastMs) return \"disk\";",
+   "why": "a clock with fractions ends a log as a failed disk",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-162",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "if (!isObj(x) || x.idx !== i) return no(`header signal ${i + 1}`);",
+   "replace": "if (!isObj(x)) return no(`header signal ${i + 1}`);",
+   "why": "a recording whose signals are out of order is read, so a reading is shown under the wrong name and unit",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-163",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "triggers: h.triggers, checks: h.checks });",
+   "replace": "triggers: [], checks: [] });",
+   "why": "the checks and triggers in a recording header are not put through the profile check",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-164",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "!Object.hasOwn(STOP_TEXT, f.stop)",
+   "replace": "false",
+   "why": "an end marker with a stop the app does not know is read",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-165",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-checks.ts",
+   "find": "  if (odd > 0) return { ...base, verdict: \"warn\", measured: `${label} stayed",
+   "replace": "  if (false as boolean) return { ...base, verdict: \"warn\", measured: `${label} stayed",
+   "why": "a check passes quietly although readings outside the usual range were left out of it",
+   "requirements": [
+    "SR-132"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-166",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-checks.ts",
+   "find": "const worst = spans.reduce((a, b) => (b > a ? b : a), -Infinity);",
+   "replace": "const worst = Math.max(...spans);",
+   "why": "a spread check of a very long recording throws instead of giving a verdict",
+   "requirements": [
+    "SR-132"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-167",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-profile.ts",
+   "find": "if (Math.abs(v.scale as number) < LOG_LIMITS.minScale)",
+   "replace": "if (false as boolean)",
+   "why": "a scale so small that every reading rounds to zero is accepted",
+   "requirements": [
+    "SR-127"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-168",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/log-disk.ts",
+   "find": "return st.isFile() ? st.size : undefined;",
+   "replace": "return st.size;",
+   "why": "a link or a pipe with a recording name is listed and followed",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-169",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/log-disk.ts",
+   "find": "if (!st.isFile() || st.size > READ_MAX) return undefined;",
+   "replace": "if (!st.isFile()) return undefined;",
+   "why": "a file past the size limit is read whole into memory",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-170",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/logging.ts",
+   "find": "if ((this.d.storage.bytes(f) ?? 0) > LOG_CAP_BYTES + 1024 * 1024) throw new IpcRejected(\"That recording is larger than a recording can be.\");",
+   "replace": "void 0;",
+   "why": "opening a recording does not look at its size before reading it",
+   "requirements": [
+    "SR-129"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-171",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-file.ts",
+   "find": "/^log-[\\w.-]+\\.odlog$/.test(p.file) && !p.file.includes(\"..\") &&",
+   "replace": "/^[\\w.-]+$/.test(p.file) &&",
+   "why": "a car history pointer may name the parent folder as its file",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-172",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.armedLink) throw new IpcRejected(\"Writing is armed. Logging waits until it is off.\");",
+   "replace": "void 0;",
+   "why": "a log starts while writing is armed",
+   "requirements": [
+    "SR-128"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-173",
+   "tier": "quick",
+   "file": "packages/core/src/pro/log-sched.ts",
+   "find": "const no = deps.allow?.(s.def);",
+   "replace": "const no = undefined as string | undefined;",
+   "why": "a read-skip rule saved while a log runs does not stop that identifier from being asked",
+   "requirements": [
+    "SR-128"
+   ],
+   "tests": [
+    "packages/core/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-174",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (lv.state === \"other\" || lv.state === \"waiting\") return \"job\";\n    }\n    return undefined;\n  }\n  private logLockCheckedAt",
+   "replace": "if (lv.state === \"never\") return \"job\";\n    }\n    return undefined;\n  }\n  private logLockCheckedAt",
+   "why": "a log keeps reading after another Pro window has taken the car",
+   "requirements": [
+    "SR-128"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging-review.test.ts"
+   ]
+  },
+  {
+   "id": "M-175",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/logging.ts",
+   "find": ".catch(() => {\n          run.done ??=",
+   "replace": ".catch((e: unknown) => {\n          if (e) throw e;\n          run.done ??=",
+   "why": "an error at the end of a log is left unhandled and the run never says it ended",
+   "requirements": [
+    "SR-128"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-logging-review.test.ts"
+   ]
   }
  ]
 }
