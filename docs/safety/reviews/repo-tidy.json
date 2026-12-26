@@ -1,0 +1,125 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-16",
+ "verdict": "approve",
+ "critical_files_sha256": "5783058ec38999491fadd310ff97a85dab6d3a9148a34f8bfd6f973708f36a01",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed (no file under packages/core/src or packages/desktop/src is in the diff)."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: grep and the gate's arming-sites check: the diff adds no request call site and no transport import. The new restructure script runs git only (no socket); its capability allowance is the C-NETWORK-IMPORT text match, named under loosenings.",
+  "AC-02": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-03": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-04": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-05": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-06": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-07": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-08": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-09": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-10": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-11": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-12": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-13": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-14": "n/a: no module, no write or clear path and no protected-module list is touched by this diff.",
+  "AC-15": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-16": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-17": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-18": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-19": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-20": "n/a: no channel, preload, window or navigation code changed (packages/desktop untouched).",
+  "AC-21": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-22": "attacked: the title check reads the pull request event file and prints the title and label names only; it reads no secret, the workflow has read-only contents permission and no secrets, and the title never reaches a shell line (tested).",
+  "AC-23": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-24": "attacked: no limit, list, wording check or test was loosened. Review added rules (hidden characters, look-alikes, emoji, markdown, pull_request_target) and added plain verbs to the START_VERBS list; each added verb was checked not to be a common noun, because Download page for a Mac app wrongly passed when download was added and I took it out again. The only widening is named under loosenings.",
+  "AC-25": "attacked: ran the new tests against the old code: the 13 hidden or look-alike tricks all passed the old title check (the tests fail on it); the dry-run test fails on the old script (0 movable, 83 deferred) and passes on the fixed one (38 and 45). None passes on an empty list: each asserts that something is found.",
+  "AC-26": "attacked: six branches are open and edit existing files. git diff --diff-filter=DR origin/main HEAD is empty: nothing existing is moved, renamed or deleted. The new files are docs and tooling only, so no seam with those branches except the two pr-title and ci-contract files.",
+  "AC-27": "n/a: this change adds no frame, service id, module, write, grant, plan or lock: it adds a title check, a repo map, per-folder READMEs and a move plan script; no file under packages/core/src or packages/desktop/src changed (git diff origin/main --stat shows none).",
+  "AC-28": "attacked: ran a script over every backticked path, pnpm command and relative link in docs/REPO-MAP.md, docs/README.md, the docs folder guides, every package README, scripts/README.md, AGENTS.md, CONTRIBUTING.md and the review process: 0 missing (it flagged only the text file:// and a pnpm --filter command, both fine). Read the dependency picture against the real imports and FOUND it wrong in 3 places (desktop uses one cli function, app imports desktop types, sim uses lab), and the review-process text said 85 titles with 3 passing and that only write access can add a label. Both fixed.",
+  "AC-29": "n/a: the scans are not changed. The gate's static scans pass on the final files.",
+  "AC-30": "attacked: every new test imports test from node:test, calls the production function and asserts something that can fail; the run counts 35 passing across the three files.",
+  "AC-31": "attacked: the gate printed 7 widenings: CI contract, CODEOWNERS, package.json, a new workflow, two scan allowances and the reviewer list. All are named under loosenings with a reason.",
+  "AC-32": "attacked: read ci.yml, ci-contract.json and the new workflow, and ran the CI contract test file (ci-speed.test.ts) and the gate. pr-title.yml has no paths filter, no if, no continue-on-error, read-only token, pinned actions, no secrets, and does not use ci-run (so the notes-only skip cannot skip it); a new test asserts each of these. ci.yml is untouched and the two aggregate checks keep their inputs. The pull request trigger (not pull_request_target) means a fork's code runs with a read-only token and no secrets.",
+  "AC-33": "attacked: independent-review-agent-16 was registered in its own commit before this record. The authors and committers of the change are Ayan Basheer only. The gate proves only the name and the history, not independence.",
+  "AC-34": "n/a: nothing under packages/site/src/coder changed.",
+  "AC-35": "n/a: no control action changed."
+ },
+ "loosenings": {
+  "ci-contract-changed": "adds the pr-title.yml workflow to the contract (one job, read-only token, no secrets, one run line) so the gate fails if it is edited out; no existing entry changed",
+  "codeowners-changed": "three README paths under packages/core, lab and sim are added so the new notes in code folders need the owner too; no line removed and none made weaker",
+  "package-json-changed:package.json": "one script added, check:pr-title, which only runs the title check on a string; nothing else in package.json changed",
+  "reviewer-added:independent-review-agent-16": "a fresh reviewer identity is needed because earlier ids reviewed earlier changes; an agent run with no sight of the builder's reasoning, registered in its own earlier commit, and the owner confirms it in the pull request",
+  "workflow-changed:.github/workflows/pr-title.yml": "new workflow, own file, read-only token, no secrets, pull_request trigger only, runs one script that reads the event file; no existing workflow changed",
+  "scan-allow-added:env_allow:scripts/check-pr-title.ts": "the script reads GITHUB_EVENT_NAME and GITHUB_EVENT_PATH to find the title and labels; it only judges a title and touches no car code",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/repo-restructure.ts": "the script runs git to list and move files in a plan; dry run is the default and writes nothing in the repository, and execute refuses on main, on a dirty tree or without the table hash; it opens no socket"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S2",
+   "text": "The restructure dry run found 0 movable files and 83 deferred, because the script and its test (class B) name every old path in their own table. The plan said 38 and 45. The plan's numbers and the hash it would ask for were wrong. Fixed: the plan's own files are neither scanned nor rewritten.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/repo-restructure.test.ts::on this repository the dry run still finds notes to move"
+  },
+  {
+   "id": "F-2",
+   "severity": "S2",
+   "text": "The title check could be walked past with hidden or look-alike characters: a zero-width space inside a banned word, a Cyrillic letter, full-width letters or slash, a right-to-left override, emoji. A banned word then passed. Fixed: such characters are rejected, and markdown symbols too.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pr-title.test.ts::tricks that hide jargon or file names from the word lists are rejected"
+  },
+  {
+   "id": "F-3",
+   "severity": "S3",
+   "text": "A pull_request_target event, or any other name, passed the title check silently with code 0. The workflow only uses pull_request, but a later trigger edit would have turned the check off. Fixed: pull_request_target is judged.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pr-title.test.ts::a pull_request_target event is judged too"
+  },
+  {
+   "id": "F-4",
+   "severity": "S3",
+   "text": "Docs said only write access can add the title-exempt label and that 85 titles were checked with 3 passing. Triage access is enough, and the real figures are 84 checked, 4 pass. Also a pull request can edit the workflow and script itself, which only CODEOWNERS plus branch protection stops. Fixed in the review process, the workflow comment and the script comment, said plainly.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-5",
+   "severity": "S3",
+   "text": "The dry run's --out option could overwrite any file, including one in the repository. Fixed: a path inside the repository is refused.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/repo-restructure.test.ts::a dry run refuses to write its report inside the repository"
+  },
+  {
+   "id": "F-6",
+   "severity": "S3",
+   "text": "Plain verbs such as Rebuild and Capture were refused, since the verb list was short. Added those and others, leaving out words that are mostly nouns. Of 84 real merged titles, 4 now pass and 80 fail: about 27 for a label and colon, 10 for length, the rest mostly noun phrases. The failures are fair.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-7",
+   "severity": "S3",
+   "text": "The repo map dependency picture missed three real links (desktop uses a cli function, app imports desktop types, sim uses lab). Fixed.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-8",
+   "severity": "S3",
+   "text": "Known limits: a misspelling such as l1nt passes the word list, and the title-exempt label can be added by anyone with triage access. The workflow and script can be edited in a pull request, which only CODEOWNERS and branch protection (code-owner review and a required pr-title check) prevent. The owner must switch those on. The pr-title check is not required yet.",
+   "status": "accepted"
+  }
+ ]
+}
