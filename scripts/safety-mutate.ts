@@ -3,9 +3,11 @@
  * (widen a list, drop a check, flip a comparison, skip the canary, ignore a refusal). The targeted guard tests run against it.
  * A mutant the tests do not notice SURVIVES, and a survivor fails the run: it names a guard with no test that would catch its removal.
  *
- *   node scripts/safety-mutate.ts [--quick] [--only id,id] [--jobs N] [--timeout seconds] [--json file] [--list]
+ *   node scripts/safety-mutate.ts [--quick] [--only id,id] [--jobs N] [--timeout seconds] [--json file] [--list] [--shard K/N]
  *
  * --quick runs the mutants marked "quick" (a few seconds each, for pull requests). Without it, every mutant runs (nightly).
+ * --shard K/N runs the K-th of N disjoint slices of the selected mutants (sorted by id, every N-th from K-1), so CI can run the
+ * slices on separate machines. The slices together are exactly the full selection: nothing is skipped, only split.
  * The real working tree is never touched: work happens in a copy under the system temp folder, which is removed at the end.
  *
  * Fails closed: a red baseline, a mutant that no longer applies, a mutant that breaks the build instead of a test, or a mutant
@@ -194,6 +196,14 @@ export async function main(argv: string[]): Promise<number> {
   if (only) list = list.filter((m) => only.includes(m.id));
   else if (argv.includes("--quick")) list = list.filter((m) => m.tier === "quick");
   if (only && list.length !== only.length) return console.error(`unknown mutant id in --only: ${only.filter((i) => !list.some((m) => m.id === i)).join(", ")}`), 1;
+  const sAt = argv.indexOf("--shard");
+  if (sAt >= 0) {
+    const m = /^(\d{1,2})\/(\d{1,2})$/.exec(argv[sAt + 1] ?? "");
+    const k = Number(m?.[1]);
+    const n = Number(m?.[2]);
+    if (!m || k < 1 || k > n || n > 16) return console.error("--shard needs K/N, for example 1/2"), 1;
+    list = [...list].sort((a, b) => a.id.localeCompare(b.id)).filter((_, i) => i % n === k - 1);
+  }
   if (list.length === 0) return console.error("no mutants selected: a run with nothing in it proves nothing"), 1;
   if (argv.includes("--list")) {
     for (const m of list) console.log(`${m.tier.padEnd(5)} ${m.id}  ${m.file}  ${m.why}`);

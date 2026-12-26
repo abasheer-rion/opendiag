@@ -4,10 +4,14 @@
  * The classes each scenario may emit are stored in docs/safety/golden-wire.json. A scenario that emits a class that is not in its
  * stored set fails, and so does a class with no reviewed reason. New classes need a reviewed update of the file.
  *
- *   node scripts/safety-golden.ts [--update] [--strict]
+ *   node scripts/safety-golden.ts [--update] [--strict] [--shard K/N]
  *
  * --update rewrites the scenario sets and adds new classes with an UNREVIEWED reason, which the gate then rejects until a person
  * writes the real reason. --strict also fails when a stored class is no longer emitted (the scenario shrank).
+ *
+ * --shard K/N runs only the K-th of N disjoint slices of the scenarios, so CI can run the slices on separate machines. The slices
+ * are taken from one sorted list of every scenario name (those that exist, those in the golden file, those listed as silent), so a
+ * scenario that was removed is still owned by exactly one slice, which then fails it as "did not run". Every slice must run.
  *
  * The recorder wraps the simulated car's request method inside this process only. It changes no source file and sends nothing anywhere.
  * What it proves: which kinds of frame the simulated jobs can put on the wire. What it does not prove: anything about a real car.
@@ -60,13 +64,29 @@ export interface Recorded {
   ran: string[];
 }
 
-export async function record(): Promise<Recorded> {
+/** "K/N" with 1 <= K <= N <= 16, or undefined when the text is not that. */
+export function parseShard(text: string | undefined): { k: number; n: number } | undefined {
+  const m = /^(\d{1,2})\/(\d{1,2})$/.exec(text ?? "");
+  if (!m) return undefined;
+  const k = Number(m[1]);
+  const n = Number(m[2]);
+  return k >= 1 && k <= n && n <= 16 ? { k, n } : undefined;
+}
+
+/** The names owned by slice K of N: the sorted, de-duplicated list, every N-th name from K-1. Slices are disjoint and together cover every name. */
+export function shardNames(all: readonly string[], k: number, n: number): Set<string> {
+  const names = [...new Set(all)].sort();
+  return new Set(names.filter((_, i) => i % n === k - 1));
+}
+
+export async function record(owned?: ReadonlySet<string>): Promise<Recorded> {
   const { rec, restore } = install();
   const problems: string[] = [];
   const ran: string[] = [];
   try {
     // The same sizes as the smoke profile in packages/sim/src/cli.ts.
     for (const [k, fn] of Object.entries(allScenarios)) {
+      if (owned && !owned.has(k)) continue;
       rec.current = k;
       ran.push(k);
       let r: ScenarioResult;
@@ -76,10 +96,12 @@ export async function record(): Promise<Recorded> {
       problems.push(...r.problems.map((p) => `${k}: ${p}`));
       process.stderr.write(`  ${k}: ${[...(rec.seen.get(k) ?? new Map()).values()].reduce((a, b) => a + b, 0)} frames\n`);
     }
-    rec.current = "assistedSoak";
-    ran.push("assistedSoak");
-    const r = await assistedSoak(24);
-    problems.push(...r.problems.map((p) => `assistedSoak: ${p}`));
+    if (!owned || owned.has("assistedSoak")) {
+      rec.current = "assistedSoak";
+      ran.push("assistedSoak");
+      const r = await assistedSoak(24);
+      problems.push(...r.problems.map((p) => `assistedSoak: ${p}`));
+    }
   } finally {
     restore();
   }
@@ -87,7 +109,7 @@ export async function record(): Promise<Recorded> {
   return { seen: rec.seen, ran };
 }
 
-export function compare(golden: GoldenFile, rec: Recorded, strict: boolean): { errors: string[]; warnings: string[] } {
+export function compare(golden: GoldenFile, rec: Recorded, strict: boolean, owned?: ReadonlySet<string>): { errors: string[]; warnings: string[] } {
   const { seen, ran } = rec;
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -111,13 +133,23 @@ export function compare(golden: GoldenFile, rec: Recorded, strict: boolean): { e
     }
     for (const c of stored) if (!classes.has(c)) (strict ? errors : warnings).push(`scenario ${name} no longer emits ${c} (the scenario shrank, or the golden file is stale)`);
   }
-  for (const name of Object.keys(golden.scenarios)) if (!ran.includes(name)) errors.push(`golden scenario ${name} did not run: the scenario was removed or renamed`);
-  for (const name of silent) if (!ran.includes(name)) errors.push(`silent scenario ${name} did not run: the scenario was removed or renamed`);
+  for (const name of Object.keys(golden.scenarios)) if ((!owned || owned.has(name)) && !ran.includes(name)) errors.push(`golden scenario ${name} did not run: the scenario was removed or renamed`);
+  for (const name of silent) if ((!owned || owned.has(name)) && !ran.includes(name)) errors.push(`silent scenario ${name} did not run: the scenario was removed or renamed`);
   return { errors, warnings };
 }
 
 export async function main(argv: string[]): Promise<number> {
-  const rec = await record();
+  const at = argv.indexOf("--shard");
+  const shard = at >= 0 ? parseShard(argv[at + 1]) : undefined;
+  if (at >= 0 && !shard) return console.error("golden wire: --shard needs K/N, for example 1/3"), 1;
+  if (shard && argv.includes("--update")) return console.error("golden wire: --update needs the whole run, not a slice"), 1;
+  let owned: Set<string> | undefined;
+  if (shard) {
+    const golden0 = JSON.parse(readFileSync(file, "utf8")) as GoldenFile;
+    owned = shardNames([...Object.keys(allScenarios), "assistedSoak", ...Object.keys(golden0.scenarios), ...(golden0.silent_scenarios ?? [])], shard.k, shard.n);
+    console.log(`golden wire: slice ${shard.k} of ${shard.n}, ${owned.size} scenario(s)`);
+  }
+  const rec = await record(owned);
   const seen = rec.seen;
   const total = [...seen.values()].reduce((n, m) => n + [...m.values()].reduce((a, b) => a + b, 0), 0);
   const all = new Set([...seen.values()].flatMap((m) => [...m.keys()]));
@@ -132,7 +164,7 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const golden = JSON.parse(readFileSync(file, "utf8")) as GoldenFile;
-  const { errors, warnings } = compare(golden, rec, argv.includes("--strict"));
+  const { errors, warnings } = compare(golden, rec, argv.includes("--strict"), owned);
   for (const w of warnings) console.log(`warning: ${w}`);
   for (const e of errors) console.log(`FAIL: ${e}`);
   console.log(errors.length === 0 ? "golden wire: PASS" : `golden wire: FAIL, ${errors.length} problem(s)`);

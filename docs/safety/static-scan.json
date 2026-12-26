@@ -334,12 +334,32 @@
  ],
  "env_allow": [
   {
+   "file": "packages/desktop/pro-ui/src/App.tsx",
+   "why": "remembers a screen preference in the window's own storage; the window cannot arm anything, main checks every channel again (SR-083)"
+  },
+  {
+   "file": "packages/desktop/pro-ui/src/Srs.tsx",
+   "why": "remembers which airbag checklist items were ticked, per car number, in the window's own storage; the window cannot arm anything and main checks every channel again (SR-083)"
+  },
+  {
+   "file": "packages/desktop/scripts/pro-smoke.ts",
+   "why": "launch check: copies the environment and adds ELECTRON_RUN_AS_NODE=1 to a test start of the packaged app to prove the app ignores it. Sends nothing to a car"
+  },
+  {
    "file": "packages/sim/src/migrate.ts",
    "why": "simulator migration rehearsal reads PATH to find a local database. It sends nothing to a car"
   },
   {
-   "file": "packages/desktop/pro-ui/src/App.tsx",
-   "why": "remembers a screen preference in the window's own storage; the window cannot arm anything, main checks every channel again (SR-083)"
+   "file": "scripts/check-fast.ts",
+   "why": "passes the environment to the child commands of the local quick check"
+  },
+  {
+   "file": "scripts/ci-needs.ts",
+   "why": "reads the NEEDS result list that GitHub passes in, to fail when a job it waits for did not succeed"
+  },
+  {
+   "file": "scripts/ci-run.ts",
+   "why": "reads GITHUB_EVENT_NAME to know it is a pull request, and passes the environment to the command it runs"
   },
   {
    "file": "scripts/safety-gate.ts",
@@ -360,14 +380,6 @@
   {
    "file": "scripts/safety/lib.ts",
    "why": "reads the CI event names to find the base ref and the review record name"
-  },
-  {
-   "file": "packages/desktop/pro-ui/src/Srs.tsx",
-   "why": "remembers which airbag checklist items were ticked, per car number, in the window's own storage; the window cannot arm anything and main checks every channel again (SR-083)"
-  },
-  {
-   "file": "packages/desktop/scripts/pro-smoke.ts",
-   "why": "launch check: copies the environment and adds ELECTRON_RUN_AS_NODE=1 to a test start of the packaged app to prove the app ignores it. Sends nothing to a car"
   }
  ],
  "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe|relax|loosen|weaken|permissive|lenient|dangerous|insecure|backdoor|allowAll|trustAll)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck|guard|grant|allowlist|protected|realCar|armed|verify)\\w*|\\b(?:ceiling|safeMode|safe_mode|guard|safeLink|armedLink|readBack|canary|allowlist|lockCheck|realCar)_?(?:off|disabled|bypass\\w*|skipped|relaxed|override\\w*|unsafe)\\b|\\bNO_?(?:CEILING|GUARD|READ_?BACK)\\b(?!_loosened)|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE|RELAX)\\w*",
@@ -488,6 +500,14 @@
      "why": "site dev server configuration"
     },
     {
+     "file": "scripts/check-fast.ts",
+     "why": "local quick check: starts pnpm and the test runner on the developer's own checkout. Never used by CI"
+    },
+    {
+     "file": "scripts/ci-run.ts",
+     "why": "CI wrapper: asks git which files changed, then starts the one command it was given"
+    },
+    {
      "file": "scripts/safety-mutate.ts",
      "why": "starts the test runner on a scratch copy"
     },
@@ -498,6 +518,14 @@
     {
      "file": "scripts/safety/lib.ts",
      "why": "asks git for the change under review"
+    },
+    {
+     "file": "scripts/test-shard.ts",
+     "why": "starts the test runner on one slice of the whole suite"
+    },
+    {
+     "file": "scripts/typecheck.ts",
+     "why": "starts the five type checks at the same time"
     }
    ]
   },

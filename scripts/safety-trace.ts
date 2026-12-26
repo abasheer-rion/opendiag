@@ -4,7 +4,9 @@
  * That closes the gap between "the title is in the file" and "the test ran and passed" (a test behind a condition, in a file that
  * exits early, or defined but never registered, is in the file and never runs).
  *
- *   node scripts/safety-trace.ts [--jobs N]
+ *   node scripts/safety-trace.ts [--jobs N] [--shard K/N]
+ *
+ * --shard K/N runs the K-th of N disjoint slices of the sorted file list, so CI can run the slices on separate machines.
  *
  * Fails closed: a file that cannot be run, output that cannot be read, or a cited test that is not seen passing is a failure.
  */
@@ -76,7 +78,16 @@ export async function main(argv: string[]): Promise<number> {
   for (const file of taggedTestFiles(ctx)) for (const c of callsOf(ctx, file)) if (tagsOf(c.title).length > 0 && !c.title.includes("${")) want(file, c.title);
   const jobsAt = argv.indexOf("--jobs");
   const jobs = Math.max(1, Number(jobsAt >= 0 ? argv[jobsAt + 1] : Math.min(4, cpus().length)) || 1);
-  const files = [...wanted.keys()].sort();
+  let files = [...wanted.keys()].sort();
+  const sAt = argv.indexOf("--shard");
+  if (sAt >= 0) {
+    const m = /^(\d{1,2})\/(\d{1,2})$/.exec(argv[sAt + 1] ?? "");
+    const k = Number(m?.[1]);
+    const n = Number(m?.[2]);
+    if (!m || k < 1 || k > n || n > 16) return console.error("safety trace: --shard needs K/N, for example 1/2"), 1;
+    files = files.filter((_, i) => i % n === k - 1);
+    if (files.length === 0) return console.error("safety trace: this slice has no files: a run with nothing in it proves nothing"), 1;
+  }
   console.log(`safety trace: running ${files.length} test file(s), ${[...wanted.values()].reduce((n, s) => n + s.size, 0)} named test(s), ${jobs} at a time`);
   const problems: string[] = [];
   let next = 0;
