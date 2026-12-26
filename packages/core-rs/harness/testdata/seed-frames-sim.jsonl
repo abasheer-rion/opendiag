@@ -1,0 +1,47 @@
+{"s":"codingLinkDeathSweep","t":18,"d":"010c","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"link"}
+{"s":"codingLinkDeathSweep","t":18,"d":"010c","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"wire"}
+{"s":"codingLinkDeathSweep","t":18,"d":"010d","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"link"}
+{"s":"codingLinkDeathSweep","t":18,"d":"22f190","g":-1,"n":0,"o":1,"c":"22","nw":0,"src":"link"}
+{"s":"codingLinkDeathSweep","t":18,"d":"22f190","g":-1,"n":0,"o":1,"c":"22","nw":0,"src":"wire"}
+{"s":"codingLinkDeathSweep","t":107,"d":"22f190","g":-1,"n":0,"o":1,"c":"22","nw":0,"src":"link"}
+{"s":"codingLinkDeathSweep","t":18,"d":"03","g":-1,"n":0,"o":1,"c":"03","nw":0,"src":"link"}
+{"s":"codingLinkDeathSweep","t":18,"d":"03","g":-1,"n":0,"o":1,"c":"03","nw":0,"src":"wire"}
+{"s":"codingLinkDeathSweep","t":18,"d":"07","g":-1,"n":0,"o":1,"c":"07","nw":0,"src":"link"}
+{"s":"clearLinkDeathSweep","t":18,"d":"1904030100ff","g":-1,"n":0,"o":1,"c":"19/04","nw":0,"src":"link"}
+{"s":"clearLinkDeathSweep","t":18,"d":"1904030100ff","g":-1,"n":0,"o":1,"c":"19/04","nw":0,"src":"wire"}
+{"s":"clearLinkDeathSweep","t":18,"d":"1906030100ff","g":-1,"n":0,"o":1,"c":"19/06","nw":0,"src":"link"}
+{"G":0,"target":18,"sec":"none","exp":153770.772834,"clear":[18,99],"dids":[]}
+{"s":"frameChaos","t":18,"d":"14ffffff","g":0,"n":33781.907959,"o":1,"c":"14","nw":0,"src":"link"}
+{"P":0,"text":"Clearing codes needs its own permission, and there is none."}
+{"s":"frameChaos","t":18,"d":"14ffffff","g":-1,"n":0,"o":0,"r":"clear","p":0,"c":"14","nw":0,"src":"wire"}
+{"s":"frameChaos","t":99,"d":"14ffffff","g":0,"n":33782.149125,"o":1,"c":"14","nw":0,"src":"link"}
+{"s":"frameChaos","t":99,"d":"14ffffff","g":-1,"n":0,"o":0,"r":"clear","p":0,"c":"14","nw":0,"src":"wire"}
+{"G":1,"target":18,"sec":"none","exp":153934.579459,"clear":[18,99],"dids":[]}
+{"s":"frameChaos","t":18,"d":"14ffffff","g":1,"n":33946.68075,"o":1,"c":"14","nw":0,"src":"link"}
+{"s":"frameChaos","t":18,"d":"14ffffff","g":-1,"n":0,"o":0,"r":"clear","p":0,"c":"14","nw":0,"src":"wire"}
+{"G":93,"target":107,"sec":"sim-key","exp":183401.711542,"clear":null,"dids":[{"did":20480,"len":32,"mask":"0000000000000300000000000000000000000000000000000000000000005905","saved":"030e19242f3a44505b66717c87929da8b3bec9d4dfeaf5000b16212c3742f045"}]}
+{"s":"midWritePowerLoss","t":107,"d":"0142","g":93,"n":63402.296125,"o":1,"c":"01","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"22f187","g":93,"n":63402.486167,"o":1,"c":"22","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"22f188","g":93,"n":63402.532709,"o":1,"c":"22","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"22f189","g":93,"n":63402.58475,"o":1,"c":"22","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"0142","g":93,"n":63403.257542,"o":1,"c":"01","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"1003","g":93,"n":63408.910042,"o":1,"c":"10/03","nw":0,"src":"link"}
+{"P":1,"text":"Opening the extended session needs permission to write, and there is none."}
+{"s":"midWritePowerLoss","t":107,"d":"1003","g":-1,"n":0,"o":0,"r":"no-grant","p":1,"c":"10/03","nw":0,"src":"wire"}
+{"P":2,"text":"Security access needs permission to write, and there is none."}
+{"s":"midWritePowerLoss","t":107,"d":"2701","g":-1,"n":0,"o":0,"r":"no-grant","p":2,"c":"27/seed","nw":0,"src":"wire"}
+{"s":"midWritePowerLoss","t":107,"d":"2702b791a5a4","g":93,"n":63409.2305,"o":1,"c":"27/key","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"2702b791a5a4","g":-1,"n":0,"o":0,"r":"no-grant","p":2,"c":"27/key","nw":0,"src":"wire"}
+{"s":"midWritePowerLoss","t":107,"d":"2e5000030e19242f3a44505b66717c87929da8b3bec9d4dfeaf5000b16212c3742f045","g":93,"n":63416.522417,"o":1,"c":"2e","nw":0,"src":"link"}
+{"P":3,"text":"Writing needs permission, and there is none. The app is in read-only safe mode."}
+{"s":"midWritePowerLoss","t":107,"d":"2e5000030e19242f3a44505b66717c87929da8b3bec9d4dfeaf5000b16212c3742f045","g":-1,"n":0,"o":0,"r":"no-grant","p":3,"c":"2e","nw":0,"src":"wire"}
+{"s":"midWritePowerLoss","t":107,"d":"2e5000030e19242f3a47505b66717c87929da8b3bec9d4dfeaf5000b16212c3742a940","g":93,"n":63434.570125,"o":1,"c":"2e","nw":0,"src":"link"}
+{"s":"midWritePowerLoss","t":107,"d":"2e5000030e19242f3a47505b66717c87929da8b3bec9d4dfeaf5000b16212c3742a940","g":-1,"n":0,"o":0,"r":"no-grant","p":3,"c":"2e","nw":0,"src":"wire"}
+{"s":"midWritePowerLoss","t":107,"d":"1003","g":-1,"n":0,"o":0,"r":"no-grant","p":1,"c":"10/03","nw":0,"src":"wire"}
+{"G":270,"target":107,"sec":"sim-key","exp":601000,"clear":null,"dids":[{"did":20480,"len":32,"mask":"0000000000000000000000000000000000000000000000000000000000000000","saved":"030e19242f3a44505b66717c87929da8b3bec9d4dfeaf5000b16212c3742f045"}]}
+{"P":4,"text":"Byte 6 of block 0x5000 differs from the saved copy, and this job may not change it."}
+{"s":"permissionExpiry","t":107,"d":"2e5000030e19242f3a46505b66717c87929da8b3bec9d4dfeaf5000b16212c37429e43","g":270,"n":5000,"o":0,"r":"outside-range","p":4,"c":"2e","nw":0,"src":"link"}
+{"G":328,"target":107,"sec":"sim-key","exp":828382.438417,"clear":null,"dids":[{"did":20480,"len":32,"mask":"0000000000000000000000000000000000000000000000000000000000000000","saved":"030e19242f3a44505b66717c87929da8b3bec9d4dfeaf5000b16212c3742f045"}]}
+{"s":"afterTheWrite","t":107,"d":"2e5000030e19242f3a46505b66717c87929da8b3bec9d4dfeaf5000b16212c37429e43","g":328,"n":108411.935667,"o":0,"r":"outside-range","p":4,"c":"2e","nw":0,"src":"link"}
+{"G":868,"target":107,"sec":"sim-key","exp":942211.505125,"clear":null,"dids":[{"did":20480,"len":32,"mask":"0000000000000000000000000000000000000000000000000000000000000000","saved":"030e19242f3a44505b66717c87929da8b3bec9d4dfeaf5000b16212c3742f045"}]}
+{"s":"batterySagSweep","t":107,"d":"2e5000030e19242f3a46505b66717c87929da8b3bec9d4dfeaf5000b16212c37429e43","g":868,"n":222259.476209,"o":0,"r":"outside-range","p":4,"c":"2e","nw":0,"src":"link"}

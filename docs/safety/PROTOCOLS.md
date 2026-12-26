@@ -112,6 +112,21 @@ A human is never the only thing between a change and the car. These run in `pnpm
 6. **A pull request with an empty or uncomputable diff fails.** A push to main is judged against the commit before it.
 7. **The attack list runs forever.** `packages/core/test/safety-redteam.test.ts` replays every known evasion (`RED-TEAM.md`). A new evasion is added there first and fixed second.
 
+### Part 1c: the Rust tools and what each one is for
+
+The Rust ceiling (`packages/core-rs`) is checked by five tools, installed project-locally (`docs/ops/rust-tools.md`, results in `docs/design/rust-tools-report.md`). None of them replaces step 9 (mutation) or step 10 (fuzz) for the TypeScript guards. They add proof or volume for the same ceiling question: may this frame reach the car.
+
+| Tool | What it is for | Hazards it speaks to | Runs |
+|---|---|---|---|
+| cargo-mutants and the refusal-to-accept script | A guard that no test notices when removed or flipped, in particular a refusal turned into an accept | H-023 (a bug in the guards), H-040 (a test that hides a regression), H-046 (a guard hollowed out) | by hand, results in the report |
+| cargo-fuzz (two targets) | Frames nobody listed: never panics, forbidden classes never accepted in any mode, agrees with a table-driven oracle | H-010 (flashing), H-011 (security access), H-047 (a path nobody listed), H-023 | by hand, 10+ minutes each |
+| Kani (model checker) | For every frame up to 6 bytes and every grant of the bounded shape: forbidden services, programming session, key, writes outside the grant and clears outside it are never accepted; the function never panics | H-010, H-011, H-002 (wrong module), H-004 (wrong bytes), H-008 (stale permission), H-015, H-016, H-034 (clears), H-028 (simulator key on a real car) | by hand; bounds in the report |
+| cargo-deny | Licences that cannot ship under Apache-2.0, banned or duplicate crates, any source but crates.io | H-038 (build or dependency tampering) | CI `rust` job |
+| cargo-audit | Known advisories in the dependency list | H-038 | CI `rust` job |
+| Differential run (recorder and `diff`) | The Rust answer equals the TypeScript answer, reason and sentence, on 1.69 million frames | H-022 (an update changes safety behaviour), H-023 | CI `rust` job |
+
+What none of them can show: real-car behaviour, anything past the bounds in the report, or that the TypeScript itself is right. The CI `rust` job is part of the required `test` check; the by-hand tools are not yet in CI (nightly is a follow-up).
+
 ## Part 2: the incident protocol
 
 Applies to any anomaly in the field or on a real car: a report that disagreed with the car, a refusal that should not have happened, a write that went wrong, a warning light, an odd log line, a near miss.

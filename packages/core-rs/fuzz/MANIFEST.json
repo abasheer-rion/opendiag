@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "note": "The committed seed corpus for both fuzz targets, built from the recorded frames by packages/core-rs/tools/fuzz-seed.py. The working corpus the fuzzer grows is NOT committed (it lives under .local-rust/fuzz). Rebuild: python3 -I packages/core-rs/tools/fuzz-seed.py DIR <sim-frames.jsonl> <corpus-frames.jsonl>, then python3 -I packages/core-rs/tools/fuzz-seed.py pack DIR packages/core-rs/fuzz/seed-corpus.jsonl (frame files come from node --expose-gc scripts/rs-record.ts all --out DIR).",
+ "seed_corpus": {
+  "file": "fuzz/seed-corpus.jsonl",
+  "layout": "one JSON line per seed ({sha1, hex}); unpack to one file per seed for cargo-fuzz: python3 -I tools/fuzz-seed.py unpack fuzz/seed-corpus.jsonl DIR",
+  "files": 855,
+  "bytes": 5585,
+  "sha256_of_sorted_name_nul_bytes": "5bed66b5c4901260d87fccdfeb6ff5ceab90947b2888bdd050d012317bad99a4",
+  "recorded_frames_seen": 400795,
+  "rule": "one frame per (service id, sub-function bucket, length up to 6) for the services the ceiling looks inside of, one per service id for the rest, plus 24 hand-made seeds and their clock and module variants. Byte layout: mode (12 fixed situations), clock, target, then the frame."
+ },
+ "targets": {
+  "decide_invariants": "decide never panics, is pure, and an accepted frame is one of the allowed shapes in every mode (forbidden services, programming session, key without simulator grant, write outside grant, clear of another group, anything but the short list in read-only mode)",
+  "decide_vs_oracle": "decide and the table-driven oracle (packages/core-rs/oracle) agree on accept or refuse and on the reason, for every input"
+ },
+ "run": {
+  "date": "2026-12-26",
+  "toolchain": "nightly-2026-12-20 (rustc 1.103.0-nightly 1e69bab43 2026-12-19), libfuzzer-sys 0.4.13, cargo-fuzz 0.13.2, address sanitizer on",
+  "decide_invariants": { "seconds": 661, "executions": 550092984, "exec_per_sec": 832213, "edges_covered": 255, "corpus_after": 88, "crashes": 0 },
+  "decide_vs_oracle": { "seconds": 661, "executions": 538744922, "exec_per_sec": 815045, "edges_covered": 286, "corpus_after": 85, "crashes": 0 },
+  "sanity": "with `0x23 => refuse(..)` changed to Decision::Accept in a scratch copy, both targets crashed within seconds"
+ }
+}

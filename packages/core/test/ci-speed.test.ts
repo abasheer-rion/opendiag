@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { onlyNotes } from "../../../scripts/ci-run.ts";
+import { onlyNotes, rustRelated } from "../../../scripts/ci-run.ts";
 import { judge } from "../../../scripts/ci-needs.ts";
 import { testsFor } from "../../../scripts/check-fast.ts";
 import { parseShard, shardNames } from "../../../scripts/safety-golden.ts";
@@ -155,4 +155,37 @@ test("every CI job checks out the repository before it runs anything, and has no
   const noNode = ci.replace(/      # The runner's own node[^\n]*\n      - uses: actions\/setup-node[^\n]*\n        with:\n          node-version: 24\n(?=      - name: Every job above passed)/, "");
   assert.notEqual(noNode, ci);
   assert.deepEqual(jobProblems(noNode), ["test: runs TypeScript or pnpm before setup-node"]);
+});
+
+test("the Rust job's skip: only a change with no Rust, ceiling or recorder file skips, and an empty list, an odd path or any related file runs", () => {
+  assert.equal(rustRelated([]), true, "an empty or unreadable list must run");
+  assert.equal(rustRelated(["README.md", "packages/site/index.html"]), false);
+  for (const hit of ["packages/core-rs/core/src/lib.rs", "packages/core-rs/deny.toml", "packages/core/src/pro/ceiling.ts", "packages/core/test/ceiling.test.ts", "scripts/rs-record.ts", "scripts/rust-ci.sh", "scripts/ci-run.ts", ".github/workflows/ci.yml", "docs/safety/ci-contract.json"]) {
+    assert.equal(rustRelated(["README.md", hit]), true, `${hit} must run the Rust job`);
+  }
+  for (const odd of ["packages/site/../core-rs/core/src/lib.rs", "./README.md", "a//b", ""]) assert.equal(rustRelated([odd]), true, `an odd path (${odd}) must run`);
+  // The Rust skip never skips more than the notes skip would: both are decided in this one file, and a notes-only change has no related file.
+  assert.equal(rustRelated(["docs/ops/ci-speed.md"]), false);
+});
+
+test("the Rust job is in the CI file and the contract, waits for checks, is part of the required test check, and runs every stage through the wrapper", () => {
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  const contract = JSON.parse(readFileSync(join(root, "docs/safety/ci-contract.json"), "utf8")) as { workflows: Record<string, { jobs: { name: string; needs?: string[]; run: string[]; aggregate?: boolean }[] }> };
+  const jobs = contract.workflows["ci.yml"]!.jobs;
+  const rust = jobs.find((j) => j.name === "rust");
+  assert.ok(rust, "the contract lists the rust job");
+  assert.deepEqual(rust.needs, ["checks"]);
+  const stages = ["setup", "fmt", "clippy", "test", "differential", "deny", "audit"];
+  assert.deepEqual(rust.run.slice(2), stages.map((s) => `node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh ${s}`));
+  assert.ok(workflowJobs(ci).has("rust"), "the workflow has the rust job");
+  const test = jobs.find((j) => j.name === "test");
+  assert.ok(test?.aggregate && test.needs?.includes("rust"), "a failed or skipped Rust job fails the required test check");
+  assert.match(test.run[0]!, /\brust$/);
+  // The script the steps call knows every stage the workflow names.
+  const script = readFileSync(join(root, "scripts/rust-ci.sh"), "utf8");
+  for (const s of stages) assert.match(script, new RegExp(`^  ${s}\\)`, "m"), s);
+  // Toolchain: pinned and checked. No unpinned rustup, no "curl | sh".
+  const install = readFileSync(join(root, "scripts/rust-tools-install.sh"), "utf8");
+  assert.match(install, /RUSTUP_SHA256_x86_64_unknown_linux_gnu="[0-9a-f]{64}"/);
+  assert.doesNotMatch(install + script, /\|\s*(?:ba)?sh\b/);
 });
