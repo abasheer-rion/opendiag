@@ -547,7 +547,7 @@ test("[SR-108] a beta build compares correctly: older than its own release, and 
   assert.equal(same.reply.state, "up-to-date");
   const bad = await checkForUpdate({ current: "0.1.0-beta", publicKey: PUB, fetchText: serve(release()) });
   assert.equal(bad.reply.state, "failed");
-  assert.equal(JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")).version, "0.1.0-beta.1");
+  assert.equal(JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8")).version, "0.1.0-beta.2");
 });
 
 test("[SR-108] version compare edge cases: a model check over many numbers, and odd spellings are never a version", () => {

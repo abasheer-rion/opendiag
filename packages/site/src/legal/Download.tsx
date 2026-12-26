@@ -2,6 +2,8 @@ import { Badge, Button, Grid, KeyValues, Panel } from "@opendiag/ui";
 import { CopyBlock } from "../components/CopyBlock.tsx";
 import { BLOB } from "../data/content.ts";
 import { DOWNLOAD } from "../data/download.ts";
+import { PREVIOUS } from "../data/previous-download.ts";
+import { HOST } from "../lib/newsroom.ts";
 import { ISSUES } from "./Legal.tsx";
 
 /** Decimal megabytes, the way Finder shows a file size. */
@@ -10,6 +12,7 @@ const grouped = (n: number): string => n.toString().replace(/\B(?=(\d{3})+(?!\d)
 
 export const VERIFY = `shasum -a 256 ~/Downloads/${DOWNLOAD.file}`;
 export const ALLOW = 'xattr -dr com.apple.quarantine "/Applications/OpenDiag Pro.app"';
+export const GUIDE = `${HOST}/coder/#library/guide/history-and-backup`;
 export const PROTOCOL = `${BLOB}/docs/design/pro-first-car-protocol.md`;
 
 export function Download() {
@@ -38,6 +41,14 @@ export function Download() {
           <p className="dl-small">The file is hosted as a pre-release on GitHub. Intel Macs: not available yet.</p>
         </Panel>
       </div>
+
+      <h2 id="new">What is new in this version</h2>
+      <ul>
+        <li>History: each car keeps a record of its scans, codes, the mileage it reported, and when a code was cleared or came back. A drop in mileage shows as a red notice.</li>
+        <li>Backup: a new Backup file page seals your saved copies into one file locked with your passphrase. A lost passphrase cannot be recovered.</li>
+        <li>A mechanic guide, <a href={GUIDE}>History and backup</a>, is on the OpenDiag website, in the Library under How to. The Mac app does not contain it.</li>
+      </ul>
+      <p className="dl-small">Still unsigned, and still not tried on a real car.</p>
 
       <h2 id="verify">Verify it</h2>
       <p>Before you open the download, check that it is the file we made. Run this in Terminal.</p>
@@ -88,6 +99,8 @@ export function Download() {
       <h2 id="beta">Before you use it</h2>
       <p>This is a beta. It can crash, show wrong values or stop in the middle of a job. Coding changes how a car behaves, and a wrong change can leave a module unable to start. Nobody has tried this app on a real car, so you would be the first. Only use it on a car you own, keep a charger connected, and read the <a href={PROTOCOL}>first-car protocol</a> before the first connection. It lays out six stages, and the first four only read.</p>
       <p>If something goes wrong, <a href={ISSUES}>open an issue</a>. Do not put your VIN in it.</p>
+      <h2 id="previous">Previous version</h2>
+      <p><a href={PREVIOUS.url}>OpenDiag Pro {PREVIOUS.version}</a> ({PREVIOUS.file}). Same unsigned beta, without History and Backup. Its SHA-256 is <code>{PREVIOUS.sha256}</code>.</p>
       <p className="legal-go"><a href="/changelog/">Patch notes</a><a href="/support/">Support</a></p>
     </>
   );
