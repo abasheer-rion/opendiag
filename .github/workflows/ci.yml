@@ -8,9 +8,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces the older run. A run on main is never cancelled.
+# A newer push to the same pull request replaces the older run. A run on main is never cancelled, and each push to main has its own
+# group (its commit id): with one shared group GitHub drops a waiting run when a newer one arrives, and a commit would go unchecked.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Layout. The three required checks are named "checks", "test" and "safety". "checks" is a real job. "test" and "safety" are

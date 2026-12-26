@@ -1,0 +1,101 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-7",
+ "verdict": "approve",
+ "critical_files_sha256": "409f048c052332d8a275236b6db503b3a30189063a6ee0fe9e58911366b4fdd8",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no job, link or session logic is changed; the smoke rehearsal still runs in its own job"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: diffed every changed file for request/send/arming words: none. The shard scripts only start existing test and gate commands.",
+  "AC-02": "attacked: golden wire run in 3 slices and in full: same 15 frame classes, no new class; 22298+72063+89349 request frames over 56 scenarios, all PASS.",
+  "AC-03": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-04": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-05": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-06": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-07": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-08": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-09": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-10": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-11": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-12": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-13": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-14": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-15": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-16": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-17": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-18": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-19": "attacked: two slices cannot race: slices are disjoint by index of one sorted list. A push to main sharing one concurrency group could drop a queued run (fixed, F-1).",
+  "AC-20": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-21": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-22": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-23": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-24": "attacked: compared totals with the old single run: 123 quick mutants (62+61), 499 trace tests (257+242), golden slices 20/19/19 scenarios, 1806 tests (638+475+693), all pass. No expected value was changed. The existing fuzz tests ran inside the three test slices and passed; no new fuzz was written because no input handler changed.",
+  "AC-25": "attacked: added tests that compare the test-file slices with git's own file list, the golden slices with every scenario, the concurrency lines, and the aggregate on null, array and inherited names. Each can fail.",
+  "AC-26": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-27": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-28": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-29": "attacked: notes-only skip: tried docs/ops/../safety, xdocs/ops, a doc path glob matching code (none: the regex is anchored and lists five folders), tracked symlinks (git ls-files finds none), renames (--no-renames lists old and new), an empty or unreadable list (runs). Nothing in the repo reads docs/ops, plan, research, guides or img apart from comments.",
+  "AC-30": "attacked: the new tests import test from node:test, call production code, and are in the runner's folder. The old test shard leaned on Node's own --test-shard with no proof that the slices cover the set (fixed, F-2).",
+  "AC-31": "attacked: loosenings named below: if: always() on the two aggregate jobs only (the gate allows it nowhere else and requires it on exactly those two), ci contract, workflow, package.json, new reviewer, new scan exceptions for CI scripts.",
+  "AC-32": "attacked: aggregate jobs: failed, cancelled, skipped, missing and unexpected needs all fail (tested); if: always() is allowed only at job level on aggregates; no paths filters, no step if, no pull_request_target, no secrets, top-level contents: read. Concurrency: PR runs cancel, main never; fixed shared-group drop of a queued main run (F-1). Cache: setup-node cache is keyed on pnpm-lock.yaml and a PR cache is scoped to its own ref, so a PR cannot write what main restores. The checks job is not in the CI contract (it is fail-first only: removing it breaks every needs, so the workflow is invalid). Nightly: no diff. Gate attacks C01a to C01g present and passing.",
+  "AC-33": "attacked: reviewer independent-review-agent-7 registered in this change as a named loosening (the way reviewers 3 to 6 were); not an author or committer of any commit here.",
+  "AC-34": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed",
+  "AC-35": "n/a: this change touches only CI wiring, shard scripts and docs; no car frame, grant, plan, link, lock, pack or window code is added or changed"
+ },
+ "loosenings": {
+  "ci-contract-changed": "The contract lists the new split jobs, their needs and the two aggregates; every old command is still listed, none removed.",
+  "package-json-changed:package.json": "Adds test:shard and check:fast scripts; the required test, typecheck and safety scripts are exactly as the contract lists.",
+  "reviewer-added:independent-review-agent-7": "Fresh independent reviewer for this change, registered as reviewers 3 to 6 were; not an author or committer here.",
+  "workflow-changed:.github/workflows/ci.yml": "Split into parallel jobs with two aggregates using if: always() and a skip only for notes-only pull requests; reviewed for masked failures.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/check-fast.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/ci-run.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/test-shard.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/typecheck.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json.",
+  "scan-allow-added:env_allow:scripts/check-fast.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json.",
+  "scan-allow-added:env_allow:scripts/ci-needs.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json.",
+  "scan-allow-added:env_allow:scripts/ci-run.ts": "Process-start or environment reads in a CI helper script; they send nothing to a car and each is reviewed with a stated reason in static-scan.json."
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "One concurrency group per ref meant two quick pushes to main left only the newest waiting run: GitHub drops older waiting runs even with cancel-in-progress off, so a main commit could go unchecked.",
+   "regression_test": "packages/core/test/ci-speed.test.ts::a push to main is never cancelled or replaced, and a pull request is replaced only by its own newer push"
+  },
+  {
+   "id": "F-2",
+   "class": "AC-30",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "Test slices used Node's --test-shard with no test proving the slices equal the full file list. Replaced by an explicit sorted list and a slice function, compared with git's own list; an empty slice fails.",
+   "regression_test": "packages/core/test/ci-speed.test.ts::the test slices together are exactly every test file git knows, each in one slice, and a new file is never dropped"
+  },
+  {
+   "id": "F-3",
+   "class": "AC-32",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The aggregate check threw (still exit 1) on NEEDS of null, and read inherited names as jobs. It now returns a clear failure.",
+   "regression_test": "packages/core/test/ci-speed.test.ts::the group's last job fails closed on odd input and on names that only look present"
+  }
+ ]
+}

@@ -7,6 +7,9 @@ import { onlyNotes } from "../../../scripts/ci-run.ts";
 import { judge } from "../../../scripts/ci-needs.ts";
 import { testsFor } from "../../../scripts/check-fast.ts";
 import { parseShard, shardNames } from "../../../scripts/safety-golden.ts";
+import { allTestFiles, sliceOf } from "../../../scripts/test-shard.ts";
+import { allScenarios } from "../../sim/src/check-scenarios.ts";
+import { readFileSync } from "node:fs";
 
 // Tests of the faster-CI helpers. The point of each: speeding CI up must never let a failure or a skipped job pass.
 
@@ -64,4 +67,45 @@ test("check:fast runs more, never less, when it is unsure which tests are affect
   assert.equal(testsFor(["scripts/safety/lib.ts"], has), "all");
   assert.equal(testsFor(["packages/ui/src/a.tsx"], has), "all", "a package with no test folder runs everything");
   assert.equal(testsFor(["docs/safety/mutants.json", "packages/lab/src/a.ts"], has), "all");
+});
+
+test("the test slices together are exactly every test file git knows, each in one slice, and a new file is never dropped", () => {
+  // The independent list: tracked and new files the full run (packages/*/test/*.test.ts) would find, from git, not from the sharding code.
+  const r = spawnSync("git", ["ls-files", "-co", "--exclude-standard", "-z", "--", "packages"], { cwd: root, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const expected = r.stdout.split("\0").filter((p) => /^packages\/[^/]+\/test\/[^/]+\.test\.ts$/.test(p)).sort();
+  const found = allTestFiles(root);
+  assert.ok(expected.length > 50, "the list must not be empty");
+  assert.deepEqual(found, expected, "the sharding code lists the same files as git");
+  const parts = [1, 2, 3].map((k) => sliceOf(found, k, 3));
+  for (const p of parts) assert.ok(p.length > 0, "every slice has files");
+  assert.deepEqual(parts.flat().sort(), found, "union is the full set");
+  assert.equal(new Set(parts.flat()).size, found.length, "no file is in two slices");
+  // A file added later lands in exactly one slice with no list to edit.
+  const more = [...found, "packages/core/test/zz-new.test.ts"].sort();
+  assert.equal([1, 2, 3].filter((k) => sliceOf(more, k, 3).includes("packages/core/test/zz-new.test.ts")).length, 1);
+});
+
+test("the golden slices together own every scenario, the soak and every stored name, once each", () => {
+  const golden = JSON.parse(readFileSync(join(root, "docs/safety/golden-wire.json"), "utf8")) as { scenarios: Record<string, unknown>; silent_scenarios?: string[] };
+  const all = [...Object.keys(allScenarios), "assistedSoak", ...Object.keys(golden.scenarios), ...(golden.silent_scenarios ?? [])];
+  const parts = [1, 2, 3].map((k) => shardNames(all, k, 3));
+  for (const p of parts) assert.ok(p.size > 0);
+  const union = parts.flatMap((p) => [...p]).sort();
+  assert.deepEqual(union, [...new Set(all)].sort());
+  for (const name of [...Object.keys(allScenarios), "assistedSoak"]) assert.equal(parts.filter((p) => p.has(name)).length, 1, name);
+});
+
+test("a push to main is never cancelled or replaced, and a pull request is replaced only by its own newer push", () => {
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(ci, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+  // One shared group would let GitHub drop a waiting run on main when a newer one arrives. A push gets its own group.
+  assert.match(ci, /group: ci-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| github\.sha \}\}/);
+});
+
+test("the group's last job fails closed on odd input and on names that only look present", () => {
+  assert.equal(judge("null", ["a"]).length, 1);
+  assert.equal(judge("[]", ["a"]).length, 1);
+  assert.equal(judge('"x"', ["a"]).length, 1);
+  assert.equal(judge(JSON.stringify({ a: { result: "success" } }), ["constructor"]).length >= 1, true, "an inherited name is not a reported job");
 });

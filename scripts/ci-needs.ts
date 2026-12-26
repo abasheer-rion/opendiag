@@ -16,8 +16,9 @@ export function judge(needsJson: string | undefined, expected: readonly string[]
   } catch {
     return ["NEEDS is missing or is not JSON"];
   }
+  if (needs === null || typeof needs !== "object" || Array.isArray(needs)) return ["NEEDS is not a list of jobs"];
   for (const name of expected) {
-    const r = needs[name]?.result;
+    const r = Object.hasOwn(needs, name) ? needs[name]?.result : undefined;
     if (r !== "success") problems.push(`${name}: ${r ?? "not reported"}`);
   }
   for (const name of Object.keys(needs)) if (!expected.includes(name)) problems.push(`${name}: reported but not named on the command line, so the contract and the workflow differ`);
