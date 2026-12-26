@@ -2,19 +2,30 @@
    Colours and timings are tokens. Only opacity and transform move, in 300ms or less. The window has a fixed shape, so nothing jumps.
    Sizes inside the window are in em, and the window sets its own font size from its width, so the picture scales as one piece. */
 
-.sc { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); gap: var(--space-10) 56px; align-items: start; }
-.sc-left { display: grid; gap: var(--space-8); min-width: 0; }
-.sc-tabs { display: grid; gap: var(--space-2); }
-.sc-tab { display: grid; gap: var(--space-1); min-height: 44px; padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius-lg); cursor: pointer; }
-.sc-tab:hover { background: var(--hover); }
-.sc-tab[aria-selected="true"] { background: var(--surface); border-color: var(--border-2); box-shadow: inset 3px 0 0 var(--brand-accent); }
+/* Two columns of the same height. The window sets the row height (a fixed aspect ratio); the left column stretches to it,
+   and its descriptions are stacked on top of each other, so nothing in either column can change the height. */
+.sc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: var(--space-8) var(--space-10); align-items: stretch; }
+.sc-left { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; }
+.sc-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sc-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4) 0 var(--space-3); font: inherit; font-size: var(--fs-nav); font-weight: var(--fw-button); color: var(--text-2); background: transparent; border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; transition: transform var(--dur-hover) var(--ease-out); }
+.sc-tab:hover { background: var(--hover); color: var(--text); }
+.sc-tab:active { transform: scale(var(--btn-press-scale)); }
+.sc-tab[aria-selected="true"] { background: var(--surface); border-color: var(--brand-accent); color: var(--text); }
 .sc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.sc-name { color: var(--text-2); font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-bold); }
-.sc-tab[aria-selected="true"] .sc-name { color: var(--text); }
-.sc-say { font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.sc-tab[aria-selected="true"] .sc-say { color: var(--text-2); }
+.sc-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-sm); background: var(--hover); color: var(--text-2); font-size: var(--fs-xs); }
+.sc-tab[aria-selected="true"] .sc-n { background: var(--brand-accent); color: var(--brand-accent-ink); }
+.sc-says { position: relative; flex: 1 1 auto; min-height: 0; }
+.sc-say { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5) var(--space-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); opacity: 0; transform: translateY(8px); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out); }
+.sc-say.on { opacity: 1; transform: none; transition-duration: var(--dur-enter); }
+.sc-say h3 { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-display); letter-spacing: -0.02em; color: var(--text); }
+.sc-say p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.sc-say ul { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3) 0 0; list-style: none; border-top: 1px solid var(--border); }
+.sc-say li { position: relative; padding-left: var(--space-4); color: var(--text-body); font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.sc-say li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--brand-accent); }
+.sc-ctl { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; }
+.sc-hint { color: var(--muted); font-size: var(--fs-xs); }
 
-.mw { container-type: inline-size; width: 100%; max-width: 560px; justify-self: end; margin-top: var(--space-2); aspect-ratio: 7 / 5; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--canvas); border: 1px solid var(--border-2); border-radius: var(--radius-xl); box-shadow: var(--shadow-3); }
+.mw { container-type: inline-size; width: 100%; max-width: 580px; justify-self: end; aspect-ratio: 7 / 5; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--canvas); border: 1px solid var(--border-2); border-radius: var(--radius-xl); box-shadow: var(--shadow-3); }
 .mw-bar, .mw-main { font-size: clamp(7.5px, 2.3cqw, 13px); }
 .mw-bar { display: flex; align-items: center; gap: .7em; padding: .8em 1.1em; background: var(--surface); border-bottom: 1px solid var(--border); }
 .mw-mark { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: .5em; background: var(--brand); color: var(--on-brand); }
@@ -26,8 +37,8 @@
 .mw-stage { position: relative; min-width: 0; min-height: 0; }
 .mw-panel { position: absolute; inset: 0; opacity: 0; transform: translateY(.6em); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out); }
 .mw-panel.on { opacity: 1; transform: none; transition-duration: var(--dur-enter); }
-:root[data-motion="reduce"] .mw-panel { transition: none; }
-@media (prefers-reduced-motion: reduce) { .mw-panel { transition: none; } }
+:root[data-motion="reduce"] :is(.mw-panel, .sc-say, .sc-tab) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.mw-panel, .sc-say, .sc-tab) { transition: none; } }
 
 /* What is inside a frame. */
 .mf { display: grid; align-content: start; gap: .7em; padding: .9em 1.1em; color: var(--text-body); font-size: 1em; line-height: 1.35; }
@@ -88,5 +99,8 @@
 
 @media (max-width: 900px) {
   .sc { grid-template-columns: minmax(0, 1fr); }
+  .sc-says { flex: none; height: 372px; }
   .mw { justify-self: stretch; max-width: none; }
 }
+@media (max-width: 480px) { .sc-says { height: 444px; } .sc-say { padding: var(--space-4); } }
+@container (max-width: 440px) { .mf { gap: .45em; padding-block: .6em; } .mf-stages { gap: 0; } .mf-stages li { padding-block: .1em; } .mf-guards ul { gap: .45em; } }

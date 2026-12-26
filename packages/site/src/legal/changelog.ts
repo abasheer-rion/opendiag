@@ -3,7 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "26 December 2026", notes: [
-    "A new home page: a bold left-aligned headline, a small window beside the headline that fades between logging, Pro coding and the overview, a section on what it can and cannot do, a short note on why we are building it, a Try the web app button and a Get the Mac app (beta) link, a three-link header with a quiet Sign in. The home page and header buttons share a new look. The Mac app is still an unsigned beta that has not been tried on a real car.",
+    "A new home page: a bold left-aligned headline over a quiet line picture, a section below it where a short description and a small window fade between logging, Pro coding and the overview by themselves (with a Pause button), a section on what it can and cannot do, a short note on why we are building it. The top bar now floats and frosts as you scroll. Every button in the website, the web app and the Pro window now comes from one shared set, and the brand colour is the amber of the logo. The Mac app is still an unsigned beta that has not been tried on a real car.",
   ] },
   { date: "25 December 2026", notes: [
     "Download OpenDiag Pro 0.1.0-beta.2 for Apple silicon. It adds History (a record of each car's scans, codes and reported mileage) and Backup (one file of your saved copies, locked with your passphrase), plus a mechanic guide on the website, in the Library under How to (it is not inside the Mac app). Still an unsigned beta that has not been tried on a real car. beta.1 stays on the download page as the previous version.",

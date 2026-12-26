@@ -3,6 +3,7 @@ import { Button, Icon } from "@opendiag/ui";
 import { followHash } from "./lib/focus.ts";
 import { BLOB, BRANDS, CANNOT, CAN, HELP, HOW, REPO, WHY } from "./data/content.ts";
 import { Showcase } from "./components/Showcase.tsx";
+import { SignalLines } from "./components/SignalLines.tsx";
 import { Faq } from "./components/Faq.tsx";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
@@ -16,18 +17,25 @@ export function App() {
       <a className="skip" href="#main">Skip to content</a>
       <SiteTop />
       <main id="main" className="home" tabIndex={-1}>
-        <section className="home-hero wrap" aria-labelledby="hero-h">
-          <Showcase>
+        <section className="home-hero" aria-labelledby="hero-h">
+          <SignalLines />
+          <div className="wrap">
             <div className="home-hero-copy">
               <h1 id="hero-h">Read and code your own car. Free, and in the open.</h1>
               <p>OpenDiag reads fault codes and live data, and guards every coding change, starting with the BMW F30. It is open source, with a web app and a Mac beta.</p>
               <div className="home-actions">
-                <Button variant="cta" size="lg" href="/coder/#demo">Try the web app</Button>
-                <Button variant="link" size="lg" href="/download/">Get the Mac app (beta)</Button>
+                <Button variant="cta" size="lg" href="/coder/#demo" iconRight="arrowRight">Try the web app</Button>
+                <Button variant="ghost" size="lg" href="/download/">Get the Mac app (beta)</Button>
               </div>
               <p className="home-note">Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.</p>
             </div>
-          </Showcase>
+          </div>
+        </section>
+
+        <section id="look" className="home-sec wrap" aria-labelledby="look-h">
+          <h2 id="look-h">What it looks like</h2>
+          <p className="home-lead">Redrawn from the Pro window and the web app. Every number is a demo value, not a reading from a car.</p>
+          <Showcase />
         </section>
 
         <section id="limits" className="home-sec wrap" aria-labelledby="limits-h">

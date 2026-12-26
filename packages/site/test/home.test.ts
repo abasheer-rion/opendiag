@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
-import { ADVANCE_MS, SHOWCASE, TRACE, TRACE_H, TRACE_MAX, TRACE_MIN, TRACE_W, limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath } from "../src/lib/showcase.ts";
+import { ADVANCE_MS, RESUME_MS, SHOWCASE, advanceDelay, TRACE, TRACE_H, TRACE_MAX, TRACE_MIN, TRACE_W, limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath } from "../src/lib/showcase.ts";
 import { BLOB, CAN, CANNOT, FAQS, HOW, WHY } from "../src/data/content.ts";
 
 const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(rel(p), "utf8");
 const tokens = read("../../ui/src/tokens.css");
-const hex = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, "i").exec(tokens)![1]!;
+const hex = (name: string): string => { const v = new RegExp(`${name}:\\s*([^;]+);`).exec(tokens)![1]!.trim(); const ref = /^var\((--[\w-]+)\)$/.exec(v); return ref ? hex(ref[1]!) : v; };
 const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i]!, 0);
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
 const over = (rgba: [number, number, number, number], bg: string) => "#" + [0, 1, 2].map((i) => Math.round(rgba[i]! * rgba[3] + parseInt(bg.slice(1 + 2 * i, 3 + 2 * i), 16) * (1 - rgba[3])).toString(16).padStart(2, "0")).join("");
@@ -40,7 +40,7 @@ test("home: copy, buttons, headings, images and links all hold up", async () => 
   assert.ok(html.indexOf("<h1") < html.indexOf("<h2"));
   const heads = [...html.matchAll(/<h([1-3])[\s>]/g)].map((m) => Number(m[1]));
   heads.forEach((h, i) => assert.ok(i === 0 || h <= heads[i - 1]! + 1, `heading levels do not skip: ${heads.join("")}`));
-  for (const must of ["Try the web app", "Get the Mac app (beta)", "ui-btn-cta", "ui-btn-link", "Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.", "What it can and cannot do", "Why we are building this", "How it works"]) assert.ok(html.includes(must), must);
+  for (const must of ["Try the web app", "Get the Mac app (beta)", "ui-btn-cta", "ui-btn-ghost", "Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.", "What it can and cannot do", "Why we are building this", "How it works"]) assert.ok(html.includes(must), must);
   assert.doesNotMatch(html, /\sstyle=/);
   for (const img of html.match(/<img[^>]*>/g) ?? []) assert.match(img, /alt="[^"]+"/, img);
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
@@ -68,39 +68,44 @@ test("home words: no banned words, no wording about AI, a mission under 120 word
   assert.ok(CANNOT.some((c) => "warn" in c && /not/i.test(c.say)), "the last line says nothing has run on a real car");
 });
 
-test("showcase: a labelled tab list, three tab panels that match, the first one showing, nothing random", async () => {
-  const draw = () => ssr("/src/components/Showcase.tsx", (m) => renderToStaticMarkup(createElement(m.Showcase as (p: { children: string }) => null, { children: "x" })));
+test("showcase: a labelled tab list, three description panels that match, a picture for each, the first one showing, nothing random", async () => {
+  const draw = () => ssr("/src/components/Showcase.tsx", (m) => renderToStaticMarkup(createElement(m.Showcase as () => null)));
   const html = await draw();
   assert.equal(html, await draw(), "the same page every time");
-  assert.match(html, /<div class="sc-tabs" role="tablist" aria-label="Screens" aria-orientation="vertical">/);
+  assert.match(html, /<div class="sc-tabs" role="tablist" aria-label="Screens">/);
   const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map((m) => m[0]);
   assert.equal(tabs.length, 3);
   assert.deepEqual(tabs.map((t) => /aria-selected="(true|false)"/.exec(t)![1]), ["true", "false", "false"]);
   assert.deepEqual(tabs.map((t) => /tabindex="(-?\d)"/.exec(t)![1]), ["0", "-1", "-1"], "one tab stop, the others by arrow keys");
   assert.ok(tabs.every((t) => /type="button"/.test(t)));
+  assert.match(html, /<div class="sc-says" aria-live="off">/, "the automatic changes are not announced");
   const panels = [...html.matchAll(/<div[^>]*role="tabpanel"[^>]*>/g)].map((m) => m[0]);
   assert.equal(panels.length, 3);
   for (const t of tabs) {
     const target = /aria-controls="([^"]+)"/.exec(t)![1]!;
     const panel = panels.find((p) => p.includes(`id="${target}"`));
     assert.ok(panel, "each tab controls a panel");
-    assert.ok(html.includes(`id="${/aria-labelledby="([^"]+)"/.exec(panel!)![1]}"`), "and the panel is named by the tab's heading");
+    assert.ok(html.includes(`id="${/aria-labelledby="([^"]+)"/.exec(panel!)![1]}"`), "and the panel is named by its tab");
   }
-  assert.deepEqual(panels.map((p) => /aria-hidden="true"/.test(p)), [false, true, true], "only the first panel is read out");
+  assert.deepEqual(panels.map((p) => /aria-hidden="true"/.test(p)), [false, true, true], "only the first description is read out");
   assert.deepEqual(panels.map((p) => /\sinert(=|\s|>)/.test(p)), [false, true, true]);
-  assert.deepEqual(panels.map((p) => /class="mw-panel on"/.test(p)), [true, false, false]);
+  assert.deepEqual(panels.map((p) => /class="sc-say on"/.test(p)), [true, false, false]);
+  const pics = [...html.matchAll(/<div class="mw-panel[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(pics.length, 3);
+  assert.deepEqual(pics.map((p) => /class="mw-panel on"/.test(p)), [true, false, false], "the picture follows the description");
   for (const t of SHOWCASE) {
-    assert.ok(html.includes(`>${t.title}</span>`) && html.includes(t.say.replace(/&/g, "&amp;")), `${t.id}: heading and description`);
+    assert.ok(html.includes(`>${t.title}</h3>`) && html.includes(t.say.replace(/&/g, "&amp;")), `${t.id}: heading and description`);
     assert.ok(html.includes(`aria-label="${t.alt}"`), `${t.id}: the picture has a text description`);
     assert.ok(t.say.split(/(?<=\.)\s/).length >= 2 && t.say.split(/(?<=\.)\s/).length <= 3, `${t.id}: two or three sentences`);
+    assert.equal(t.points.length, 4, `${t.id}: four technical lines`);
+    for (const p of t.points) assert.ok(html.includes(p.replace(/&/g, "&amp;")));
   }
   assert.doesNotMatch(html, /\sstyle=/);
   assert.doesNotMatch(html, /<img|<script|href=/, "pure markup: no images, no scripts, nothing to tab into inside the picture");
   assert.doesNotMatch(html, /NaN|undefined|Infinity/);
+  assert.match(html, />Pause</, "a visible Pause button");
   for (const ok of ["Passed", "Writing", "Backup", "Put-back", "Working", "1 fault", "1 note", "No faults"]) assert.ok(html.includes(ok), ok);
-  assert.doesNotMatch(html, /<h[1-6]/, "the picture has no headings of its own");
 });
-
 test("showcase: arrow keys, Home and End move between tabs and wrap round; other keys are left alone", () => {
   assert.equal(tabForKey("ArrowDown", 0, 3), 1);
   assert.equal(tabForKey("ArrowRight", 2, 3), 0);
@@ -113,16 +118,21 @@ test("showcase: arrow keys, Home and End move between tabs and wrap round; other
   assert.equal(nextFrame(0, 3), 1);
 });
 
-test("showcase: it moves on every five seconds, and stops while paused, once picked, and under reduced motion", () => {
-  assert.equal(ADVANCE_MS, 5000);
-  assert.equal(shouldAdvance({ paused: false, picked: false, reduced: false }), true);
-  assert.equal(shouldAdvance({ paused: true, picked: false, reduced: false }), false, "pointer or keyboard inside");
-  assert.equal(shouldAdvance({ paused: false, picked: true, reduced: false }), false, "someone chose");
-  assert.equal(shouldAdvance({ paused: false, picked: false, reduced: true }), false, "reduced motion keeps the first frame");
+test("showcase: it moves on every six seconds, holds while the pointer or keyboard is inside, after Pause and under reduced motion, and starts again after a hand pick", () => {
+  assert.equal(ADVANCE_MS, 6000);
+  assert.ok(RESUME_MS > ADVANCE_MS && RESUME_MS < 20000, "the loop resumes after a few seconds, never stops for good");
+  assert.equal(advanceDelay(false), ADVANCE_MS);
+  assert.equal(advanceDelay(true), RESUME_MS);
+  assert.equal(shouldAdvance({ held: false, paused: false, reduced: false }), true);
+  assert.equal(shouldAdvance({ held: true, paused: false, reduced: false }), false, "pointer or keyboard inside");
+  assert.equal(shouldAdvance({ held: false, paused: true, reduced: false }), false, "Pause was pressed");
+  assert.equal(shouldAdvance({ held: false, paused: false, reduced: true }), false, "reduced motion keeps the first frame");
   const src = read("../src/components/Showcase.tsx");
-  assert.match(src, /if \(!shouldAdvance\(\{ picked, paused, reduced \}\)\) return;/);
+  assert.match(src, /if \(!shouldAdvance\(\{ held, paused, reduced \}\)\) return;/);
+  assert.doesNotMatch(src, /picked/, "a hand pick never stops the loop for good");
   assert.match(src, /useState\(0\)/, "it always starts on the first frame");
   assert.match(src, /data-motion"\) === "reduce" \|\| window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/);
+  assert.match(src, /\{!reduced && \(/, "no Pause button when nothing moves");
 });
 
 test("showcase trace: fixed numbers, inside the frame, and the result line is worked out from them", () => {
@@ -151,15 +161,21 @@ test("showcase css: tokens only, a fixed shape, opacity and transform only, 300m
   }
   assert.match(css, /\.mw \{[^}]*aspect-ratio: 7 \/ 5;/, "a fixed shape, so nothing moves when a frame changes");
   assert.match(css, /\.mw-panel \{ position: absolute; inset: 0; opacity: 0;/);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.mw-panel \{ transition: none; \} \}/);
-  assert.match(css, /:root\[data-motion="reduce"\] \.mw-panel \{ transition: none; \}/);
-  assert.match(css, /\.mw \{[^}]*max-width: 560px;/);
+  assert.match(css, /\.sc-say \{ position: absolute; inset: 0;[^}]*opacity: 0;/, "descriptions are stacked, so they cross-fade without changing the height");
+  assert.match(css, /\.sc \{[^}]*align-items: stretch;/, "both columns are the same height");
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ :is\(\.mw-panel, \.sc-say, \.sc-tab\) \{ transition: none; \} \}/);
+  assert.match(css, /:root\[data-motion="reduce"\] :is\(\.mw-panel, \.sc-say, \.sc-tab\) \{ transition: none; \}/);
+  assert.match(css, /\.mw \{[^}]*max-width: 580px;/);
   assert.match(css, /@media \(max-width: 900px\) \{\s*\.sc \{ grid-template-columns: minmax\(0, 1fr\); \}/, "stacked on a phone, never wider than the page");
+  assert.match(css, /\.sc-says \{ flex: none; height: \d+px; \}/, "a fixed height for the text when stacked");
   assert.match(css, /\.sc-tab \{[^}]*min-height: 44px;/);
   assert.match(css, /\.sc-tab:focus-visible \{ outline: 2px solid var\(--focus\)/);
   const tabs = read("../src/components/Showcase.tsx");
-  assert.ok(tabs.indexOf("{children}") < tabs.indexOf('role="tablist"'), "the headline comes before the tabs");
-  assert.ok(tabs.indexOf('role="tablist"') < tabs.indexOf('className="mw"'), "and the window is last, so on a phone it is below the tabs");
+  assert.ok(tabs.indexOf('role="tablist"') < tabs.indexOf('className="mw"'), "the descriptions come first, so on a phone the window is below them");
+  const app = read("../src/App.tsx");
+  const hero = app.slice(app.indexOf('className="home-hero"'), app.indexOf('id="look"'));
+  assert.doesNotMatch(hero, /Showcase|role="tab"|<img/, "nothing but the headline, the paragraph, the buttons and the line under them in the hero");
+  assert.ok(app.indexOf("<Showcase") > app.indexOf('id="look"') && app.includes("What it looks like"), "the showcase is its own section below the hero");
 });
 
 test("header: logo mark, spaced wordmark, three links, a quiet Sign in and one filled button, as floating groups", async () => {
@@ -216,7 +232,7 @@ test("home css: tokens only, nothing animated but opacity and transform, no hex,
   assert.doesNotMatch(home, /\blinear\b/);
   assert.doesNotMatch(home, /transition:[^;]*\b(width|height|top|left|right|bottom|margin|padding|background|color)\b/);
   assert.doesNotMatch(css, /sf-|signal-field/, "the old line picture is gone");
-  assert.doesNotMatch(css, /\.ui-btn-\w+ \{/, "no button styles of the site's own: the library is the single source");
+  assert.doesNotMatch(css, /(^|\n)\s*\.ui-btn[\w-]* \{/, "no button styles of the site's own: the library is the single source");
   assert.doesNotMatch(read("../src/components/Showcase.tsx") + read("../src/App.tsx"), /style=\{/);
 });
 

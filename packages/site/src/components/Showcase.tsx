@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Icon } from "@opendiag/ui";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Button, Icon } from "@opendiag/ui";
 import {
   ADVANCE_MS, FAULTS, GUARDS, HISTORY, LIVE_VALUES, MODULES, SHOWCASE, STAGE_ROWS, TRACE, TRACE_H, TRACE_W,
-  limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath, type ShowcaseId, type Tone,
+  advanceDelay, limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath, type ShowcaseId, type Tone,
 } from "../lib/showcase.ts";
 
 const reducedNow = (): boolean =>
@@ -112,33 +112,35 @@ function Overview() {
   );
 }
 
+const ADVANCE_S = ADVANCE_MS / 1000;
 const FRAMES: Record<ShowcaseId, () => React.JSX.Element> = { logging: Logging, coding: Coding, overview: Overview };
 const RAIL: Record<ShowcaseId, string> = { logging: "gauge", coding: "wrench", overview: "car" };
 
 /**
- * The home page's showcase: three entries on the left, a small framed window on the right that fades between three screens.
- * It moves on by itself every few seconds, pauses while the pointer or the keyboard is inside, and stops for good once someone picks an entry.
- * With reduced motion it stays on the first screen until someone picks another.
- * The children are the headline block. They sit above the entries on the left, and the window is on the right (below the entries on a phone).
+ * The home page showcase. Two columns of the same height: the description on the left, a small framed window on the right.
+ * Both change together by themselves, every few seconds, and cross-fade over each other (opacity and a small rise only), so there is never an empty frame.
+ * It holds while the pointer or the keyboard is inside and after Pause. Picking a screen by hand jumps there and the loop starts again a few seconds later.
+ * With reduced motion it stays on the first screen, and the tabs still work.
  */
-export function Showcase({ children }: { children: ReactNode }) {
+export function Showcase() {
   const uid = useId();
   const [active, setActive] = useState(0);
+  const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [picked, setPicked] = useState(false);
+  const [justPicked, setJustPicked] = useState(false);
   const [reduced, setReduced] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = SHOWCASE.length;
 
   useEffect(() => setReduced(reducedNow()), []);
   useEffect(() => {
-    if (!shouldAdvance({ picked, paused, reduced })) return;
-    const t = setTimeout(() => setActive((a) => nextFrame(a, n)), ADVANCE_MS);
+    if (!shouldAdvance({ held, paused, reduced })) return;
+    const t = setTimeout(() => { setJustPicked(false); setActive((a) => nextFrame(a, n)); }, advanceDelay(justPicked));
     return () => clearTimeout(t);
-  }, [active, picked, paused, reduced, n]);
+  }, [active, held, paused, reduced, justPicked, n]);
 
   const pick = (i: number, focus = false) => {
-    setPicked(true);
+    setJustPicked(true);
     setActive(i);
     if (focus) tabs.current[i]?.focus();
   };
@@ -148,13 +150,12 @@ export function Showcase({ children }: { children: ReactNode }) {
     e.preventDefault();
     pick(to, true);
   };
-  const hold = { onMouseEnter: () => setPaused(true), onMouseLeave: () => setPaused(false), onFocus: () => setPaused(true), onBlur: () => setPaused(false) };
+  const hold = { onMouseEnter: () => setHeld(true), onMouseLeave: () => setHeld(false), onFocus: () => setHeld(true), onBlur: () => setHeld(false) };
 
   return (
-    <div className="sc">
+    <div className="sc" {...hold}>
       <div className="sc-left">
-        {children}
-        <div className="sc-tabs" role="tablist" aria-label="Screens" aria-orientation="vertical" {...hold}>
+        <div className="sc-tabs" role="tablist" aria-label="Screens">
           {SHOWCASE.map((t, i) => (
             <button
               key={t.id}
@@ -164,20 +165,35 @@ export function Showcase({ children }: { children: ReactNode }) {
               role="tab"
               className="sc-tab"
               aria-selected={i === active}
-              aria-controls={`${uid}-panel-${t.id}`}
-              aria-labelledby={`${uid}-name-${t.id}`}
-              aria-describedby={`${uid}-say-${t.id}`}
+              aria-controls={`${uid}-say-${t.id}`}
               tabIndex={i === active ? 0 : -1}
               onClick={() => pick(i)}
               onKeyDown={onKey}
             >
-              <span className="sc-name" id={`${uid}-name-${t.id}`}>{t.title}</span>
-              <span className="sc-say" id={`${uid}-say-${t.id}`}>{t.say}</span>
+              <span className="sc-n" aria-hidden="true">{i + 1}</span>{t.title}
             </button>
           ))}
         </div>
+        <div className="sc-says" aria-live="off">
+          {SHOWCASE.map((t, i) => {
+            const on = i === active;
+            return (
+              <div key={t.id} id={`${uid}-say-${t.id}`} role="tabpanel" aria-labelledby={`${uid}-tab-${t.id}`} className={`sc-say${on ? " on" : ""}`} aria-hidden={on ? undefined : true} inert={on ? undefined : true}>
+                <h3>{t.title}</h3>
+                <p>{t.say}</p>
+                <ul>{t.points.map((p) => <li key={p}>{p}</li>)}</ul>
+              </div>
+            );
+          })}
+        </div>
+        {!reduced && (
+          <div className="sc-ctl">
+            <Button variant="tertiary" size="xs" icon={paused ? "play" : "pause"} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</Button>
+            <span className="sc-hint">Changes every {ADVANCE_S} seconds.</span>
+          </div>
+        )}
       </div>
-      <div className="mw" {...hold}>
+      <div className="mw">
         <div className="mw-bar" aria-hidden="true">
           <span className="mw-mark"><Icon name="obd" size={11} /></span>
           <span className="mw-name">OpenDiag</span>
@@ -191,7 +207,7 @@ export function Showcase({ children }: { children: ReactNode }) {
               const Frame = FRAMES[t.id];
               const on = i === active;
               return (
-                <div key={t.id} id={`${uid}-panel-${t.id}`} role="tabpanel" aria-labelledby={`${uid}-name-${t.id}`} className={`mw-panel${on ? " on" : ""}`} aria-hidden={on ? undefined : true} inert={!on}>
+                <div key={t.id} className={`mw-panel${on ? " on" : ""}`} aria-hidden={on ? undefined : true} inert={on ? undefined : true}>
                   <div role="img" aria-label={t.alt}><div aria-hidden="true"><Frame /></div></div>
                 </div>
               );

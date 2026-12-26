@@ -8,6 +8,8 @@ export interface ShowcaseTab {
   title: string;
   /** Two or three plain sentences about that screen. */
   say: string;
+  /** Short technical lines: what it can do and where its limits are. */
+  points: readonly string[];
   /** What the picture shows, for people who cannot see it. */
   alt: string;
 }
@@ -17,24 +19,44 @@ export const SHOWCASE: readonly ShowcaseTab[] = [
     id: "logging",
     title: "Logging",
     say: "Pick the values you care about and record them as the car runs. Set a limit, such as battery voltage staying above 12 volts, and the log tells you if it held.",
+    points: [
+      "Reads live values over an ENET cable on a BMW F30.",
+      "A threshold test ends in a pass or fail line, with the lowest value it saw.",
+      "Profiles are saved with the log, so a test can be repeated later.",
+      "Timing limits are guesses until it has run on a real car.",
+    ],
     alt: "The logging screen: live values on the left, a trace of battery voltage with a limit line, and a result line saying the test passed. Demo values.",
   },
   {
     id: "coding",
     title: "Pro coding",
-    say: "A coding job runs nine fixed stages, with a saved and double-checked backup before anything is written. Writing is switched on for one module for the length of the job, and a saved copy is put back by itself if something is unexpected.",
+    say: "A coding job runs nine fixed stages, with a saved and double-checked backup before anything is written. Writing is switched on for one module for the length of the job, and a saved copy is put back by itself if a step goes wrong.",
+    points: [
+      "The body module only, starting with daytime lights.",
+      "The backup is saved, encrypted and read back before the first write.",
+      "A canary write comes before the real one, and a Stop button stays on screen.",
+      "Every other module stays read only. There is no flashing and no key work.",
+    ],
     alt: "The assisted coding job: nine stages with five done and one working, beside the guard states for writing, the backup and the put-back. Practice mode.",
   },
   {
     id: "overview",
     title: "Overview",
     say: "One scan asks every module who it is and what it has stored. You get a tile per module, one list of faults, and a history of earlier scans with the mileage the car reported.",
+    points: [
+      "A scan only reads. It sends no writes.",
+      "Airbag and emissions codes are shown, never hidden.",
+      "History is kept on your computer, and the backup file is encrypted.",
+      "Runs without a car in practice mode, so you can try every screen first.",
+    ],
     alt: "The overview screen: eight module tiles, a short fault list and a timeline of earlier scans. Demo values.",
   },
 ] as const;
 
-/** How long a frame stays before the next one fades in. */
-export const ADVANCE_MS = 5000;
+/** How long a screen stays before the next one fades in. */
+export const ADVANCE_MS = 6000;
+/** After someone picks a screen by hand, the automatic loop starts again after this long. It never stops for good. */
+export const RESUME_MS = 9000;
 
 /** The tab to move to for a key press, or undefined when the key is not one the tab list handles. */
 export function tabForKey(key: string, current: number, count: number): number | undefined {
@@ -45,10 +67,13 @@ export function tabForKey(key: string, current: number, count: number): number |
   return undefined;
 }
 
-/** Whether the showcase should move to the next frame by itself. */
-export const shouldAdvance = (s: { paused: boolean; picked: boolean; reduced: boolean }): boolean => !s.paused && !s.picked && !s.reduced;
+/** Whether the showcase should move to the next screen by itself: not while the pointer or keyboard is inside, not after Pause, never under reduced motion. */
+export const shouldAdvance = (s: { held: boolean; paused: boolean; reduced: boolean }): boolean => !s.held && !s.paused && !s.reduced;
 
-/** The frame after this one. */
+/** How long to wait before the next screen: longer right after a hand pick, so the pick is not undone at once. */
+export const advanceDelay = (justPicked: boolean): number => (justPicked ? RESUME_MS : ADVANCE_MS);
+
+/** The screen after this one. */
 export const nextFrame = (current: number, count: number): number => (current + 1) % count;
 
 /** Battery voltage over about a minute: a steady line with one dip that stays above the limit. Fixed numbers. */
