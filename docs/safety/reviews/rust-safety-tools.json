@@ -5,7 +5,7 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-10",
  "verdict": "approve",
- "critical_files_sha256": "31338403e710a7cad6334b1a650c4169f3e05ac856404ca061d6cc91a1da110f",
+ "critical_files_sha256": "b47aa2786b4b19fb720664ce8ced92cc14142d8d46c48e59833e309d48d4c960",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
