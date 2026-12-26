@@ -23,7 +23,7 @@ Method: read the code and ran it. Nothing here was checked on a real car or a re
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| 2.1 | There is no printable customer report in the app. The History screen is for the workshop. The existing health report (`report.ts`) is a different thing: no mileage, no history, no status. A shop has to copy by hand. | S2 | open. The guide gives a layout to follow until the app prints one. |
+| 2.1 | There is no printable customer report in the app. The History screen is for the workshop. The existing health report (`report.ts`) is a different thing: no mileage, no history, no status. A shop has to copy by hand. | S2 | done 2026-12-26. Pro and the web app save a printable car report as one web page: see [car report](../design/car-report.md). The guide now describes it. |
 | 2.2 | Times print as UTC (`whenText`). A customer reads local time. | S3 | open. The guide says to print local time. |
 | 2.3 | Mileage is in kilometres only. UK and US customers read miles. | S3 | open |
 | 2.4 | The mileage drop notice is red, with "This is what the car reported. We do not say why." The wording is neutral and does not accuse. Red is right for the workshop, but a copy to the customer should use the same neutral line without the alarm colour. | S3 | open |
@@ -60,7 +60,7 @@ No class A file was touched. No safety register was edited, so no new frame, cha
 ## Open for the owner and lead
 
 1. Survey the F30 cluster's mileage read on the real car, then add it as the first source (S2, class A change).
-2. Build the printable report in the app (S2).
+2. ~~Build the printable report in the app (S2).~~ Done 2026-12-26.
 3. Decide on the 2^18 key setting for the next file version (S3).
 4. An owner label field on export, with a warning that it is readable without the passphrase (S3).
 5. A FileVault warning (S2, class A).

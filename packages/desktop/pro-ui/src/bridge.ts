@@ -19,6 +19,7 @@ export interface HistoryViewReply { vin: string; connected: boolean; mode: "prac
 export interface FiledReply { ok: boolean; seq?: number; scanId?: string; message: string }
 export interface BackupCar { vin: string; vinHash: string; copies: number; historyRecords: number | null; connected: boolean }
 export interface BackupListReply { cars: BackupCar[]; problem?: string }
+export interface ReportReply { ok: boolean; cancelled?: boolean; message: string; path?: string; bytes?: number; scanned?: string }
 export interface ExportReply { ok: boolean; cancelled?: boolean; message: string; path?: string; backups?: number; historyRecords?: number; bytes?: number }
 export interface PreviewReply { ok: boolean; cancelled?: boolean; message: string; meta?: { vinHash: string; label: string; backups: number; historyRecords: number; appVersion: string; created: string }; vin?: string; matchesConnected?: boolean | null; items?: { seq: number; kind: string; label: string; created: string; duplicate: boolean }[]; toAdd?: number; duplicates?: number; history?: { records: number; action: string } }
 export interface ImportReply { ok: boolean; cancelled?: boolean; message: string; added?: number; skippedDuplicates?: number; historyWritten?: number; matchesConnected?: boolean | null }
@@ -223,6 +224,8 @@ export interface ProApi {
   /** Reads the car with the read-only link and files the scan. */
   historyScan(): Promise<FiledReply>;
   /** Exports the history to a file the owner picks, reads it back, then moves older records aside. Deletes nothing. */
+  /** Writes the printable car report of the newest finished scan, as one web page, to a place the owner picks. Reads this computer's files only. */
+  historyReport(a: { notes: string }): Promise<ReportReply>;
   historyPrune(a: { keepLast: number; passphrase: string; again: string; confirm: true }): Promise<PruneReply>;
   /** Look only: the cars that have saved copies on this computer. */
   backupList(): Promise<BackupListReply>;
@@ -252,7 +255,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
   faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save", srsRead: "pro:srs-read", srsHistory: "pro:srs-history",
   updateCheck: "pro:update-check", updateOpen: "pro:update-open",
-  historyStatus: "pro:history-status", historyView: "pro:history-view", historyCompare: "pro:history-compare", historyScan: "pro:history-scan", historyPrune: "pro:history-prune",
+  historyStatus: "pro:history-status", historyView: "pro:history-view", historyCompare: "pro:history-compare", historyScan: "pro:history-scan", historyPrune: "pro:history-prune", historyReport: "pro:history-report",
   backupList: "pro:backup-list", backupNow: "pro:backup-now", backupExport: "pro:backup-export", backupPreview: "pro:backup-preview", backupImport: "pro:backup-import",
 };
 
