@@ -3,14 +3,14 @@
 **ANSWER FIRST**
 - This is a fill-in form. Copy it into the private folder for each session: `~/Projects/opendiag-captures-private/<date>-<session>/notes.md`. Never fill it in inside the repo.
 - Fill it in at the car where you can, and finish it within 30 minutes of the session while it is fresh.
-- It follows section 4.5 of `docs/plan/research-sprint.md` and the allowed list in 4.2. Anything not on that list is not done in the sprint.
+- It follows section 4.5 of `docs/archive/plan/research-sprint.md` and the allowed list in 4.2. Anything not on that list is not done in the sprint.
 - Addresses, Wi-Fi names, Bluetooth names and the VIN go in this private copy only. They never go into chat, the repo or a forum.
 - Blank means not done. Write "n/a" if a step does not apply, so Claude can tell the difference.
 - Sections 1 to 9 apply to both sessions. Section 10 is for CAP-A (WiFi ENET and the CLI). Section 11 is for CAP-B (OBDLink CX).
 - Time everything in seconds with the `time` command (CAP-A) or a stopwatch (CAP-B). Round to whole seconds if unsure.
 - Stop rules (4.1 rule 8) beat this form. If a stop rule fires, stop, write section 8, and do nothing else.
 
-**Claims table:** not applicable, this is a form and makes no claims. **Disagreements:** none. **Source ledger:** read only `docs/plan/research-sprint.md` sections 4.1 to 4.6 (fully loaded). Nothing failed to load.
+**Claims table:** not applicable, this is a form and makes no claims. **Disagreements:** none. **Source ledger:** read only `docs/archive/plan/research-sprint.md` sections 4.1 to 4.6 (fully loaded). Nothing failed to load.
 **Open questions:** whether the CX vendor app offers a text log export (not known; see 11.4); the exact CLI flag spelling for JSON output (the plan says `--json`; confirm against `pnpm cli --help` in rehearsal).
 
 ---

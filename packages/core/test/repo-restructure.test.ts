@@ -41,7 +41,9 @@ function fixture(): string {
 test("the move table is well formed and names only files that exist in this repository", () => {
   assert.deepEqual(checkMoves(MOVES), []);
   const here = listFiles(join(dirname(new URL(import.meta.url).pathname), "..", "..", ".."));
-  for (const m of MOVES) assert.ok(here.some((f) => (m.from.endsWith("/") ? f.startsWith(m.from) : f === m.from)), `${m.from} does not exist, so the table is out of date`);
+  // A move is either still to do (the old path exists) or already done (the new path exists).
+  const has = (path: string) => here.some((f) => (path.endsWith("/") ? f.startsWith(path) : f === path));
+  for (const m of MOVES) assert.ok(has(m.from) || has(m.to), `neither ${m.from} nor ${m.to} exists, so the table is out of date`);
   assert.ok(checkMoves([{ from: "a/", to: "b", why: "x", phase: 1 }]).length > 0, "a folder must go to a folder");
   assert.ok(checkMoves([{ from: "a/", to: "b/", why: "x", phase: 1 }, { from: "a/c.md", to: "d.md", why: "x", phase: 1 }]).length > 0, "overlap is refused");
   assert.ok(checkMoves([{ from: "../a.md", to: "b.md", why: "x", phase: 1 }]).length > 0);
@@ -152,10 +154,11 @@ test("the plan's own files do not defer the plan: the table, its test and its wr
   }
 });
 
-test("on this repository the dry run still finds notes to move (a plan whose own files defer everything is a plan that does nothing)", () => {
+test("on this repository the dry run finds notes to move, or they are already archived (a plan whose own files defer everything is a plan that does nothing)", () => {
   const here = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   const p = makePlan(here, { phase: 1 });
-  assert.ok(p.moves.length > 0, "phase 1 has files that can move");
+  const archived = existsSync(join(here, "docs/archive/plan/kpis.md"));
+  assert.ok(p.moves.length > 0 || archived, "phase 1 has files that can move, or has already moved them");
   assert.equal(p.touched.length, 0, "phase 1 edits no class A or B file");
 });
 

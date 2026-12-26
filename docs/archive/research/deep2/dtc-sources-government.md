@@ -1,7 +1,7 @@
 # DTC sources: government and standards
 
 Date: 2026-11-20. Status: **PARTIAL** (several official pages blocked automated fetch or were not read in full; see Gaps). Not legal advice.
-Extends, does not repeat: `docs/plan/dtc-coverage-strategy.md`, `docs/plan/data-strategy.md`, `docs/research/deep2/dtc-open-generic-datasets.md`. Those already cover CARB 13 CCR 1968.2 incorporation of SAE J2012, EPA 40 CFR 86.1806-05, the NHTSA TSB catalog page, and the J2012-DA price. This note adds field-level layouts, access rules, the other NHTSA files (complaints, recalls), EU annex content, and a verdict per source.
+Extends, does not repeat: `docs/plan/dtc-coverage-strategy.md`, `docs/plan/data-strategy.md`, `docs/archive/research/deep2/dtc-open-generic-datasets.md`. Those already cover CARB 13 CCR 1968.2 incorporation of SAE J2012, EPA 40 CFR 86.1806-05, the NHTSA TSB catalog page, and the J2012-DA price. This note adds field-level layouts, access rules, the other NHTSA files (complaints, recalls), EU annex content, and a verdict per source.
 
 Confidence tags: **high** = read on the official page or file in this run; **medium** = web-search snippet or a secondary copy; **low** = inferred, not read. Nothing below is copied fault text. All records are facts about sources.
 

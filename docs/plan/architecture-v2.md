@@ -629,18 +629,18 @@ No new external pages were fetched for this document. It is a judge's synthesis 
 
 | ID | File | How read |
 |---|---|---|
-| P1 | `docs/plan/proposals/arch-desktop-first-tauri.md` | Executive summary, sections 1, 13, 16, 17 read; other sections skimmed by heading |
-| P2 | `docs/plan/proposals/arch-mobile-first-native-bridge.md` | Executive summary, sections 12, 14, 15, 16 read; other sections skimmed by heading |
-| P3 | `docs/plan/proposals/arch-web-pwa-first.md` | Executive summary, sections 1.2, 12, 15, 16 read; other sections skimmed by heading |
-| R1 | `docs/research/deep2/adapter-and-transport-constraints.md` | Executive summary, section 9 headings |
-| R2 | `docs/research/deep2/ui-library-landscape.md` | Executive summary, section 7 table, Electron subsection |
-| R3 | `docs/research/deep2/legal-safety-liability.md` | Executive summary, section 12 table (first rows) |
-| R4 | `docs/research/deep2/ux-teardown-and-safety-ux.md` | Executive summary |
-| R5 | `docs/research/deep2/bmw-g-series-coding-reality.md` | Executive summary |
-| R6 | `docs/research/deep2/dtc-crowd-curation-model.md` | Executive summary |
-| R7 | `docs/research/deep2/open-source-reuse-map.md` | Recommended reuse plan |
-| R8 | `docs/research/deep2/user-jobs-and-demand.md` | Section 9 |
-| R9 | `docs/research/deep2/competitor-feature-inventory.md`, `dtc-*`, `mercedes-and-toyota-reality.md` | Headings only |
+| P1 | `docs/archive/plan/proposals/arch-desktop-first-tauri.md` | Executive summary, sections 1, 13, 16, 17 read; other sections skimmed by heading |
+| P2 | `docs/archive/plan/proposals/arch-mobile-first-native-bridge.md` | Executive summary, sections 12, 14, 15, 16 read; other sections skimmed by heading |
+| P3 | `docs/archive/plan/proposals/arch-web-pwa-first.md` | Executive summary, sections 1.2, 12, 15, 16 read; other sections skimmed by heading |
+| R1 | `docs/archive/research/deep2/adapter-and-transport-constraints.md` | Executive summary, section 9 headings |
+| R2 | `docs/archive/research/deep2/ui-library-landscape.md` | Executive summary, section 7 table, Electron subsection |
+| R3 | `docs/archive/research/deep2/legal-safety-liability.md` | Executive summary, section 12 table (first rows) |
+| R4 | `docs/archive/research/deep2/ux-teardown-and-safety-ux.md` | Executive summary |
+| R5 | `docs/archive/research/deep2/bmw-g-series-coding-reality.md` | Executive summary |
+| R6 | `docs/archive/research/deep2/dtc-crowd-curation-model.md` | Executive summary |
+| R7 | `docs/archive/research/deep2/open-source-reuse-map.md` | Recommended reuse plan |
+| R8 | `docs/archive/research/deep2/user-jobs-and-demand.md` | Section 9 |
+| R9 | `docs/archive/research/deep2/competitor-feature-inventory.md`, `dtc-*`, `mercedes-and-toyota-reality.md` | Headings only |
 | L1 | `docs/plan/decisions.md`, `kpis.md`, `direction.md` (first 80 lines), `architecture-12wk.md` (sections 1 to 4) | Read |
 | L2 | `docs/research/deep/EVIDENCE.md` | Summary and index |
 

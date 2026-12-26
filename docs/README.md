@@ -48,7 +48,7 @@ Clean-room rule for every doc here: public sources only, original wording, no OE
 | [ops/pro-release.md](ops/pro-release.md) | Owner steps to release the Mac app | current |
 | [ops/website.md](ops/website.md) | Build and deploy the website | current |
 | [ops/staging-runbook.md](ops/staging-runbook.md) | A plan for a staging copy (nothing created) | current |
-| [ops/dns-before-opendiag.txt](ops/dns-before-opendiag.txt) | DNS records saved before the OpenDiag name was added | historical |
+| [ops/dns-before-opendiag.txt](archive/ops/dns-before-opendiag.txt) | DNS records saved before the OpenDiag name was added | historical |
 
 ## Design (what we build and how it works)
 
@@ -72,12 +72,12 @@ Clean-room rule for every doc here: public sources only, original wording, no OE
 | [design/rust-core.md](design/rust-core.md) | Plan to move the safety core to Rust (owner said yes on 2026-12-25; no Rust code yet) | current |
 | [design/rust-core-open-questions.md](design/rust-core-open-questions.md) | Decisions the owner must make for the Rust move | current |
 | [design/repo-restructure-plan.md](design/repo-restructure-plan.md) | Proposed new folder layout and a move plan (nothing moved) | current |
-| [design/ui/ui-spec.md](design/ui/ui-spec.md) | Screens, flows, wording, tokens (Nov 2026 proposal; the look has since become plain and dark) | historical |
-| [design/ui/ui-library-decision.md](design/ui/ui-library-decision.md) | UI stack decision with scoring | historical |
-| [design/ui/mock/index.html](design/ui/mock/index.html) | Clickable mock, sample data only | historical |
-| [design/architecture.md](design/architecture.md) | Layers and security model. Its Rust and Tauri choice (section 4) was superseded by `plan/architecture-12wk.md`, and the Rust core is now planned again in `rust-core.md` | superseded |
-| [design/roadmap.md](design/roadmap.md) | Phases 0 to 6 with acceptance tests | historical |
-| [design/product-matrix.md](design/product-matrix.md) | Feature comparison with paywalled tools | historical |
+| [design/ui/ui-spec.md](archive/design/ui/ui-spec.md) | Screens, flows, wording, tokens (Nov 2026 proposal; the look has since become plain and dark) | historical |
+| [design/ui/ui-library-decision.md](archive/design/ui/ui-library-decision.md) | UI stack decision with scoring | historical |
+| [design/ui/mock/index.html](archive/design/ui/mock/index.html) | Clickable mock, sample data only | historical |
+| [design/architecture.md](archive/design/architecture.md) | Layers and security model. Its Rust and Tauri choice (section 4) was superseded by `plan/architecture-12wk.md`, and the Rust core is now planned again in `rust-core.md` | superseded |
+| [design/roadmap.md](archive/design/roadmap.md) | Phases 0 to 6 with acceptance tests | historical |
+| [design/product-matrix.md](archive/design/product-matrix.md) | Feature comparison with paywalled tools | historical |
 
 ## Plan (the 12-week plan of Nov 2026 and later direction)
 
@@ -96,15 +96,15 @@ The owner decisions in [plan/decisions.md](plan/decisions.md) override the rest.
 | [plan/dtc-source-catalogue.md](plan/dtc-source-catalogue.md) | Legitimate public sources of fault-code facts | current |
 | [plan/data-strategy.md](plan/data-strategy.md) | Where data legitimately comes from | current |
 | [plan/oss-leverage.md](plan/oss-leverage.md) | What we adopt, wrap, port or only read | current |
-| [plan/architecture-12wk.md](plan/architecture-12wk.md) | First 12-week architecture; partly replaced by `architecture-v2.md` section 14 | superseded |
-| [plan/proposals/](plan/proposals/) | The three competing architecture proposals (desktop, mobile, web); one was chosen in `architecture-v2.md` | superseded |
-| [plan/project-plan.md](plan/project-plan.md) | The 12-week schedule, risks and budget | historical |
-| [plan/features.md](plan/features.md) | Ranked feature plan by release | historical |
-| [plan/direction.md](plan/direction.md) | Product direction for the 12 weeks | historical |
-| [plan/kpis.md](plan/kpis.md) | Goals and weekly scoreboard | historical |
-| [plan/resources.md](plan/resources.md) | Hardware, services and hours for 3 months | historical |
-| [plan/research-sprint.md](plan/research-sprint.md) | The first 3 days, research only | historical |
-| [plan/next-steps.md](plan/next-steps.md) | What was known and open on 2026-11-21 | historical |
+| [plan/architecture-12wk.md](archive/plan/architecture-12wk.md) | First 12-week architecture; partly replaced by `architecture-v2.md` section 14 | superseded |
+| [plan/proposals/](archive/plan/proposals/) | The three competing architecture proposals (desktop, mobile, web); one was chosen in `architecture-v2.md` | superseded |
+| [plan/project-plan.md](archive/plan/project-plan.md) | The 12-week schedule, risks and budget | historical |
+| [plan/features.md](archive/plan/features.md) | Ranked feature plan by release | historical |
+| [plan/direction.md](archive/plan/direction.md) | Product direction for the 12 weeks | historical |
+| [plan/kpis.md](archive/plan/kpis.md) | Goals and weekly scoreboard | historical |
+| [plan/resources.md](archive/plan/resources.md) | Hardware, services and hours for 3 months | historical |
+| [plan/research-sprint.md](archive/plan/research-sprint.md) | The first 3 days, research only | historical |
+| [plan/next-steps.md](archive/plan/next-steps.md) | What was known and open on 2026-11-21 | historical |
 
 ## Research (what exists)
 
@@ -129,7 +129,7 @@ All research is a snapshot of public sources. None of it is a rule.
 | [research/toyota-lexus-techstream.md](research/toyota-lexus-techstream.md) | Toyota and Lexus Techstream | historical |
 | [research/bimmerlink-bimmercode-analysis.md](research/bimmerlink-bimmercode-analysis.md) | Consumer coding apps and their pricing | historical |
 | [research/deep/](research/deep/) | 24 deep notes (Nov 2026), index in `deep/EVIDENCE.md` | historical |
-| [research/deep2/](research/deep2/) | 20 second-pass notes: fault code sources, competitors, UI | historical |
+| [research/deep2/](archive/research/deep2/) | 20 second-pass notes: fault code sources, competitors, UI | historical |
 | [research/sprint/](research/sprint/) | Research sprint notes; start with `sprint/README.md` | historical |
 
 ## Guides
@@ -162,3 +162,34 @@ Two tier systems exist. T0 to T4 are capability tiers (architecture, coding-secu
 - Legal review (DMCA 1201, EPA, trademark and name search) is still a launch blocker; the legal doc is research, not legal advice.
 - Free-tier limits (Workers, Supabase, Actions) were fetched in Nov 2026 and must be rechecked.
 - Remaining forum and enthusiast sources (bimmerpost, priuschat, bmw-syndikat) are secondhand and should be corroborated by captures.
+
+## Archive (old and replaced notes)
+
+Guide: [archive/README.md](archive/README.md). It lists every archived file, where it was, and its status. Archived files are all tagged historical or superseded in the tables above.
+
+| Doc | What it is | Status |
+|---|---|---|
+| [archive/README.md](archive/README.md) | What is in the archive and where each file used to be | current |
+| [archive/plan/proposals/arch-desktop-first-tauri.md](archive/plan/proposals/arch-desktop-first-tauri.md) | moved from `plan/proposals/arch-desktop-first-tauri.md` | superseded |
+| [archive/plan/proposals/arch-mobile-first-native-bridge.md](archive/plan/proposals/arch-mobile-first-native-bridge.md) | moved from `plan/proposals/arch-mobile-first-native-bridge.md` | superseded |
+| [archive/plan/proposals/arch-web-pwa-first.md](archive/plan/proposals/arch-web-pwa-first.md) | moved from `plan/proposals/arch-web-pwa-first.md` | superseded |
+| [archive/research/deep2/adapter-and-transport-constraints.md](archive/research/deep2/adapter-and-transport-constraints.md) | moved from `research/deep2/adapter-and-transport-constraints.md` | historical |
+| [archive/research/deep2/bmw-g-series-coding-reality.md](archive/research/deep2/bmw-g-series-coding-reality.md) | moved from `research/deep2/bmw-g-series-coding-reality.md` | historical |
+| [archive/research/deep2/competitor-feature-inventory.md](archive/research/deep2/competitor-feature-inventory.md) | moved from `research/deep2/competitor-feature-inventory.md` | historical |
+| [archive/research/deep2/dtc-bmw-coverage.md](archive/research/deep2/dtc-bmw-coverage.md) | moved from `research/deep2/dtc-bmw-coverage.md` | historical |
+| [archive/research/deep2/dtc-crowd-curation-model.md](archive/research/deep2/dtc-crowd-curation-model.md) | moved from `research/deep2/dtc-crowd-curation-model.md` | historical |
+| [archive/research/deep2/dtc-mercedes-coverage.md](archive/research/deep2/dtc-mercedes-coverage.md) | moved from `research/deep2/dtc-mercedes-coverage.md` | historical |
+| [archive/research/deep2/dtc-open-generic-datasets.md](archive/research/deep2/dtc-open-generic-datasets.md) | moved from `research/deep2/dtc-open-generic-datasets.md` | historical |
+| [archive/research/deep2/dtc-sources-bmw.md](archive/research/deep2/dtc-sources-bmw.md) | moved from `research/deep2/dtc-sources-bmw.md` | historical |
+| [archive/research/deep2/dtc-sources-government.md](archive/research/deep2/dtc-sources-government.md) | moved from `research/deep2/dtc-sources-government.md` | historical |
+| [archive/research/deep2/dtc-sources-mercedes.md](archive/research/deep2/dtc-sources-mercedes.md) | moved from `research/deep2/dtc-sources-mercedes.md` | historical |
+| [archive/research/deep2/dtc-sources-open-projects.md](archive/research/deep2/dtc-sources-open-projects.md) | moved from `research/deep2/dtc-sources-open-projects.md` | historical |
+| [archive/research/deep2/dtc-sources-other-brands.md](archive/research/deep2/dtc-sources-other-brands.md) | moved from `research/deep2/dtc-sources-other-brands.md` | historical |
+| [archive/research/deep2/dtc-sources-toyota-lexus.md](archive/research/deep2/dtc-sources-toyota-lexus.md) | moved from `research/deep2/dtc-sources-toyota-lexus.md` | historical |
+| [archive/research/deep2/dtc-toyota-lexus-coverage.md](archive/research/deep2/dtc-toyota-lexus-coverage.md) | moved from `research/deep2/dtc-toyota-lexus-coverage.md` | historical |
+| [archive/research/deep2/legal-safety-liability.md](archive/research/deep2/legal-safety-liability.md) | moved from `research/deep2/legal-safety-liability.md` | historical |
+| [archive/research/deep2/mercedes-and-toyota-reality.md](archive/research/deep2/mercedes-and-toyota-reality.md) | moved from `research/deep2/mercedes-and-toyota-reality.md` | historical |
+| [archive/research/deep2/open-source-reuse-map.md](archive/research/deep2/open-source-reuse-map.md) | moved from `research/deep2/open-source-reuse-map.md` | historical |
+| [archive/research/deep2/ui-library-landscape.md](archive/research/deep2/ui-library-landscape.md) | moved from `research/deep2/ui-library-landscape.md` | historical |
+| [archive/research/deep2/user-jobs-and-demand.md](archive/research/deep2/user-jobs-and-demand.md) | moved from `research/deep2/user-jobs-and-demand.md` | historical |
+| [archive/research/deep2/ux-teardown-and-safety-ux.md](archive/research/deep2/ux-teardown-and-safety-ux.md) | moved from `research/deep2/ux-teardown-and-safety-ux.md` | historical |

@@ -1,6 +1,6 @@
 # OpenDiag Data Strategy (12 weeks, clean-room)
 
-Status: plan, not built. Not legal advice. Facts marked "(unverified)" were not confirmed from a primary source. Facts about OSS repos were fetched from the GitHub API on 2026-11-19. Grounded in `docs/design/data-schema.md`, `docs/design/roadmap.md`, `docs/research/*.md` and the code in `packages/core/src`.
+Status: plan, not built. Not legal advice. Facts marked "(unverified)" were not confirmed from a primary source. Facts about OSS repos were fetched from the GitHub API on 2026-11-19. Grounded in `docs/design/data-schema.md`, `docs/archive/design/roadmap.md`, `docs/research/*.md` and the code in `packages/core/src`.
 
 ## 1. Summary
 
@@ -341,6 +341,6 @@ Fetched or checked in this pass (2026-11-19):
 - SERMI overview (certification bodies, UK launch): https://www.dekra.com/en/security-related-vehicle-repair-maintenance-information , https://www.digidentity.eu/sermi-cab , https://catmag.co.uk/article/sermi-goes-live-in-uk-with-backing-of-22-manufacturers
 - Open DTC dataset search result (generic codes only, manufacturer codes gated): web search 2026-11-19, including https://github.com/todrobbins/dtcdb and https://datahub.io/obd2hq-open-automotive-diagnostic-resources/obd2hq-diagnostic-resources (OBD2HQ licence not checked, unverified)
 
-From earlier OpenDiag research (not re-fetched): `docs/research/open-source-landscape-and-legal.md` (DMCA 1201, EPA, EU 2018/858, UN R155/R156), `docs/research/bimmerlink-bimmercode-analysis.md` (BimmerCode FAQ, per-model page, Deep OBD docs), `docs/design/data-schema.md`, `docs/design/roadmap.md`.
+From earlier OpenDiag research (not re-fetched): `docs/research/open-source-landscape-and-legal.md` (DMCA 1201, EPA, EU 2018/858, UN R155/R156), `docs/research/bimmerlink-bimmercode-analysis.md` (BimmerCode FAQ, per-model page, Deep OBD docs), `docs/design/data-schema.md`, `docs/archive/design/roadmap.md`.
 
 Unverified or not found: BMW aftersales/ISTA access price and terms for independent operators; Mercedes B2B Connect price; per-portal redistribution terms; CARB 13 CCR 1968.2 canonical URL; ISO 14229 Annex C DID list (use udsoncan docs and captures to confirm each DID).

@@ -157,7 +157,7 @@ Plain meaning for J1979-2 at the federal level:
 | ISO-TP timing | Linux can-isotp docs and python-can-isotp source (MIT) | high (earlier run) |
 | DoIP framing | python-doipclient README (MIT) | medium (earlier run) |
 | Fault-code format rules | Wikipedia DTC format; the 20-page J2012 would settle details, EUR 140 | medium |
-| Fault-code text lists | Open data already surveyed in `docs/research/deep2/dtc-open-generic-datasets.md` | high (earlier run) |
+| Fault-code text lists | Open data already surveyed in `docs/archive/research/deep2/dtc-open-generic-datasets.md` | high (earlier run) |
 | ISO store previews | "Read sample" on every ISO page; needs agreeing to ISO terms; contents unconfirmed | medium |
 
 ## 7. Buy-or-not recommendation tied to named blocked tasks
@@ -168,7 +168,7 @@ Hard facts for the decision:
 
 - Cash target G12 is under USD 200 at the loosest tier. ISO 14229-1 plus 15765-2 is CHF 408 (about USD 450, estimate). Buying both alone would already break the loosest G12 tier. Even one (CHF 227, about USD 254, estimate) takes most of it.
 - `project-plan.md` already lists the standards line as "about USD 450, not in total, default no".
-- A grep of `docs/plan/project-plan.md` for J1979 and J1979-2 found no task naming either; OBDonUDS is not scheduled work in the 12 weeks.
+- A grep of `docs/archive/plan/project-plan.md` for J1979 and J1979-2 found no task naming either; OBDonUDS is not scheduled work in the 12 weeks.
 
 | Standard | Price | Named task it could unblock | Is the task blocked today? | Verdict |
 |---|---|---|---|---|

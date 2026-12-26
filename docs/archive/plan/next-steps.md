@@ -28,4 +28,4 @@
 5. `scan --timing` and session log files to start measuring G1 to G3.
 
 ## Platforms after Mac (added 2026-12-06)
-1. Windows build in CI plus installer. Later: Android, then iPhone (needs an Apple fee decision). See [platforms-roadmap.md](platforms-roadmap.md).
+1. Windows build in CI plus installer. Later: Android, then iPhone (needs an Apple fee decision). See [platforms-roadmap.md](../../plan/platforms-roadmap.md).

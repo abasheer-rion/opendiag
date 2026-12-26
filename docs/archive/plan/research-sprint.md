@@ -215,7 +215,7 @@ Outputs of the session: `docs/plan/decisions.md` rows updated; `docs/research/sp
 
 ## 8. Resulting edits to the project plan
 
-Applied to `docs/plan/project-plan.md` section 5 (week 1), the hour totals, the decision dates and the status table.
+Applied to `docs/archive/plan/project-plan.md` section 5 (week 1), the hour totals, the decision dates and the status table.
 
 Week 1 now has two parts. Mon to Wed is this sprint. Thu Nov 26 to Fri Nov 27 is the original foundation work, trimmed.
 
@@ -241,4 +241,4 @@ KPI edits, minimal: baseline line in `kpis.md` updated to say "baseline of Nov 2
 
 ## 9. Sources for this plan
 
-Internal only: `docs/plan/project-plan.md`, `decisions.md`, `kpis.md`, and the open-question sections of the notes in `docs/research/deep/` named in section 1. No new web pages were read to write this plan. Tool names in section 4 (`tcpdump`, the CLI commands) were checked against the repo's help text on 2026-11-20; the Wi-Fi interface name, the dongle's address, whether the CX vendor app can export a log, and the owner's multimeter and charger are unknown and are asked in the inventory.
+Internal only: `docs/archive/plan/project-plan.md`, `decisions.md`, `kpis.md`, and the open-question sections of the notes in `docs/research/deep/` named in section 1. No new web pages were read to write this plan. Tool names in section 4 (`tcpdump`, the CLI commands) were checked against the repo's help text on 2026-11-20; the Wi-Fi interface name, the dongle's address, whether the CX vendor app can export a log, and the owner's multimeter and charger are unknown and are asked in the inventory.

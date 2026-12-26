@@ -1,6 +1,6 @@
 # UI library and app-shell landscape for a data-dense diagnostic app
 
-Research date: 2026-11-20. Status: **PARTIAL** (see Gaps). Scope: component libraries, charting and live-gauge libraries, table and list virtualisation, app shells (PWA, Tauri 2, Electron, Capacitor, React Native/Expo, Flutter, SwiftUI/Kotlin), and fit with the repo's TypeScript monorepo. Builds on `docs/research/deep2/adapter-and-transport-constraints.md` (which owns the transport facts) and `docs/plan/architecture-12wk.md` (ADR-003 daemon plus browser UI, ADR-004 Electron spike at week 10, ADR-005 Capacitor spike). It does not repeat those.
+Research date: 2026-11-20. Status: **PARTIAL** (see Gaps). Scope: component libraries, charting and live-gauge libraries, table and list virtualisation, app shells (PWA, Tauri 2, Electron, Capacitor, React Native/Expo, Flutter, SwiftUI/Kotlin), and fit with the repo's TypeScript monorepo. Builds on `docs/archive/research/deep2/adapter-and-transport-constraints.md` (which owns the transport facts) and `docs/archive/plan/architecture-12wk.md` (ADR-003 daemon plus browser UI, ADR-004 Electron spike at week 10, ADR-005 Capacitor spike). It does not repeat those.
 
 Confidence tags: **high** = official registry data or an official page read in this run; **medium** = official page read through a summariser, or one primary source plus corroboration; **low** = third-party write-up, inference, or my own reading of numbers. Tool honesty: web search and fetch both worked. Fetches pass through a small summarising model, so wording is second-hand. GitHub's API was rate-limited, so star counts and last-commit dates are mostly **not** available; I used npm publish history instead and say so.
 
@@ -22,7 +22,7 @@ Confidence tags: **high** = official registry data or an official page read in t
 
 ## 1. What this app actually needs from a UI layer
 
-Derived from `docs/plan/kpis.md`, `docs/plan/direction.md`, `docs/plan/architecture-12wk.md` and the transport research. These are the requirements I scored against. Inference where marked.
+Derived from `docs/archive/plan/kpis.md`, `docs/archive/plan/direction.md`, `docs/archive/plan/architecture-12wk.md` and the transport research. These are the requirements I scored against. Inference where marked.
 
 | # | Need | Why (source in repo) | Consequence for the UI stack |
 |---|---|---|---|
@@ -451,7 +451,7 @@ Registry and API data were fetched on 2026-11-20 directly from `registry.npmjs.o
 | S41 | https://registry.npmjs.org/ (all package pages named in tables) | Versions, dates, licences, release counts | high |
 | S42 | https://bundlephobia.com/api/size?package=uplot@1.6.32 (and the other names in section 2.2) | Bundle sizes | medium |
 | S43 | https://raw.githubusercontent.com/mdn/browser-compat-data/main/api/Bluetooth.json (also Serial.json, USB.json) | Browser support data | high |
-| local | `docs/plan/architecture-12wk.md`, `docs/research/deep2/adapter-and-transport-constraints.md`, `docs/plan/kpis.md`, root `package.json` | Plan constraints | high |
+| local | `docs/archive/plan/architecture-12wk.md`, `docs/archive/research/deep2/adapter-and-transport-constraints.md`, `docs/archive/plan/kpis.md`, root `package.json` | Plan constraints | high |
 
 ---
 

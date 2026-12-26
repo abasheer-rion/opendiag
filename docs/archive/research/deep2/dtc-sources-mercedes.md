@@ -1,6 +1,6 @@
 # Mercedes-Benz and smart: legitimate public sources of manufacturer fault-code (DTC) meanings
 
-Date: 2026-11-20. Status: **PARTIAL** (reasons in section 9). Not legal advice. Topic: Mercedes-Benz and smart cars and vans. Extends, does not repeat, `docs/research/deep2/dtc-mercedes-coverage.md`, `docs/plan/dtc-coverage-strategy.md` and `docs/plan/data-strategy.md`.
+Date: 2026-11-20. Status: **PARTIAL** (reasons in section 9). Not legal advice. Topic: Mercedes-Benz and smart cars and vans. Extends, does not repeat, `docs/archive/research/deep2/dtc-mercedes-coverage.md`, `docs/plan/dtc-coverage-strategy.md` and `docs/plan/data-strategy.md`.
 
 Confidence tags: **[high]** read on the primary page, file or API in this run; **[medium]** read on a secondary page, or two agreeing sources; **[low]** search snippet only, or general knowledge. "Est." means a planning guess, never a fact.
 

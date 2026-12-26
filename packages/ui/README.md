@@ -14,7 +14,7 @@ See the pieces on the gallery page of the site (`pnpm site:dev`, then the UI pag
 
 - Talk to a car or to the network.
 - Hold app logic or data. It is looks only.
-- Use a second font or a loud colour: the style is plain and dark ([docs/design/ui/ui-spec.md](../../docs/design/ui/ui-spec.md)).
+- Use a second font or a loud colour: the style is plain and dark ([docs/archive/design/ui/ui-spec.md](../../docs/archive/design/ui/ui-spec.md)).
 
 ## Key files
 

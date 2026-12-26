@@ -1,6 +1,6 @@
 # DTC source catalogue: where manufacturer fault-code facts can legitimately come from
 
-Date: 2026-11-20. Status: **PARTIAL**. Compiled from the six `dtc-sources-*` notes in `docs/research/deep2/` ([BMW](../research/deep2/dtc-sources-bmw.md), [government](../research/deep2/dtc-sources-government.md), [Mercedes](../research/deep2/dtc-sources-mercedes.md), [open projects](../research/deep2/dtc-sources-open-projects.md), [other brands](../research/deep2/dtc-sources-other-brands.md), [Toyota/Lexus](../research/deep2/dtc-sources-toyota-lexus.md)). **No page was re-fetched for this file.** Licence, robots and size facts are as those notes recorded them (confidence tags kept). Not legal advice. Extends [coverage strategy](dtc-coverage-strategy.md) and [data strategy](data-strategy.md); does not repeat their licence layout or effort tables. Fault text is never copied here.
+Date: 2026-11-20. Status: **PARTIAL**. Compiled from the six `dtc-sources-*` notes in `docs/archive/research/deep2/` ([BMW](../archive/research/deep2/dtc-sources-bmw.md), [government](../archive/research/deep2/dtc-sources-government.md), [Mercedes](../archive/research/deep2/dtc-sources-mercedes.md), [open projects](../archive/research/deep2/dtc-sources-open-projects.md), [other brands](../archive/research/deep2/dtc-sources-other-brands.md), [Toyota/Lexus](../archive/research/deep2/dtc-sources-toyota-lexus.md)). **No page was re-fetched for this file.** Licence, robots and size facts are as those notes recorded them (confidence tags kept). Not legal advice. Extends [coverage strategy](dtc-coverage-strategy.md) and [data strategy](data-strategy.md); does not repeat their licence layout or effort tables. Fault text is never copied here.
 
 ## 0. Plain-words summary for the owner
 
@@ -156,7 +156,7 @@ Primary documents behind this catalogue were read in the six notes (2026-11-20, 
 - Manufacturers: `https://www.mbusa.com/en/owners/manuals`; `https://b2bconnect.mercedes-benz.com/gb/technical-data`; `https://techinfo.toyota.com`; `https://www.hyundaitechinfo.com/external/files/HyundaiTechInfo_Service_Information_Subscriptions.pdf`; `https://service.tesla.com/docs/ModelS/ServiceManual/en-us/GUID-529D8AAF-DC49-45AB-AD34-062A6518C973.html`; `https://www.ford.com/support/how-tos/ford-services/parts-and-service/where-can-i-get-self-repair-and-technical-information/`; `https://www.aa1car.com/library/oemwebsites.htm`.
 - Community and trade: `https://mbworld.org/forums/`; `https://www.internetbrands.com/ibterms/`; `https://www.priuschat.com/threads/ecu-diagnostic-codes.31394`; `https://www.iatn.net/techmail/summaries/2012/09/index-dtc.html`; `https://w220.wiki/M-B_Fault_Error_Codes/Diagnostic_Trouble_Codes_(DTC)`; `https://www.mercedesmedic.com/faultcodes/`; `https://www.mbslk.de/files/artikel/r170_fehlercodes.pdf` (excluded, metadata only).
 - Papers: arXiv 2602.01109 and 2602.01155.
-- Internal: [coverage strategy](dtc-coverage-strategy.md), [data strategy](data-strategy.md), [data schema](../design/data-schema.md), [open generic datasets note](../research/deep2/dtc-open-generic-datasets.md).
+- Internal: [coverage strategy](dtc-coverage-strategy.md), [data strategy](data-strategy.md), [data schema](../design/data-schema.md), [open generic datasets note](../archive/research/deep2/dtc-open-generic-datasets.md).
 
 ## Gaps
 

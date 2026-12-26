@@ -2,7 +2,7 @@
 
 Date: 2026-11-20. Status: **PARTIAL** (see section 6). Not legal advice.
 Scope: a source-by-source ledger of places where Toyota/Lexus/Scion manufacturer fault-code information is publicly available, with licence/terms, access rules and a verdict. Facts about sources only. No fault text is copied here.
-Extends, does not repeat: `docs/research/deep2/dtc-toyota-lexus-coverage.md` (structure, TIS tiers, 40 CFR 86.1808, OBDex, OBDb, MotorData, MOTOR, peyo) and `docs/plan/dtc-coverage-strategy.md` (ladder A/B/C). Where a source is already covered there I give a one-line pointer and only add what is new.
+Extends, does not repeat: `docs/archive/research/deep2/dtc-toyota-lexus-coverage.md` (structure, TIS tiers, 40 CFR 86.1808, OBDex, OBDb, MotorData, MOTOR, peyo) and `docs/plan/dtc-coverage-strategy.md` (ladder A/B/C). Where a source is already covered there I give a one-line pointer and only add what is new.
 
 Confidence tags: **[high]** read on the source's own page this run; **[medium]** secondary or search-summary only; **[low]** inference or not opened.
 Fact-check pass 2026-11-20: 12 rows (T01 x2 sources, T11 robots, T12, T15 robots, T24, T25, T26, T30, T31, T33, T34) re-fetched; corrections applied in place.
@@ -171,7 +171,7 @@ General rules for every forum row:
 Both surfaced by search; I read only the snippets. Tacoma World thread says a fault sheet stops at P1780 and the poster asks about newer Toyota codes [medium]. **Manual read, not opened.**
 
 #### T22 SupraMKV (GR Supra A90, Supra 2019+)
-- Threads read as search summaries: DTC-style hex codes such as 16050A (crankcase ventilation leak) and 130716 (VANOS/cam fault) appear [medium]. This matches BMW-style codes because the A90 is built on BMW powertrain and electronics; see `docs/research/deep2/dtc-bmw-coverage.md` and `bmw-g-series-coding-reality.md` for the BMW format question. **[medium: the link of A90 to BMW code format is background knowledge confirmed only by these code shapes]**
+- Threads read as search summaries: DTC-style hex codes such as 16050A (crankcase ventilation leak) and 130716 (VANOS/cam fault) appear [medium]. This matches BMW-style codes because the A90 is built on BMW powertrain and electronics; see `docs/archive/research/deep2/dtc-bmw-coverage.md` and `bmw-g-series-coding-reality.md` for the BMW format question. **[medium: the link of A90 to BMW code format is background knowledge confirmed only by these code shapes]**
 - No consolidated Supra DTC list exists on the forum per the search summary.
 - **Verdict: manual read, cross-linked to the BMW track; the A90 is a BMW-code problem, not a Toyota-code problem.**
 

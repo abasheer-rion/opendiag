@@ -1,7 +1,7 @@
 # UI library decision for OpenDiag
 
 Decision date: 2026-11-20. Status: **decision made, one section PARTIAL** (see Gaps). Not legal advice.
-Reads: `docs/plan/architecture-v2.md`, `docs/plan/platform-decision.md`, `docs/plan/decisions.md`, `docs/plan/kpis.md`, `docs/research/deep2/ui-library-landscape.md`, `ux-teardown-and-safety-ux.md`, `adapter-and-transport-constraints.md`.
+Reads: `docs/plan/architecture-v2.md`, `docs/plan/platform-decision.md`, `docs/plan/decisions.md`, `docs/archive/plan/kpis.md`, `docs/archive/research/deep2/ui-library-landscape.md`, `ux-teardown-and-safety-ux.md`, `adapter-and-transport-constraints.md`.
 Clean-room: nothing here uses or needs leaked OEM material. All libraries below are public, permissively licensed packages.
 
 Confidence tags: **high** = read on the npm registry (`npm view`, run 2026-11-20) or an official page fetched in this run; **medium** = official page read through a summarising model, or one source plus the repo's own earlier research; **low** = my judgement or inference. Scores are **my judgement**, not measurements.
@@ -566,7 +566,7 @@ Registry data was read with `npm view <package>` and the registry JSON on 2026-1
 | R7 | Base UI releases, `https://base-ui.com/react/overview/releases` | v1.9.0 dated 2026-10-09; canary may break; no formal policy | medium |
 | R8 | Tailwind CSS compatibility, `https://tailwindcss.com/docs/compatibility` | Browser floor: Chrome 111, Safari 16.4, Firefox 128 | medium to high |
 | R9 | Electron timelines, `https://www.electronjs.org/docs/latest/tutorial/electron-timelines` | Support policy: latest three stable majors; page lacks versions 43 to 46 | medium |
-| L1 | `docs/research/deep2/ui-library-landscape.md` | Prior research: bundle sizes, a11y notes, candidates, chart and table data, shell comparison (its own sources S1 to S40) | medium |
-| L2 | `docs/research/deep2/ux-teardown-and-safety-ux.md` | Do and do-not patterns D1 to D20, X1 to X18, write flow, components needed | medium |
-| L3 | `docs/research/deep2/adapter-and-transport-constraints.md` | Transport limits, Electron and Web Bluetooth notes, macOS permissions | medium to high |
+| L1 | `docs/archive/research/deep2/ui-library-landscape.md` | Prior research: bundle sizes, a11y notes, candidates, chart and table data, shell comparison (its own sources S1 to S40) | medium |
+| L2 | `docs/archive/research/deep2/ux-teardown-and-safety-ux.md` | Do and do-not patterns D1 to D20, X1 to X18, write flow, components needed | medium |
+| L3 | `docs/archive/research/deep2/adapter-and-transport-constraints.md` | Transport limits, Electron and Web Bluetooth notes, macOS permissions | medium to high |
 | L4 | `docs/plan/architecture-v2.md`, `platform-decision.md`, `decisions.md`, `kpis.md` | Binding platform, process and licence constraints | high (repo decisions) |

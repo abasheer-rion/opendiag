@@ -1,7 +1,7 @@
 # Legitimate public sources of manufacturer fault codes: VW group, Ford, GM, Stellantis, Honda, Hyundai/Kia, Nissan, Volvo, Subaru, Mazda, Tesla
 
 Research run: 2026-11-20. Topic: other-brands-and-languages. Status: **PARTIAL** (see Gaps). Not legal advice.
-Extends, does not repeat: `docs/plan/dtc-coverage-strategy.md` (rungs A/B/C, section 2), `docs/plan/data-strategy.md` (section 3), `docs/research/deep2/dtc-open-generic-datasets.md` (dataset scoreboard), and the BMW, Mercedes, Toyota notes in the same folder.
+Extends, does not repeat: `docs/plan/dtc-coverage-strategy.md` (rungs A/B/C, section 2), `docs/plan/data-strategy.md` (section 3), `docs/archive/research/deep2/dtc-open-generic-datasets.md` (dataset scoreboard), and the BMW, Mercedes, Toyota notes in the same folder.
 
 Method and honesty rules for this note:
 - Tools this run: web search (summaries only) and the existing repo notes. I did **not** open the individual portal terms pages, robots.txt files, or the NHTSA bulk files. Every licence or terms line below is therefore "not read" unless it says it came from the existing repo notes.
@@ -327,7 +327,7 @@ Used this run (search results unless noted). Conf = confidence.
 | 24 | https://VAGLinks.com/Docs/Audi/BentleyPublishers.com_Audi_DTC_Table.pdf | Excluded publisher table | medium |
 | 25 | https://www.iatn.net/techmail/summaries/2012/09/index-dtc.html | Code-to-make hints | medium |
 | 26 | https://www.mlit.go.jp/jidosha/content/001882145.pdf and https://www.aftermarket.astemo.com/japan/ja/automotive/assets/docs/8000_MAZDA_car_list_24-01-24.pdf | Japan docs | low |
-| 27 | `docs/plan/dtc-coverage-strategy.md`, `docs/plan/data-strategy.md`, `docs/research/deep2/dtc-open-generic-datasets.md` | Rules, rungs, repo-note facts | high |
+| 27 | `docs/plan/dtc-coverage-strategy.md`, `docs/plan/data-strategy.md`, `docs/archive/research/deep2/dtc-open-generic-datasets.md` | Rules, rungs, repo-note facts | high |
 
 ---
 

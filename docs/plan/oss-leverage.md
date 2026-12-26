@@ -41,7 +41,7 @@ Clean-room rule (from `docs/README.md`): public standards, public docs, owner ca
 
 ### D1. Core language: TypeScript now, Rust later only if a gate trips
 
-`docs/design/architecture.md` chose a Rust core with WASM and UniFFI. Reality: Rust is not installed, and 3 months of one-developer work already exist in TypeScript (Phase 0 commit `cf43488`).
+`docs/archive/design/architecture.md` chose a Rust core with WASM and UniFFI. Reality: Rust is not installed, and 3 months of one-developer work already exist in TypeScript (Phase 0 commit `cf43488`).
 
 | Option | Cost to 3-month goal | Verdict |
 |---|---|---|

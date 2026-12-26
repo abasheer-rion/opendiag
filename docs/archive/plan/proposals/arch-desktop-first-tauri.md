@@ -9,7 +9,7 @@ Author's stance: an independent architect arguing for one angle ("desktop first,
 2. **Why desktop first.** The owner's gear (OBDLink CX over BLE, WiFi ENET, a bench module) and the best-behaved platforms line up on a Mac. The transport research ranks "macOS desktop with CX over BLE and ENET" as ship step 1 [adapter-and-transport-constraints].
 3. **What it buys.** No local web server to defend; raw TCP for ENET and WiFi ELM without a helper; native BLE on three desktop OSes; a write gate that is a separate compiled layer, with writes physically absent from public builds.
 4. **What it costs.** A Rust toolchain that is not installed today, a second transport implementation next to the Node one, Rust code duplicated at the gate, and a mobile story that is later and weaker.
-5. **Reversal of a plan decision.** `docs/plan/architecture-12wk.md` ADR-004 rejected Tauri and chose daemon plus browser tab, then Electron. This proposal reverses ADR-004 only. ADR-001 (TypeScript core) stays; ADR-003 (daemon) is demoted to an optional headless tool.
+5. **Reversal of a plan decision.** `docs/archive/plan/architecture-12wk.md` ADR-004 rejected Tauri and chose daemon plus browser tab, then Electron. This proposal reverses ADR-004 only. ADR-001 (TypeScript core) stays; ADR-003 (daemon) is demoted to an optional headless tool.
 6. **KPI fit.** M1 (Dec 18) does not wait for the shell: the existing Node CLI adapters measure G1 to G3 while the shell grows in parallel. The shell must be real by M2 (Jan 8).
 7. **Biggest honest risks.** Tauri mobile is not proven; BLE on Tauri rests on one community plugin; the Rust gate doubles the safety code to keep in sync; and G12 (cash) gets tight once macOS notarisation is paid for.
 8. **Where it loses.** To the daemon-plus-browser plan on contributor friction and G8-from-clone, and to a Capacitor-first plan on anything phone-shaped. Section 16 lists the measured triggers that should flip the choice.
@@ -18,7 +18,7 @@ Author's stance: an independent architect arguing for one angle ("desktop first,
 
 ## 1. How this relates to the existing plan
 
-Read for this proposal: all 13 notes in `docs/research/deep2/`, `docs/plan/architecture-12wk.md`, `docs/plan/decisions.md`, `docs/plan/direction.md`, `docs/plan/kpis.md`, `docs/research/deep/EVIDENCE.md`, `docs/design/architecture.md`, `docs/design/failsafe-coding-spec.md`, `docs/plan/oss-leverage.md` (sections on D1), and the code in `packages/core` (2,008 lines of TypeScript in core and cli, read by file size and the transport and net files). I did not re-read every body paragraph of every deep2 note; I used each note's executive summary and the sections named in citations.
+Read for this proposal: all 13 notes in `docs/archive/research/deep2/`, `docs/archive/plan/architecture-12wk.md`, `docs/plan/decisions.md`, `docs/archive/plan/direction.md`, `docs/archive/plan/kpis.md`, `docs/research/deep/EVIDENCE.md`, `docs/archive/design/architecture.md`, `docs/design/failsafe-coding-spec.md`, `docs/plan/oss-leverage.md` (sections on D1), and the code in `packages/core` (2,008 lines of TypeScript in core and cli, read by file size and the transport and net files). I did not re-read every body paragraph of every deep2 note; I used each note's executive summary and the sections named in citations.
 
 ### 1.1 Decision deltas against `architecture-12wk.md`
 
@@ -651,12 +651,12 @@ Tool note: pages were fetched on 2026-11-20 through a summarising fetch tool, so
 
 ### Local files (read in full or by named section)
 
-- `docs/plan/decisions.md`, `docs/plan/direction.md` (sections 1 to 7), `docs/plan/kpis.md`, `docs/plan/architecture-12wk.md`, `docs/plan/oss-leverage.md` (D1 and rows 14, 15)
-- `docs/design/architecture.md` (sections 1 to 4, headings), `docs/design/failsafe-coding-spec.md` (sections 3 to 5 and headings)
+- `docs/plan/decisions.md`, `docs/archive/plan/direction.md` (sections 1 to 7), `docs/archive/plan/kpis.md`, `docs/archive/plan/architecture-12wk.md`, `docs/plan/oss-leverage.md` (D1 and rows 14, 15)
+- `docs/archive/design/architecture.md` (sections 1 to 4, headings), `docs/design/failsafe-coding-spec.md` (sections 3 to 5 and headings)
 - `docs/research/deep/EVIDENCE.md` (summary and index)
-- `docs/research/deep2/adapter-and-transport-constraints.md` (sections 1 to 4, 7 to 12)
-- `docs/research/deep2/ui-library-landscape.md` (summary, sections 7 to 11)
-- `docs/research/deep2/open-source-reuse-map.md`, `legal-safety-liability.md`, `ux-teardown-and-safety-ux.md`, `competitor-feature-inventory.md`, `user-jobs-and-demand.md`, `bmw-g-series-coding-reality.md`, `mercedes-and-toyota-reality.md`, `dtc-bmw-coverage.md`, `dtc-mercedes-coverage.md`, `dtc-toyota-lexus-coverage.md`, `dtc-crowd-curation-model.md` (executive summaries and cited sections)
+- `docs/archive/research/deep2/adapter-and-transport-constraints.md` (sections 1 to 4, 7 to 12)
+- `docs/archive/research/deep2/ui-library-landscape.md` (summary, sections 7 to 11)
+- `docs/archive/research/deep2/open-source-reuse-map.md`, `legal-safety-liability.md`, `ux-teardown-and-safety-ux.md`, `competitor-feature-inventory.md`, `user-jobs-and-demand.md`, `bmw-g-series-coding-reality.md`, `mercedes-and-toyota-reality.md`, `dtc-bmw-coverage.md`, `dtc-mercedes-coverage.md`, `dtc-toyota-lexus-coverage.md`, `dtc-crowd-curation-model.md` (executive summaries and cited sections)
 - Code: `packages/core/src/transport.ts`, `packages/core/src/net.ts` (first 60 lines), file inventory of `packages/`
 
 ### External pages fetched in this run

@@ -53,7 +53,7 @@ Status of this document: **mostly complete, with named partial areas** (see Gaps
 
 ## 2. Segments: who actually uses these tools
 
-I keep the earlier plan's segment names where they exist (S1 to S6 in `docs/plan/direction.md`) and add the two it lacked (tuners as their own group, and used-car buyers).
+I keep the earlier plan's segment names where they exist (S1 to S6 in `docs/archive/plan/direction.md`) and add the two it lacked (tuners as their own group, and used-car buyers).
 
 | Segment | What they do | Evidence from this run | Confidence | Target for OpenDiag? |
 |---|---|---|---|---|
@@ -254,7 +254,7 @@ A read-only tool can serve the first half of a job even if it cannot do the seco
 
 ## 6. What fits read-only in 12 weeks
 
-This is the table the plan needs. "Window fit" is my judgement against the KPI scoreboard in `docs/plan/kpis.md`.
+This is the table the plan needs. "Window fit" is my judgement against the KPI scoreboard in `docs/archive/plan/kpis.md`.
 
 | # | Deliverable | Job it serves (rank) | Reads or writes | Window fit | Dependency or doubt |
 |---|---|---|---|---|---|
@@ -425,7 +425,7 @@ Retrieval date for all: 2026-11-20. "snippet" means I saw the page only as a sea
 
 | ID | Source | URL | Used for | Confidence |
 |---|---|---|---|---|
-| S1 | OpenDiag plan and prior deep docs (internal) | `docs/plan/direction.md`, `docs/plan/kpis.md`, `docs/plan/decisions.md`, `docs/research/deep/user-demand-and-pain-points.md`, `docs/research/deep/bmw-coding-demand-and-practice.md` | Segments S1 to S6, KPI wording, prior ranking | high |
+| S1 | OpenDiag plan and prior deep docs (internal) | `docs/archive/plan/direction.md`, `docs/archive/plan/kpis.md`, `docs/plan/decisions.md`, `docs/research/deep/user-demand-and-pain-points.md`, `docs/research/deep/bmw-coding-demand-and-practice.md` | Segments S1 to S6, KPI wording, prior ranking | high |
 | S2 | Bimmerpost threads on start-stop after updates (G30 2023, G20 2024, G05, Supra) | https://g20.bimmerpost.com/forums/showthread.php?p=31526421 and https://g30.bimmerpost.com/forums/showthread.php?p=31195750 (403 on fetch; snippet only) | Start-stop behaviour after software updates | medium (snippet) |
 | S3 | BimmerCode iOS listing | https://apps.apple.com/us/app/id1130787459 | 4.7 stars, 22K ratings, $49.99, review snippets | high |
 | S4 | BimmerLink iOS listing | https://apps.apple.com/us/app/bimmerlink/id1065360416 | 4.7 stars, 9.9K ratings, $39.99, feature list, complaints | high |

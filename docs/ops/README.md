@@ -9,7 +9,7 @@ None. CI changes are tested by `packages/core/test/ci-speed.test.ts` and `pr-tit
 ## What it must never do
 
 - Hold a secret value. Refer to keys by name only. Storage rules are in the dev box rules.
-- Describe a change to DNS, tunnels or domains without recording the setting before it ([dns-before-opendiag.txt](dns-before-opendiag.txt) is such a record).
+- Describe a change to DNS, tunnels or domains without recording the setting before it ([dns-before-opendiag.txt](../archive/ops/dns-before-opendiag.txt) is such a record).
 
 ## Key files
 
