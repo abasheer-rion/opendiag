@@ -7,6 +7,7 @@ import { ArchiveError, openArchive, peekArchive, vinHash } from "../src/pro/back
 import { HistoryStore, canonJson, recordSha, verifyRecords } from "../src/pro/history-store.ts";
 import type { HistoryRecord, HistoryStorage } from "../src/pro/history-store.ts";
 import { passphraseCheck } from "../src/pro/passphrase.ts";
+import { rustRelated } from "../../../scripts/ci-run.ts";
 
 // The Rust port of the backup file and history chain (packages/core-rs/backup) is compared with answers recorded from the TypeScript. The Rust
 // tests replay the recorded file; this test keeps the recording honest (the TypeScript still gives those answers) and needs no Rust toolchain.
@@ -105,4 +106,8 @@ test("[SR-200] the Rust port pins its crypto crates exactly, forbids unsafe, and
   assert.match(rs, /MAX_META: usize = 4096;/);
   assert.match(ts, /MAX_ARCHIVE_BYTES = 256 \* 1024 \* 1024;/);
   assert.match(rs, /MAX_ARCHIVE_BYTES: usize = 256 \* 1024 \* 1024;/);
+});
+
+test("[SR-200] a change to the TypeScript the Rust port copies runs the Rust job", () => {
+  for (const f of ["backup-archive", "history-store", "passphrase", "log-file"]) assert.equal(rustRelated([`packages/core/src/pro/${f}.ts`]), true, f);
 });

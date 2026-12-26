@@ -677,7 +677,7 @@
     },
     {
      "file": "scripts/rs-backup-diff.ts",
-     "why": "backup differential test tool (not shipped): fills an in-memory history folder; nothing reaches a disk, a port or a car"
+     "why": "backup differential test tool (not shipped): fills an in-memory history folder, and writes one file, the recorded-answers file, only to the path given as its second argument; nothing reaches a port or a car"
     }
    ]
   },

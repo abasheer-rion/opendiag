@@ -41,7 +41,7 @@ Found by the comparison. Neither lets a changed file open.
 | Differential, TypeScript against Rust | 22,685 comparisons, 0 differences. 14 of them are inputs where TypeScript throws (quirks 2 and 3); Rust refused all 14. |
 | Of which | 4,860 history folders, 3,661 chains, 4,452 flipped bytes, 1,258 cuts, 638 size edits, all 256 version bytes, both directions of file exchange (44 files each way, four at the app's real or floor key settings) |
 | Rust tests | 49 (unit, edge, property, replayed TypeScript answers) |
-| cargo-mutants 27.1.0 | 551 mutants: 513 caught, 29 did not compile, 0 missed, 9 timed out (each turns a loop counter into one that never ends) |
+| cargo-mutants 27.1.0 | 551 mutants, 0 missed. The rest were caught, did not compile, or timed out (a loop that never ends); the split of the last three varies with machine load (independent review: 525, 20, 6) |
 | cargo-fuzz | `archive` 6.7 million runs, `history` 2.5 million, 76 s each, address sanitizer, 0 crashes |
 | Kani 0.69.0 | 1 proof verified, 3 of 3 cover checks met: for any file up to 88 bytes with any two length fields, the size check does not panic or overflow and an accepted layout adds up. Nothing else (no crypto, no JSON) is model-checked. |
 | cargo-deny, cargo-audit | clean |

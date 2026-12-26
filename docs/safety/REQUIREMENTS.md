@@ -1491,3 +1491,4 @@ The app shall: The Rust port of the encrypted backup file and the history chain 
   - `packages/core/test/rust-backup.test.ts::[SR-200] every recorded answer`
   - `packages/core/test/rust-backup.test.ts::[SR-200] the app does not use the Rust port`
   - `packages/core/test/rust-backup.test.ts::[SR-200] the Rust port pins its crypto crates`
+  - `packages/core/test/rust-backup.test.ts::[SR-200] a change to the TypeScript the Rust port copies`

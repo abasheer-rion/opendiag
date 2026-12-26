@@ -40,6 +40,8 @@ export const RUST_RELATED: readonly RegExp[] = [
   // The never-on-the-wire classes the corpus is labelled with, and the files that module imports.
   /^scripts\/safety\/(?:checks|hardening|lex|lib)\.ts$/,
   /^packages\/sim\/src\/(?:check-scenarios|rng)\.ts$/,
+  // The TypeScript the Rust backup port (packages/core-rs/backup) copies: a change to it must be compared again.
+  /^packages\/core\/src\/pro\/(?:backup-archive|history-store|passphrase|log-file)\.ts$/,
   /^\.github\/workflows\/ci\.yml$/,
   /^docs\/safety\/ci-contract\.json$/,
 ];
