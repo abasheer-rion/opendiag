@@ -117,7 +117,7 @@ A read means a request that only looks. A write means anything that changes the 
 | Lost or no answer | Asked once more, only to a module that has answered before | Never by the link. The write step reads the module first; see below |
 | Busy (0x21) | Waits, asks again up to 3 more times (the number the older checks already pinned) | Waits once, then one more send only if a read shows the module unchanged and every guard passes |
 | Response pending (0x78) | Waits inside a hard limit (100 answers, 30 seconds). The request is never sent a second time | Same. Never a second send |
-| Wrong session | Goes back into the one session this link already saw the module accept, once, then asks again | Not asked again |
+| Wrong session | Stopped. It goes back into the session this link already saw the module accept, once, only when the owner of the link supplies a `reenter` check that approves that exact frame (the production session supplies none, because that frame is sent below the ceiling and its grant may be gone) | Not asked again |
 | Stray, duplicate, out-of-order or cut reply | Not trusted. Asked again up to twice | Not trusted. Never sent again |
 | Positive reply that cannot be real (a write acknowledgement that is not 3 bytes, a block read with no data) | Treated as a stray reply | Treated as a stray reply: the write is not confirmed, the job reads the block and puts the saved copy back if it differs |
 | Security denied, wrong key, too many tries, wait required | Never | Never. Escalated |
@@ -220,3 +220,20 @@ Problems the work found and fixed:
 - The retry decision for a write relies on text for the engine's failure reason (the engine reports a failed write as words). The classifier matches the engine's known wordings and anything else is `unknown`, so it fails toward not retrying.
 - Retries are journalled in the job journal (`write_retry`, `operation_end`) and the frame log (a line per retry inside a runner). The history screen shows what the report shows.
 - Nothing here has run on a real car or adapter.
+
+## Red team of this engine (independent-review-agent-14)
+
+Found and fixed, each with a test that failed on the first version (`pro-reliability-redteam.test.ts`, `pro-write-retry-redteam.test.ts`):
+
+| Id | Severity | What | Fix |
+|---|---|---|---|
+| F-1 | S2 | The second try of a write ignored a tripped circuit breaker and a spent error budget (the stop check existed in `guardedWrite` and was not wired in `coding.ts`) | The write passes a `stopped` check that reads the operation's breaker and budget |
+| F-2 | S2 | A read refused for the wrong session replayed an earlier session frame (extended session) straight to the adapter, below the ceiling, with no grant and after a job had ended | Replay only when the link's owner passes a `reenter` check for that frame. The production session passes none |
+| F-3 | S2 | A number that is not a number (NaN) as attempt count, elapsed time, budget, 0x78 count, breaker limit or error budget made every "stop" comparison false, so the stop never came. A NaN random source gave a NaN wait | Stops are written as "not below", limits that are not numbers fall back to the default, a NaN wait is the longest wait |
+| F-4 | S2 | A "gave up on a pending storm" error was classed as a timeout and the request was sent again; words naming a security or voltage refusal were beaten by the word "timeout" in the same text | A pending give-up is class `pending` (never asked again); named dangerous and owner-only refusals win over "timeout" |
+| F-5 | S2 | A watch whose check never returned was never reported (its `busy` flag stayed set), so a fatal watch could silently stop watching | A check that does not answer in time is a problem of its own; its timer is always cleared |
+| F-6 | S2 | A refused step with a megabyte error text was kept whole in 200 journal lines, the frame log sink and the abort reason | Each message is cut to 400 characters |
+| F-7 | S3 | An error budget of 0 became the default 30 | Zero is the smallest budget (1) |
+| F-8 | S3 | Plain words claimed more than happened: "nothing about the car changed" for a request that did reach the car, "a read showed no change" for a read-back that merely differed, a session re-entry that did not happen | Reworded; a test bans safe, guarantee, repaired and those phrases |
+
+Open items are in `docs/safety/LIMITS.md` under the red team heading. Twenty-one new mutants (M-144 to M-164) cover the fixes and parts of the engine the chaos suite did not bite before.

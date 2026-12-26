@@ -106,6 +106,11 @@ export interface LinkOptions {
   frames?: FrameLog;
   /** Jitter for the wait before an ask again. Default Math.random. A test gives a seeded one. */
   rand?: () => number;
+  /**
+   * Whether a session frame this link saw a module accept may be sent again, below the ceiling, to answer a "wrong session" refusal.
+   * Not given means never: the frame was checked once, for one grant, and that grant may be gone.
+   */
+  reenter?: (target: number, frame: Bytes) => boolean;
 }
 
 /** The most time one request may spend, all asks and waits together. A guess. */
@@ -150,6 +155,7 @@ export class GuardedLink implements DiagTransport {
     this.drainMs = o.drainMs ?? DRAIN_MS;
     this.frames = o.frames;
     this.rand = o.rand ?? Math.random;
+    this.reenter = o.reenter;
   }
 
   open = () => this.inner.open();
@@ -185,6 +191,7 @@ export class GuardedLink implements DiagTransport {
   /** A session this link saw a module accept, so a lapse can be answered by going back into that session and no other. */
   private readonly sessionFrames = new Map<number, Bytes>();
   private readonly rand: () => number;
+  private readonly reenter: ((target: number, frame: Bytes) => boolean) | undefined;
 
   /** Journal line for the owner (the operation's record and the frame log). Look only. */
   private said(target: number, text: string): void {
@@ -274,7 +281,7 @@ export class GuardedLink implements DiagTransport {
         }
         // A read refused for the wrong session goes back into the one session this link already saw the module accept, once.
         const back = this.sessionFrames.get(target);
-        if (!changing && c.cls === "wrong-session" && back && sessionTries < 1 && this.canRetry() && this.may(c, opKind, sessionTries + 1, started, true)) {
+        if (!changing && c.cls === "wrong-session" && back && this.reenter?.(target, back) === true && sessionTries < 1 && this.canRetry() && this.may(c, opKind, sessionTries + 1, started, true)) {
           sessionTries++;
           this.spent++;
           s.retries++;

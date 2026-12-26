@@ -506,6 +506,11 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
                 return !!st && st.state === "armed" && st.remainingMs > 10_000;
               },
               sleep: (ms) => new Promise<void>((r) => setTimeout(r, ms)),
+              // A tripped breaker or a spent error budget ends the second try. The saved copy going back is not held up by this.
+              stopped: () => {
+                const op = currentOperation();
+                return op?.breaker.open ? "read-only" : op?.budget.spent ? "abort" : undefined;
+              },
               note: (line) => {
                 currentOperation()?.note("unknown", line, "noted");
                 void Promise.resolve(d.log?.append(jobId, "write_retry", { note: line })).catch(() => {});

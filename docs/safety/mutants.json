@@ -1943,8 +1943,8 @@
    "id": "M-133",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
-   "find": "if (s.frames > PENDING_MAX_FRAMES)",
-   "replace": "if (false)",
+   "find": "if (!(s.frames <= PENDING_MAX_FRAMES)) return",
+   "replace": "if (false) return",
    "why": "wait for ever on response pending",
    "requirements": [
     "SR-132"
@@ -2091,6 +2091,309 @@
    ],
    "tests": [
     "packages/desktop/test/pro-write-retry.test.ts"
+   ]
+  },
+  {
+   "id": "M-144",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": "if (seenBefore && lostTries < 1 && this.canRetry() && this.may(c, opKind, lostTries + 1, started)) {",
+   "replace": "if (seenBefore && lostTries < 1 && this.canRetry()) {",
+   "why": "a write that got no answer is sent again without asking the retry rules",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/sim/test/chaos-soak.test.ts"
+   ]
+  },
+  {
+   "id": "M-145",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": " && this.reenter?.(target, back) === true && sessionTries < 1",
+   "replace": " && sessionTries < 1",
+   "why": "a session frame is replayed below the ceiling without the link's owner allowing it",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-146",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": "op?.beforeSend(changing);\n      await this.settle(target);",
+   "replace": "await this.settle(target);",
+   "why": "reads keep going out after the operation was stopped",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts",
+    "packages/sim/test/chaos-soak.test.ts",
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-147",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": "return this.spent < this.budget;",
+   "replace": "return true;",
+   "why": "the link's retry budget never runs out",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/sim/test/chaos-soak.test.ts",
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-148",
+   "tier": "quick",
+   "file": "packages/core/src/pro/nrc.ts",
+   "find": "this.tainted.set(target, this.now());\n        // A lost frame",
+   "replace": "// A lost frame",
+   "why": "a late reply to a timed-out request is not waited out before the next request",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts",
+    "packages/sim/test/chaos-soak.test.ts",
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-149",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (!(i.attempt < rule.maxAttempts)) return no(",
+   "replace": "if (i.attempt >= rule.maxAttempts) return no(",
+   "why": "a count that is not a number allows another try",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-150",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (!(i.elapsedMs < i.budgetMs)) return no(",
+   "replace": "if (i.elapsedMs >= i.budgetMs) return no(",
+   "why": "a time that is not a number allows another try",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-151",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (!(s.frames <= PENDING_MAX_FRAMES)) return",
+   "replace": "if (s.frames > PENDING_MAX_FRAMES) return",
+   "why": "a pending count that is not a number keeps waiting",
+   "requirements": [
+    "SR-132"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-152",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "const r = Number.isFinite(r0) ? Math.min(1, Math.max(0, r0)) : 1;",
+   "replace": "const r = Math.min(1, Math.max(0, r0));",
+   "why": "a bad random source gives a wait that is not a number",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-153",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "this.limit = Math.max(2, num(o.limit, 4));",
+   "replace": "this.limit = Math.max(2, o.limit ?? 4);",
+   "why": "a breaker limit that is not a number never opens",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-154",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "this.max = Math.max(1, Number.isFinite(max) ? max : 30);",
+   "replace": "this.max = Math.max(1, max);",
+   "why": "an error budget that is not a number never runs out",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-155",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "plain: clip(e.plain) };",
+   "replace": "plain: e.plain };",
+   "why": "a huge error text is kept whole in the record",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-156",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "problem = await Promise.race([Promise.resolve(w.check(scope)), stuck]);",
+   "replace": "problem = await w.check(scope);",
+   "why": "a watch that never answers is never noticed",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-157",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "...(p.errorBudget !== undefined ? { budget: p.errorBudget } : {})",
+   "replace": "...(p.errorBudget ? { budget: p.errorBudget } : {})",
+   "why": "a budget of zero becomes the default",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-158",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "if (this.budget.spent) throw new ErrorBudgetSpent(",
+   "replace": "if (false as boolean) throw new ErrorBudgetSpent(",
+   "why": "a job goes on after its error budget is spent",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts",
+    "packages/core/test/pro-reliability.test.ts",
+    "packages/sim/test/chaos-soak.test.ts"
+   ]
+  },
+  {
+   "id": "M-159",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "if (trouble) this.budget.spend(c.kind);",
+   "replace": "",
+   "why": "errors do not spend the job's error budget",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts",
+    "packages/core/test/pro-reliability.test.ts",
+    "packages/sim/test/chaos-soak.test.ts"
+   ]
+  },
+  {
+   "id": "M-160",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "this.used += kind === \"dangerous\" ? 5 : 1;",
+   "replace": "this.used += 1;",
+   "why": "a dangerous error costs no more than a small one",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-161",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "return op?.breaker.open ? \"read-only\" : op?.budget.spent ? \"abort\" : undefined;",
+   "replace": "return undefined;",
+   "why": "the second try of a write goes out after the circuit breaker or the error budget tripped",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-write-retry-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-162",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "return op?.breaker.open ? \"read-only\" : op?.budget.spent ? \"abort\" : undefined;",
+   "replace": "return op?.breaker.open ? \"read-only\" : undefined;",
+   "why": "the second try of a write ignores a spent error budget",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-write-retry-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-163",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (/response-pending/.test(t)) return build(\"pending\", \"The wait ended without an answer.\");",
+   "replace": "",
+   "why": "a pending storm that was given up on is asked again like a lost frame",
+   "requirements": [
+    "SR-132"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-164",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (t.includes(label)) return build(nrcClass(n), undefined, n);",
+   "replace": "if (false) return build(nrcClass(n), undefined, n);",
+   "why": "a dangerous refusal named in text that also says timeout is classed as a timeout",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   }
  ]

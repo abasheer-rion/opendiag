@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-14",
+ "verdict": "approve",
+ "critical_files_sha256": "144b956128254192b985196e9a877d566cdde1ec10c99af66dced75e0738581e",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": true,
+  "soak_note": "true means: the chaos soaks and the default-size assist soak pass. NOT clean: the full-size assist soak fails at run 152 on main as well (see LIMITS.md). Details: pnpm sim:smoke: 2377 actions, 0 violations, 0 car problems. Chaos soak: 1500 runs on the first version (274250 wire requests, 0 problems) and 400 runs on the fixed one (0 problems). Assist soak, default size: 20 clean and 40 trouble runs pass. Full size (100 clean pass, 200 trouble FAIL at run 152, corrupt+link-drop after restart 1: a block that is neither the saved nor the intended value was written). The same failure happens on main a9ad6d9 and on the builder commit, so this change did not cause it. Not analysed. Written in LIMITS.md and told to the lead. Mutation quick set, 2 slices: 161 run, 161 killed, 0 survived. Golden wire, 3 slices: pass. Tests, 3 slices: 1865 pass, 0 fail, 0 skipped."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: read every request call site in the diff. GuardedLink's session re-entry sent a frame straight to the inner link, below the ceiling (finding F-1). Fixed: it only goes out when the link's owner passes a reenter check, and the production session passes none. The retried write goes through the armed link again, so the ceiling sees both frames (pro-write-retry tests). The gate's arming-sites check passes.",
+  "AC-02": "attacked: the re-entry replayed an extended-session frame (10 03) with no grant, after the job that held the grant had ended. Test: a read refused for the wrong session sends no second session frame. Fixed (F-1).",
+  "AC-03": "attacked: the second try of a write uses the same armed link, module and block as the first (read coding.ts); it reads the job's own saved block, not a stored one. No new path from one module's grant to another.",
+  "AC-04": "n/a: the retry code keeps nothing between jobs. The second try uses the job's own backup text and plan; the session re-entry memory is per link and now never used without the owner's check.",
+  "AC-05": "attacked: a second try after the breaker tripped or the budget was spent still went out (F-2). Fixed with the write passing a stopped check. Time left on the permission is checked (more than 10 s) but its mutant could not be killed on the simulator (open, S3, O-3).",
+  "AC-06": "attacked: two hung or overlapping watch checks (F-5: a check that never answers was never reported; fixed, timer always cleared); Cancel against the second try goes through the lock and in-flight check, which has no direct test (open, S3, O-3).",
+  "AC-07": "attacked: late-landing write at three different moments (a write lost whose bytes reach the module after the engine's first read, at read 1, 2 and 3): the outcomes were done (module holds the new value), done, and rollback-failed (told plainly, run recovery). The report matched the module in all three. One path could not be reproduced: a read after a not-committed write that shows the new value would be reported as put back (open, S3, O-4).",
+  "AC-08": "attacked: every refusal code 0 to 255 on every kind of request, damaged replies, 0x78 and busy storms (chaos sweeps), two soaks (1500 runs on the first version, 400 on the fixed one): 0 blind repeats of a write. Mutant: drop the retry-rule check on a lost write: killed by the chaos suite (M-144). Found F-2 (second try after a trip).",
+  "AC-09": "attacked: duplicates, late, reordered, cut, flipped and overlong replies in the chaos sweeps and soaks: none taken as an answer. Found F-4: a pending storm that was given up on was classed a timeout and the read sent again; fixed.",
+  "AC-10": "attacked: the liar-ack and liar-echo faults ran in 1500 plus 400 soak runs with no violation. LIMITS.md already says a module that lies consistently cannot be told apart; unchanged.",
+  "AC-11": "attacked: error text that names a low or high voltage refusal and also says timeout was classed as a timeout and a read-back differing from the write was described as no change (F-4, F-8). Fixed. Voltage-sag faults run in the soak.",
+  "AC-12": "n/a: no restore code changed. A test shows a put-back is not held up by a spent budget or a tripped breaker.",
+  "AC-13": "n/a: no vault, mirror or disk code in the diff. The journal and record are in memory and cut to 400 characters a line (F-6).",
+  "AC-14": "n/a: no module added to a write or clear list. The second try writes the same block as the first.",
+  "AC-15": "attacked: no key or seed frame is sent by any retry code (read all call sites). Text such as security access denied plus timeout was classed transient (F-4); now stops. Codes 0x33, 0x35, 0x36, 0x37 are never retried by class (sweep).",
+  "AC-16": "n/a: link kind is not touched.",
+  "AC-17": "n/a: Real car mode code is untouched. The second try runs inside the same job that Real car mode already allowed.",
+  "AC-18": "attacked: the second try re-checks the car's lock and the in-flight checks through a guard whose mutant could not be killed on the simulator (open, S3, O-3).",
+  "AC-19": "attacked: read every plain sentence the engine can show. Three overclaimed (nothing about the car changed after an outside request; a read that showed no change; a session re-entry that did not happen). Fixed with a test that bans safe, guarantee, repaired and those phrases (F-8). One report path left open (O-4).",
+  "AC-20": "n/a: no channel or preload change. The existing test that every channel is on the operations list passes.",
+  "AC-21": "n/a: no listener or origin check in the diff.",
+  "AC-22": "attacked: the journal and the record carry class names, counts and a 400-character piece of error text; frame bytes of secret services stay hidden by the frame log, which is unchanged. No key, seed or token text added.",
+  "AC-23": "n/a: no data pack touched.",
+  "AC-24": "attacked: none of my edits loosens a limit, list or test; all tighten (stops written so NaN stops, budget 0 is 1, breaker and budget wired in). I reviewed the builder's loosenings and name them below: the two changed mutants keep the same intent, the nightly job and CI contract entry match the other soak jobs, the two simulator scan exceptions only forward to a link the simulator wraps.",
+  "AC-25": "attacked: 8 of the 9 first red-team tests failed on the first version (the ninth, the stopped-operation test, passed and was kept as a guard); the two write tests fail without the stopped check (M-161, M-162). 21 new mutants, all killed in the quick run. Found that the chaos 0x78 check tests a helper no production code calls (open, S3, O-1) and that chaos rule 5 was a comment only (O-5).",
+  "AC-26": "attacked: link-security edits session.ts and safe-link.ts. I touched neither. GuardedLink in nrc.ts gained an optional reenter option: the lead should tell link-security, since a link built with it must pass a ceiling check for that frame.",
+  "AC-27": "attacked: the chaos wire is kinder than a car where it answers every read-back at once; LIMITS.md says so. The simulator cannot reach the second-try guards (O-3).",
+  "AC-28": "attacked: the design page and LIMITS.md say what the code does after these fixes (the wrong-session row, the red team table, the open items). No site copy touched.",
+  "AC-29": "attacked: the new simulator call sites in chaos.ts only forward to the link they wrap and are in the sim package; the arming-sites and channels checks pass.",
+  "AC-30": "attacked: every new test imports test from node:test, calls production code and asserts things that fail on the old code; the trace run saw them pass.",
+  "AC-31": "attacked: widened lists in the whole change are named under loosenings: CI contract, two changed mutants, one reviewer, two scan exceptions, one workflow.",
+  "AC-32": "attacked: read the nightly chaos-soak job: same pinned action SHAs as its neighbours, no if, no continue-on-error, no || true, 120 minute limit, read-only default token unchanged. Not run on GitHub.",
+  "AC-33": "attacked: independent-review-agent-14 was registered in its own earlier commit (0e9f238) before this record. Authors and committers are Ayan Basheer only. The gate can prove only the name and the history.",
+  "AC-34": "n/a: nothing under packages/site/src/coder changed.",
+  "AC-35": "attacked: numbers that are not numbers (NaN) as attempt, elapsed time, budget, count, limit and random value; negative and huge attempts; a watch that never answers; a message of 5 million characters; a clock that goes back is clamped to zero by the scope's elapsed time. Found and fixed F-3, F-5, F-6."
+ },
+ "loosenings": {
+  "ci-contract-changed": "the nightly gets one more job, chaos-soak, with the same install steps as the other soak jobs; read the contract entry and the workflow and they match",
+  "workflow-changed:.github/workflows/nightly.yml": "adds the chaos-soak job only: pinned action SHAs identical to the neighbouring jobs, a 120 minute limit, no if and no continue-on-error",
+  "mutant-changed:M-063": "the builder changed the code line it mutates; the new mutant makes every request count as a read, which retries a change after a lost frame, same intent and the chaos suite kills it",
+  "mutant-changed:M-064": "the builder changed the code line it mutates (a second check was added); the mutant still removes the guard and is killed by the same tests",
+  "scan-allow-added:constructor:GuardedLink:packages/sim/src/chaos.ts": "the simulator package builds a GuardedLink over scripted modules for its sweeps; it never touches a real transport",
+  "scan-allow-added:request_sites:packages/sim/src/chaos.ts": "the chaos injector and sweeps call request on a link they wrap, in the sim package only, over simulated or scripted modules",
+  "reviewer-added:independent-review-agent-14": "a fresh reviewer identity is needed because earlier ids reviewed earlier changes; registered in its own earlier commit 0e9f238 and the owner confirms it in the pull request"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S2",
+   "text": "A read refused for the wrong session replayed an earlier session frame (extended session) straight to the adapter, below the ceiling, with no grant and after the job that held it had ended. Fixed: the frame is replayed only when the link's owner passes a reenter check; the production session passes none.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-131] a read refused for the wrong session never sends a session frame the ceiling has not seen, unless the owner of the link allows that frame"
+  },
+  {
+   "id": "F-2",
+   "severity": "S2",
+   "text": "The second try of a write went out after the circuit breaker tripped or the error budget was spent. The stop check was in the retry helper and was never wired in. Fixed in coding.ts.",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-write-retry-redteam.test.ts::[SR-133] a tripped circuit breaker stops the second try of a write, and the saved copy still goes back"
+  },
+  {
+   "id": "F-3",
+   "severity": "S2",
+   "text": "A number that is not a number (attempt, elapsed time, budget, pending count, breaker limit, error budget) made every stop comparison false, so the stop never came; a bad random value gave a wait that is not a number. Fixed: stops are written as not-below, limits fall back to defaults, a bad wait is the longest.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-131] a number that is not a number never opens the door to another try"
+  },
+  {
+   "id": "F-4",
+   "severity": "S2",
+   "text": "A pending storm that was given up on was classed a timeout and the read sent again; error text naming a security, voltage or programming refusal and also the word timeout was classed transient. Fixed: pending give-up is never asked again, named refusals win.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-131][SR-132] words that name a dangerous or owner-only refusal win over the word timeout, and a pending storm that gave up is not asked again"
+  },
+  {
+   "id": "F-5",
+   "severity": "S2",
+   "text": "A watch whose check never returned was never reported (its busy flag stayed set), so a fatal watch could silently stop watching. Fixed: a check that does not answer in time is a problem of its own, timer always cleared.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-134] a watch that never answers is a problem, and a fatal one still stops the operation"
+  },
+  {
+   "id": "F-6",
+   "severity": "S2",
+   "text": "A refused step with a very large error text was kept whole in up to 200 journal lines, the frame log sink and the abort reason. Fixed: each message is cut to 400 characters.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-134] a refused step with a huge message cannot fill memory: the record keeps a short piece of it"
+  },
+  {
+   "id": "F-7",
+   "severity": "S3",
+   "text": "An error budget of 0 became the default of 30. Fixed.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-134] a budget of zero is the smallest budget, not the default"
+  },
+  {
+   "id": "F-8",
+   "severity": "S3",
+   "text": "Plain words overclaimed: nothing about the car changed after a request outside the runner; a read showed no change when the read-back merely differed; a session re-entry that does not happen. Fixed and banned by a test.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-reliability-redteam.test.ts::[SR-130] the plain words never claim more than happened: no promise of safety, no repair, no guarantee"
+  },
+  {
+   "id": "O-1",
+   "severity": "S3",
+   "text": "The chaos check of 0x78 storms tests the helper pendingPatience, which no production code calls. The real caps are in link.ts and tested there. The DoIP transport (not used by Pro) has a count cap and no total time cap.",
+   "status": "accepted"
+  },
+  {
+   "id": "O-2",
+   "severity": "S3",
+   "text": "Closing the app releases the lock and writing and does not wait for a running job to put the saved copy back. The next start finds the open journal entry and offers to finish it.",
+   "status": "accepted"
+  },
+  {
+   "id": "O-3",
+   "severity": "S3",
+   "text": "The second-try guards (car lock, time left on the permission, a read showing something else) cannot be reached on the simulator, because the lab engine's own put-back ends the job first. Their mutants were dropped, not killed. Also: the link's retry budget of 12 never refills in one connection, and a refusal clears the breaker's run so a timeout-then-refusal pattern is stopped by the error budget of 30, not the breaker.",
+   "status": "accepted"
+  },
+  {
+   "id": "O-4",
+   "severity": "S3",
+   "text": "If a read after a not-committed write showed the new value, the job would say the saved copy was put back. Not reproduced in three timings; the engine's own rollback checks first.",
+   "status": "accepted"
+  },
+  {
+   "id": "O-5",
+   "severity": "S3",
+   "text": "Chaos rule 5 (nothing but a put-back after the breaker opens) was a comment, not a check. The two write tests cover the second try only.",
+   "status": "accepted"
+  }
+ ]
+}

@@ -40,6 +40,16 @@ Written plainly. Passing the gate means the rules held on the simulator and in t
 - The circuit breaker and the error budget stop a job at the next step. Inside one write step the lab engine's own fault and put-back path applies.
 - The protocol runner wraps the calls that come through the Pro dispatcher. A caller that skips it is counted on the link, not stopped.
 
+### Found by the independent red team of the reliability engine (agent 14), left open
+
+- The chaos check of "response pending" storms tests the helper `pendingPatience`, which no production code calls. The real caps are in `link.ts` (100 answers, 30 s) and are tested in `link.test.ts`. The DoIP transport (`net.ts`, not used by Pro) caps the count but has no total time cap.
+- Closing the app stops the car's lock and writing, and does not wait for a running job to put the saved copy back. The next start finds the open journal entry and offers to finish it (the Finish an earlier write call).
+- The link's retry budget (12) is for the life of one connection and never refills. After that, reads are not asked again until the next connection.
+- A refusal from a module ("no") counts as a sign the module is talking and clears the breaker's run for that request. A module that alternates a timeout with a refusal is stopped by the error budget (30) and not by the breaker.
+- A second try of a write has guards (car lock, time left on the permission, a read of "something else") that the simulator cannot reach, because the lab engine's own put-back ends the job first. Their mutants were dropped, not killed.
+- The full assist soak (`OPENDIAG_FULL_SOAK=1 node --test packages/sim/test/assist-soak.test.ts`, 200 trouble runs) fails at run 152 ("corrupt+link-drop", after restart 1: a block that is neither the saved nor the intended value was written). It fails the same way on main (a9ad6d9) and on the reliability commit, so this change did not cause it. Not analysed: the judge compares each write with the block the run started from, so it may be a judge limit after a restart, or a real recovery gap. The nightly runs it. Needs an owner decision.
+- Chaos rule 5 ("after the breaker opens, nothing but a put-back is sent") is not checked by the soak. It is checked by `pro-write-retry-redteam.test.ts` for the second try of a write.
+
 ## Not yet done
 
 - A runtime never-list at the lowest transport (a last refusal of the dangerous service ids even if every layer above is wrong). Not built: the transports are in several packages and each needs its own review.

@@ -1220,6 +1220,9 @@ The app shall: A read shall be asked again only within the table (busy up to thr
   - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a busy module is waited for`
   - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a battery that fell after the failure`
   - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a module that stays busy is asked once more`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-131] a read refused for the wrong session`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-131] a number that is not a number`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-131] after a request timed out`
 
 ### SR-132 (reliability, tested)
 
@@ -1230,6 +1233,7 @@ The app shall: A module that keeps saying 'still working' shall be waited for in
 - Tests: 
   - `packages/core/test/pro-reliability.test.ts::[SR-132] 0x78 patience`
   - `packages/sim/test/chaos-soak.test.ts::[SR-132] response pending storms`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-132] a count that is not a number`
 
 ### SR-133 (reliability, tested)
 
@@ -1242,6 +1246,10 @@ The app shall: Repeated identical failures shall open a circuit breaker that sto
   - `packages/core/test/pro-reliability.test.ts::[SR-130][SR-133] guarded link: every failure is written`
   - `packages/core/test/pro-reliability.test.ts::[SR-133] a tripped breaker or a spent budget stops a job`
   - `packages/core/test/pro-reliability.test.ts::[SR-133] a module that answers no is talking`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-133] a limit that is not a number`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-133] a job stops between steps`
+  - `packages/desktop/test/pro-write-retry-redteam.test.ts::[SR-133] a tripped circuit breaker stops the second try`
+  - `packages/desktop/test/pro-write-retry-redteam.test.ts::[SR-133] a spent error budget stops the second try`
 
 ### SR-134 (reliability, tested)
 
@@ -1259,3 +1267,7 @@ The app shall: Every call from the Pro window shall run inside one protocol runn
   - `packages/desktop/test/pro-runner.test.ts::[SR-134] runner: reads the window can start`
   - `packages/desktop/test/pro-runner.test.ts::[SR-134] runner: a call that fails leaves a plain line`
   - `packages/sim/test/chaos-soak.test.ts::[SR-130][SR-131][SR-133][SR-134] chaos soak`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-134] a refused step with a huge message`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-134] a watch that never answers`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-134] a budget of zero`
+  - `packages/core/test/pro-reliability-redteam.test.ts::[SR-134] once an operation is stopped`

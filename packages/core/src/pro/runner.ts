@@ -63,9 +63,14 @@ export interface Watchdog {
   check(scope: OperationScope): string | undefined | Promise<string | undefined>;
   /** A problem stops the operation: no new request is sent except the put-back. */
   fatal?: boolean;
+  /** A check that has not answered by then is a problem of its own. Default: three times `everyMs`, at least 5 seconds. */
+  maxCheckMs?: number;
 }
 
 export const MAX_EVENTS = 200;
+/** Longest piece of any one message the record keeps. An error text from outside can be any size. */
+export const MAX_TEXT = 400;
+const clip = (t: string): string => (t.length > MAX_TEXT ? `${t.slice(0, MAX_TEXT)}...` : t);
 
 let nextId = 1;
 
@@ -110,7 +115,7 @@ export class OperationScope {
   }
 
   private push(e: Omit<JournalEvent, "n" | "atMs">, quiet = false): void {
-    const ev: JournalEvent = { n: ++this.n, atMs: Math.round(this.elapsedMs()), ...e };
+    const ev: JournalEvent = { n: ++this.n, atMs: Math.round(this.elapsedMs()), ...e, plain: clip(e.plain) };
     if (this.events.length < MAX_EVENTS) this.events.push(ev);
     else this.droppedEvents++;
     if (quiet) return;
@@ -165,8 +170,8 @@ export class OperationScope {
   /** Stops the operation: no new request goes out except a put-back. */
   abort(reason: string): void {
     if (this.aborted === undefined) {
-      this.aborted = reason;
-      this.problems.push(reason);
+      this.aborted = clip(reason);
+      this.problems.push(this.aborted);
     }
   }
   get abortReason(): string | undefined {
@@ -251,7 +256,13 @@ export interface Done<T> {
   happened: WhatHappened;
 }
 
-const msgOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const msgOf = (e: unknown): string => {
+  try {
+    return clip(e instanceof Error ? e.message : String(e));
+  } catch {
+    return "an error that cannot be written down";
+  }
+};
 
 function finish(scope: OperationScope, p: Protocol<unknown>, f: { end: OperationEnd; pre: WhatHappened["preflight"]; post: WhatHappened["postflight"]; cleanups: WhatHappened["cleanups"] }): WhatHappened {
   const lines = scope.lines();
@@ -289,7 +300,7 @@ function finish(scope: OperationScope, p: Protocol<unknown>, f: { end: Operation
  */
 export async function runProtocol<T>(p: Protocol<T>): Promise<Done<T>> {
   const parent = store.getStore();
-  const scope = parent && !parent.implicit ? parent : new OperationScope({ kind: p.kind, label: p.label, ...(p.now ? { now: p.now } : {}), ...(p.breaker ? { breaker: p.breaker } : {}), ...(p.errorBudget ? { budget: p.errorBudget } : {}), ...(p.sink ? { sink: p.sink } : {}) });
+  const scope = parent && !parent.implicit ? parent : new OperationScope({ kind: p.kind, label: p.label, ...(p.now ? { now: p.now } : {}), ...(p.breaker ? { breaker: p.breaker } : {}), ...(p.errorBudget !== undefined ? { budget: p.errorBudget } : {}), ...(p.sink ? { sink: p.sink } : {}) });
   const joined = scope === parent;
   const timers: ReturnType<typeof setInterval>[] = [];
   let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -310,8 +321,20 @@ export async function runProtocol<T>(p: Protocol<T>): Promise<Done<T>> {
           busy = true;
           void (async () => {
             try {
-              const problem = await w.check(scope);
-              if (problem) hit(w, problem);
+              // A check that never answers is itself a problem. Its timer is always cleared.
+              const limit = w.maxCheckMs ?? Math.max(5_000, 3 * w.everyMs);
+              let timer: ReturnType<typeof setTimeout> | undefined;
+              const stuck = new Promise<string>((r) => {
+                timer = setTimeout(() => r(`the watch did not answer within ${Math.round(limit / 100) / 10} seconds`), Math.max(1, limit));
+                timer.unref?.();
+              });
+              let problem: string | undefined;
+              try {
+                problem = await Promise.race([Promise.resolve(w.check(scope)), stuck]);
+              } finally {
+                clearTimeout(timer);
+              }
+              if (problem) hit(w, clip(String(problem)));
             } catch (e) {
               hit(w, `the watch itself failed: ${msgOf(e)}`);
             } finally {

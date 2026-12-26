@@ -75,7 +75,7 @@ export const RULES: Readonly<Record<FailureClass, FailureRule>> = Object.freeze(
   "attempts-exceeded": R("dangerous", false, 1, 0, 0, "Too many unlock attempts. The module may lock for a while.", "It stopped and handed this to you."),
   "delay-required": R("dangerous", false, 1, 0, 0, "The module wants a wait before another unlock attempt.", "It stopped. It never keeps trying."),
   programming: R("dangerous", false, 1, 0, 0, "The module reported a problem with a transfer or programming step.", "It stopped, put the saved copy back where it could, and handed this to you."),
-  "wrong-session": R("transient", true, 2, 100, 400, "The module was not in the right session for this.", "It went back into the one session this job is already allowed to use, once, and then checked again before anything else."),
+  "wrong-session": R("transient", true, 2, 100, 400, "The module was not in the right session for this.", "A read is only sent again inside a session its own owner allows. Otherwise it stopped and said so."),
   "engine-condition": R("needs-owner", false, 1, 0, 0, "The module says the engine is running, not running or at the wrong speed for this.", "It stopped. Fix the cause, then start again."),
   "speed-condition": R("needs-owner", false, 1, 0, 0, "The module says the car is moving too fast or too slow for this.", "It stopped. Fix the cause, then start again."),
   "temperature-condition": R("needs-owner", false, 1, 0, 0, "The module says it is too hot or too cold for this.", "It stopped. Let the car settle, then start again."),
@@ -95,14 +95,14 @@ export const RULES: Readonly<Record<FailureClass, FailureRule>> = Object.freeze(
   "duplicate-reply": R("transient", true, 3, 50, 400, "The same answer arrived twice.", "The copy was not trusted. A read was asked again."),
   "out-of-order-reply": R("transient", true, 3, 50, 400, "An answer arrived that belongs to another request.", "It was not trusted. A read was asked again."),
   "stale-reply": R("transient", true, 3, 50, 400, "An old answer arrived late.", "It was not trusted. A read was asked again after the module was left quiet."),
-  "adapter-disconnect": R("dangerous", false, 1, 0, 0, "The adapter or cable was disconnected.", "It stopped. If a change was under way the car is read again and the saved copy is put back when the link returns."),
+  "adapter-disconnect": R("dangerous", false, 1, 0, 0, "The adapter or cable was disconnected.", "It stopped. If a change was under way, it tries to read the car again and put the saved copy back when the link returns."),
   "bus-off": R("dangerous", false, 1, 0, 0, "The car's network went quiet or was shut off by an error.", "It stopped. Nothing more was sent."),
   "low-voltage": R("dangerous", false, 1, 0, 0, "The battery voltage fell under the lowest allowed value.", "It stopped writing and put the saved copy back where it could. Connect a charger."),
   "ecu-reset": R("dangerous", false, 1, 0, 0, "The module restarted by itself in the middle of the job.", "It stopped, read the module again and put the saved copy back if it holds a changed value."),
-  "tester-present-lapse": R("transient", true, 2, 100, 400, "The module dropped out of its session because it was not kept awake in time.", "It re-entered the session this job already uses, once, and checked again before anything else."),
+  "tester-present-lapse": R("transient", true, 2, 100, 400, "The module dropped out of its session because it was not kept awake in time.", "A read is only sent again inside a session its own owner allows. Otherwise it stopped and said so."),
   "circuit-open": R("dangerous", false, 1, 0, 0, "The same failure happened again and again, so the app stopped trying.", "It dropped to read only and handed this to you."),
   "error-budget": R("dangerous", false, 1, 0, 0, "Too many things went wrong in this job.", "It stopped the job and put the saved copy back where it could."),
-  "runner-bypass": R("dangerous", false, 1, 0, 0, "A request tried to reach the car outside a protected operation.", "It was noted. Nothing about the car changed because of it."),
+  "runner-bypass": R("dangerous", false, 1, 0, 0, "A request tried to reach the car outside a protected operation.", "It was counted and written down. The request had already gone out, so check what the car holds."),
   unknown: R("permanent", false, 1, 0, 0, "Something went wrong that the app does not recognise.", "It was treated as permanent, so it stopped and did not ask again."),
 });
 
@@ -203,6 +203,13 @@ export function classifyError(e: unknown): Classified {
     // A refusal that was turned into text on the way (a job's reason) still says its code.
     const m = /negative response to 0x[0-9a-f]{1,2}: 0x([0-9a-f]{1,2})\b/i.exec(text);
     if (m) return build(nrcClass(parseInt(m[1] as string, 16)), undefined, parseInt(m[1] as string, 16));
+    // A module that kept saying "still working" and was given up on is not asked the same thing again.
+    if (/response-pending/.test(t)) return build("pending", "The wait ended without an answer.");
+    // Words that name a refusal needing the owner, or a dangerous one, win over the word "timeout" in the same text.
+    for (const n of [0x33, 0x35, 0x36, 0x37, 0x70, 0x71, 0x72, 0x73, 0x92, 0x93, 0x22]) {
+      const label = (NRC_NAMES_ALL[n] as string).toLowerCase();
+      if (t.includes(label)) return build(nrcClass(n), undefined, n);
+    }
     if (name === "ReplyMismatch") return build("out-of-order-reply");
     if (name === "CircuitOpen") return build("circuit-open");
     if (name === "ErrorBudgetSpent") return build("error-budget");
@@ -214,7 +221,7 @@ export function classifyError(e: unknown): Classified {
       return build("frame-garbled");
     }
     // A write that got no answer, then a read that showed the old value: the write did not take. For retry purposes it is an unconfirmed write.
-    if (/read-back of 0x[0-9a-f]+ differs from what was written/.test(t)) return build("timeout", "The write was not confirmed and a read afterwards showed no change.");
+    if (/read-back of 0x[0-9a-f]+ differs from what was written/.test(t)) return build("timeout", "The write was not confirmed: the module did not hold the new value when it was read back. What it holds now is checked before anything is sent again.");
     if (/checksum|crc|bcc/.test(t)) return build("checksum");
     if (/bus.?off|bus is off/.test(t)) return build("bus-off");
     if (/low voltage|battery voltage fell|voltage too low/.test(t)) return build("low-voltage");
@@ -290,10 +297,13 @@ export function jitterSource(seed: number): () => number {
 
 /** The wait before ask number `attempt` (1 is the first ask again). Doubles, is capped, and is jittered between half and full. Never over the cap. */
 export function backoffMs(rule: Pick<FailureRule, "baseMs" | "capMs">, attempt: number, rand: () => number = Math.random): number {
-  if (rule.baseMs <= 0 || rule.capMs <= 0) return 0;
-  const exp = Math.min(rule.capMs, rule.baseMs * 2 ** Math.max(0, Math.min(30, attempt - 1)));
-  const r = Math.min(1, Math.max(0, rand()));
-  return Math.min(rule.capMs, Math.round(exp / 2 + (exp / 2) * r));
+  if (!(rule.baseMs > 0) || !(rule.capMs > 0)) return 0;
+  // A number that is not a number (NaN) must never give a wait that is not a number: the first ask counts, and a bad random is the longest wait.
+  const step = Number.isFinite(attempt) ? Math.max(0, Math.min(30, attempt - 1)) : attempt === Infinity ? 30 : 0;
+  const exp = Math.min(rule.capMs, rule.baseMs * 2 ** step);
+  const r0 = rand();
+  const r = Number.isFinite(r0) ? Math.min(1, Math.max(0, r0)) : 1;
+  return Math.max(0, Math.min(rule.capMs, Math.round(exp / 2 + (exp / 2) * r)));
 }
 
 /* ------------------------------------------------------------------ the retry decision */
@@ -350,8 +360,9 @@ export function decideRetry(i: RetryInput): RetryDecision {
   if (rule.kind === "dangerous") return no("escalate", `${rule.plain} It is not asked again.`);
   if (rule.kind === "needs-owner") return no("stop", `${rule.plain} It is not asked again until it is fixed.`);
   if (!rule.retry) return no("stop", `${rule.plain} Asking again would give the same answer.`);
-  if (i.attempt >= rule.maxAttempts) return no("stop", `${rule.plain} It was asked ${i.attempt} ${i.attempt === 1 ? "time" : "times"}, which is the most allowed.`);
-  if (i.elapsedMs >= i.budgetMs) return no("stop", `${rule.plain} The time allowed for this request is used up.`);
+  // Written as "not below" so that a number that is not a number (NaN) stops instead of asking again.
+  if (!(i.attempt < rule.maxAttempts)) return no("stop", `${rule.plain} It was asked ${i.attempt} ${i.attempt === 1 ? "time" : "times"}, which is the most allowed.`);
+  if (!(i.elapsedMs < i.budgetMs)) return no("stop", `${rule.plain} The time allowed for this request is used up.`);
   const wait = Math.min(backoffMs(rule, i.attempt, i.rand ?? Math.random), Math.max(0, i.budgetMs - i.elapsedMs));
   const session = i.cls === "wrong-session" || i.cls === "tester-present-lapse";
   if (session && i.sessionAllowed !== true) return no("stop", `${rule.plain} The session it needs is not one this job is allowed to use, so it stopped.`);
@@ -381,8 +392,8 @@ export interface PatienceState {
 
 /** Whether to keep waiting after another "response pending". The request is never sent a second time. */
 export function pendingPatience(s: PatienceState): { wait: boolean; why: string } {
-  if (s.frames > PENDING_MAX_FRAMES) return { wait: false, why: `The module said it was still working ${s.frames} times in a row. That is more than allowed, so the wait ended.` };
-  if (s.waitedMs >= PENDING_MAX_MS) return { wait: false, why: `The module kept us waiting ${Math.round(s.waitedMs / 1000)} seconds. That is more than allowed, so the wait ended.` };
+  if (!(s.frames <= PENDING_MAX_FRAMES)) return { wait: false, why: `The module said it was still working ${s.frames} times in a row. That is more than allowed, so the wait ended.` };
+  if (!(s.waitedMs < PENDING_MAX_MS)) return { wait: false, why: `The module kept us waiting ${Math.round(s.waitedMs / 1000)} seconds. That is more than allowed, so the wait ended.` };
   return { wait: true, why: "The module is still working. Waiting. The request is not sent again." };
 }
 
@@ -415,8 +426,10 @@ export class CircuitBreaker {
   private openWhy: string | undefined;
 
   constructor(o: { limit?: number; totalLimit?: number } = {}) {
-    this.limit = Math.max(2, o.limit ?? 4);
-    this.totalLimit = Math.max(2, o.totalLimit ?? 12);
+    // A limit that is not a number would never be reached: it falls back to the default.
+    const num = (v: number | undefined, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+    this.limit = Math.max(2, num(o.limit, 4));
+    this.totalLimit = Math.max(2, num(o.totalLimit, 12));
   }
   get open(): boolean {
     return this.openWhy !== undefined;
@@ -450,7 +463,7 @@ export class ErrorBudget {
   readonly max: number;
   private used = 0;
   constructor(max = 30) {
-    this.max = Math.max(1, max);
+    this.max = Math.max(1, Number.isFinite(max) ? max : 30);
   }
   spend(kind: FailureKind): number {
     this.used += kind === "dangerous" ? 5 : 1;
