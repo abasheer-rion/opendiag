@@ -53,3 +53,28 @@ Result, measured by running the same attacks against the first version of the ga
 - A reviewer or author spelled with letters from another alphabet that look the same (Cyrillic e for Latin e) is a different, unregistered name. Unregistered reviewers are refused; a lookalike author is not folded.
 - Reviewer identity is a name. The real lock is GitHub branch protection, not yet read.
 - Cross-file reachability for read channels is not followed.
+
+## Link security red team (branch `link-security`)
+
+Task: get a wrong answer, a wrong adapter, a wrong address or a foreign call past the link. Each scenario is replayed by a test, and by a mutant that removes the control. None of this has met a real adapter or car.
+
+| Scenario | Control | Replayed by | Mutant |
+|---|---|---|---|
+| Spoofed responder: a frame from a module we never asked | Unknown source is flagged and never given to a request | `link-anomaly.test.ts` (never asked) | M-133 |
+| Spoofed tester: a frame that says it is from this Mac | Flagged | `link-anomaly.test.ts` (claims to come from this computer) | M-136 |
+| Two different answers to one question, in one packet or one after the other | Link closed, request fails, never retried | `link-anomaly.test.ts` (two different answers; a different second answer) | M-134 |
+| Impossible value (car number of control bytes, empty or oversized answer, negative answer with no code) | Refused, never retried | `link-trust.test.ts`, `link-anomaly.test.ts` | M-132, M-135 |
+| Adapter swap: another adapter or car on a known address | Refused until the owner says yes; nothing sent to a module | `pro-link-security.test.ts` (different car or adapter) | M-130, M-140 |
+| Adapter and car name different cars | Refused | `pro-link-security.test.ts`, `link-trust.test.ts` | M-131 |
+| Car changes mid-session | Re-read before each write job; link closed | `pro-link-security.test.ts` (mid-session) | M-139, M-142 |
+| DNS rebinding: a name that answers local, then public, or mixes both | Names refused in the app; a resolver, if ever used, runs once and every answer must pass | `link-trust.test.ts` (pinning) | M-128 |
+| Connect to a public address, loopback, a wrong port, IPv4-mapped or unique-local IPv6 | Refused before any socket opens | `link-anomaly.test.ts`, `link-trust.test.ts`, `pro-link-security.test.ts` | M-127, M-137, M-141 |
+| Two networks reach the adapter (a VPN, a second adapter) | Refused unless the owner names one; bound to the one chosen | `link-trust.test.ts`, `pro-link-security.test.ts` | M-129 |
+| Malicious page talking to a local port | The app listens for nothing; the preview helper checks Host and Origin | `link-security-scan.test.ts`, `pro-electron-hardening.test.ts` | none (source scan) |
+| IPC from a foreign frame, sub-frame or other scheme and host | Sender check | `pro-electron-hardening.test.ts` | M-143 |
+| Odd argument shapes on every channel, prototype tricks | Each channel parses its own shape | `pro-electron-hardening.test.ts` | none (existing parse tests) |
+| Path traversal through the page address, or a symbolic link as the backup file | Resolved inside the app folder only; symbolic links refused | `pro-electron-hardening.test.ts`, `pro-link-security.test.ts` | M-144, M-145 |
+| Link warning while a write job is armed | Disarm, Real car mode off, notice red, guard refuses the next step | `pro-link-security.test.ts` (a warning from the link) | M-138, M-137 |
+| Poisoned lockfile, moving action tag, install script, git dependency | Scan test on the lockfile, workflows and manifests | `link-security-scan.test.ts` | none (source scan) |
+
+Still escapes (see `docs/design/pro-link-security.md`): a device that forwards every frame unchanged, a first connection to a rogue adapter that relays honestly, a module that lies plausibly, a missing timing rule (no car timings measured).

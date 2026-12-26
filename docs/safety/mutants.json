@@ -17,7 +17,9 @@
   "packages/core/src/pro/vault.ts",
   "packages/core/src/pro/frame-log.ts",
   "packages/core/src/pro/nrc.ts",
-  "packages/desktop/src/pro/update.ts"
+  "packages/desktop/src/pro/update.ts",
+  "packages/core/src/link-trust.ts",
+  "packages/core/src/link.ts"
  ],
  "mutants": [
   {
@@ -1852,6 +1854,274 @@
    ],
    "tests": [
     "packages/sim/test/clear-sweep-lead.test.ts"
+   ]
+  },
+  {
+   "id": "M-127",
+   "tier": "quick",
+   "file": "packages/core/src/link-trust.ts",
+   "find": "if (c === \"public\") return \"that address is not on your local network",
+   "replace": "if (c === \"never\") return \"that address is not on your local network",
+   "why": "a public address is accepted as an adapter",
+   "requirements": [
+    "SR-120"
+   ],
+   "tests": [
+    "packages/core/test/link-trust.test.ts",
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-128",
+   "tier": "quick",
+   "file": "packages/core/src/link-trust.ts",
+   "find": "  for (const ip of ips) {\n    const why",
+   "replace": "  for (const ip of ips.slice(0, 1)) {\n    const why",
+   "why": "a name with one local and one public answer is accepted (rebinding)",
+   "requirements": [
+    "SR-120"
+   ],
+   "tests": [
+    "packages/core/test/link-trust.test.ts"
+   ]
+  },
+  {
+   "id": "M-129",
+   "tier": "quick",
+   "file": "packages/core/src/link-trust.ts",
+   "find": "if (chosen.length === 1) return",
+   "replace": "if (chosen.length >= 1) return",
+   "why": "two networks match and the first is taken without the owner choosing",
+   "requirements": [
+    "SR-120"
+   ],
+   "tests": [
+    "packages/core/test/link-trust.test.ts"
+   ]
+  },
+  {
+   "id": "M-130",
+   "tier": "quick",
+   "file": "packages/core/src/link-trust.ts",
+   "find": "if (old.vin !== undefined && now.vin !== undefined && old.vin !== now.vin)",
+   "replace": "if (false)",
+   "why": "a different car on a known address is not noticed",
+   "requirements": [
+    "SR-121"
+   ],
+   "tests": [
+    "packages/core/test/link-trust.test.ts"
+   ]
+  },
+  {
+   "id": "M-131",
+   "tier": "quick",
+   "file": "packages/core/src/link-trust.ts",
+   "find": "if (announced.vin.toUpperCase() !== vinFromCar.toUpperCase())",
+   "replace": "if (false)",
+   "why": "the adapter and the car may name different cars",
+   "requirements": [
+    "SR-121"
+   ],
+   "tests": [
+    "packages/core/test/link-trust.test.ts",
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-132",
+   "tier": "quick",
+   "file": "packages/core/src/link-trust.ts",
+   "find": "if (!unset && !body.every(PRINTABLE)) return",
+   "replace": "if (false) return",
+   "why": "a car number made of control bytes is accepted",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-trust.test.ts"
+   ]
+  },
+  {
+   "id": "M-133",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": "if (!this.contacted.has(from)) {",
+   "replace": "if (false) {",
+   "why": "a reply from a module never asked is not noticed",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-134",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": "to one request`, !same));",
+   "replace": "to one request`, false));",
+   "why": "two different answers to one request do not close the link",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-135",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": "const bad = impossibleReply(data, uds);",
+   "replace": "const bad = undefined as string | undefined;",
+   "why": "impossible answers are handed back",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-136",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": "if (from === this.tester) {",
+   "replace": "if (false) {",
+   "why": "a frame claiming to be from this computer is not noticed",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-137",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": "if (this.opts.addressPolicy) host = await pinAddress(host, port, this.opts.addressPolicy);",
+   "replace": "",
+   "why": "the link connects wherever it is told",
+   "requirements": [
+    "SR-120"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-138",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (this.secAnomaly) throw new IpcRejected(`Writing is off: ${this.secAnomaly.plain}`);",
+   "replace": "",
+   "why": "a job in flight is not stopped by a link warning",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-139",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "    this.realCar = false;\n    this.fSeriesConfirmed = false;\n    if (this.armedLink?.armed) this.armedLink.disarm(\"health\", a.plain);",
+   "replace": "    this.fSeriesConfirmed = false;\n    if (this.armedLink?.armed) this.armedLink.disarm(\"health\", a.plain);",
+   "why": "Real car mode stays on after a link warning",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-140",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (seen.state === \"changed\" && extra.acceptNewDevice !== true) {",
+   "replace": "if (false) {",
+   "why": "a changed adapter or car connects without the owner's yes",
+   "requirements": [
+    "SR-121"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-141",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (why !== undefined) {\n      this.secRefused = true;",
+   "replace": "if (false) {\n      this.secRefused = true;",
+   "why": "the session does not check the adapter address",
+   "requirements": [
+    "SR-120"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-142",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "if (v === this.carVin) return;",
+   "replace": "return;",
+   "why": "a different car number mid-session is not noticed before a write job",
+   "requirements": [
+    "SR-121"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-143",
+   "tier": "quick",
+   "file": "packages/desktop/src/security.ts",
+   "find": "frame !== null && frame !== undefined && isTopFrame && isAppUrl(frame.url)",
+   "replace": "frame !== null && frame !== undefined && isAppUrl(frame.url)",
+   "why": "a call from a frame inside the page is answered",
+   "requirements": [
+    "SR-124"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-electron-hardening.test.ts"
+   ]
+  },
+  {
+   "id": "M-144",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-disk.ts",
+   "find": "if (lstatSync(abs).isSymbolicLink())",
+   "replace": "if (false)",
+   "why": "a backup file that is a symbolic link is followed on save",
+   "requirements": [
+    "SR-124"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-145",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/history-disk.ts",
+   "find": "fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW",
+   "replace": "fsConstants.O_RDONLY",
+   "why": "a backup file that is a symbolic link is followed on open",
+   "requirements": [
+    "SR-124"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
    ]
   }
  ]

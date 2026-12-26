@@ -123,6 +123,12 @@ export interface Status {
   /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
   carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
   sim: { volts: number; rpm: number; speed: number; ignition: boolean };
+  /** The security panel: plain words, green, yellow or red. Look only. */
+  security?: SecurityPanel;
+}
+export interface SecurityPanel {
+  overall: "green" | "yellow" | "red";
+  items: { id: string; label: string; light: "green" | "yellow" | "red"; text: string }[];
 }
 export interface Feature extends ProFeature {
   values: { raw: number; label: string }[];
@@ -147,7 +153,7 @@ export interface Proposal {
 export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
 export type SimArgs = { srs?: SrsCaseId; battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
 
-export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing };
+export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing; iface?: string; acceptNewDevice?: true };
 
 export interface ProApi {
   status(): Promise<Status>;

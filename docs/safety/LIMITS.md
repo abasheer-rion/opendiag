@@ -37,3 +37,13 @@ Written plainly. Passing the gate means the rules held on the simulator and in t
 - A runtime never-list at the lowest transport (a last refusal of the dangerous service ids even if every layer above is wrong). Not built: the transports are in several packages and each needs its own review.
 - Branch rule audit has never run against GitHub.
 - Actions pinned by SHA need a person to bump them.
+
+## Link security (guesses, nothing measured on a car)
+
+- A second answer counts as a duplicate or a conflict for 3 s after the first (`DUPLICATE_WINDOW_MS`). A guess.
+- More than 4 acknowledgements beyond the frames sent is called unsolicited (`ACK_SLACK`). A guess. A real gateway may behave differently; the effect of a false alarm is read-only, never a write.
+- A frame from a module never asked, on this connection, is flagged. A real gateway that announces others would trip it.
+- The adapter identify answer and the DoIP announcement layouts come from public sources and are not checked on a real adapter.
+- The link kind (cable, network) is guessed from the address: 169.254 is shown as a cable, a private address as a network to be careful on. The Mac does not say what hardware the network runs on.
+- The first connection on an address is not proof of anything. The pin helps from the second time.
+- The car's protocol has no login or encryption. Nothing here adds either.
