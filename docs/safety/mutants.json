@@ -1855,281 +1855,281 @@
    ]
   },
   {
-   "id": "M-127",
+   "id": "M-176",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (i.idempotent !== true) return no(",
    "replace": "if (false) return no(",
    "why": "retry a write that is not proven safe to repeat",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-128",
+   "id": "M-177",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (i.readBackUnchanged !== true) return no(",
    "replace": "if (false) return no(",
    "why": "retry a write without a read showing the module unchanged",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-129",
+   "id": "M-178",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (i.vehicleOk !== true) return no(",
    "replace": "if (false) return no(",
    "why": "retry a write with the battery, link or lock not in order",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-130",
+   "id": "M-179",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (i.putBackCapsOk !== true) return no(",
    "replace": "if (false) return no(",
    "why": "retry a write with no room left for the put-back",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-131",
+   "id": "M-180",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "\"key-wrong\": R(\"dangerous\", false, 1,",
    "replace": "\"key-wrong\": R(\"dangerous\", true, 2,",
    "why": "a wrong-key refusal becomes one that is asked again",
    "requirements": [
-    "SR-130",
-    "SR-131"
+    "SR-134",
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-132",
+   "id": "M-181",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "case 0x35: return \"key-wrong\";",
    "replace": "case 0x35: return \"busy\";",
    "why": "class a wrong-key refusal as busy, so it is asked again",
    "requirements": [
-    "SR-130"
+    "SR-134"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-133",
+   "id": "M-182",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (!(s.frames <= PENDING_MAX_FRAMES)) return",
    "replace": "if (false) return",
    "why": "wait for ever on response pending",
    "requirements": [
-    "SR-132"
+    "SR-136"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-134",
+   "id": "M-183",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (this.openWhy === undefined && (n >= this.limit || this.anyRun >= this.totalLimit)) {",
    "replace": "if (false) {",
    "why": "the circuit breaker never opens",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-135",
+   "id": "M-184",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (resp[0] === 0x6e) return resp.length !== 3;",
    "replace": "if (resp[0] === 0x6e) return false;",
    "why": "accept a write acknowledgement of the wrong length",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-136",
+   "id": "M-185",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "if (p.postflight) {",
    "replace": "if (p.postflight && ok) {",
    "why": "skip the post-flight when the operation failed",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-137",
+   "id": "M-186",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "for (const c of p.cleanups ?? []) {",
    "replace": "for (const c of ok ? (p.cleanups ?? []) : []) {",
    "why": "skip the clean-ups when the operation failed",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-138",
+   "id": "M-187",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "if (!refused) {",
    "replace": "if (true) {",
    "why": "run the body after a refused pre-flight",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-139",
+   "id": "M-188",
    "tier": "quick",
    "file": "packages/core/src/pro/jobs.ts",
    "find": "if (!o.finishOnceWriting) rel?.assertMayContinue();",
    "replace": "",
    "why": "a job goes on to its next step after the breaker has opened",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-140",
+   "id": "M-189",
    "tier": "quick",
    "file": "packages/core/src/pro/jobs.ts",
    "find": "rel?.beginPutBack();",
    "replace": "",
    "why": "a tripped breaker can stop the put-back",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-141",
+   "id": "M-190",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "if (!trouble) this.breaker.note(key, true);",
    "replace": "if (!trouble) this.breaker.note(key, false, c.cls);",
    "why": "a module that answers no counts as trouble with the link",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-142",
+   "id": "M-191",
    "tier": "quick",
    "file": "packages/desktop/src/pro/handlers.ts",
    "find": "return runChannel(s, channel, () => route(channel, args));",
    "replace": "return route(channel, args);",
    "why": "a call from the window skips the protocol runner",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/desktop/test/pro-runner.test.ts"
    ]
   },
   {
-   "id": "M-143",
+   "id": "M-192",
    "tier": "quick",
    "file": "packages/desktop/src/pro/coding.ts",
    "find": "{ idempotent: true, maxAttempts: 2 }",
    "replace": "{ idempotent: true, maxAttempts: 4 }",
    "why": "send a failed write more than once more",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/desktop/test/pro-write-retry.test.ts"
    ]
   },
   {
-   "id": "M-144",
+   "id": "M-193",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
    "find": "if (seenBefore && lostTries < 1 && this.canRetry() && this.may(c, opKind, lostTries + 1, started)) {",
    "replace": "if (seenBefore && lostTries < 1 && this.canRetry()) {",
    "why": "a write that got no answer is sent again without asking the retry rules",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/sim/test/chaos-soak.test.ts"
    ]
   },
   {
-   "id": "M-145",
+   "id": "M-194",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
    "find": " && this.reenter?.(target, back) === true && sessionTries < 1",
    "replace": " && sessionTries < 1",
    "why": "a session frame is replayed below the ceiling without the link's owner allowing it",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-146",
+   "id": "M-195",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
    "find": "op?.beforeSend(changing);\n      await this.settle(target);",
    "replace": "await this.settle(target);",
    "why": "reads keep going out after the operation was stopped",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts",
@@ -2138,14 +2138,14 @@
    ]
   },
   {
-   "id": "M-147",
+   "id": "M-196",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
    "find": "return this.spent < this.budget;",
    "replace": "return true;",
    "why": "the link's retry budget never runs out",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/sim/test/chaos-soak.test.ts",
@@ -2153,14 +2153,14 @@
    ]
   },
   {
-   "id": "M-148",
+   "id": "M-197",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
    "find": "this.tainted.set(target, this.now());\n        // A lost frame",
    "replace": "// A lost frame",
    "why": "a late reply to a timed-out request is not waited out before the next request",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts",
@@ -2169,140 +2169,140 @@
    ]
   },
   {
-   "id": "M-149",
+   "id": "M-198",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (!(i.attempt < rule.maxAttempts)) return no(",
    "replace": "if (i.attempt >= rule.maxAttempts) return no(",
    "why": "a count that is not a number allows another try",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-150",
+   "id": "M-199",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (!(i.elapsedMs < i.budgetMs)) return no(",
    "replace": "if (i.elapsedMs >= i.budgetMs) return no(",
    "why": "a time that is not a number allows another try",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-151",
+   "id": "M-200",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (!(s.frames <= PENDING_MAX_FRAMES)) return",
    "replace": "if (s.frames > PENDING_MAX_FRAMES) return",
    "why": "a pending count that is not a number keeps waiting",
    "requirements": [
-    "SR-132"
+    "SR-136"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-152",
+   "id": "M-201",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "const r = Number.isFinite(r0) ? Math.min(1, Math.max(0, r0)) : 1;",
    "replace": "const r = Math.min(1, Math.max(0, r0));",
    "why": "a bad random source gives a wait that is not a number",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-153",
+   "id": "M-202",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "this.limit = Math.max(2, num(o.limit, 4));",
    "replace": "this.limit = Math.max(2, o.limit ?? 4);",
    "why": "a breaker limit that is not a number never opens",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-154",
+   "id": "M-203",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "this.max = Math.max(1, Number.isFinite(max) ? max : 30);",
    "replace": "this.max = Math.max(1, max);",
    "why": "an error budget that is not a number never runs out",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-155",
+   "id": "M-204",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "plain: clip(e.plain) };",
    "replace": "plain: e.plain };",
    "why": "a huge error text is kept whole in the record",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-156",
+   "id": "M-205",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "problem = await Promise.race([Promise.resolve(w.check(scope)), stuck]);",
    "replace": "problem = await w.check(scope);",
    "why": "a watch that never answers is never noticed",
    "requirements": [
-    "SR-134"
+    "SR-138"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-157",
+   "id": "M-206",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "...(p.errorBudget !== undefined ? { budget: p.errorBudget } : {})",
    "replace": "...(p.errorBudget ? { budget: p.errorBudget } : {})",
    "why": "a budget of zero becomes the default",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-158",
+   "id": "M-207",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "if (this.budget.spent) throw new ErrorBudgetSpent(",
    "replace": "if (false as boolean) throw new ErrorBudgetSpent(",
    "why": "a job goes on after its error budget is spent",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts",
@@ -2311,14 +2311,14 @@
    ]
   },
   {
-   "id": "M-159",
+   "id": "M-208",
    "tier": "quick",
    "file": "packages/core/src/pro/runner.ts",
    "find": "if (trouble) this.budget.spend(c.kind);",
    "replace": "",
    "why": "errors do not spend the job's error budget",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts",
@@ -2327,70 +2327,70 @@
    ]
   },
   {
-   "id": "M-160",
+   "id": "M-209",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "this.used += kind === \"dangerous\" ? 5 : 1;",
    "replace": "this.used += 1;",
    "why": "a dangerous error costs no more than a small one",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/core/test/pro-reliability.test.ts"
    ]
   },
   {
-   "id": "M-161",
+   "id": "M-210",
    "tier": "quick",
    "file": "packages/desktop/src/pro/coding.ts",
    "find": "return op?.breaker.open ? \"read-only\" : op?.budget.spent ? \"abort\" : undefined;",
    "replace": "return undefined;",
    "why": "the second try of a write goes out after the circuit breaker or the error budget tripped",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/desktop/test/pro-write-retry-redteam.test.ts"
    ]
   },
   {
-   "id": "M-162",
+   "id": "M-211",
    "tier": "quick",
    "file": "packages/desktop/src/pro/coding.ts",
    "find": "return op?.breaker.open ? \"read-only\" : op?.budget.spent ? \"abort\" : undefined;",
    "replace": "return op?.breaker.open ? \"read-only\" : undefined;",
    "why": "the second try of a write ignores a spent error budget",
    "requirements": [
-    "SR-133"
+    "SR-137"
    ],
    "tests": [
     "packages/desktop/test/pro-write-retry-redteam.test.ts"
    ]
   },
   {
-   "id": "M-163",
+   "id": "M-212",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (/response-pending/.test(t)) return build(\"pending\", \"The wait ended without an answer.\");",
    "replace": "",
    "why": "a pending storm that was given up on is asked again like a lost frame",
    "requirements": [
-    "SR-132"
+    "SR-136"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
   {
-   "id": "M-164",
+   "id": "M-213",
    "tier": "quick",
    "file": "packages/core/src/pro/reliability.ts",
    "find": "if (t.includes(label)) return build(nrcClass(n), undefined, n);",
    "replace": "if (false) return build(nrcClass(n), undefined, n);",
    "why": "a dangerous refusal named in text that also says timeout is classed as a timeout",
    "requirements": [
-    "SR-131"
+    "SR-135"
    ],
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"

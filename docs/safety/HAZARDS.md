@@ -85,14 +85,14 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-054 | S1 | mitigated-unproven | The mileage is written, edited, hidden or filled in | SR-114, SR-119 |
 | H-055 | S3 | mitigated-unproven | History is deleted or lost without the owner knowing | SR-115 |
 | H-056 | S2 | mitigated-unproven | The backup taken when a car connects writes to the car, hides a failure, or delays the owner | SR-117 |
-| H-070 | S1 | mitigated-unproven | A write is sent again by a retry rule, without checking the module | SR-131, SR-130 |
-| H-071 | S2 | mitigated-unproven | A retry storm floods the link, or an error loop never ends | SR-131, SR-132, SR-133 |
-| H-072 | S2 | mitigated-unproven | An endless 'response pending' keeps the app waiting for ever or sends the request again | SR-132 |
-| H-073 | S2 | mitigated-unproven | An error is swallowed, so the owner is told nothing or something untrue | SR-130, SR-134 |
-| H-074 | S1 | mitigated-unproven | A dangerous refusal is classed as harmless and asked again | SR-130, SR-131 |
-| H-075 | S1 | mitigated-unproven | A clean-up or post-flight step is skipped when something fails | SR-134 |
-| H-076 | S2 | mitigated-unproven | A request reaches the car outside the protocol runner | SR-134 |
-| H-077 | S2 | mitigated-unproven | The circuit breaker does not trip, so a failing job keeps going | SR-133 |
+| H-072 | S1 | mitigated-unproven | A write is sent again by a retry rule, without checking the module | SR-135, SR-134 |
+| H-073 | S2 | mitigated-unproven | A retry storm floods the link, or an error loop never ends | SR-135, SR-136, SR-137 |
+| H-074 | S2 | mitigated-unproven | An endless 'response pending' keeps the app waiting for ever or sends the request again | SR-136 |
+| H-075 | S2 | mitigated-unproven | An error is swallowed, so the owner is told nothing or something untrue | SR-134, SR-138 |
+| H-076 | S1 | mitigated-unproven | A dangerous refusal is classed as harmless and asked again | SR-134, SR-135 |
+| H-077 | S1 | mitigated-unproven | A clean-up or post-flight step is skipped when something fails | SR-138 |
+| H-078 | S2 | mitigated-unproven | A request reaches the car outside the protocol runner | SR-138 |
+| H-079 | S2 | mitigated-unproven | The circuit breaker does not trip, so a failing job keeps going | SR-137 |
 
 ## Entries
 
@@ -570,74 +570,74 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Residual risk: A car that gives no coding data yields no copy, and the message says so.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
 
-### H-070 A write is sent again by a retry rule, without checking the module
+### H-072 A write is sent again by a retry rule, without checking the module
 
 - Severity: S1. Status: mitigated-unproven.
 - What goes wrong: A retry after a timeout, a busy or a lost answer sends a write a second time. If the first one landed, or the module holds something half written, the second can leave the module in a state nobody saved.
 - Cause paths: a retry rule that treats a write like a read; a retry with no read of the module in between; a retry on a block that is not an absolute value; a retry after the battery fell or the lock was lost; a retry that spends the put-back room.
-- Controls: SR-131, SR-130 (see REQUIREMENTS.md).
+- Controls: SR-135, SR-134 (see REQUIREMENTS.md).
 - Residual risk: A write is asked again once at most, and only after a read shows the module unchanged and every check still passes. A module that lies about being unchanged is not caught by this (see LIMITS.md).
 - Open gap: The guards are tested on the simulator only. Whether a real module is safe to write twice is unknown. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-071 A retry storm floods the link, or an error loop never ends
+### H-073 A retry storm floods the link, or an error loop never ends
 
 - Severity: S2. Status: mitigated-unproven.
 - What goes wrong: Retries, busy answers or repeated failures keep the app asking, filling the link, the log and the time.
 - Cause paths: no cap on asks; a busy module asked again for ever; a flapping link retried without a budget; retries that spend no budget.
-- Controls: SR-131, SR-132, SR-133 (see REQUIREMENTS.md).
+- Controls: SR-135, SR-136, SR-137 (see REQUIREMENTS.md).
 - Residual risk: The caps are guesses. A real adapter may need fewer or slower asks.
 - Open gap: Numbers (4 busy asks, 2 timeout asks, 12 per link, 30 errors per operation) are guesses. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-072 An endless 'response pending' keeps the app waiting for ever or sends the request again
+### H-074 An endless 'response pending' keeps the app waiting for ever or sends the request again
 
 - Severity: S2. Status: mitigated-unproven.
 - What goes wrong: A module that keeps answering 'still working' holds the job open, or the request is sent a second time while the first is still being worked on.
 - Cause paths: no hard cap on pending answers; no time cap on the wait; a duplicate sent while a pending wait is open.
-- Controls: SR-132 (see REQUIREMENTS.md).
+- Controls: SR-136 (see REQUIREMENTS.md).
 - Residual risk: The cap is 100 answers and 30 seconds. Both are guesses.
 - Open gap: The real adapter's own wait is not measured. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-073 An error is swallowed, so the owner is told nothing or something untrue
+### H-075 An error is swallowed, so the owner is told nothing or something untrue
 
 - Severity: S2. Status: mitigated-unproven.
 - What goes wrong: A failure is caught and dropped, or a job ends with a clean report although a request failed, was refused or was retried.
 - Cause paths: a catch that returns nothing; a retry that hides that it happened; an error class nobody maps.
-- Controls: SR-130, SR-134 (see REQUIREMENTS.md).
+- Controls: SR-134, SR-138 (see REQUIREMENTS.md).
 - Residual risk: The plain record lists what the runner saw. Something that never reaches the runner is not listed.
 - Open gap: Errors inside code that is outside the runner are only counted, not described. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-074 A dangerous refusal is classed as harmless and asked again
+### H-076 A dangerous refusal is classed as harmless and asked again
 
 - Severity: S1. Status: mitigated-unproven.
 - What goes wrong: A refusal that means 'wrong key', 'too many tries', 'programming failed' or 'voltage too low' is treated like a busy answer and the request is sent again, locking a module or driving a write on a weak battery.
 - Cause paths: a missing code in the table; a reserved code treated as known; a class marked retryable by mistake.
-- Controls: SR-130, SR-131 (see REQUIREMENTS.md).
+- Controls: SR-134, SR-135 (see REQUIREMENTS.md).
 - Residual risk: Every code from 0x00 to 0xFF has a class in a test. An unknown code is permanent and never asked again.
 - Open gap: A maker-specific code may mean something else on a real car. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-075 A clean-up or post-flight step is skipped when something fails
+### H-077 A clean-up or post-flight step is skipped when something fails
 
 - Severity: S1. Status: mitigated-unproven.
 - What goes wrong: A job crashes or is refused and the step that switches writing off, puts the saved copy back or writes the record does not run.
 - Cause paths: a throw before the clean-up; a clean-up that stops the next clean-up; a refused pre-flight that skips the post-flight.
-- Controls: SR-134 (see REQUIREMENTS.md).
+- Controls: SR-138 (see REQUIREMENTS.md).
 - Residual risk: Post-flight and each clean-up run on their own, whatever happened. A clean-up that fails is listed, not hidden.
 - Open gap: A process killed from outside runs nothing; the existing restart recovery covers that. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-076 A request reaches the car outside the protocol runner
+### H-078 A request reaches the car outside the protocol runner
 
 - Severity: S2. Status: mitigated-unproven.
 - What goes wrong: A handler talks to the car without the runner, so it has no watch, no budget, no breaker and no record.
 - Cause paths: a new channel with no entry in the list; a handler that calls the link itself; a timer that sends outside the operation.
-- Controls: SR-134 (see REQUIREMENTS.md).
+- Controls: SR-138 (see REQUIREMENTS.md).
 - Residual risk: Counted on the link and tested. A path that never reaches the guarded link is not seen here.
 - Open gap: Only the Pro window calls are wrapped. A caller that skips the dispatcher is counted, not stopped. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
 
-### H-077 The circuit breaker does not trip, so a failing job keeps going
+### H-079 The circuit breaker does not trip, so a failing job keeps going
 
 - Severity: S2. Status: mitigated-unproven.
 - What goes wrong: The same failure repeats and the job goes on to its next step or its next write.
 - Cause paths: a breaker that is reset by an unrelated success; a breaker that counts the wrong key; a job that does not ask the breaker between steps.
-- Controls: SR-133 (see REQUIREMENTS.md).
+- Controls: SR-137 (see REQUIREMENTS.md).
 - Residual risk: The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.
 - Open gap: A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.

@@ -208,7 +208,7 @@ Problems the work found and fixed:
 
 - Quick set (60 soak runs plus the sweeps): in `pnpm test`, so in the normal test job. About 30 seconds.
 - Long soak: the `chaos-soak` job of `nightly.yml`, 3000 runs, `OPENDIAG_CHAOS_RUNS`. Not run on GitHub yet; the first nightly is its first real run.
-- Mutants for the new guards (M-127 and on) run in `pnpm safety:mutate:quick`.
+- Mutants for the new guards (M-176 and on) run in `pnpm safety:mutate:quick`.
 
 ## Honest limits
 
@@ -236,4 +236,4 @@ Found and fixed, each with a test that failed on the first version (`pro-reliabi
 | F-7 | S3 | An error budget of 0 became the default 30 | Zero is the smallest budget (1) |
 | F-8 | S3 | Plain words claimed more than happened: "nothing about the car changed" for a request that did reach the car, "a read showed no change" for a read-back that merely differed, a session re-entry that did not happen | Reworded; a test bans safe, guarantee, repaired and those phrases |
 
-Open items are in `docs/safety/LIMITS.md` under the red team heading. Twenty-one new mutants (M-144 to M-164) cover the fixes and parts of the engine the chaos suite did not bite before.
+Open items are in `docs/safety/LIMITS.md` under the red team heading. Twenty-one new mutants (M-193 to M-213) cover the fixes and parts of the engine the chaos suite did not bite before.

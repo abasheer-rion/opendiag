@@ -52,7 +52,7 @@ async function apply(r: ReturnType<typeof rig>, value = 2) {
 }
 const changeFrames = (r: ReturnType<typeof rig>) => r.seen.filter((x) => x.sid === 0x2e && x.change).length;
 
-test("[SR-131] a lost write is asked again once, only after a read shows the module back as it was, and the job ends done", { timeout: 120_000 }, async () => {
+test("[SR-135] a lost write is asked again once, only after a read shows the module back as it was, and the job ends done", { timeout: 120_000 }, async () => {
   let failed = false;
   const r = rig((_n, change) => (change && !failed ? ((failed = true), "lost") : "ok"));
   const done = await apply(r);
@@ -64,7 +64,7 @@ test("[SR-131] a lost write is asked again once, only after a read shows the mod
   for (let i = 1; i < w.length; i++) if (w[i]!.sid === 0x2e && w[i - 1]!.sid === 0x2e) assert.notEqual(w[i]!.hex, w[i - 1]!.hex, "a write was repeated with nothing read between");
 });
 
-test("[SR-131] an answer lost after the write landed is not sent again", { timeout: 120_000 }, async () => {
+test("[SR-135] an answer lost after the write landed is not sent again", { timeout: 120_000 }, async () => {
   let failed = false;
   const r = rig((_n, change) => (change && !failed ? ((failed = true), "lost-after") : "ok"));
   const done = await apply(r);
@@ -76,7 +76,7 @@ test("[SR-131] an answer lost after the write landed is not sent again", { timeo
   assert.ok(changeFrames(r) <= 2);
 });
 
-test("[SR-131] a write that keeps failing is sent at most twice, and the car goes back", { timeout: 120_000 }, async () => {
+test("[SR-135] a write that keeps failing is sent at most twice, and the car goes back", { timeout: 120_000 }, async () => {
   const r = rig((_n, change) => (change ? "lost" : "ok"));
   const done = await apply(r);
   assert.notEqual(done.job.state, "done");
@@ -85,7 +85,7 @@ test("[SR-131] a write that keeps failing is sent at most twice, and the car goe
   assert.ok(done.job.state === "rolled-back" || done.job.state === "aborted");
 });
 
-test("[SR-131] a refusal that never clears or is dangerous is never asked again: security denied, wrong key, programming failure, voltage too low", { timeout: 120_000 }, async () => {
+test("[SR-135] a refusal that never clears or is dangerous is never asked again: security denied, wrong key, programming failure, voltage too low", { timeout: 120_000 }, async () => {
   for (const nrc of [0x33, 0x35, 0x36, 0x72, 0x93, 0x22, 0x31, 0x7f]) {
     const r = rig((_n, change) => (change ? { nrc } : "ok"));
     const done = await apply(r);
@@ -95,7 +95,7 @@ test("[SR-131] a refusal that never clears or is dangerous is never asked again:
   }
 });
 
-test("[SR-131] a busy module is waited for and asked once more for a write, after the read", { timeout: 120_000 }, async () => {
+test("[SR-135] a busy module is waited for and asked once more for a write, after the read", { timeout: 120_000 }, async () => {
   let failed = false;
   const r = rig((_n, change) => (change && !failed ? ((failed = true), { nrc: 0x21 }) : "ok"));
   const done = await apply(r);
@@ -103,7 +103,7 @@ test("[SR-131] a busy module is waited for and asked once more for a write, afte
   assert.equal(changeFrames(r), 2);
 });
 
-test("[SR-131] a battery that fell after the failure stops the second try", { timeout: 120_000 }, async () => {
+test("[SR-135] a battery that fell after the failure stops the second try", { timeout: 120_000 }, async () => {
   const r = rig((_n, change, s) => {
     if (change) {
       s.pc.state.volts = 10.4;
@@ -117,7 +117,7 @@ test("[SR-131] a battery that fell after the failure stops the second try", { ti
   assert.equal(holds(r.s), original);
 });
 
-test("[SR-131] a module that stays busy is asked once more for a write and no more", { timeout: 120_000 }, async () => {
+test("[SR-135] a module that stays busy is asked once more for a write and no more", { timeout: 120_000 }, async () => {
   const r = rig((_n, change) => (change ? { nrc: 0x21 } : "ok"));
   const done = await apply(r);
   assert.notEqual(done.job.state, "done");

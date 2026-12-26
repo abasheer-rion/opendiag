@@ -61,7 +61,7 @@ async function viaRunner(r: ReturnType<typeof rig>, get: (scope: OperationScope)
   return d.value as Awaited<ReturnType<typeof apply>>;
 }
 
-test("[SR-133] a tripped circuit breaker stops the second try of a write, and the saved copy still goes back", { timeout: 120_000 }, async () => {
+test("[SR-137] a tripped circuit breaker stops the second try of a write, and the saved copy still goes back", { timeout: 120_000 }, async () => {
   let scope: OperationScope | undefined;
   let opened = false;
   const r = rig((_n, change) => {
@@ -78,7 +78,7 @@ test("[SR-133] a tripped circuit breaker stops the second try of a write, and th
   assert.equal(holds(r.s), original);
 });
 
-test("[SR-133] a spent error budget stops the second try of a write", { timeout: 120_000 }, async () => {
+test("[SR-137] a spent error budget stops the second try of a write", { timeout: 120_000 }, async () => {
   let scope: OperationScope | undefined;
   let spent = false;
   const r = rig((_n, change) => {

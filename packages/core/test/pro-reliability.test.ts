@@ -28,7 +28,7 @@ class Script implements DiagTransport {
 const noSleep = async () => {};
 const kinds = ["transient", "permanent", "dangerous", "needs-owner"];
 
-test("[SR-130] taxonomy: every one of the 256 refusal codes has a class on the closed list, a rule, plain words and a retry rule that a write can never use", () => {
+test("[SR-134] taxonomy: every one of the 256 refusal codes has a class on the closed list, a rule, plain words and a retry rule that a write can never use", () => {
   for (let nrc = 0; nrc < 256; nrc++) {
     const cls = nrcClass(nrc);
     assert.ok((FAILURE_CLASSES as readonly string[]).includes(cls), `0x${nrc.toString(16)}`);
@@ -45,7 +45,7 @@ test("[SR-130] taxonomy: every one of the 256 refusal codes has a class on the c
   }
 });
 
-test("[SR-130] taxonomy: the named codes land in the named classes, and what is not named is unknown and permanent", () => {
+test("[SR-134] taxonomy: the named codes land in the named classes, and what is not named is unknown and permanent", () => {
   const want: Record<number, FailureClass> = {
     0x10: "general-reject", 0x11: "unsupported", 0x12: "unsupported", 0x13: "format", 0x14: "response-too-long", 0x21: "busy", 0x22: "conditions", 0x24: "sequence", 0x25: "no-subnet-reply", 0x26: "action-prevented",
     0x31: "out-of-range", 0x33: "security-denied", 0x35: "key-wrong", 0x36: "attempts-exceeded", 0x37: "delay-required", 0x70: "programming", 0x71: "programming", 0x72: "programming", 0x73: "programming",
@@ -66,14 +66,14 @@ test("[SR-130] taxonomy: the named codes land in the named classes, and what is 
   for (const c of ["programming", "security-denied", "key-wrong", "attempts-exceeded", "delay-required"] as FailureClass[]) assert.equal(decideRetry({ cls: c, op: "read", attempt: 1, elapsedMs: 0, budgetMs: 9999 }).retry, false, c);
 });
 
-test("[SR-130] the old table and the new one agree: nothing the old table stops is asked again, and no write is retried by either", () => {
+test("[SR-134] the old table and the new one agree: nothing the old table stops is asked again, and no write is retried by either", () => {
   for (let nrc = 0; nrc < 256; nrc++) {
     const d = decideRetry({ cls: nrcClass(nrc), op: "read", attempt: 1, elapsedMs: 0, budgetMs: 9999, sessionAllowed: false });
     if (nrcPolicy(nrc).readRetries === 0) assert.equal(d.retry, false, `0x${nrc.toString(16)}`);
   }
 });
 
-test("[SR-130] classify: whatever it is given, it answers with a class from the list and never throws", () => {
+test("[SR-134] classify: whatever it is given, it answers with a class from the list and never throws", () => {
   const weird: unknown[] = [undefined, null, 0, NaN, "", "boom", {}, [], () => 1, Symbol("x"), 10n, new Error(), new Error("x".repeat(100000)), Object.create(null), { message: 5 }, new Proxy({}, { get() { throw new Error("no"); } })];
   const circular: Record<string, unknown> = {};
   circular.self = circular;
@@ -94,7 +94,7 @@ test("[SR-130] classify: whatever it is given, it answers with a class from the 
   for (const rawText of ["frame checksum error", "CAN bus off", "battery voltage fell to 9.9 V", "tester present lapsed", "module reset", "unparseable adapter response"]) assert.ok(classifyError(new Error(rawText)).cls !== "unknown", rawText);
 });
 
-test("[SR-130] classifyReply: a clean answer is nothing, every damaged one has a class, and none throws", () => {
+test("[SR-134] classifyReply: a clean answer is nothing, every damaged one has a class, and none throws", () => {
   const rq = Uint8Array.of(0x22, 0xf1, 0x90);
   assert.equal(classifyReply(rq, Uint8Array.of(0x62, 0xf1, 0x90, 1, 2)), undefined);
   assert.equal(classifyReply(rq, new Uint8Array(0))!.cls, "frame-short");
@@ -115,7 +115,7 @@ test("[SR-130] classifyReply: a clean answer is nothing, every damaged one has a
   }
 });
 
-test("[SR-130] backoff: doubles, never over the cap, jitter between half and full, the same seed gives the same waits", () => {
+test("[SR-134] backoff: doubles, never over the cap, jitter between half and full, the same seed gives the same waits", () => {
   const rule = { baseMs: 100, capMs: 800 };
   const r1 = jitterSource(5);
   const r2 = jitterSource(5);
@@ -130,7 +130,7 @@ test("[SR-130] backoff: doubles, never over the cap, jitter between half and ful
   assert.ok(backoffMs(rule, -5, () => 9) <= 800 && backoffMs(rule, -5, () => -9) >= 0);
 });
 
-test("[SR-131] retry rules: a read may ask again within the table, a write needs every guard, and the limits always win", () => {
+test("[SR-135] retry rules: a read may ask again within the table, a write needs every guard, and the limits always win", () => {
   const rd = (cls: FailureClass, attempt = 1, extra = {}) => decideRetry({ cls, op: "read", attempt, elapsedMs: 0, budgetMs: 10_000, rand: () => 0.5, ...extra });
   assert.equal(rd("busy").retry, true);
   assert.equal(rd("busy", 4).retry, false, "the most asks");
@@ -163,7 +163,7 @@ test("[SR-131] retry rules: a read may ask again within the table, a write needs
   }
 });
 
-test("[SR-131] a write is only asked again after a read shows the module unchanged, and at most once more", async () => {
+test("[SR-135] a write is only asked again after a read shows the module unchanged, and at most once more", async () => {
   const mk = (over: Partial<GuardedWritePorts> & { script: (n: number) => Error | undefined; back: () => "unchanged" | "applied" | "other" | "unreadable" }) => {
     const notes: string[] = [];
     let sends = 0;
@@ -227,7 +227,7 @@ test("[SR-131] a write is only asked again after a read shows the module unchang
   assert.deepEqual([r.state, m.sends()], ["escalate", 0]);
 });
 
-test("[SR-132] 0x78 patience: waits inside a hard cap and never asks for a second send", () => {
+test("[SR-136] 0x78 patience: waits inside a hard cap and never asks for a second send", () => {
   assert.equal(pendingPatience({ frames: 1, waitedMs: 0 }).wait, true);
   assert.equal(pendingPatience({ frames: PENDING_MAX_FRAMES, waitedMs: 0 }).wait, true);
   assert.equal(pendingPatience({ frames: PENDING_MAX_FRAMES + 1, waitedMs: 0 }).wait, false);
@@ -236,7 +236,7 @@ test("[SR-132] 0x78 patience: waits inside a hard cap and never asks for a secon
   assert.equal(decideRetry({ cls: "pending", op: "write", attempt: 1, elapsedMs: 0, budgetMs: 1e9, idempotent: true, readBackUnchanged: true, vehicleOk: true, putBackCapsOk: true }).retry, false);
 });
 
-test("[SR-133] circuit breaker: identical failures in a row open it, a success resets, a different failure restarts the run, once open it stays open", () => {
+test("[SR-137] circuit breaker: identical failures in a row open it, a success resets, a different failure restarts the run, once open it stays open", () => {
   const b = new CircuitBreaker({ limit: 3, totalLimit: 50 });
   assert.equal(b.note("1:34", false, "timeout"), false);
   assert.equal(b.note("1:34", false, "timeout"), false);
@@ -259,7 +259,7 @@ test("[SR-133] circuit breaker: identical failures in a row open it, a success r
   assert.ok(eb.spent, "a dangerous failure costs five");
 });
 
-test("[SR-134] runner: pre-flight, body, post-flight and every clean-up fire in order, and the record lists nothing when nothing happened", async () => {
+test("[SR-138] runner: pre-flight, body, post-flight and every clean-up fire in order, and the record lists nothing when nothing happened", async () => {
   const order: string[] = [];
   const d = await runProtocol({
     kind: "read", label: "Read faults",
@@ -276,7 +276,7 @@ test("[SR-134] runner: pre-flight, body, post-flight and every clean-up fire in 
   assert.equal(currentOperation(), undefined, "the scope ends with the operation");
 });
 
-test("[SR-134] runner: a refused pre-flight skips the body, a thrown body and a crashed step still fire post-flight and every clean-up, a failing clean-up does not stop the next", async () => {
+test("[SR-138] runner: a refused pre-flight skips the body, a thrown body and a crashed step still fire post-flight and every clean-up, a failing clean-up does not stop the next", async () => {
   let ran = false;
   const order: string[] = [];
   let d = await runProtocol({ kind: "coding", label: "x", preflight: () => { throw new Error("Real car mode is off."); }, run: async () => void (ran = true), postflight: () => void order.push("post"), cleanups: [{ name: "off", run: () => void order.push("off") }] });
@@ -297,7 +297,7 @@ test("[SR-134] runner: a refused pre-flight skips the body, a thrown body and a 
   await assert.rejects(runOperation({ kind: "read", label: "x", run: async () => { throw new ReplyMismatch("m"); } }), ReplyMismatch);
 });
 
-test("[SR-134] runner: a fatal watch or the time limit stops new reads, never a put-back, and both are written down", async () => {
+test("[SR-138] runner: a fatal watch or the time limit stops new reads, never a put-back, and both are written down", async () => {
   let n = 0;
   const d = await runProtocol({
     kind: "read", label: "watched",
@@ -324,7 +324,7 @@ test("[SR-134] runner: a fatal watch or the time limit stops new reads, never a 
   assert.ok(w.happened.watchdogs.find((x) => x.name === "bad")!.problems[0]!.includes("watch bug"));
 });
 
-test("[SR-134] runner: a protocol started inside another joins it, and the journal is bounded", async () => {
+test("[SR-138] runner: a protocol started inside another joins it, and the journal is bounded", async () => {
   const d = await runProtocol({
     kind: "coding", label: "outer",
     run: async (outer) => {
@@ -339,7 +339,7 @@ test("[SR-134] runner: a protocol started inside another joins it, and the journ
   assert.ok(d.happened.lines.length <= 26, "the plain record is short");
 });
 
-test("[SR-130][SR-133] guarded link: every failure is written into the operation's record with its class, retries are numbered, and the breaker opens on a repeat", async () => {
+test("[SR-134][SR-137] guarded link: every failure is written into the operation's record with its class, retries are numbered, and the breaker opens on a repeat", async () => {
   const s = new Script([Uint8Array.of(0x62, 1, 2, 5), new TimeoutError("lost"), Uint8Array.of(0x62, 1, 2, 6)]);
   const l = new GuardedLink(s, { sleep: noSleep });
   const d = await runProtocol({ kind: "read", label: "r", run: async () => { await l.request(1, Uint8Array.of(0x22, 1, 2)); return l.request(1, Uint8Array.of(0x22, 1, 2)); } });
@@ -357,7 +357,7 @@ test("[SR-130][SR-133] guarded link: every failure is written into the operation
   assert.ok(busy.sent.length < 50, "it stopped asking");
 });
 
-test("[SR-133] a tripped breaker or a spent budget stops a job before its next step and the saved copy still goes back; a put-back job is never stopped", async () => {
+test("[SR-137] a tripped breaker or a spent budget stops a job before its next step and the saved copy still goes back; a put-back job is never stopped", async () => {
   const log: string[] = [];
   const step = (id: string, kind: Step["kind"], run: () => Promise<void>, undo?: () => Promise<void>): Step => ({ id, label: id, kind, run: async () => void (await run()), ...(undo ? { undo } : {}) });
   const scope = new OperationScope({ kind: "coding", label: "job" });
@@ -382,7 +382,7 @@ test("[SR-133] a tripped breaker or a spent budget stops a job before its next s
   assert.deepEqual([r2.state, log2], ["done", ["restore"]]);
 });
 
-test("[SR-130] a request that reaches the link outside any runner is counted, and the count is how a test tells a bypass", async () => {
+test("[SR-134] a request that reaches the link outside any runner is counted, and the count is how a test tells a bypass", async () => {
   const l = new GuardedLink(new Script([Uint8Array.of(0x62, 1, 2, 5), Uint8Array.of(0x62, 1, 2, 5)]), { sleep: noSleep });
   await l.request(1, Uint8Array.of(0x22, 1, 2));
   assert.equal(l.stats.outsideRunner, 1);
@@ -390,7 +390,7 @@ test("[SR-130] a request that reaches the link outside any runner is counted, an
   assert.equal(l.stats.outsideRunner, 1, "inside a runner nothing is added");
 });
 
-test("[SR-131] a damaged positive reply is never trusted: a write ack of the wrong length is a mismatch and is not sent again", async () => {
+test("[SR-135] a damaged positive reply is never trusted: a write ack of the wrong length is a mismatch and is not sent again", async () => {
   const s = new Script([Uint8Array.of(0x6e, 0x50, 0x00, 0xde, 0xad), Uint8Array.of(0x6e, 0x50, 0x00)]);
   const l = new GuardedLink(s, { sleep: noSleep });
   await assert.rejects(l.request(1, Uint8Array.of(0x2e, 0x50, 0x00, 1, 2)), ReplyMismatch);
@@ -399,7 +399,7 @@ test("[SR-131] a damaged positive reply is never trusted: a write ack of the wro
   assert.equal((await new GuardedLink(r, { sleep: noSleep }).request(1, Uint8Array.of(0x22, 0xf1, 0x90)))[3], 7, "a cut read is asked again");
 });
 
-test("[SR-133] a module that answers no is talking: any number of refusals that never clear leave the breaker and the budget alone, while busy answers trip them", async () => {
+test("[SR-137] a module that answers no is talking: any number of refusals that never clear leave the breaker and the budget alone, while busy answers trip them", async () => {
   const refusals = new Script(Array.from({ length: 80 }, () => Uint8Array.of(0x7f, 0x22, 0x31)));
   const l = new GuardedLink(refusals, { sleep: noSleep });
   const d = await runProtocol({ kind: "read", label: "refusals", run: async (scope) => { for (let i = 0; i < 60; i++) await l.request(1, Uint8Array.of(0x22, 1, 2)); return [scope.breaker.open, scope.budget.spent, scope.errors]; } });

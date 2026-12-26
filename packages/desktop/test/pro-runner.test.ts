@@ -18,7 +18,7 @@ const mk = () => {
 };
 const guard = (s: ProSession): GuardedLink | undefined => (s as unknown as { wired?: { g: GuardedLink } }).wired?.g;
 
-test("[SR-134] runner: every Pro channel is on the list of operations with a kind and a time limit, and nothing else is", () => {
+test("[SR-138] runner: every Pro channel is on the list of operations with a kind and a time limit, and nothing else is", () => {
   const channels = Object.keys(PRO_CHANNELS).sort();
   assert.deepEqual(Object.keys(OPERATIONS).sort(), channels);
   for (const name of channels) {
@@ -31,7 +31,7 @@ test("[SR-134] runner: every Pro channel is on the list of operations with a kin
   }
 });
 
-test("[SR-134] runner: the dispatcher reaches no link of its own and every call goes through the runner", () => {
+test("[SR-138] runner: the dispatcher reaches no link of its own and every call goes through the runner", () => {
   const src = readFileSync(new URL("../src/pro/handlers.ts", import.meta.url), "utf8");
   for (const word of [".request(", "GuardedLink", "SafeLink", "armer", "DiagTransport", "simLink"]) assert.ok(!src.includes(word), `handlers.ts must not mention ${word}`);
   assert.doesNotMatch(src, /\bs\.(link|simLink|safe|wire)\b/, "handlers.ts must not touch a link field of the session");
@@ -40,7 +40,7 @@ test("[SR-134] runner: the dispatcher reaches no link of its own and every call 
   assert.equal((src.match(/route\(/g) ?? []).length, 1, "route is called once, inside the runner");
 });
 
-test("[SR-134] runner: reads the window can start put nothing on the link outside the runner; a call that skips the dispatcher is counted", { timeout: 120_000 }, async () => {
+test("[SR-138] runner: reads the window can start put nothing on the link outside the runner; a call that skips the dispatcher is counted", { timeout: 120_000 }, async () => {
   const s = mk();
   const d = createProDispatcher(s);
   for (const [ch, args] of [
@@ -60,7 +60,7 @@ test("[SR-134] runner: reads the window can start put nothing on the link outsid
   assert.ok((g!.stats.outsideRunner ?? 0) > 0);
 });
 
-test("[SR-134] runner: a call that fails leaves a plain line in the journal and the same error comes out; a quiet call leaves nothing", async () => {
+test("[SR-138] runner: a call that fails leaves a plain line in the journal and the same error comes out; a quiet call leaves nothing", async () => {
   const s = mk();
   const d = createProDispatcher(s);
   const before = s.logRead(0).last;
