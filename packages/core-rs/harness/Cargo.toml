@@ -1,0 +1,20 @@
+[package]
+name = "opendiag-harness"
+description = "Test harness only: replays recorded frames against the Rust ceiling and compares with TypeScript. Never shipped."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "diff"
+path = "src/main.rs"
+
+[dependencies]
+opendiag-ceiling = { path = "../core" }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: without it serde_json can read 999.9999999999999 as 1000, which hid clock edges one step apart.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
