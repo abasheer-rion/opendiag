@@ -1,5 +1,6 @@
 //! The small part of JSON the lease file and the log lines need: `JSON.parse` and `JSON.stringify`, with the same accept set and the same text.
-//! Known limit: a lone surrogate escape (`\ud800`) reads as U+FFFD, and nesting deeper than `MAX_DEPTH` is refused.
+//! Known limit: a lone surrogate escape (`\ud800`) reads as U+FFFD, and nesting deeper than `MAX_DEPTH` is refused
+//! (the lock waits on such a lease and never takes it over, see [`too_deep`]).
 
 use crate::js::{num_to_string, string_to_number};
 
@@ -113,7 +114,29 @@ fn write_str(s: &str, out: &mut String) {
     out.push('"');
 }
 
-/// `JSON.parse`. `None` where JavaScript would throw.
+/// Does the text nest deeper than [`parse`] reads? Then a refusal from `parse` says nothing about whether the text is damaged.
+pub fn too_deep(text: &str) -> bool {
+    let (mut depth, mut in_string, mut escaped) = (0usize, false, false);
+    for c in text.bytes() {
+        if in_string {
+            in_string = escaped || c != b'"';
+            escaped = !escaped && c == b'\\';
+            continue;
+        }
+        match c {
+            b'"' => in_string = true,
+            b'[' | b'{' => depth += 1,
+            b']' | b'}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if depth > MAX_DEPTH {
+            return true;
+        }
+    }
+    false
+}
+
+/// `JSON.parse`. `None` where JavaScript would throw, and for text nested past `MAX_DEPTH`.
 pub fn parse(text: &str) -> Option<Json> {
     let mut p = P { b: text.as_bytes(), i: 0 };
     p.ws();
@@ -308,11 +331,13 @@ impl P<'_> {
                 }
                 0..=0x1f => return None,
                 _ => {
-                    // Copy one whole UTF-8 character. The input is a &str, so it is valid.
-                    let rest = std::str::from_utf8(&self.b[self.i..]).ok()?;
-                    let ch = rest.chars().next()?;
-                    out.push(ch);
-                    self.i += ch.len_utf8();
+                    // Copy the whole plain run at once, so a long string is read in one pass. The run stops only at ASCII bytes and the
+                    // input is a &str, so it is whole characters.
+                    let start = self.i;
+                    while matches!(self.b.get(self.i), Some(&c) if c != b'"' && c != b'\\' && c >= 0x20) {
+                        self.i += 1;
+                    }
+                    out.push_str(std::str::from_utf8(&self.b[start..self.i]).ok()?);
                 }
             }
         }

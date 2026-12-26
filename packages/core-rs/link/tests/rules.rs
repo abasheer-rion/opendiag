@@ -227,3 +227,48 @@ fn address_and_reply_edges() {
     assert_eq!(impossible_reply(&[0x22], &[0x7f, 0x22, 0x31]), None);
     assert_eq!(impossible_reply(&[0x22], &[0x7f, 0x22, 0x31, 0]), None);
 }
+
+struct Dead;
+impl LockHost for Dead {
+    fn now(&self) -> f64 {
+        1.7e12
+    }
+    fn pid_alive(&self, _: f64) -> bool {
+        true
+    }
+    fn clock_text(&self, _: f64) -> String {
+        "00:00".into()
+    }
+}
+
+/// The TypeScript reads a lease however deeply it nests, and never pushes a live holder out. Too deep for this parser is not "damaged".
+#[test]
+fn a_lease_nested_past_the_limit_is_never_taken_from_its_holder() {
+    let clock = || 1.7e12;
+    let mut store = MemoryLeaseStorage::new(&clock);
+    let deep = "[".repeat(600) + &"]".repeat(600);
+    let lease = format!(r#"{{"schema":1,"car":"WBA","session":"foreign-session","pid":99,"started":1,"adapter":"cable","beat":1,"expires":2,"x":{deep}}}"#);
+    assert!(store.create("lock-WBA.lease", &lease));
+    store.files[0].2 = 0.0; // long older than the lease time
+    let mut lock = CarLock::new(LockOptions::new("WBA", "cable", 11.0, "session-mine"));
+    assert!(matches!(lock.acquire(&mut store, &Dead), Err(LockError::Busy(_))));
+    assert_eq!(store.read("lock-WBA.lease").as_deref(), Some(lease.as_str()));
+}
+
+/// A large lease file must not hang the window that reads it.
+#[test]
+fn a_long_string_is_read_in_one_pass() {
+    let text = format!("\"{}\"", "a".repeat(1_000_000));
+    let started = std::time::Instant::now();
+    assert!(matches!(parse(&text), Some(Json::Str(s)) if s.len() == 1_000_000));
+    assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+}
+
+#[test]
+fn too_deep_counts_only_brackets_that_nest() {
+    use opendiag_link::json::too_deep;
+    let open = "[".repeat(513);
+    assert!(too_deep(&open) && too_deep(&"{".repeat(513)) && too_deep(&format!(r#"["\\",{open}"#)));
+    assert!(!too_deep(&"[".repeat(512)) && !too_deep(&"[]".repeat(600)) && !too_deep(&"{}".repeat(600)));
+    assert!(!too_deep(&format!(r#""{open}""#)) && !too_deep(&format!(r#""\"{open}""#)));
+}

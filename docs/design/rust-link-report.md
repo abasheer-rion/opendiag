@@ -21,7 +21,7 @@ Sans-IO: the host calls `submit` or `tick`, gets a `Step` (sleep, read battery, 
 
 ## Known differences and gaps
 
-- A lease file nested more than 512 deep is damaged to Rust and readable to TypeScript. Rust would move it aside after the time limit even if its holder is alive.
+- A lease file nested more than 512 deep cannot be read by Rust and can by TypeScript. Rust waits on it and never takes it over, so the car stays locked until the file is removed by hand.
 - Arming refuses a permission that lists a block twice or is longer than 65,535 bytes. The TypeScript cannot express the first and does not check the second.
 - A lone half of a surrogate pair in a lease reads as U+FFFD.
 - The host still has to queue requests: a call out of order gets `Misuse`.

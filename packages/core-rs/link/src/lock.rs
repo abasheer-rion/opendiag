@@ -7,7 +7,7 @@
 //! Where this file and the TypeScript differ, the TypeScript wins until it is changed first.
 
 use crate::js::{is_integer, num_to_string};
-use crate::json::{parse as json_parse, stringify, Json};
+use crate::json::{parse as json_parse, stringify, too_deep, Json};
 
 /// Where the lease file is kept. Same contract as the TypeScript `LeaseStorage`.
 pub trait LeaseStorage {
@@ -270,7 +270,8 @@ impl CarLock {
         let Some(lease) = parse_lease(text) else {
             // Half-written or damaged. It might belong to a live window, so it is waited out, never trusted as free.
             let age = storage.age_ms(&self.file).unwrap_or(0.0);
-            return Ok(if age >= self.ttl_ms {
+            // Too deeply nested to read here is not damaged: the TypeScript reads it, and it may name a live holder. Never moved aside.
+            return Ok(if age >= self.ttl_ms && !too_deep(text) {
                 Judged::DamagedOld
             } else {
                 Judged::Wait("The lock for this car cannot be read right now. Try again in a minute. Nothing was changed.".into())
