@@ -1,6 +1,7 @@
 // The Verbau scan table: every module our table knows for the F-series, every module that answered, and a SKIP row for
 // each address the scan never sends to. Look only: the scan sends tester present and reads two text values.
 import { useEffect } from "react";
+import { Button } from "@opendiag/ui";
 import { STATUS_TONE, countRows } from "./scan-rules.ts";
 import type { ScanReply, ScanRow } from "./scan-rules.ts";
 import { ageWord } from "./strip.ts";
@@ -31,9 +32,9 @@ export function ScanPane({ scan, now }: { scan: ScanState; now: number }) {
   return (
     <>
       <p className="ex-line sc-head">
-        <button type="button" className="lk-btn" disabled={running} onClick={run} aria-keyshortcuts="s">
+        <Button size="xs" disabled={running} onClick={run} aria-keyshortcuts="s">
           {running ? "WAIT  scanning" : reply ? "scan again  s" : "scan  s"}
-        </button>
+        </Button>
         <span className={error ? "t-alert" : "ex-dim"}>{error ? `FAIL  ${error}` : reply ? `${c.ok} OK  ${c.silent} silent  ${c.fail} FAIL  ${c.warn} WARN  ${c.skip} skipped  of ${c.known} known` : "no scan yet  F3 or s to scan"}</span>
       </p>
       {rows.length > 0 && (

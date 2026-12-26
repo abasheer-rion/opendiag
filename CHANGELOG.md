@@ -4,7 +4,13 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 ## 26 December 2026
 
+<<<<<<< HEAD
 - A printable car report. After a finished scan, press Save the car report (in Pro under Car history, and on the website on a finished scan) to save one web page you can print or save as a PDF. It shows the car and its VIN, the date of the scan, the modules that answered, every code worst first with emissions codes included, and the mileage only if the car gave one, with where it came from. It says it is a read-only scan, leaves a box for your own notes, and makes no request to anything. Not yet tried on a real car.
+=======
+- The home sections below the picture are redesigned: a story line with one large sentence, a four-step flow with small drawings and a line that draws in once, car cards with their own line drawings and clear Supported and Planned labels, a band of what we will never do, ways to help with a short first-jobs list, an open-source band with a repository tree, and questions as a searchable accordion
+- A new home page: a bold left-aligned headline beside a picture of the dashboard (sample values that update on their own, marked as sample data), a section below it where a short description and a small window fade between logging, Pro coding and the overview by themselves (with a Pause button), a section on what it can and cannot do, a short note on why we are building it. The top bar now floats and frosts as you scroll. Every button in the website, the web app and the Pro window now comes from one shared set, and the brand colour is the amber of the logo. The Mac app is still an unsigned beta that has not been tried on a real car.
+- Blog posts, the Library guides, the legal pages and the Mac app page now share one reading style: breadcrumbs, a 720px text column, readable code and tables, links to the newer and older post, and a footer in the same type as the top bar. A hovered picture zooms gently (off with reduced motion). The page no longer jumps when the fonts load or the Pause button is hidden. Top bar links and buttons match the reference at 34px, 9px corners.
+>>>>>>> origin/main
 
 ## 25 December 2026
 

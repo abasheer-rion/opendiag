@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const ALLOWED = new Set(["Inter", "Roboto Mono"]);
+const ALLOWED = new Set(["Inter", "Inter Fallback", "Roboto Mono"]);
 const UI = "../../ui/src";
 
 function families(text: string): string[] {
@@ -47,7 +47,7 @@ test("fonts (app): the font files and both licence texts ship with the library",
   assert.ok(files.some((f) => /roboto-mono.*\.woff2$/i.test(f)), "a Roboto Mono woff2");
   const css = readFileSync(rel(`${UI}/fonts.css`), "utf8");
   for (const m of css.matchAll(/url\(["']?([^)"']+)["']?\)/g)) assert.ok(existsSync(rel(`${UI}/${m[1]}`)), m[1]);
-  for (const x of css.matchAll(/@font-face\s*\{[^}]*\}/g)) assert.match(x[0], /font-display:\s*swap/);
+  for (const x of css.matchAll(/@font-face\s*\{[^}]*\}/g)) if (!/Inter Fallback/.test(x[0])) assert.match(x[0], /font-display:\s*swap/);
 });
 
 test("fonts (app): the old font is gone from the app", () => {

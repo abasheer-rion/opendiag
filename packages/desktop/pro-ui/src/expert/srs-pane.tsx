@@ -1,6 +1,7 @@
 // The airbag module's investigation tab. Look only. It reads, shows the headline and every code with its raw bytes, and offers the
 // full investigation page. It has no clear and no write, and an airbag row is never filtered out here.
 import { useState } from "react";
+import { Button } from "@opendiag/ui";
 import type { ProApi, SrsReply } from "../bridge.ts";
 import { ageWord } from "./strip.ts";
 
@@ -33,8 +34,8 @@ export function SrsPane({ api, title, now, onOpen }: { api: ProApi; title: strin
         <span className="ex-dim">look only: 0x19 and four identity blocks, nothing else</span>
       </p>
       <p className="ex-line">
-        <button type="button" className="lk-btn" disabled={busy} onClick={read}>{busy ? "reading" : reply ? "read again" : "read the airbag module"}</button>{" "}
-        <button type="button" className="lk-btn" onClick={onOpen}>open the full investigation</button>
+        <Button size="xs" disabled={busy} onClick={read}>{busy ? "reading" : reply ? "read again" : "read the airbag module"}</Button>{" "}
+        <Button size="xs" onClick={onOpen}>open the full investigation</Button>
       </p>
       {err && <p className="ex-line t-alert">FAIL  {err}</p>}
       {i && (

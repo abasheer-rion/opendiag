@@ -331,11 +331,6 @@ details.car-credit > span { display: block; }
 .au-pw { position: relative; }
 .au-pw .au-input { padding-right: 72px; }
 .au-show { position: absolute; top: 1px; right: 4px; height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
-.au-btn { width: 100%; height: 46px; margin-top: 4px; border: 0; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
-.au-btn:active { transform: scale(var(--press-scale)); }
-.au-btn:disabled { opacity: .5; cursor: not-allowed; }
-.au-text { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-.au-text:disabled { opacity: .6; cursor: default; }
 .au-alt { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; }
 .au-switch { margin: 28px 0 0; color: var(--muted); }
 .au-switch a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--border-2); }
@@ -359,11 +354,13 @@ details.car-credit > span { display: block; }
 .au-foot { margin-top: auto; padding-top: 48px; text-align: center; font-size: 12px; color: var(--muted); }
 .au-foot p { display: flex; justify-content: center; gap: 16px; margin: 4px 0; }
 .au-foot a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--muted); }
-.au-show, .au-text { transition: transform var(--dur-press) var(--ease-out); }
-.au-show:active, .au-text:not(:disabled):active { transform: scale(var(--press-scale)); }
+.au-show { transition: transform var(--dur-press) var(--ease-out); }
+.au-show:active { transform: scale(var(--press-scale)); }
 @media (prefers-reduced-motion: reduce) {
   .au-screen > *, .au-notice.good { animation: none; }
   .au-ghost { display: none; }
-  .au-btn:active, .au-show:active, .au-text:active { transform: none; }
+  .au-show:active { transform: none; }
 }
 @media (max-width: 520px) { .au h1 { font-size: 30px; } .au { padding-top: 96px; } }
+
+.au-submit { margin-top: var(--space-1); }

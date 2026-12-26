@@ -129,7 +129,7 @@ export function LogDialog({ units, docs, readings, onSave, onClose }: {
           <p className="coder-svc-error" role="alert">{error}</p>
           {step === 2 && (
             <>
-              <button type="button" className="coder-svc-more" aria-expanded={more} onClick={() => setMore(!more)}>Add cost or note</button>
+              <Button variant="tertiary" className="coder-svc-more" aria-expanded={more} onClick={() => setMore(!more)}>Add cost or note</Button>
               {more && (
                 <div className="coder-svc-extra">
                   <label><span>Cost</span><input className="ui-input" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /></label>
