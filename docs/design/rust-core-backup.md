@@ -20,6 +20,8 @@ All differences are on files only someone editing by hand (or holding the passph
 - A history that is `0`, `false`, `""` or has no list of records inside a backup file: TypeScript throws a plain error, or in one case (`records` as text) reads its length. Rust refuses with the label message.
 - A head note whose number is not a number: Rust says it cannot be read; TypeScript converts it first.
 - A record or label nested more than 128 deep: Rust refuses it.
+- A gzip header inside the file with a name or comment over 65,535 bytes: Rust refuses it.
+- A history folder already judged damaged, where a record's number is not a number: TypeScript reports that stored value as the bad record, Rust reports none or a later one. The verdict and the words are the same.
 - "Distinct characters" in a passphrase uses a different Unicode table version for lower-casing.
 - Rust's `seal` also refuses a label that does not describe the content, so it cannot make a file that would not open.
 - Files Rust writes are not byte-equal to TypeScript's: the gzip compressor differs. Header, label and content are equal, and each reads the other's files.
