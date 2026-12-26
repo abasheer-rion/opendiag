@@ -48,8 +48,8 @@ export function Download() {
         <li>A secured car link: the app remembers your adapter and car, and refuses strangers.</li>
         <li>Retries and clear errors: when a request fails the app tries again with care and says plainly what went wrong. This was tried with simulated failures, not a real car.</li>
         <li>A printable car report: after a finished scan, save one web page you can print or save as a PDF.</li>
-        <li>A mechanic guide, <a href={GUIDE}>History and backup</a>, is on the OpenDiag website, in the Library under How to. The Mac app does not contain it.</li>
       </ul>
+      <p>Not new, but worth knowing: a mechanic guide, <a href={GUIDE}>History and backup</a>, is on the OpenDiag website, in the Library under How to. The Mac app does not contain it.</p>
       <p className="dl-small">Still unsigned, and still not tried on a real car.</p>
 
       <h2 id="verify">Verify it</h2>
