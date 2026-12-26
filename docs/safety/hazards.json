@@ -1467,6 +1467,23 @@
    "residual_risk": "The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.",
    "status": "mitigated-unproven",
    "open_gaps": "A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+    "id": "H-100",
+    "title": "The Rust framing reads the wire differently from the TypeScript",
+    "severity": "S2",
+    "description": "Once the Rust framing is used, a frame is cut, joined or checked differently, so a reply is taken for the wrong request or a request reaches the car altered.",
+    "causes": [
+      "a porting mistake",
+      "a TypeScript framing change not carried to the Rust",
+      "an input shape nobody compared"
+    ],
+    "controls": [
+      "SR-200"
+    ],
+    "residual_risk": "Shadow only: nothing loads the Rust. Equality is shown for the recorded and generated inputs, not for every input.",
+    "status": "mitigated-unproven",
+    "open_gaps": "No runtime shadow yet. The layouts themselves (HSFZ above all) are not verified on a real car."
   }
  ]
 }

@@ -1,0 +1,10 @@
+[package]
+name = "opendiag-framing"
+description = "Wire framing for the Rust core: ISO-TP, UDS messages, ENET (HSFZ) and DoIP frames. No IO, no clock, no sockets. Shadow mode: the TypeScript stays authoritative."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No dependencies, on purpose.
+[dependencies]

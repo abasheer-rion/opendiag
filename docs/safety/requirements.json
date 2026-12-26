@@ -2368,6 +2368,26 @@
     "packages/core/test/pro-reliability-redteam.test.ts::[SR-138] once an operation is stopped"
    ],
    "status": "tested"
+  },
+  {
+    "id": "SR-200",
+    "group": "harness",
+    "text": "The Rust framing shall give the same result, error class and message as the TypeScript on the committed cases, which shall be what the TypeScript answers today, and no product code shall load it while it is in shadow.",
+    "hazards": [
+      "H-100"
+    ],
+    "code": [
+      "packages/core-rs/framing/src/isotp.rs",
+      "packages/core-rs/framing/src/hsfz.rs",
+      "packages/core-rs/framing/src/doip.rs",
+      "packages/core-rs/framing/src/uds.rs",
+      "scripts/rs-record-framing.ts"
+    ],
+    "tests": [
+      "packages/core/test/rust-framing.test.ts::[SR-200] the committed framing cases",
+      "packages/core/test/rust-framing.test.ts::[SR-200] the Rust framing is shadow only"
+    ],
+    "status": "tested"
   }
  ]
 }
