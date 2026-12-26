@@ -24,3 +24,5 @@ export * from "./history-view.ts";
 export * from "./passphrase.ts";
 export * from "./backup-archive.ts";
 export * from "./backup-bundle.ts";
+export * from "./reliability.ts";
+export * from "./runner.ts";

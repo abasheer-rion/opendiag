@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 107 requirements.
-- tested: 88
+- 112 requirements.
+- tested: 93
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1181,3 +1181,81 @@ The app shall: The history shall show each code's first and last sighting, wheth
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: a code the clear plan listed is kept in the record even when the look just before the clear could not read that module`
   - `packages/sim/test/clear-sweep-lead.test.ts::[SR-119] review: the clear sweeps count from the clear's own first request`
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: the clear's line on the screen says which codes came from the clear plan`
+
+### SR-130 (reliability, tested)
+
+The app shall: Every outcome of an exchange with a car shall be classified into one closed list of classes (refusal codes 0x00 to 0xFF, timeouts, no reply, cut, damaged, overlong and wrong-checksum frames, ISO-TP errors, duplicate or out-of-order replies, adapter loss, bus off, low voltage, module restart, tester present lapse, unknown) with a kind, a retry rule, a limit and plain words. Anything unknown is permanent and never asked again. Classifying never throws.
+
+- Controls hazards: H-074, H-073, H-070
+- Code: `packages/core/src/pro/reliability.ts`, `packages/core/src/pro/nrc.ts`
+- Tests: 
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] taxonomy: every one of the 256 refusal codes`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] taxonomy: the named codes land in the named classes`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] the old table and the new one agree`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] classify: whatever it is given`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] classifyReply: a clean answer is nothing`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] backoff: doubles`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-130] chaos catalogue`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-130] chaos link: the same seed`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-130][SR-131] every refusal code on every kind of request`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130][SR-133] guarded link: every failure is written`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130] a request that reaches the link outside any runner is counted`
+
+### SR-131 (reliability, tested)
+
+The app shall: A read shall be asked again only within the table (busy up to three more times, a lost or stray frame once or twice) with a capped, jittered wait. A write, clear or session change shall never be asked again by a rule alone: only once more, and only when the failure may clear by itself, the block takes an absolute value, a read shows the module unchanged, the battery, link and lock still pass, the armed link has time left, and the breaker and the budget are not spent. A damaged positive reply shall never be taken as an answer.
+
+- Controls hazards: H-070, H-071, H-074
+- Code: `packages/core/src/pro/reliability.ts`, `packages/core/src/pro/nrc.ts`, `packages/desktop/src/pro/coding.ts`
+- Tests: 
+  - `packages/core/test/pro-reliability.test.ts::[SR-131] retry rules: a read may ask again`
+  - `packages/core/test/pro-reliability.test.ts::[SR-131] a write is only asked again after a read shows the module unchanged`
+  - `packages/core/test/pro-reliability.test.ts::[SR-131] a damaged positive reply is never trusted`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-130][SR-131] every refusal code on every kind of request`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-130][SR-131] damaged replies`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a lost write is asked again once`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] an answer lost after the write landed`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a write that keeps failing is sent at most twice`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a refusal that never clears or is dangerous`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a busy module is waited for`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a battery that fell after the failure`
+  - `packages/desktop/test/pro-write-retry.test.ts::[SR-131] a module that stays busy is asked once more`
+
+### SR-132 (reliability, tested)
+
+The app shall: A module that keeps saying 'still working' shall be waited for inside a hard limit (100 answers, 30 seconds) and the request shall never be sent a second time meanwhile. A module that is busy for good shall stop being asked, and a busy write shall be sent once.
+
+- Controls hazards: H-072, H-071
+- Code: `packages/core/src/pro/reliability.ts`, `packages/core/src/pro/nrc.ts`
+- Tests: 
+  - `packages/core/test/pro-reliability.test.ts::[SR-132] 0x78 patience`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-132] response pending storms`
+
+### SR-133 (reliability, tested)
+
+The app shall: Repeated identical failures shall open a circuit breaker that stops every retry and stops a job before its next step, and a job's error budget shall do the same when it is spent. Putting the saved copy back, and any put-back job, shall never be held up by either.
+
+- Controls hazards: H-077, H-071
+- Code: `packages/core/src/pro/runner.ts`, `packages/core/src/pro/reliability.ts`, `packages/core/src/pro/jobs.ts`, `packages/core/src/pro/nrc.ts`
+- Tests: 
+  - `packages/core/test/pro-reliability.test.ts::[SR-133] circuit breaker`
+  - `packages/core/test/pro-reliability.test.ts::[SR-130][SR-133] guarded link: every failure is written`
+  - `packages/core/test/pro-reliability.test.ts::[SR-133] a tripped breaker or a spent budget stops a job`
+  - `packages/core/test/pro-reliability.test.ts::[SR-133] a module that answers no is talking`
+
+### SR-134 (reliability, tested)
+
+The app shall: Every call from the Pro window shall run inside one protocol runner whose pre-flight, watches, post-flight and every clean-up fire even when a step throws or the pre-flight refuses, and which ends with a plain record of every error and retry. No call shall reach the car outside it, and the link shall count any request that does.
+
+- Controls hazards: H-075, H-076, H-073
+- Code: `packages/core/src/pro/runner.ts`, `packages/desktop/src/pro/operations.ts`, `packages/desktop/src/pro/handlers.ts`, `packages/desktop/src/pro/assist-run.ts`, `packages/sim/src/chaos.ts`
+- Tests: 
+  - `packages/core/test/pro-reliability.test.ts::[SR-134] runner: pre-flight, body`
+  - `packages/core/test/pro-reliability.test.ts::[SR-134] runner: a refused pre-flight skips the body`
+  - `packages/core/test/pro-reliability.test.ts::[SR-134] runner: a fatal watch or the time limit`
+  - `packages/core/test/pro-reliability.test.ts::[SR-134] runner: a protocol started inside another`
+  - `packages/desktop/test/pro-runner.test.ts::[SR-134] runner: every Pro channel is on the list`
+  - `packages/desktop/test/pro-runner.test.ts::[SR-134] runner: the dispatcher reaches no link of its own`
+  - `packages/desktop/test/pro-runner.test.ts::[SR-134] runner: reads the window can start`
+  - `packages/desktop/test/pro-runner.test.ts::[SR-134] runner: a call that fails leaves a plain line`
+  - `packages/sim/test/chaos-soak.test.ts::[SR-130][SR-131][SR-133][SR-134] chaos soak`

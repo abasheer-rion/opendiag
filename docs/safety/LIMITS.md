@@ -32,6 +32,14 @@ Written plainly. Passing the gate means the rules held on the simulator and in t
 - A test can pass the shape checks and still be weak. The mutation run is the check on that, and only for the mutants listed.
 - The golden wire covers the simulator scenarios that exist today.
 
+## Retries and the chaos simulator
+
+- Every retry count, wait, cap and budget (`docs/design/pro-reliability.md`) is a guess. A real adapter or module may need others, and a second write that is harmless on the simulator may not be on a real FEM.
+- A module that lies in a consistent way (acknowledges a write and answers every later read as if it had been written) cannot be told from an honest one by anything the app can ask. The read-back catches an acknowledgement with no write, not a full liar.
+- The chaos wire is made up. Passing thousands of runs shows that the rules hold against the faults listed in `CHAOS_CATALOGUE`, not against faults nobody listed.
+- The circuit breaker and the error budget stop a job at the next step. Inside one write step the lab engine's own fault and put-back path applies.
+- The protocol runner wraps the calls that come through the Pro dispatcher. A caller that skips it is counted on the link, not stopped.
+
 ## Not yet done
 
 - A runtime never-list at the lowest transport (a last refusal of the dangerous service ids even if every layer above is wrong). Not built: the transports are in several packages and each needs its own review.

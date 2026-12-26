@@ -956,9 +956,9 @@
    "id": "M-063",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
-   "find": "if (!changing && seenBefore && lostTries < 1 && this.canRetry()) {",
-   "replace": "if (seenBefore && lostTries < 1 && this.canRetry()) {",
-   "why": "retry a request that changes the car after a lost frame",
+   "find": "const opKind: OpKind = changing ? \"write\" : \"read\";",
+   "replace": "const opKind: OpKind = \"read\";",
+   "why": "retry a request that changes the car after a lost frame (it is treated as a read)",
    "requirements": [
     "SR-016"
    ],
@@ -972,7 +972,7 @@
    "id": "M-064",
    "tier": "quick",
    "file": "packages/core/src/pro/nrc.ts",
-   "find": "if (!changing && strayTries < 2 && this.canRetry()) {",
+   "find": "if (!changing && strayTries < 2 && this.canRetry() && this.may(c, opKind, strayTries + 1, started)) {",
    "replace": "if (strayTries < 2 && this.canRetry()) {",
    "why": "retry a change after a stray reply",
    "requirements": [
@@ -1852,6 +1852,245 @@
    ],
    "tests": [
     "packages/sim/test/clear-sweep-lead.test.ts"
+   ]
+  },
+  {
+   "id": "M-127",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (i.idempotent !== true) return no(",
+   "replace": "if (false) return no(",
+   "why": "retry a write that is not proven safe to repeat",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-128",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (i.readBackUnchanged !== true) return no(",
+   "replace": "if (false) return no(",
+   "why": "retry a write without a read showing the module unchanged",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-129",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (i.vehicleOk !== true) return no(",
+   "replace": "if (false) return no(",
+   "why": "retry a write with the battery, link or lock not in order",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-130",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (i.putBackCapsOk !== true) return no(",
+   "replace": "if (false) return no(",
+   "why": "retry a write with no room left for the put-back",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-131",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "\"key-wrong\": R(\"dangerous\", false, 1,",
+   "replace": "\"key-wrong\": R(\"dangerous\", true, 2,",
+   "why": "a wrong-key refusal becomes one that is asked again",
+   "requirements": [
+    "SR-130",
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-132",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "case 0x35: return \"key-wrong\";",
+   "replace": "case 0x35: return \"busy\";",
+   "why": "class a wrong-key refusal as busy, so it is asked again",
+   "requirements": [
+    "SR-130"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-133",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (s.frames > PENDING_MAX_FRAMES)",
+   "replace": "if (false)",
+   "why": "wait for ever on response pending",
+   "requirements": [
+    "SR-132"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-134",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (this.openWhy === undefined && (n >= this.limit || this.anyRun >= this.totalLimit)) {",
+   "replace": "if (false) {",
+   "why": "the circuit breaker never opens",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-135",
+   "tier": "quick",
+   "file": "packages/core/src/pro/reliability.ts",
+   "find": "if (resp[0] === 0x6e) return resp.length !== 3;",
+   "replace": "if (resp[0] === 0x6e) return false;",
+   "why": "accept a write acknowledgement of the wrong length",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-136",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "if (p.postflight) {",
+   "replace": "if (p.postflight && ok) {",
+   "why": "skip the post-flight when the operation failed",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-137",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "for (const c of p.cleanups ?? []) {",
+   "replace": "for (const c of ok ? (p.cleanups ?? []) : []) {",
+   "why": "skip the clean-ups when the operation failed",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-138",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "if (!refused) {",
+   "replace": "if (true) {",
+   "why": "run the body after a refused pre-flight",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-139",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "if (!o.finishOnceWriting) rel?.assertMayContinue();",
+   "replace": "",
+   "why": "a job goes on to its next step after the breaker has opened",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-140",
+   "tier": "quick",
+   "file": "packages/core/src/pro/jobs.ts",
+   "find": "rel?.beginPutBack();",
+   "replace": "",
+   "why": "a tripped breaker can stop the put-back",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-141",
+   "tier": "quick",
+   "file": "packages/core/src/pro/runner.ts",
+   "find": "if (!trouble) this.breaker.note(key, true);",
+   "replace": "if (!trouble) this.breaker.note(key, false, c.cls);",
+   "why": "a module that answers no counts as trouble with the link",
+   "requirements": [
+    "SR-133"
+   ],
+   "tests": [
+    "packages/core/test/pro-reliability.test.ts"
+   ]
+  },
+  {
+   "id": "M-142",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/handlers.ts",
+   "find": "return runChannel(s, channel, () => route(channel, args));",
+   "replace": "return route(channel, args);",
+   "why": "a call from the window skips the protocol runner",
+   "requirements": [
+    "SR-134"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-runner.test.ts"
+   ]
+  },
+  {
+   "id": "M-143",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/coding.ts",
+   "find": "{ idempotent: true, maxAttempts: 2 }",
+   "replace": "{ idempotent: true, maxAttempts: 4 }",
+   "why": "send a failed write more than once more",
+   "requirements": [
+    "SR-131"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-write-retry.test.ts"
    ]
   }
  ]

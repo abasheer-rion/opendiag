@@ -521,6 +521,26 @@
    "class": "B",
    "glob": "packages/desktop/scripts/pro-smoke.ts",
    "why": "launch check of the packaged app: switches, sockets, window"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/reliability.ts",
+   "why": "failure classes and the retry rules"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/runner.ts",
+   "why": "protocol runner, breaker, error budget"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/operations.ts",
+   "why": "list of operations the runner wraps"
+  },
+  {
+   "class": "B",
+   "glob": "packages/sim/src/chaos.ts",
+   "why": "chaos simulator and its rules"
   }
  ],
  "default_class": "C",

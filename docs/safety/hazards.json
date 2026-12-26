@@ -1058,6 +1058,150 @@
    "residual_risk": "A car that gives no coding data yields no copy, and the message says so.",
    "status": "mitigated-unproven",
    "open_gaps": "Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet."
+  },
+  {
+   "id": "H-070",
+   "title": "A write is sent again by a retry rule, without checking the module",
+   "severity": "S1",
+   "description": "A retry after a timeout, a busy or a lost answer sends a write a second time. If the first one landed, or the module holds something half written, the second can leave the module in a state nobody saved.",
+   "causes": [
+    "a retry rule that treats a write like a read",
+    "a retry with no read of the module in between",
+    "a retry on a block that is not an absolute value",
+    "a retry after the battery fell or the lock was lost",
+    "a retry that spends the put-back room"
+   ],
+   "controls": [
+    "SR-131",
+    "SR-130"
+   ],
+   "residual_risk": "A write is asked again once at most, and only after a read shows the module unchanged and every check still passes. A module that lies about being unchanged is not caught by this (see LIMITS.md).",
+   "status": "mitigated-unproven",
+   "open_gaps": "The guards are tested on the simulator only. Whether a real module is safe to write twice is unknown. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-071",
+   "title": "A retry storm floods the link, or an error loop never ends",
+   "severity": "S2",
+   "description": "Retries, busy answers or repeated failures keep the app asking, filling the link, the log and the time.",
+   "causes": [
+    "no cap on asks",
+    "a busy module asked again for ever",
+    "a flapping link retried without a budget",
+    "retries that spend no budget"
+   ],
+   "controls": [
+    "SR-131",
+    "SR-132",
+    "SR-133"
+   ],
+   "residual_risk": "The caps are guesses. A real adapter may need fewer or slower asks.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Numbers (4 busy asks, 2 timeout asks, 12 per link, 30 errors per operation) are guesses. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-072",
+   "title": "An endless 'response pending' keeps the app waiting for ever or sends the request again",
+   "severity": "S2",
+   "description": "A module that keeps answering 'still working' holds the job open, or the request is sent a second time while the first is still being worked on.",
+   "causes": [
+    "no hard cap on pending answers",
+    "no time cap on the wait",
+    "a duplicate sent while a pending wait is open"
+   ],
+   "controls": [
+    "SR-132"
+   ],
+   "residual_risk": "The cap is 100 answers and 30 seconds. Both are guesses.",
+   "status": "mitigated-unproven",
+   "open_gaps": "The real adapter's own wait is not measured. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-073",
+   "title": "An error is swallowed, so the owner is told nothing or something untrue",
+   "severity": "S2",
+   "description": "A failure is caught and dropped, or a job ends with a clean report although a request failed, was refused or was retried.",
+   "causes": [
+    "a catch that returns nothing",
+    "a retry that hides that it happened",
+    "an error class nobody maps"
+   ],
+   "controls": [
+    "SR-130",
+    "SR-134"
+   ],
+   "residual_risk": "The plain record lists what the runner saw. Something that never reaches the runner is not listed.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Errors inside code that is outside the runner are only counted, not described. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-074",
+   "title": "A dangerous refusal is classed as harmless and asked again",
+   "severity": "S1",
+   "description": "A refusal that means 'wrong key', 'too many tries', 'programming failed' or 'voltage too low' is treated like a busy answer and the request is sent again, locking a module or driving a write on a weak battery.",
+   "causes": [
+    "a missing code in the table",
+    "a reserved code treated as known",
+    "a class marked retryable by mistake"
+   ],
+   "controls": [
+    "SR-130",
+    "SR-131"
+   ],
+   "residual_risk": "Every code from 0x00 to 0xFF has a class in a test. An unknown code is permanent and never asked again.",
+   "status": "mitigated-unproven",
+   "open_gaps": "A maker-specific code may mean something else on a real car. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-075",
+   "title": "A clean-up or post-flight step is skipped when something fails",
+   "severity": "S1",
+   "description": "A job crashes or is refused and the step that switches writing off, puts the saved copy back or writes the record does not run.",
+   "causes": [
+    "a throw before the clean-up",
+    "a clean-up that stops the next clean-up",
+    "a refused pre-flight that skips the post-flight"
+   ],
+   "controls": [
+    "SR-134"
+   ],
+   "residual_risk": "Post-flight and each clean-up run on their own, whatever happened. A clean-up that fails is listed, not hidden.",
+   "status": "mitigated-unproven",
+   "open_gaps": "A process killed from outside runs nothing; the existing restart recovery covers that. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-076",
+   "title": "A request reaches the car outside the protocol runner",
+   "severity": "S2",
+   "description": "A handler talks to the car without the runner, so it has no watch, no budget, no breaker and no record.",
+   "causes": [
+    "a new channel with no entry in the list",
+    "a handler that calls the link itself",
+    "a timer that sends outside the operation"
+   ],
+   "controls": [
+    "SR-134"
+   ],
+   "residual_risk": "Counted on the link and tested. A path that never reaches the guarded link is not seen here.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Only the Pro window calls are wrapped. A caller that skips the dispatcher is counted, not stopped. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-077",
+   "title": "The circuit breaker does not trip, so a failing job keeps going",
+   "severity": "S2",
+   "description": "The same failure repeats and the job goes on to its next step or its next write.",
+   "causes": [
+    "a breaker that is reset by an unrelated success",
+    "a breaker that counts the wrong key",
+    "a job that does not ask the breaker between steps"
+   ],
+   "controls": [
+    "SR-133"
+   ],
+   "residual_risk": "The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.",
+   "status": "mitigated-unproven",
+   "open_gaps": "A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
   }
  ]
 }
