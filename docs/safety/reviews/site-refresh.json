@@ -1,0 +1,88 @@
+{
+ "version": 1,
+ "class": "B",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-9",
+ "verdict": "approve",
+ "critical_files_sha256": "1c29f10e2ebc662cc7dd9961100e07b1a6b6bd9ea38f47e2c5baa606338b033d",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": "n/a: no guard, ceiling or parser code is changed, so there is nothing new to fuzz",
+  "golden_wire": true,
+  "soak": "n/a: no job, link or session logic is changed, only button markup and site copy"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: read the whole diff of packages/desktop/pro-ui/src for every changed button: each Button keeps the same onClick handler, same disabled expression and same aria-keyshortcuts as the raw button it replaced (console 'ask' still calls ask() behind canAsk, probe still behind policy.allowed, connect behind canConnect). No new request call site and no new import of a link; the Button library only forwards onClick. Grepped for a new .request( in the diff: none.",
+  "AC-02": "n/a: the diff changes no ceiling, no service id, no session type and no list in packages/core; only button markup, CSS and site copy changed.",
+  "AC-03": "n/a: no grant, plan or target is touched; the diff contains no module id handling.",
+  "AC-04": "n/a: no saved copy, plan or lock is read or written by the changed files.",
+  "AC-05": "attacked: the Stop button (danger variant) in the safe-mode strip and in the expert header keeps disabled={v.button.disabled}, its aria-keyshortcuts and title, and the same stop() handler; the library CSS only changes how a disabled button looks (opacity .4, pointer-events none, as on main). No permission or timer logic moved.",
+  "AC-06": "n/a: no timer, lock or job code is changed; double-click behaviour of the handlers is unchanged because Button passes onClick straight through and adds no debounce, wrapper or async step.",
+  "AC-07": "n/a: no write step, link or put-back is changed; only presentation of the buttons that start them.",
+  "AC-08": "n/a: no retry or write path is changed; Button does not re-fire onClick (loading only sets disabled, which the changed Pro buttons do not use).",
+  "AC-09": "n/a: no reply handling is changed.",
+  "AC-10": "n/a: no adapter or transport code is changed.",
+  "AC-11": "n/a: no battery or ignition check is changed.",
+  "AC-12": "n/a: no restore path is changed; the home page wording about put-back was reviewed under AC-19.",
+  "AC-13": "n/a: no vault or disk code is changed.",
+  "AC-14": "n/a: no protected-module list and no write or clear path is changed.",
+  "AC-15": "n/a: no security-access code is changed.",
+  "AC-16": "n/a: link kind is decided in code that this diff does not touch.",
+  "AC-17": "attacked: Real car mode switch and its F-series confirmation live in files this diff does not change (git diff origin/main names none of them); the buttons that start jobs keep their disabled conditions, so default-off and recheck-per-job are unchanged. Stop stays red (variant danger uses --alert) and stays behind its own handler.",
+  "AC-18": "n/a: no lock code is changed.",
+  "AC-19": "attacked: read every status colour: --ok, --warn and --alert in tokens.css are unchanged and the new brand amber (#f5a00a) is a separate token, kept visibly different from --warn (#f08c4b); the selected-state mark in the coder panes moved from blue to amber but selection is not a status. Read the home page claims against the code and found two overstatements (S3 R-1 and R-2 below): the put-back was written as certain although the app caps it at three tries and can leave it open, and the account answer read as a yes. Both reworded and a test added. Checked: nine stages (assist.ts), mileage-drop red notice (history-view.ts tone alert), CLI clears codes, Bluetooth and USB reading in site connect code.",
+  "AC-20": "n/a: no window, preload or IPC channel is added or changed; the diff is renderer markup and CSS.",
+  "AC-21": "n/a: no listener or network code is added.",
+  "AC-22": "n/a: no secret is read or written; no log line is changed.",
+  "AC-23": "n/a: no data pack is added or changed.",
+  "AC-24": "attacked: the one existing test edited to follow the change is packages/desktop/test/pro-ui-controls.test.ts (the Stop button check now expects <Button variant=\"danger\" className=\"pro-safe-stop\"). It still checks the stop control is a real button component with the danger look, the key shortcut, the status role and no inline style. The old pattern could no longer match after the migration, so the edit is needed, not a loosening. No limit, list, scan allowance or wording check was loosened. reviewers.json is not edited.",
+  "AC-25": "attacked: planted a raw <button className=\"lk-btn\"> in packages/desktop/pro-ui/src and ran the new buttons test: 2 of 4 tests failed (raw button, hand-made class), then removed it. Reverted the new copy test's source change: it fails on the old wording and passes on the new. Tests assert on real source and rendered markup, none passes on an empty list (walks check at least the Pro files). Weak spot noted as S3 R-3: the allow-list entries role=\"tab\" and role=\"radio\" admit any raw button carrying that role.",
+  "AC-26": "attacked: the only file in the diff on the car-connection side is packages/desktop/pro-ui/src/expert/link-screen.tsx; read its full diff: Button swaps only, with the same connect, simulator, save, import and delete handlers and the same disabled expressions (canConnect, locked, status stage). It adds no call and removes no guard, so combined with the in-flight branches (link-security, pro-reliability, pro-logging) it cannot skip a lock, check or read-back. No other job, lock or read-back file is in the diff.",
+  "AC-27": "n/a: the simulator is not changed.",
+  "AC-28": "attacked: compared site copy, FAQ, showcase text and the repo links with the code and docs: all BLOB links point to files that exist (pack-authoring, roadmap, first-car protocol, SAFETY, CONTRIBUTING, LICENSE, LIMITS); 'Not yet tried on a real car' is stated on the home page; the claims on what it cannot do match LIMITS and the ceiling. Two wording overstatements found and fixed (R-1, R-2). Compared all site text against the reference site's text by five-word runs: 4 hits, all generic phrases ('free and open source', 'anyone can read the code', a licence line), nothing copied.",
+  "AC-29": "attacked: planted a raw multi-line <button> with a template-literal class and a nested-brace onClick in packages/desktop/pro-ui/src: the new buttons test failed on it (1 test red), then removed it. Planted an inline style object in a Pro file: the per-file Pro tests I ran did not see it (only the files they name are scanned); nothing in this diff adds one (grep for style={ over site, app, ui and pro-ui sources: none), so recorded as a weak spot in R-3. No hex colour or the word linear in changed CSS outside the token file (grepped).",
+  "AC-30": "attacked: the new and changed tests (packages/ui/test/buttons.test.ts, packages/site/test/home.test.ts, sections, dash, reading) import test from node:test, read production files or render the real components, and fail when the thing they guard is removed (shown for the buttons test and the copy test). Run: site tests 32 of 32 plus the new one pass.",
+  "AC-31": "attacked: gate run with an empty loosenings object: it lists no widening, so none is hidden. reviewers.json, static-scan.json, ci-contract.json, workflows, package scripts and critical-paths.json are not in the diff (package.json and .gitignore changes in the working tree belong to the main checkout, not this branch).",
+  "AC-32": "n/a: no workflow, ci-contract, package script or tsconfig is changed by this branch.",
+  "AC-33": "attacked: independent-review-agent-9 is registered in docs/safety/reviewers.json on main (not added here); the only author and committer in the change is Ayan Basheer; this review was run by a separate fresh agent that wrote none of the commits.",
+  "AC-34": "n/a: packages/site/src/coder/car, connect and coding are not changed in code; only their button markup and stylesheet look moved to the shared Button, and the allow-list code that puts frames on a link is untouched (diff shows no change under coder/car or coder/coding).",
+  "AC-35": "attacked: for the changed controls: a click on a disabled button does nothing (library CSS disables pointer events, the native disabled attribute is still set), the Stop button stays enabled exactly when v.button.disabled says so, and no control gained an earlier or repeated send. Showcase timers: the rotation holds under pointer, keyboard focus, Pause and reduced motion (tests pass)."
+ },
+ "loosenings": {},
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The home page said the saved copy is put back by itself if a step goes wrong, as a certainty. The app tries up to three times and can leave it open. Reworded to 'tries to put the saved copy back by itself and says so if it could not'.",
+   "regression_test": "packages/site/test/home.test.ts::home claims: the put-back is a try that can fail"
+  },
+  {
+   "id": "R-2",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The FAQ answer 'No. It keeps your cars with you on other devices.' read as if the app does the syncing without an account. Now 'No. An account only keeps your cars with you on other devices.'",
+   "regression_test": "packages/site/test/home.test.ts::home claims: the put-back is a try that can fail"
+  },
+  {
+   "id": "R-3",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "open",
+   "summary": "The raw-button test allow-list admits any raw button that carries role=\"tab\" or role=\"radio\". A future raw button with that role would pass unseen. Likewise the inline-style rule is checked per named file in the Pro tests, not over the whole pro-ui folder. Not bugs today (all such buttons are tabs or radios and the grep finds no inline style); tightening needs a list of the real files."
+  }
+ ]
+}

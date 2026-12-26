@@ -235,7 +235,7 @@ test("the strip is on every page, the Stop button is a real button, and no inlin
   const app = src("App.tsx");
   assert.match(app, /<SafeModeStrip/);
   const bits = src("bits.tsx");
-  assert.match(bits, /<button type="button" className="pro-safe-stop"/);
+  assert.match(bits, /<Button variant="danger" className="pro-safe-stop"/);
   assert.match(bits, /aria-keyshortcuts/);
   assert.match(bits, /role="status"/);
   assert.doesNotMatch(bits + app, /style=\{/);

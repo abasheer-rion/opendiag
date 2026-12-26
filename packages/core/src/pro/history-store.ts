@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { VaultStorage } from "./vault.ts";
+import { isLogPointer } from "./log-file.ts";
+import type { LogPointer } from "./log-file.ts";
 
 /**
  * Car history: what the car held, each time we looked. Local only.
@@ -136,6 +138,8 @@ export interface BackupBody {
 
 export interface NoteBody {
   text: string;
+  /** A sensor log that was recorded: where the file is and the hash of its last line. The readings stay in the file, not here. A note without this field reads as before. */
+  log?: LogPointer;
 }
 
 export type HistoryBody = ScanBody | ClearBody | CodingBody | BackupBody | NoteBody;
@@ -235,7 +239,7 @@ function bodyShapeOk(r: HistoryRecord): boolean {
   if (r.kind === "scan") return Array.isArray(b.modules) && Array.isArray(b.coding) && Array.isArray(b.notRead) && Array.isArray(b.codingUnread) && isObj(b.odometer) && b.modules.every((m) => isObj(m) && Array.isArray(m.faults) && isObj(m.ident));
   if (r.kind === "clear") return Array.isArray(b.before) && typeof b.beforeScanId === "string" && typeof b.jobId === "string";
   if (r.kind === "coding") return typeof b.jobId === "string" && typeof b.address === "number" && typeof b.did === "number";
-  if (r.kind === "note") return typeof b.text === "string";
+  if (r.kind === "note") return typeof b.text === "string" && (b.log === undefined || isLogPointer(b.log));
   return typeof b.state === "string" && typeof b.message === "string";
 }
 const ANCHOR = "anchor.json";

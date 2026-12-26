@@ -286,7 +286,7 @@ test("guides: History and backup is a Pro-only guide with steps, a report layout
   assert.equal(g.real, true);
   assert.ok(g.steps.length >= 8);
   const heads = (g.parts ?? []).map((p) => p.heading);
-  for (const h of ["What a mileage drop can mean", "Printable report layout, top to bottom", "What never goes on a report", "Where to keep the file"]) assert.ok(heads.includes(h), h);
+  for (const h of ["What a mileage drop can mean", "The printable car report", "What never goes on a report", "Where to keep the file"]) assert.ok(heads.includes(h), h);
   const text = JSON.stringify(g);
   assert.doesNotMatch(text, /\bsafe(ly)?\b|brick|guarantee|bimmercode|bimmerlink|obdeleven|carista/i);
   assert.doesNotMatch(text, /\b(edit|alter|correct|reset|roll back|adjust)\w*\b[^.]{0,30}mileage|mileage[^.]{0,30}\b(edit|altered|corrected|reset|rolled back|adjusted)\b/i);
@@ -301,16 +301,25 @@ test("guides: History and backup is a Pro-only guide with steps, a report layout
   assert.doesNotMatch(read("../src/coder/library/library.css"), /#[0-9a-f]{3,8}\b/i);
 });
 
-test("guides: History and backup says the app has no printed report yet, and both changelogs say the same", () => {
+test("guides: History and backup describes the real printable report, and the older changelog line stays as it was", () => {
   const g = GUIDES.find((x) => x.id === "history-and-backup")!;
-  const lay = g.parts!.find((p) => p.heading.startsWith("Printable report"))!;
-  assert.match(lay.lines[0]!, /does not print this report yet/);
+  const rep = g.parts!.find((p) => p.heading === "The printable car report")!;
+  const text = rep.lines.join(" ");
+  assert.match(text, /Save the car report/);
+  assert.match(text, /read-only scan/);
+  assert.match(text, /Emissions codes are on it like any other/);
+  assert.match(text, /Not reported by this car/);
+  assert.match(text, /Nothing in the notes is read from the car/);
+  assert.doesNotMatch(JSON.stringify(g), /does not print this report yet|to follow by hand, using/);
   assert.doesNotMatch(JSON.stringify(g), /press (the )?print|Print report button/i);
   assert.match(g.steps.join(" "), /Warning lamp requested[^.]*serious/);
+  assert.match(g.steps.join(" "), /Save the car report/);
   const root = read("../../../CHANGELOG.md");
   const site = read("../src/legal/changelog.ts");
   for (const t of [root, site]) {
+    // The 25 December entry was true on 25 December and stays. The newer entry says the report now exists.
     assert.match(t, /does not print a report yet/);
+    assert.match(t, /printable car report/i);
     assert.doesNotMatch(t, /with a printable report layout/);
   }
 });

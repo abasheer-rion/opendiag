@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animate, Badge, Button, Checkbox, Dialog, Icon, Panel, staggerDelay, toast } from "@opendiag/ui";
+import { Animate, Badge, Button, Checkbox, Dialog, Icon, IconButton, Panel, staggerDelay, toast } from "@opendiag/ui";
 import type { StatusTone } from "@opendiag/ui";
 import type { CheckResult, CheckTile, ChecklistReport, JobReport, StepRecord } from "../../../core/src/pro/index.ts";
 import type { ProApi, RunningJob, SafeMode, Status } from "./bridge.ts";
@@ -13,9 +13,7 @@ export function Info({ title, children }: { title: string; children: ReactNode }
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="ui-iconbtn ui-iconbtn-soft pro-info" aria-label={`Info: ${title}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Icon name="info" size={14} />
-      </button>
+      <IconButton icon="info" size={32} className="pro-info" label={`Info: ${title}`} aria-haspopup="dialog" onClick={() => setOpen(true)} />
       <Dialog open={open} onClose={() => setOpen(false)} title={title} width={460}>
         <div className="pro-text">{children}</div>
       </Dialog>
@@ -405,10 +403,10 @@ export function SafeModeStrip({ api, safeMode, receivedAt, onChanged, onError }:
       <span className="pro-safe-label">{v.label}</span>
       <span className="sr-only" role="status" aria-live="polite">{said}</span>
       {v.button && (
-        <button type="button" className="pro-safe-stop" disabled={v.button.disabled} aria-keyshortcuts={STOP_KEYS} title={`Stop writing now (${STOP_KEYS})`} onClick={() => void stop()}>
+        <Button variant="danger" className="pro-safe-stop" disabled={v.button.disabled} aria-keyshortcuts={STOP_KEYS} title={`Stop writing now (${STOP_KEYS})`} onClick={() => void stop()}>
           <Icon name="stop" size={14} />
           {v.button.label}
-        </button>
+        </Button>
       )}
     </div>
   );

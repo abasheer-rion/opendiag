@@ -17,3 +17,5 @@ packages/desktop/release-pro/
 
 # load test output
 scripts/loadtest/results/
+.local-rust/
+target/

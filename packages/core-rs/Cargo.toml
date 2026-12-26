@@ -1,0 +1,17 @@
+# Rust spike for the safety core: the hard ceiling only. Not part of pnpm. See docs/design/rust-spike-report.md.
+[workspace]
+resolver = "2"
+members = ["core", "wasm", "harness"]
+
+[workspace.package]
+edition = "2021"
+version = "0.0.0"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

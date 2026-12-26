@@ -1,6 +1,7 @@
 // The bare fault table (Fehlerspeicher) of one module: hex first, the status byte as eight cells, the module's own reply as
 // it came. Look only: it reads the list and two extra records per code, and offers no way to clear anything.
 import { hidesFault } from "./rules-rules.ts";
+import { Button } from "@opendiag/ui";
 import type { Rule, Subjects } from "./rules-rules.ts";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -194,14 +195,14 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
           <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)} aria-keyshortcuts="a" />
           <span>{pick(lang, "active only", "nur aktive")}  a</span>
         </label>
-        <button type="button" className="lk-btn" onClick={reload} aria-keyshortcuts="r">
+        <Button size="xs" onClick={reload} aria-keyshortcuts="r">
           read again  r
-        </button>
+        </Button>
         <span className="ex-dim">{pick(lang, "language L", "Sprache L")}</span>
       </p>
       {onInvestigate && (
         <p className="ex-line">
-          <button type="button" className="lk-btn" onClick={onInvestigate}>airbag investigation</button>{" "}
+          <Button size="xs" onClick={onInvestigate}>airbag investigation</Button>{" "}
           <span className="ex-dim">airbag rows are never hidden, never skipped and never cleared here</span>
         </p>
       )}

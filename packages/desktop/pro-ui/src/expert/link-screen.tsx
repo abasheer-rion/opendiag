@@ -2,7 +2,7 @@
 // It asks main to connect and shows what the link reports. It never sends a frame itself and never connects by itself.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { toast } from "@opendiag/ui";
+import { Button, toast } from "@opendiag/ui";
 import type { LogEntry, ProApi, Status } from "../bridge.ts";
 import {
   BRIDGE_WARNING,
@@ -423,12 +423,12 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
 
         <h2>discovery</h2>
         <p className="ex-line">
-          <button type="button" className="lk-btn" disabled={busy !== "" || locked} onClick={() => void search()}>
+          <Button size="xs" disabled={busy !== "" || locked} onClick={() => void search()}>
             {busy === "find" ? "WAIT  searching" : "search"}
-          </button>{" "}
-          <button type="button" className="lk-btn" disabled={busy !== "" || locked || hostReason(host.trim()) !== ""} onClick={() => void search(host.trim())}>
+          </Button>{" "}
+          <Button size="xs" disabled={busy !== "" || locked || hostReason(host.trim()) !== ""} onClick={() => void search(host.trim())}>
             ask {host.trim() || "typed host"}
-          </button>
+          </Button>
         </p>
         {ifaces.length > 0 && (
           <table className="ex-table">
@@ -469,17 +469,9 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
                   <td className="ex-hex">{f.diagAddress === undefined ? "-" : hexByte(f.diagAddress)}</td>
                   <td className="ex-dim">{f.mac}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="lk-btn"
-                      onClick={() => {
-                        setHost(f.host);
-                        setWay("enet-hsfz");
-                        hostEl.current?.focus();
-                      }}
-                    >
+                    <Button size="xs" onClick={() => { setHost(f.host); setWay("enet-hsfz"); hostEl.current?.focus(); }}>
                       use
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -524,18 +516,18 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
           <input className="lk-in lk-in-s ex-hex" value={gateway} spellCheck={false} disabled={locked} onChange={(e) => setGateway(e.target.value)} />
         </Field>
         <p className="ex-line">
-          <button type="button" className="lk-btn" disabled={locked} onClick={() => { setPort(String(DEFAULT_PORT)); setTester(hexText(DEFAULT_TESTER)); setGateway(hexText(DEFAULT_GATEWAY)); setTx(timingText(TIMING_DEFAULT)); setNotes({}); }}>
+          <Button size="xs" disabled={locked} onClick={() => { setPort(String(DEFAULT_PORT)); setTester(hexText(DEFAULT_TESTER)); setGateway(hexText(DEFAULT_GATEWAY)); setTx(timingText(TIMING_DEFAULT)); setNotes({}); }}>
             ENET defaults
-          </button>
+          </Button>
         </p>
 
         <p className="ex-line">
-          <button type="button" className="lk-btn lk-go" disabled={!canConnect} onClick={() => void connect()}>
+          <Button size="xs" variant="primary" disabled={!canConnect} onClick={() => void connect()}>
             {busy === "connect" ? "WAIT  connecting" : "connect ENET"}
-          </button>{" "}
-          <button type="button" className="lk-btn" disabled={locked || busy !== "" || status?.stage === "simulator"} onClick={() => void simulator()}>
+          </Button>{" "}
+          <Button size="xs" disabled={locked || busy !== "" || status?.stage === "simulator"} onClick={() => void simulator()}>
             use simulator
-          </button>
+          </Button>
         </p>
         <p className={`ex-line lk-msg${msg && !/^(connected|simulator|saved|loaded)/.test(msg) ? " t-alert" : ""}`} role="status">
           {locked ? "LOCKED  a job or scan is running" : problems.length && host.trim() ? problems[0] : msg}
@@ -593,15 +585,15 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
           <input className="lk-in" value={name} spellCheck={false} onChange={(e) => setName(e.target.value)} />
         </Field>
         <p className="ex-line">
-          <button type="button" className="lk-btn" disabled={problems.length > 0 || !name.trim() || !host.trim()} onClick={() => void save()}>
+          <Button size="xs" disabled={problems.length > 0 || !name.trim() || !host.trim()} onClick={() => void save()}>
             save
-          </button>{" "}
-          <button type="button" className="lk-btn" disabled={testerN === undefined || gatewayN === undefined || portN === undefined} onClick={() => setExp(profileToText({ name: name.trim() || "profile", host: host.trim(), port: portN ?? DEFAULT_PORT, tester: testerN ?? DEFAULT_TESTER, gateway: gatewayN ?? DEFAULT_GATEWAY, timing: clampTiming(timing).value }))}>
+          </Button>{" "}
+          <Button size="xs" disabled={testerN === undefined || gatewayN === undefined || portN === undefined} onClick={() => setExp(profileToText({ name: name.trim() || "profile", host: host.trim(), port: portN ?? DEFAULT_PORT, tester: testerN ?? DEFAULT_TESTER, gateway: gatewayN ?? DEFAULT_GATEWAY, timing: clampTiming(timing).value }))}>
             export
-          </button>{" "}
-          <button type="button" className="lk-btn" disabled={!exp.trim()} onClick={importText}>
+          </Button>{" "}
+          <Button size="xs" disabled={!exp.trim()} onClick={importText}>
             import
-          </button>
+          </Button>
         </p>
         {profiles.length === 0 ? (
           <p className="ex-line ex-dim">no saved profiles</p>
@@ -609,15 +601,15 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
           <ul className="lk-profiles">
             {profiles.map((p) => (
               <li key={p.name}>
-                <button type="button" className="lk-btn" onClick={() => load(p)}>
+                <Button size="xs" onClick={() => load(p)}>
                   {p.name}
-                </button>
+                </Button>
                 <span className="ex-hex ex-dim">
                   {p.host}:{p.port}
                 </span>
-                <button type="button" className="lk-btn lk-del" aria-label={`Delete profile ${p.name}`} onClick={() => void drop(p)}>
+                <Button size="xs" variant="tertiary" aria-label={`Delete profile ${p.name}`} onClick={() => void drop(p)}>
                   x
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

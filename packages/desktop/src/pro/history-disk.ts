@@ -1,4 +1,4 @@
-import { closeSync, existsSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
+import { constants as fsConstants, closeSync, existsSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { DiskStorage } from "./disk.ts";
 import type { HistoryStorage } from "../../../core/src/pro/index.ts";
@@ -67,6 +67,12 @@ export function refusedPlace(path: string, protectedDirs: readonly string[]): st
     return "The folder to save into does not exist.";
   }
   const target = join(parent, basename(abs));
+  // A link in place of the file could point anywhere. Refused, never followed.
+  try {
+    if (lstatSync(abs).isSymbolicLink()) return "That is a shortcut (a symbolic link), not a file. Pick a real file or a new name.";
+  } catch {
+    // Not there yet: a new file.
+  }
   for (const d of protectedDirs) {
     let real = resolve(d);
     try {
@@ -120,7 +126,8 @@ export function writeNewFile(path: string, bytes: Uint8Array): void {
 /** Reads a file of at most `MAX_FILE_BYTES`. The size is taken from the open file and the read stops at the limit, so a file that grows meanwhile cannot fill memory. */
 export function readCapped(path: string): Buffer {
   const abs = resolve(path);
-  const fd = openSync(abs, "r");
+  // O_NOFOLLOW: the last part of the path may not be a symbolic link.
+  const fd = openSync(abs, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
   try {
     const st = fstatSync(fd);
     if (!st.isFile()) throw new Error("That is not a file.");

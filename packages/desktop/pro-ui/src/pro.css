@@ -79,10 +79,6 @@
 .pro-safe.warn { border-color: var(--warn); color: var(--warn); }
 .pro-safe.alert { border-color: var(--alert); color: var(--alert); }
 .pro-safe-label { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pro-safe-stop { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--alert); border-radius: var(--radius-md); background: transparent; color: var(--alert); font: inherit; font-weight: 600; cursor: pointer; transition: opacity 120ms ease; }
-.pro-safe-stop:hover:not(:disabled) { opacity: 0.8; }
-.pro-safe-stop:focus-visible { outline: 2px solid var(--alert); outline-offset: 2px; }
-.pro-safe-stop:disabled { opacity: 0.5; cursor: default; }
 .pro-stopped-missing { display: flex; align-items: center; gap: var(--space-1); color: var(--alert); }
 .pro-missing { padding: var(--space-3); border: 1px solid var(--alert); border-radius: var(--radius-md); }
 

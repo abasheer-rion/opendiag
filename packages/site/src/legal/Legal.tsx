@@ -1,7 +1,9 @@
 import { useEffect, type JSX } from "react";
 import { followHash } from "../lib/focus.ts";
 import { SiteBottom } from "../components/SiteBottom.tsx";
+import { Crumbs } from "../components/Crumbs.tsx";
 import { SiteTop } from "../components/SiteTop.tsx";
+import "../reading.css";
 import { BLOB, REPO } from "../data/content.ts";
 import { Accessibility } from "./Accessibility.tsx";
 import { Changelog } from "./Changelog.tsx";
@@ -25,6 +27,8 @@ function Missing() {
   );
 }
 
+export const TITLES: Record<string, string> = { privacy: "Privacy policy", terms: "Terms", accessibility: "Accessibility", changelog: "Patch notes", support: "Support", download: "Mac app" };
+
 const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support, download: Download };
 
 export function Legal({ page }: { page: string | undefined }) {
@@ -35,6 +39,7 @@ export function Legal({ page }: { page: string | undefined }) {
       <a className="skip" href="#main">Skip to content</a>
       <SiteTop />
       <main id="main" tabIndex={-1} className="wrap narrow legal">
+        <Crumbs trail={[{ label: "Home", href: "/" }, { label: TITLES[page ?? ""] ?? "Page not found" }]} />
         <Body />
       </main>
       <SiteBottom />

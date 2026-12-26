@@ -146,7 +146,7 @@ export function UIGallery() {
         </Item>
 
         <Item title="Motion">
-          <button type="button" className="ui-btn ui-btn-secondary ui-btn-md" onClick={() => setN((x) => x + 1)}>Replay</button>
+          <Button onClick={() => setN((x) => x + 1)}>Replay</Button>
           {["fade", "rise", "pop", "slide"].map((t, i) => <Animate key={`${t}${n}`} type={t as "fade"} delay={staggerDelay(i)}><Badge tone="accent">{t}</Badge></Animate>)}
         </Item>
 

@@ -9,6 +9,7 @@ import type { CodingViewReply } from "./expert/coding-rules.ts";
 import type { Rule, RulesReply } from "./expert/rules-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, CompareReply, FaultRow, HistoryCheck, HistoryView, JobReport, ProAdapter, ProFeature, SrsHistoryItem, SrsLabel, SrsLamp, SrsReply } from "../../../core/src/pro/index.ts";
 import type { SrsCaseId } from "../../../core/src/pro/srs-sim.ts";
+import type { LogExportReply, LogListView, LogLiveView, LogProfilesView, LogReplayView } from "./log-rules.ts";
 
 export type { CompareReply, HistoryCheck, HistoryView, SrsHistoryItem, SrsReply };
 
@@ -19,6 +20,7 @@ export interface HistoryViewReply { vin: string; connected: boolean; mode: "prac
 export interface FiledReply { ok: boolean; seq?: number; scanId?: string; message: string }
 export interface BackupCar { vin: string; vinHash: string; copies: number; historyRecords: number | null; connected: boolean }
 export interface BackupListReply { cars: BackupCar[]; problem?: string }
+export interface ReportReply { ok: boolean; cancelled?: boolean; message: string; path?: string; bytes?: number; scanned?: string }
 export interface ExportReply { ok: boolean; cancelled?: boolean; message: string; path?: string; backups?: number; historyRecords?: number; bytes?: number }
 export interface PreviewReply { ok: boolean; cancelled?: boolean; message: string; meta?: { vinHash: string; label: string; backups: number; historyRecords: number; appVersion: string; created: string }; vin?: string; matchesConnected?: boolean | null; items?: { seq: number; kind: string; label: string; created: string; duplicate: boolean }[]; toAdd?: number; duplicates?: number; history?: { records: number; action: string } }
 export interface ImportReply { ok: boolean; cancelled?: boolean; message: string; added?: number; skippedDuplicates?: number; historyWritten?: number; matchesConnected?: boolean | null }
@@ -123,6 +125,12 @@ export interface Status {
   /** Who holds this car. `other` and `waiting` carry a plain sentence for the screen. */
   carLock: { state: "free" | "mine" | "other" | "waiting"; message: string };
   sim: { volts: number; rpm: number; speed: number; ignition: boolean };
+  /** The security panel: plain words, green, yellow or red. Look only. */
+  security?: SecurityPanel;
+}
+export interface SecurityPanel {
+  overall: "green" | "yellow" | "red";
+  items: { id: string; label: string; light: "green" | "yellow" | "red"; text: string }[];
 }
 export interface Feature extends ProFeature {
   values: { raw: number; label: string }[];
@@ -147,7 +155,7 @@ export interface Proposal {
 export interface VaultMeta { id: string; seq: number; kind: string; label: string; created: string; ok: boolean; problem?: string }
 export type SimArgs = { srs?: SrsCaseId; battery?: number; ignition?: boolean; engine?: boolean; fault?: "corrupt-next-write" | "none" };
 
-export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing };
+export type ConnectArgs = { adapter: "sim" } | { adapter: "enet"; host: string; port?: number; tester?: number; gateway?: number; timing?: Timing; iface?: string; acceptNewDevice?: true };
 
 export interface ProApi {
   status(): Promise<Status>;
@@ -217,6 +225,8 @@ export interface ProApi {
   /** Reads the car with the read-only link and files the scan. */
   historyScan(): Promise<FiledReply>;
   /** Exports the history to a file the owner picks, reads it back, then moves older records aside. Deletes nothing. */
+  /** Writes the printable car report of the newest finished scan, as one web page, to a place the owner picks. Reads this computer's files only. */
+  historyReport(a: { notes: string }): Promise<ReportReply>;
   historyPrune(a: { keepLast: number; passphrase: string; again: string; confirm: true }): Promise<PruneReply>;
   /** Look only: the cars that have saved copies on this computer. */
   backupList(): Promise<BackupListReply>;
@@ -228,6 +238,20 @@ export interface ProApi {
   backupPreview(a: { passphrase: string }): Promise<PreviewReply>;
   /** Restores the saved copies from a backup file into the vault. Never writes to a car. */
   backupImport(a: { passphrase: string; history?: boolean; confirm: true }): Promise<ImportReply>;
+  /** Look only: the built-in logging profiles and the owner's own, each checked. */
+  logProfiles(): Promise<LogProfilesView>;
+  /** Starts one profile. Each request is a read of one data identifier, and nothing else. Refused while a job, a scan or another read holds the car. */
+  logStart(a: { profile: string; durationS?: number | null }): Promise<LogLiveView>;
+  /** Ends the running log at its next request. */
+  logStop(): Promise<{ stopping: boolean }>;
+  /** Look only: the live values and chart of the log that is running or just ended. */
+  logLive(): Promise<LogLiveView>;
+  /** Look only: the recordings on this computer and the built-in simulated ones. */
+  logList(): Promise<LogListView>;
+  /** Look only: opens a recording as a replay, with its threshold tests. Limits may be edited. */
+  logOpen(a: { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> }): Promise<LogReplayView>;
+  /** Saves one recording as a spreadsheet file the owner places. */
+  logExport(a: { file?: string; builtin?: string }): Promise<LogExportReply>;
 }
 
 export type UpdateReply =
@@ -246,8 +270,9 @@ const CHANNEL: Record<keyof ProApi, string> = {
   linkRead: "pro:link-read", findAdapters: "pro:find-adapters", profileList: "pro:profile-list", profileSave: "pro:profile-save", profileDrop: "pro:profile-drop", scanRead: "pro:scan-read",
   faultRecord: "pro:fault-record", valueRead: "pro:value-read", valueProbe: "pro:value-probe", valueStop: "pro:value-stop", sourcesRead: "pro:sources-read", lookFrame: "pro:look-frame", codingView: "pro:coding-view", rulesRead: "pro:rules-read", rulesSave: "pro:rules-save", srsRead: "pro:srs-read", srsHistory: "pro:srs-history",
   updateCheck: "pro:update-check", updateOpen: "pro:update-open",
-  historyStatus: "pro:history-status", historyView: "pro:history-view", historyCompare: "pro:history-compare", historyScan: "pro:history-scan", historyPrune: "pro:history-prune",
+  historyStatus: "pro:history-status", historyView: "pro:history-view", historyCompare: "pro:history-compare", historyScan: "pro:history-scan", historyPrune: "pro:history-prune", historyReport: "pro:history-report",
   backupList: "pro:backup-list", backupNow: "pro:backup-now", backupExport: "pro:backup-export", backupPreview: "pro:backup-preview", backupImport: "pro:backup-import",
+  logProfiles: "pro:log-profiles", logStart: "pro:log-start", logStop: "pro:log-stop", logLive: "pro:log-live", logList: "pro:log-list", logOpen: "pro:log-open", logExport: "pro:log-export",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

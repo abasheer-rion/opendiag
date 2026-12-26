@@ -6,6 +6,7 @@ import type { ProApi, Status as ProStatus, Vehicle } from "./bridge.ts";
 import { Backups, Car, Coding, Faults } from "./screens.tsx";
 import { Srs } from "./Srs.tsx";
 import { History } from "./History.tsx";
+import { Logging } from "./Logging.tsx";
 import { BackupFile } from "./BackupFile.tsx";
 import { AssistedJob } from "./AssistedJob.tsx";
 import { SafeModeStrip, StoppedPutBack } from "./bits.tsx";
@@ -28,6 +29,7 @@ const NAV: NavGroup[] = [
       { id: "coding", label: "Coding", icon: "sliders", href: "#/coding" },
       { id: "backups", label: "Backups", icon: "backup", href: "#/backups" },
       { id: "history", label: "History", icon: "clock", href: "#/history" },
+      { id: "logging", label: "Logging", icon: "graph", href: "#/logging" },
       { id: "backupfile", label: "Backup file", icon: "download", href: "#/backupfile" },
       { id: "settings", label: "Settings", icon: "gear", href: "#/settings" },
     ],
@@ -171,6 +173,8 @@ export function App() {
           <Backups api={api} onError={fail} />
         ) : route === "history" ? (
           <History api={api} onError={fail} />
+        ) : route === "logging" ? (
+          <Logging api={api} onError={fail} />
         ) : route === "backupfile" ? (
           <BackupFile api={api} onError={fail} />
         ) : route === "settings" ? (

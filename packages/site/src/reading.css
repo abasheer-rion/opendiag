@@ -1,0 +1,39 @@
+/* Reading pages: blog posts, legal pages, the download page and the guides share one feel.
+   Measures follow what was read on a live news-style site: a 720px column, 18px text on a 1.7 line, quiet breadcrumbs,
+   26px section headings, underlined links, readable code and tables, a footer in the header's type.
+   Tokens only. Links get a quiet underline; only transform and opacity ever move. */
+
+.crumbs { margin: 0 0 var(--space-5); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin: 0; padding: 0; list-style: none; }
+.crumbs li { min-width: 0; overflow-wrap: anywhere; }
+.crumbs li + li::before { content: "/"; margin-right: var(--space-2); color: var(--muted); }
+.crumbs ol li a:not(.ui-btn) { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2); text-decoration: none; }
+.crumbs ol li a:not(.ui-btn):hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs [aria-current="page"] { color: var(--muted); }
+
+/* The prose column: blog bodies and the legal and download pages. */
+:is(.nr-body, .legal) { font-size: var(--fs-lg); line-height: 1.7; }
+:is(.nr-body, .legal) :is(p, li) { color: var(--text-body); }
+:is(.nr-body, .legal) h2 { margin: var(--space-10) 0 var(--space-3); font-size: 26px; line-height: 1.25; letter-spacing: -0.01em; color: var(--text); }
+:is(.nr-body, .legal) h3 { margin: var(--space-6) 0 var(--space-2); font-size: var(--fs-xl); line-height: var(--lh-xl); color: var(--text); }
+:is(.nr-body, .legal) li { margin: 0 0 var(--space-2); }
+:is(.nr-body, .legal) li::marker { color: var(--muted); }
+:is(.nr-body, .legal) a:not(.ui-btn) { color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-2); }
+:is(.nr-body, .legal) a:not(.ui-btn):hover { color: var(--text); text-decoration-color: currentColor; }
+:is(.nr-body, .legal) :not(pre) > code { padding: 1px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 0.88em / 1 var(--font-mono); overflow-wrap: anywhere; }
+:is(.nr-body, .legal) pre { margin: var(--space-5) 0; padding: var(--space-4); overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); font: var(--fs-sm) / 1.6 var(--font-mono); }
+:is(.nr-body, .legal) pre code { font: inherit; }
+:is(.nr-body, .legal) :is(pre, .nr-table):focus-visible { outline: 2px solid var(--focus, var(--link)); outline-offset: 2px; }
+:is(.nr-body, .legal) img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+:is(.nr-body, .legal) figcaption { margin-top: var(--space-2); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+:is(.nr-body, .legal) table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); line-height: 1.5; }
+:is(.nr-body, .legal) :is(th, td) { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+:is(.nr-body, .legal) th { color: var(--muted); font-weight: var(--fw-medium); white-space: nowrap; }
+:is(.nr-body, .legal) tbody tr:last-child :is(td, th) { border-bottom: 0; }
+:is(.nr-body, .legal) .nr-table { margin: var(--space-5) 0; overflow-x: auto; overscroll-behavior-x: none; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+@media (max-width: 760px) { :is(.nr-body, .legal) { font-size: var(--fs-md); } :is(.nr-body, .legal) h2 { font-size: var(--fs-xl); line-height: var(--lh-xl); } }
+
+/* The footer reads like the header: same column, same link type, a hairline above. */
+.ui-site-foot { max-width: 1120px; }
+.foot-links a { justify-content: flex-start; min-width: 0; color: var(--text-2); font-size: var(--fs-nav); font-weight: var(--fw-button); text-decoration: none; }
+.foot-links a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

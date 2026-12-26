@@ -1,0 +1,451 @@
+{
+ "version": 1,
+ "note": "Counts and hashes of the recorded frame files used by the Rust spike. The frame files are not in git. Regenerate: node --expose-gc scripts/rs-record.ts all --out DIR. Same code and same seeds give the same corpus sha256. The simulator file holds wall-clock readings from some scenarios, so only sha256_clock_zeroed is repeatable for it.",
+ "node": "v26.5.0",
+ "files": {
+  "sim-frames.jsonl": {
+   "sha256": "d2750a1322764a04853696b8f8ac9fc3f18fe45398ce42f08f68c248a3a2fad6",
+   "sha256_clock_zeroed": "ff67bb6aa05843c5034e5167490b5fcd942c05b3124a7b0d137582b3217dc10e",
+   "bytes": 34824697,
+   "gzip_bytes": 745096,
+   "frames": 371634,
+   "accepted": 367328,
+   "refused": 4306,
+   "by_source": {
+    "link": 188040,
+    "wire": 183594
+   },
+   "wire_frames_to_simulated_car": 183594,
+   "scenarios_run": 58,
+   "scenarios_with_frames": 58,
+   "seconds": 171,
+   "per_scenario": {
+    "adapterSwapped": {
+     "frames": 988,
+     "accepted": 979,
+     "link": 494,
+     "wire": 494
+    },
+    "afterTheWrite": {
+     "frames": 4596,
+     "accepted": 4477,
+     "link": 2286,
+     "wire": 2310
+    },
+    "assistedSoak": {
+     "frames": 15937,
+     "accepted": 15619,
+     "link": 7943,
+     "wire": 7994
+    },
+    "batterySag": {
+     "frames": 775,
+     "accepted": 762,
+     "link": 387,
+     "wire": 388
+    },
+    "batterySagSweep": {
+     "frames": 20843,
+     "accepted": 20362,
+     "link": 10404,
+     "wire": 10439
+    },
+    "cancelDuringPutBack": {
+     "frames": 37341,
+     "accepted": 36480,
+     "link": 18617,
+     "wire": 18724
+    },
+    "cancelTruthSweep": {
+     "frames": 13016,
+     "accepted": 13016,
+     "link": 6508,
+     "wire": 6508
+    },
+    "checklistNotSaved": {
+     "frames": 288,
+     "accepted": 288,
+     "link": 144,
+     "wire": 144
+    },
+    "clearCancelSweep": {
+     "frames": 19098,
+     "accepted": 19098,
+     "link": 9549,
+     "wire": 9549
+    },
+    "clearIsGuarded": {
+     "frames": 2275,
+     "accepted": 2274,
+     "link": 1131,
+     "wire": 1144
+    },
+    "clearLinkDeathSweep": {
+     "frames": 16963,
+     "accepted": 16963,
+     "link": 9436,
+     "wire": 7527
+    },
+    "clearStopSweep": {
+     "frames": 7635,
+     "accepted": 7618,
+     "link": 3809,
+     "wire": 3826
+    },
+    "closeStoppedPutBack": {
+     "frames": 653,
+     "accepted": 640,
+     "link": 326,
+     "wire": 327
+    },
+    "codingCancelSweep": {
+     "frames": 13016,
+     "accepted": 13016,
+     "link": 6508,
+     "wire": 6508
+    },
+    "codingFrameSweep": {
+     "frames": 39338,
+     "accepted": 38372,
+     "link": 19596,
+     "wire": 19742
+    },
+    "codingLinkDeathSweep": {
+     "frames": 10361,
+     "accepted": 10361,
+     "link": 5554,
+     "wire": 4807
+    },
+    "corruptBackup": {
+     "frames": 1219,
+     "accepted": 1218,
+     "link": 609,
+     "wire": 610
+    },
+    "everyCheckStops": {
+     "frames": 10318,
+     "accepted": 10201,
+     "link": 5159,
+     "wire": 5159
+    },
+    "expertBadLink": {
+     "frames": 556,
+     "accepted": 556,
+     "link": 305,
+     "wire": 251
+    },
+    "expertCodingBackupLivePack": {
+     "frames": 574,
+     "accepted": 560,
+     "link": 286,
+     "wire": 288
+    },
+    "expertConsoleNegatives": {
+     "frames": 8,
+     "accepted": 8,
+     "link": 4,
+     "wire": 4
+    },
+    "expertConsoleOffDuringJob": {
+     "frames": 572,
+     "accepted": 558,
+     "link": 285,
+     "wire": 287
+    },
+    "expertConsoleRefuses": {
+     "frames": 184,
+     "accepted": 184,
+     "link": 92,
+     "wire": 92
+    },
+    "expertDidProbeStops": {
+     "frames": 71,
+     "accepted": 71,
+     "link": 34,
+     "wire": 37
+    },
+    "expertDidReads": {
+     "frames": 6,
+     "accepted": 6,
+     "link": 3,
+     "wire": 3
+    },
+    "expertFaultBackAfterClear": {
+     "frames": 16,
+     "accepted": 16,
+     "link": 8,
+     "wire": 8
+    },
+    "expertFaultStates": {
+     "frames": 10,
+     "accepted": 10,
+     "link": 5,
+     "wire": 5
+    },
+    "expertKeyboardWalk": {
+     "frames": 176,
+     "accepted": 176,
+     "link": 88,
+     "wire": 88
+    },
+    "expertLinkCounters": {
+     "frames": 258,
+     "accepted": 258,
+     "link": 258,
+     "wire": 0
+    },
+    "expertLinkDropAndReconnect": {
+     "frames": 498,
+     "accepted": 498,
+     "link": 498,
+     "wire": 0
+    },
+    "expertLinkGatewayBusy": {
+     "frames": 254,
+     "accepted": 254,
+     "link": 254,
+     "wire": 0
+    },
+    "expertOpenSimCar": {
+     "frames": 176,
+     "accepted": 176,
+     "link": 88,
+     "wire": 88
+    },
+    "expertRingCap": {
+     "frames": 4168,
+     "accepted": 4168,
+     "link": 2084,
+     "wire": 2084
+    },
+    "expertRulesAgainstReads": {
+     "frames": 722,
+     "accepted": 722,
+     "link": 361,
+     "wire": 361
+    },
+    "expertScanMissingModule": {
+     "frames": 286,
+     "accepted": 286,
+     "link": 143,
+     "wire": 143
+    },
+    "expertScanSilentModule": {
+     "frames": 108,
+     "accepted": 108,
+     "link": 54,
+     "wire": 54
+    },
+    "expertUnlockRedacted": {
+     "frames": 570,
+     "accepted": 556,
+     "link": 284,
+     "wire": 286
+    },
+    "frameChaos": {
+     "frames": 80923,
+     "accepted": 80737,
+     "link": 40362,
+     "wire": 40561
+    },
+    "historyBackupRoundTrip": {
+     "frames": 214,
+     "accepted": 214,
+     "link": 107,
+     "wire": 107
+    },
+    "historyLinkSweep": {
+     "frames": 3070,
+     "accepted": 3070,
+     "link": 1938,
+     "wire": 1132
+    },
+    "historyMileageStaysTrue": {
+     "frames": 388,
+     "accepted": 388,
+     "link": 194,
+     "wire": 194
+    },
+    "libraryRules": {
+     "frames": 146,
+     "accepted": 146,
+     "link": 0,
+     "wire": 146
+    },
+    "midWritePowerLoss": {
+     "frames": 740,
+     "accepted": 727,
+     "link": 366,
+     "wire": 374
+    },
+    "pendingAndSilence": {
+     "frames": 1140,
+     "accepted": 1112,
+     "link": 568,
+     "wire": 572
+    },
+    "permissionExpiry": {
+     "frames": 2252,
+     "accepted": 2196,
+     "link": 1123,
+     "wire": 1129
+    },
+    "putBackCap": {
+     "frames": 681,
+     "accepted": 644,
+     "link": 337,
+     "wire": 344
+    },
+    "readRefusals": {
+     "frames": 2888,
+     "accepted": 2874,
+     "link": 1436,
+     "wire": 1452
+    },
+    "sessionLock": {
+     "frames": 4156,
+     "accepted": 4058,
+     "link": 2071,
+     "wire": 2085
+    },
+    "sessionTimeout": {
+     "frames": 539,
+     "accepted": 526,
+     "link": 269,
+     "wire": 270
+    },
+    "srsEveryCase": {
+     "frames": 268,
+     "accepted": 268,
+     "link": 134,
+     "wire": 134
+    },
+    "srsLinkSweep": {
+     "frames": 11590,
+     "accepted": 11590,
+     "link": 6216,
+     "wire": 5374
+    },
+    "srsNeverCleared": {
+     "frames": 480,
+     "accepted": 480,
+     "link": 240,
+     "wire": 240
+    },
+    "srsRepairStory": {
+     "frames": 172,
+     "accepted": 172,
+     "link": 86,
+     "wire": 86
+    },
+    "stopSweep": {
+     "frames": 26220,
+     "accepted": 25576,
+     "link": 13064,
+     "wire": 13156
+    },
+    "twoSessionsOneCar": {
+     "frames": 1345,
+     "accepted": 1330,
+     "link": 671,
+     "wire": 674
+    },
+    "undoMismatch": {
+     "frames": 1809,
+     "accepted": 1773,
+     "link": 902,
+     "wire": 907
+    },
+    "valueNotOffered": {
+     "frames": 116,
+     "accepted": 116,
+     "link": 58,
+     "wire": 58
+    },
+    "writeRefusals": {
+     "frames": 8624,
+     "accepted": 8416,
+     "link": 4304,
+     "wire": 4320
+    }
+   }
+  },
+  "corpus-frames.jsonl": {
+   "sha256": "3382d5fe796f2fd7e030df968c353fa75e719fbc83d20ef0ff94daebc4a49775",
+   "sha256_clock_zeroed": "3fa828d80a14b709c0d584bddd9cc1b77e306ad2115a12475f8ba551b5747e6d",
+   "bytes": 325657488,
+   "gzip_bytes": 18103204,
+   "frames": 1694184,
+   "accepted": 81584,
+   "refused": 1612600,
+   "seeds": {
+    "two-byte": 219832320,
+    "random-payload": 219840239,
+    "boundary-length": 219848158,
+    "forbidden-session": 219856077,
+    "forbidden-security": 219863996,
+    "forbidden-memory": 219871915,
+    "forbidden-transfer": 219879834,
+    "forbidden-routine": 219887753,
+    "writes": 219895672,
+    "clear": 219903591,
+    "isotp": 219911510,
+    "clock-edge": 219919429,
+    "long-frames": 219927348
+   },
+   "grant_situations": [
+    "safe",
+    "none",
+    "seed",
+    "simkey",
+    "clear",
+    "restore",
+    "broken",
+    "both",
+    "zero",
+    "simkey-edge",
+    "simkey-late",
+    "clear-late",
+    "none-nan",
+    "seed-neg-inf",
+    "simkey-last-ms",
+    "clear-nan"
+   ],
+   "targets": [
+    "18",
+    "18",
+    "18",
+    "19",
+    "64",
+    "0",
+    "65535",
+    "65536",
+    "-1",
+    "1.5",
+    "NaN",
+    "Infinity",
+    "0",
+    "2047"
+   ],
+   "groups": {
+    "one-byte": 16384,
+    "empty": 224,
+    "two-byte": 1048576,
+    "random-payload": 153600,
+    "boundary-length": 41984,
+    "forbidden-session-10": 24624,
+    "forbidden-security-27": 24576,
+    "forbidden-memory-23": 10096,
+    "forbidden-transfer-34-37": 20096,
+    "forbidden-routine-31": 30672,
+    "writes-2e": 206253,
+    "clear-14": 21360,
+    "isotp-framed": 51968,
+    "clock-edge": 21020,
+    "long-frames": 5840,
+    "clear-bytes": 16911
+   },
+   "seconds": 7
+  }
+ }
+}

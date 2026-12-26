@@ -83,14 +83,19 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [fSeries, setFSeries] = useState(false);
+  /** Set when the last connect was turned away because the adapter or car is not the one seen on this address before. */
+  const [changed, setChanged] = useState(false);
   const real = status?.stage === "car";
   useEffect(() => setKind(real ? "enet" : "sim"), [real]);
-  const connect = async () => {
+  const connect = async (confirmed = false) => {
     setBusy(true);
     try {
-      await api.connect(kind === "sim" ? { adapter: "sim" } : { adapter: "enet", host: host.trim() });
+      await api.connect(kind === "sim" ? { adapter: "sim" } : { adapter: "enet", host: host.trim(), ...(confirmed ? { acceptNewDevice: true as const } : {}) });
+      setChanged(false);
       onChanged();
     } catch (e) {
+      setChanged(/not the same as last time/.test(e instanceof Error ? e.message : String(e)));
+      onChanged();
       onError(e);
     } finally {
       setBusy(false);
@@ -118,8 +123,26 @@ function Connection({ api, status, onChanged, onError }: { api: ProApi; status?:
         <div className="pro-row">
           <Segmented label="Car" value={kind} onChange={setKind} options={[["sim", "Simulator"], ["enet", "Real car (ENET)"]]} />
           {kind === "enet" && <Input label="ENET address" placeholder="169.254.1.1" value={host} onChange={setHost} />}
-          <Button variant="secondary" icon="obd" loading={busy && !asking} disabled={kind === "enet" && !host.trim()} onClick={() => void connect()}>{kind === "sim" ? "Use the simulator" : "Connect"}</Button>
+          <Button variant="secondary" icon="obd" loading={busy && !asking} disabled={kind === "enet" && !host.trim()} onClick={() => void connect(false)}>{kind === "sim" ? "Use the simulator" : "Connect"}</Button>
         </div>
+        {changed && (
+          <div className="pro-note warn">
+            <Icon name="alert" size={16} />
+            <span>The adapter or the car on this address is not the one seen before, so nothing was sent. If you changed the adapter or the car on purpose, you can connect and remember the new one.</span>
+            <Button variant="danger" loading={busy} onClick={() => void connect(true)}>I changed it on purpose, connect</Button>
+          </div>
+        )}
+        {status?.security && (
+          <ul className="pro-cl" aria-label="Link security">
+            {status.security.items.map((it) => (
+              <li key={it.id} className={`pro-cl-row ${it.light === "green" ? "ok" : it.light === "yellow" ? "warn" : "bad"}`}>
+                <Icon name={it.light === "green" ? "checkCircle" : "alert"} size={16} />
+                <span><strong>{it.label}</strong> {it.text}</span>
+                <span className="pro-muted">{it.light === "green" ? "OK" : it.light === "yellow" ? "Careful" : "Stop"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {real && status && (
           <div className="pro-row">
             <label className="pro-row"><Toggle on={status.realCarMode} onChange={(v) => (v ? setAsking(true) : void mode(false))} label="Real car mode" /> Real car mode</label>
