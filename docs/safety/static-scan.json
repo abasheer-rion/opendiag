@@ -374,6 +374,10 @@
    "why": "reads the NEEDS result list that GitHub passes in, to fail when a job it waits for did not succeed"
   },
   {
+   "file": "scripts/check-pr-title.ts",
+   "why": "reads GITHUB_EVENT_NAME and GITHUB_EVENT_PATH to find the pull request title and labels; it only judges a title, it touches no car code"
+  },
+  {
    "file": "scripts/ci-run.ts",
    "why": "reads GITHUB_EVENT_NAME to know it is a pull request, and passes the environment to the command it runs"
   },
@@ -530,6 +534,10 @@
     {
      "file": "scripts/ci-run.ts",
      "why": "CI wrapper: asks git which files changed, then starts the one command it was given"
+    },
+    {
+     "file": "scripts/repo-restructure.ts",
+     "why": "runs git to list and move files in a restructure plan (dry run by default, refuses to move without a matching hash); opens no socket, no car access"
     },
     {
      "file": "scripts/safety-mutate.ts",

@@ -2,10 +2,12 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { join } from "node:path";
 import { DiagClient, ClearingClient, NegativeResponse, TimeoutError, ENET_EXCLUDED, ENET_FULL_RANGE, EnetLink, SimTransport, readOnlyExcept, readField, scanModules, scanPlan, verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup, DiagTransport } from "../../../core/src/index.ts";
+import { LAX_POLICY, PinBook, adapterKey, addressRefusal, classifyAddress, identityMismatch, makeAnomaly, pickInterface, securityStatus } from "../../../core/src/link-trust.ts";
+import type { AddressPolicy, Anomaly, CarIdentity, Iface, IfacePick } from "../../../core/src/link-trust.ts";
 import type { StepRecord } from "../../../core/src/pro/index.ts";
 import { clearBeforeList } from "../../../core/src/pro/history-view.ts";
 import { loadModules } from "../../../core/src/vehicles.ts";
-import { discoverAdapters, localInterfaces } from "../../../core/src/discovery.ts";
+import { discoverAdapters, identifyAdapter, localInterfaces } from "../../../core/src/discovery.ts";
 import type { FoundAdapter } from "../../../core/src/discovery.ts";
 import { GATEWAY_ERRORS } from "../../../core/src/link.ts";
 import { NRC_NAMES } from "../../../core/src/uds.ts";
@@ -103,8 +105,11 @@ export interface DisarmReply {
 }
 
 /** Opens the real adapter. Tests pass their own. Never reconnects by itself in the middle of a job. */
-export type OpenCar = (host: string, port?: number, opts?: { tester: number; link: ReturnType<typeof linkTiming> }) => DiagTransport;
-const defaultOpenCar: OpenCar = (host, port, o) => new EnetLink({ host, ...(port === undefined ? {} : { port }), ...(o ? { tester: o.tester, ...o.link } : {}) });
+export type OpenCar = (host: string, port?: number, opts?: { tester: number; link: ReturnType<typeof linkTiming>; localAddress?: string; policy?: AddressPolicy }) => DiagTransport;
+const defaultOpenCar: OpenCar = (host, port, o) => new EnetLink({ host, ...(port === undefined ? {} : { port }), ...(o ? { tester: o.tester, ...o.link } : {}), ...(o?.policy ? { addressPolicy: o.policy } : {}), ...(o?.localAddress ? { localAddress: o.localAddress } : {}) });
+
+/** Listening sockets this process has open. Read from the runtime, not assumed. The app opens none. */
+const countListeners = (): number => process.getActiveResourcesInfo().filter((r) => r === "TCPServerWrap").length;
 
 /** How the connection was opened, for the Link screen and for the per-connection read-only rule. Reset on every connect. */
 interface Conn {
@@ -199,7 +204,19 @@ export class ProSession {
   /** Set for the one synchronous moment in which the assisted job itself calls in. */
   private assistCall = false;
 
-  constructor(dir: string, opts: { adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string; files?: FileDialogs; history?: { capBytes?: number; backupFreshMs?: number; archive?: { logN?: number; minLogN?: number } }; update?: { version?: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> } } = {}) {
+  /** Which adapter addresses and ports may be connected to. The shipped app turns loopback off; tests and the simulator server keep it. */
+  private readonly policy: AddressPolicy;
+  private readonly ifacesFn: () => readonly Iface[];
+  private readonly identifyFn: (host: string, localAddress?: string) => Promise<CarIdentity | undefined>;
+  private readonly listenersFn: () => number;
+  private readonly pins: PinBook;
+  /** Set by anything that cannot be right on the link. Writing stays off for the whole connection, until the next connect. */
+  private secAnomaly: Anomaly | undefined;
+  private secIdentity: "pinned" | "new" | "unannounced" | "changed" | "none" = "none";
+  private secBound: string | undefined;
+  private secRefused = false;
+
+  constructor(dir: string, opts: { security?: { policy?: AddressPolicy; interfaces?: () => readonly Iface[]; identify?: (host: string, localAddress?: string) => Promise<CarIdentity | undefined>; listeners?: () => number }; adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string; files?: FileDialogs; history?: { capBytes?: number; backupFreshMs?: number; archive?: { logN?: number; minLogN?: number } }; update?: { version?: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> } } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -209,6 +226,18 @@ export class ProSession {
     this.openCar = opts.openCar ?? defaultOpenCar;
     this.discoverFn = opts.discover ?? ((host) => discoverAdapters(host ? { host } : {}));
     this.profilesPath = join(dir, "profiles.json");
+    this.policy = opts.security?.policy ?? LAX_POLICY;
+    this.ifacesFn = opts.security?.interfaces ?? (() => localInterfaces());
+    this.identifyFn = opts.security?.identify ?? (this.policy.bindInterface ? (host, local) => identifyAdapter(host, local === undefined ? {} : { localAddress: local }) : async () => undefined);
+    this.listenersFn = opts.security?.listeners ?? countListeners;
+    const pinFile = join(dir, "link-pins.json");
+    this.pins = new PinBook({
+      read: () => (existsSync(pinFile) ? readFileSync(pinFile, "utf8") : undefined),
+      save: (text) => {
+        writeFileSync(`${pinFile}.tmp`, text, { mode: 0o600 });
+        renameSync(`${pinFile}.tmp`, pinFile);
+      },
+    });
     // No way to the network unless the caller (main.ts) hands one in: tests, the simulator and the browser preview never reach it.
     const offline = async (): Promise<string> => {
       throw new Error("no network in this session");
@@ -283,6 +312,7 @@ export class ProSession {
   private readonly guard = (): void => {
     this.active?.assertHeld();
     if (!this.isCar) return;
+    if (this.secAnomaly) throw new IpcRejected(`Writing is off: ${this.secAnomaly.plain}`);
     if (this.conn && this.conn.readOnly.length) throw new IpcRejected(`This connection is read only: ${this.conn.readOnly.join("; ")}.`);
     if (!this.realCar) throw new IpcRejected(STAGE_MESSAGE);
     if (!this.fSeriesOk()) throw new IpcRejected(NOT_F_SERIES_MESSAGE);
@@ -291,8 +321,27 @@ export class ProSession {
   private async requireFem(): Promise<void> {
     if (!this.isCar || !this.realCar) return;
     this.guard();
+    await this.recheckCar();
     const m = await readModuleFaults(this.reader, CAR_FEM_ADDRESS);
     if (!m.answered) throw new IpcRejected("The body module (FEM) did not answer, so this may not be an F-series car. Nothing was written.");
+  }
+  /** The car must still be the one we connected to. A different car number mid-session means a swap or a spoof: the link is closed. */
+  private async recheckCar(): Promise<void> {
+    const v = await this.reader.readVinUds(PRO_ENGINE).catch(() => "");
+    if (v === this.carVin) return;
+    this.raise(makeAnomaly("identity-changed", "the car number read now is not the one read at connect", true));
+    await this.dropCar();
+    throw new IpcRejected("The car or the adapter changed while connected. The link was closed and nothing was written. Connect again.");
+  }
+  /** The link saw something that cannot be right. Writing goes off for this connection, the notice stays red, the log and history record it. */
+  private raise(a: Anomaly): void {
+    if (this.secAnomaly && !a.abort) return;
+    this.secAnomaly = a;
+    this.frames.note(`security: ${a.kind}: ${a.detail}`);
+    this.realCar = false;
+    this.fSeriesConfirmed = false;
+    if (this.armedLink?.armed) this.armedLink.disarm("health", a.plain);
+    void this.jobLog.append("link-security", a.kind, { detail: a.detail });
   }
   /** The lock for the car this session is connected to. The same car through another adapter is the same file. */
   private carLock(): CarLock {
@@ -438,6 +487,7 @@ export class ProSession {
       return "This window no longer holds the car's lock.";
     }
     if (this.isCar) {
+      if (this.secAnomaly) return this.secAnomaly.plain;
       if (!this.realCar) return "Real car mode was switched off.";
       if (!this.fSeriesOk()) return "The car is no longer confirmed as an F-series.";
       const c = this.carLink;
@@ -1125,7 +1175,23 @@ export class ProSession {
       assistHeld: this.assistHold,
       carLock: this.lockView(),
       sim: { ...this.pc.state },
+      security: this.securityView(),
     };
+  }
+
+  /** The owner's security panel. Look only: it reads what the session already knows and sends nothing. */
+  securityView() {
+    const isCar = this.isCar;
+    return securityStatus({
+      stage: isCar ? (this.carLink || this.connecting ? "car" : "none") : "simulator",
+      ...(this.conn ? { host: this.conn.host } : {}),
+      policyOk: !this.secRefused,
+      ...(this.secBound === undefined ? {} : { boundTo: this.secBound }),
+      identity: this.secIdentity,
+      armed: Boolean(this.armedLink?.armed),
+      ...(this.secAnomaly ? { anomaly: { plain: this.secAnomaly.plain, at: this.secAnomaly.at } } : {}),
+      listeners: this.listenersFn(),
+    });
   }
 
   /* ------------------------------------------------------------------ the console: one look-only frame */
@@ -1175,7 +1241,7 @@ export class ProSession {
   }
 
   /** Picks the simulator or a real car. Either way Real car mode goes back to off and open reviews are dropped. */
-  async connect(adapter: "sim" | "enet", host?: string, port?: number, extra: { tester?: number; gateway?: number; timing?: Timing } = {}) {
+  async connect(adapter: "sim" | "enet", host?: string, port?: number, extra: { tester?: number; gateway?: number; timing?: Timing; iface?: string; acceptNewDevice?: boolean } = {}) {
     this.notHeldByAssist();
     if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
     if (this.scanning) throw new IpcRejected("A scan is running. Wait for it to finish.");
@@ -1189,9 +1255,13 @@ export class ProSession {
     }
   }
 
-  private async connectNow(adapter: "sim" | "enet", host: string | undefined, port: number | undefined, extra: { tester?: number; gateway?: number; timing?: Timing }) {
+  private async connectNow(adapter: "sim" | "enet", host: string | undefined, port: number | undefined, extra: { tester?: number; gateway?: number; timing?: Timing; iface?: string; acceptNewDevice?: boolean }) {
     this.realCar = false;
     this.fSeriesConfirmed = false;
+    this.secAnomaly = undefined;
+    this.secIdentity = "none";
+    this.secBound = undefined;
+    this.secRefused = false;
     this.plans.clear();
     this.proposals.clear();
     this.armedLink?.end();
@@ -1206,14 +1276,44 @@ export class ProSession {
       return this.status();
     }
     if (host === undefined) throw new IpcRejected("connect: an ENET address is needed");
+    const wirePort = port ?? DEFAULT_PORT;
+    const why = addressRefusal(host, wirePort, this.policy);
+    if (why !== undefined) {
+      this.secRefused = true;
+      this.frames.note(`security: refused an adapter address (${why})`);
+      throw new IpcRejected(`connect: ${why}.`);
+    }
+    const pick = this.policy.bindInterface ? pickInterface(host, this.ifacesFn(), extra.iface) : ({ ok: true } as IfacePick);
+    if (!pick.ok) throw new IpcRejected(`connect: ${pick.reason}.`);
+    this.secBound = pick.name === undefined ? undefined : `${pick.name} (${pick.local})`;
     const how: Conn = { host, port: port ?? DEFAULT_PORT, tester: extra.tester ?? DEFAULT_TESTER, gateway: extra.gateway ?? DEFAULT_GATEWAY, timing: extra.timing ?? { ...TIMING_DEFAULT, backoffMs: [...TIMING_DEFAULT.backoffMs] }, handshake: false, readOnly: [] };
-    const raw = this.openCar(host, port, { tester: how.tester, link: linkTiming(how.timing) });
+    const raw = this.openCar(host, port, { tester: how.tester, link: linkTiming(how.timing), ...(pick.local ? { localAddress: pick.local } : {}), policy: this.policy });
+    if (raw instanceof EnetLink) raw.on((e) => e.type === "anomaly" && this.raise(e.anomaly));
     try {
       await raw.open();
       const link = raw instanceof EnetLink ? raw.noReconnect() : raw;
       const reader = new DiagClient(new SafeLink(link));
       const vin = await reader.readVinUds(PRO_ENGINE).catch(() => "");
-      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) throw new IpcRejected("Connected, but the engine computer did not give the car's number. Is the ignition on?");
+      // A car number of one repeated character (all zeros, all ones) is a blank or a made-up one, never a real car: not worth pinning, not worth trusting.
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin) || /^(.)\1{16}$/.test(vin)) throw new IpcRejected("Connected, but the engine computer did not give the car's number. Is the ignition on?");
+      const announced = classifyAddress(host) === "loopback" ? undefined : await this.identifyFn(host, pick.local).catch(() => undefined);
+      const said = identityMismatch(announced, vin);
+      if (said !== undefined) {
+        this.secIdentity = "changed";
+        this.raise(makeAnomaly("identity-mismatch", "the adapter announced a different car number than the car gave", true));
+        throw new IpcRejected(`${said} Nothing was sent to any module. Check which adapter this is.`);
+      }
+      const who: CarIdentity = { vin, ...(announced?.eid === undefined ? {} : { eid: announced.eid }), ...(announced?.logical === undefined ? {} : { logical: announced.logical }) };
+      const key = adapterKey(host, wirePort);
+      const seen = this.pins.check(key, who);
+      if (seen.state === "changed" && extra.acceptNewDevice !== true) {
+        this.secIdentity = "changed";
+        this.raise(makeAnomaly("identity-changed", `the ${seen.fields.join(" and ")} on this address is not the one seen before`, true));
+        throw new IpcRejected(`The ${seen.fields.join(" and ")} on ${host} is not the same as last time. This could be a different adapter or car, or something pretending to be it. Nothing was sent to any module. If you changed the adapter or the car on purpose, connect again and confirm it.`);
+      }
+      this.pins.pin(key, who, this.now().toISOString().slice(0, 10), seen.state === "changed");
+      this.secIdentity = seen.state === "new" ? "new" : announced?.eid === undefined && announced?.logical === undefined ? "unannounced" : "pinned";
+      if (seen.state === "changed") this.frames.note("security: the owner confirmed a changed adapter or car on this address");
       const found = await scanModules(reader, scanPlan("enet", { range: ENET_FULL_RANGE }).addresses);
       this.carLink = raw;
       this.link = link;
@@ -1254,6 +1354,7 @@ export class ProSession {
       this.notHeldByAssist();
       if (!this.isCar || !this.carLink) throw new IpcRejected("Real car mode needs a real car. Connect over ENET first.");
       if (this.runner.isBusy || this.current || this.active) throw new IpcRejected("A job is running. Wait for it to finish.");
+      if (this.secAnomaly) throw new IpcRejected(`Writing is off for this connection: ${this.secAnomaly.plain} Connect again.`);
       if (this.conn && this.conn.readOnly.length) throw new IpcRejected(`This connection is read only: ${this.conn.readOnly.join("; ")}. Connect with the default settings to write.`);
       if (fSeries !== true) throw new IpcRejected("Real car mode only works on F-series BMWs (F30, F10, ...). Tick that this car is one first.");
       if (!this.carModules.includes(CAR_FEM_ADDRESS)) throw new IpcRejected("The body module (FEM) did not answer the scan, so this may not be an F-series car. Real car mode stays off.");

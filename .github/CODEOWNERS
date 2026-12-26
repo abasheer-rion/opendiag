@@ -18,6 +18,9 @@
 /packages/*/tsconfig*.json                      @abasheer-rion
 /SAFETY.md                                      @abasheer-rion
 /packages/core/src/                             @abasheer-rion
+/packages/core/README.md                        @abasheer-rion
+/packages/lab/README.md                         @abasheer-rion
+/packages/sim/README.md                         @abasheer-rion
 /packages/core/data/dtc/denylist.txt            @abasheer-rion
 /packages/core/data/                            @abasheer-rion
 /packages/core/data/vehicles/                    @abasheer-rion
