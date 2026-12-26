@@ -81,3 +81,12 @@ test("download: its styles use tokens only, no hex colours and no animation", ()
   assert.ok(block.length > 100);
   assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|animation|transition|linear/i);
 });
+
+test("download: beta.1 stays reachable as the previous version, and the page lists what is new", async () => {
+  const { html } = await drawn();
+  const { PREVIOUS } = await import("../src/data/previous-download.ts");
+  assert.notEqual(PREVIOUS.version, DOWNLOAD.version);
+  assert.equal(PREVIOUS.url, `https://github.com/abasheer-rion/opendiag/releases/download/${PREVIOUS.tag}/${PREVIOUS.file}`);
+  assert.ok(html.includes(`href="${PREVIOUS.url}"`) && html.includes(PREVIOUS.sha256), "previous version link and checksum");
+  for (const must of ["Previous version", "History", "Backup", "mechanic guide", "Still unsigned"]) assert.ok(html.includes(must), must);
+});
