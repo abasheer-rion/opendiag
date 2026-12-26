@@ -1,0 +1,106 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-15",
+ "verdict": "approve",
+ "critical_files_sha256": "32d6fbeeac8c1230409565fa5db3405b0d3092b67d8f07f389918db6ff350587",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no wire frame, job or link code is changed",
+  "soak": "n/a: no job, link or session logic is changed"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: the port is not wired into any package (the SR-200 test refuses a reference; a probe file naming odbk_diff failed it). The new crate builds no frame and has no transport; no request call site is added.",
+  "AC-02": "n/a: no service id, session, routine or reset is touched; the port reads files only",
+  "AC-03": "n/a: no grant or plan code is changed",
+  "AC-04": "attacked: history folders with records of another car number, and backup files whose car hash or counts do not match the content: Rust and TypeScript gave the same refusal in the generated cases",
+  "AC-05": "n/a: no permission, timer or job code is changed",
+  "AC-06": "n/a: the port is pure functions with no shared state or IO; nothing runs it in the app",
+  "AC-07": "n/a: no write step or link is changed",
+  "AC-08": "n/a: no write or retry code is changed",
+  "AC-09": "n/a: no reply handling is changed",
+  "AC-10": "n/a: no adapter or transport code is changed",
+  "AC-11": "n/a: no battery or ignition code is changed",
+  "AC-12": "attacked: flipped, cut, extended and re-labelled backup files and 10,500 hand-made gzip bodies per seed: Rust never opened a file TypeScript refused. Restore rules are not ported or changed.",
+  "AC-13": "attacked: about 30,000 hostile history folders per seed (missing, unreadable, odd-typed records, prune note and head note): Rust never accepted a folder TypeScript refused. Differences in which record is named on a damaged folder are now documented.",
+  "AC-14": "n/a: no module list or clear/write path is changed",
+  "AC-15": "n/a: no security access or key frame is changed",
+  "AC-16": "n/a: no link kind code is changed",
+  "AC-17": "n/a: Real car mode is not changed",
+  "AC-18": "n/a: no lock code is changed",
+  "AC-19": "attacked: re-ran the reported numbers. 22,685 comparisons 0 differences; 551 mutants 0 missed (split 525/20/6 against the note's earlier 513/29/9, note corrected); Kani 1 proof and 3 of 3 covers. The note missed two real differences, now listed.",
+  "AC-20": "n/a: no window, preload or IPC channel is changed",
+  "AC-21": "n/a: no listener or network code; the test tool only talks over a pipe",
+  "AC-22": "attacked: read the refusal messages and the test tool: no passphrase or key is printed or logged. Grepped the diff for key and token shapes: none. Passphrases in vectors are obviously fake.",
+  "AC-23": "n/a: no data pack is changed",
+  "AC-24": "attacked: diffed the guard files against main: only additions (critical paths, code owners, three scan exceptions and one licence exception for one crate). No list, floor, test or waiver is weakened. TypeScript production files are unchanged.",
+  "AC-25": "attacked: reversed the key order in canonJson: the recorded-answer test fails. Added a source file naming the Rust tool: the not-used test fails. The new Rust-job test failed before the fix and passes after.",
+  "AC-26": "attacked: compared with main at 4646147. The ceiling code is not edited; shared files (Cargo.toml, deny.toml, rust-ci.sh, ci-run.ts, registers) get separate added lines. Other open branches were not read, so the merged result must run the gate again.",
+  "AC-27": "n/a: the simulator is not changed",
+  "AC-28": "attacked: compared the design note with the code and with fresh runs: gzip header limit and damaged-record naming were not listed (RV-3, fixed)",
+  "AC-29": "attacked: an unlisted child_process import in a core source file and in a folder called dist: both fail the gate. The three new exceptions name one unshipped script; one reason was false (RV-2, fixed). A read of the port from a folder named test or dist is not caught by the not-used test.",
+  "AC-30": "attacked: the SR-200 tests read and run production code, and fail when it is mutated (see AC-25); the source-structure tests say what they check",
+  "AC-31": "attacked: the widenings are the code owners edit and three scan exceptions, all named below; reviewers.json is not edited",
+  "AC-32": "attacked: the CI workflow and contract are unchanged. The Rust job's path filter skipped a change to the TypeScript the port copies (RV-1, fixed with a failing test first; it only adds triggers).",
+  "AC-33": "attacked: independent-review-agent-15 is registered on main and is not an author or committer of any commit in this branch",
+  "AC-34": "n/a: nothing under packages/site is changed",
+  "AC-35": "attacked: the gate run order is unchanged; the Rust differential stage builds the tool before comparing and fails on fewer than 22,600 cases"
+ },
+ "loosenings": {
+  "codeowners-changed": "Lists the new Rust backup crate and its comparison script under the owner; it only adds lines.",
+  "scan-allow-added:capability_rules:C-BYTES-FROM-TEXT:scripts/rs-backup-diff.ts": "Unshipped comparison tool turns hex text into bytes for the Rust test tool; it builds no diagnostic frame and sends nothing.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:scripts/rs-backup-diff.ts": "Unshipped comparison tool starts the local Rust test tool on a pipe; no socket, port or link is opened.",
+  "scan-allow-added:capability_rules:C-WRITE-SINK:scripts/rs-backup-diff.ts": "Unshipped comparison tool writes only an in-memory folder and, on request, the recorded-answers file."
+ },
+ "findings": [
+  {
+   "id": "RV-1",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The Rust job's path filter did not include the TypeScript backup, history, passphrase and log-pointer files, so a change to only the reference skipped the comparison.",
+   "regression_test": "packages/core/test/rust-backup.test.ts::[SR-200] a change to the TypeScript the Rust port copies runs the Rust job"
+  },
+  {
+   "id": "RV-2",
+   "class": "AC-29",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A scan exception said nothing reaches a disk, but the comparison tool writes the recorded-answers file when given a path. Reason corrected."
+  },
+  {
+   "id": "RV-3",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "Two differences were not listed: Rust refuses a gzip name or comment over 65,535 bytes, and names a different bad record when the stored number is not a number. Both on hand-made files, never more accepting."
+  },
+  {
+   "id": "RV-4",
+   "class": "AC-13",
+   "severity": "S3",
+   "status": "open",
+   "summary": "seal limits the compressed size only, as TypeScript does, so content over 256 MiB would be written and then not open. Not reachable while the port is unused; fix in both before authority moves."
+  },
+  {
+   "id": "RV-5",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "open",
+   "summary": "cargo-mutants, cargo-fuzz and Kani for this crate are run by hand, not in CI."
+  }
+ ]
+}
