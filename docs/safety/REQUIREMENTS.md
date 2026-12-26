@@ -1483,7 +1483,7 @@ The app shall: Every call from the Pro window shall run inside one protocol runn
 
 ### SR-139 (rust-shadow, tested)
 
-The app shall: While the Rust ceiling is in shadow, checkFrame shall return the TypeScript answer whatever the second implementation answers or does, shall hand it a copy of the frame, and no product code, setting or environment variable shall turn the shadow on.
+The app shall: While the Rust ceiling is in shadow, checkFrame shall return the TypeScript answer whatever the second implementation answers or does, shall hand it copies of the frame and of the permission, and no product code, setting or environment variable shall turn the shadow on.
 
 - Controls hazards: H-080
 - Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/ceiling-shadow.ts`
@@ -1491,6 +1491,7 @@ The app shall: While the Rust ceiling is in shadow, checkFrame shall return the 
   - `packages/core/test/ceiling-shadow.test.ts::[SR-139] the shadow is off`
   - `packages/core/test/ceiling-shadow.test.ts::[SR-139] whatever the second implementation`
   - `packages/core/test/ceiling-shadow.test.ts::[SR-139] no product code`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] a second implementation that changes the permission`
 
 ### SR-140 (rust-shadow, tested)
 
@@ -1501,3 +1502,4 @@ The app shall: Every difference between the TypeScript and the Rust ceiling (acc
 - Tests: 
   - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a different verdict`
   - `packages/core/test/ceiling-shadow.test.ts::[SR-140] only ten differences`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a throw of something`

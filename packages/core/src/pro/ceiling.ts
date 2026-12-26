@@ -135,8 +135,9 @@ const hexOf = (n: number): string => "0x" + n.toString(16).padStart(2, "0");
  *
  * The answer is always the TypeScript one. When a shadow check is switched on (only by a test or the
  * simulator check, never by a setting or the environment), the Rust ceiling answers the same question
- * afterwards and any difference is written down. The shadow cannot change, delay or replace this answer:
- * it runs after it, its failures are caught, and the value returned is the one computed above it.
+ * afterwards and any difference is written down. The shadow cannot change or replace this answer: it runs
+ * after it, sees only copies, its failures are caught, and the value returned is the one computed above it.
+ * It does run before the frame goes out, so a slow one would slow a test run; it is never on in the product.
  */
 export function checkFrame(target: number, data: Bytes, grant: Grant | undefined, now: number): FrameVerdict {
   const v = checkFrameTs(target, data, grant, now);

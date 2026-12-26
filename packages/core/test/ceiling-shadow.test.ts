@@ -101,3 +101,35 @@ test("[SR-139] no product code turns the shadow on: only scripts and tests name 
   const product = found.filter((p) => !/^packages\/[^/]+\/test\//.test(p)).sort();
   assert.deepEqual(product, ["packages/core/src/pro/ceiling-shadow.ts"]);
 });
+
+test("[SR-139] a second implementation that changes the permission it is shown cannot change a later TypeScript answer", () => {
+  const g: Grant = { target: 0x12, security: "none", expiresAt: 1000, dids: new Map([[0xf190, { len: 1, mask: Uint8Array.of(1), saved: Uint8Array.of(0x0e) }]]) };
+  const ask = () => checkFrame(0x12, Uint8Array.of(0x2e, 0xf1, 0x90, 0x0c), g, 1);
+  const alone = ask();
+  assert.ok(!alone.ok);
+  const stop = startCeilingShadow((_t, _d, seen) => {
+    const e = seen?.dids.get(0xf190);
+    e?.mask.fill(0xff);
+    e?.saved.fill(0x0c);
+    (seen?.dids as Map<number, unknown> | undefined)?.clear();
+    if (seen) Object.assign(seen, { target: 0x13, expiresAt: Infinity });
+    return { ok: true };
+  }, silent);
+  try {
+    assert.deepEqual(ask(), alone);
+    assert.deepEqual(ask(), alone);
+  } finally {
+    stop();
+  }
+  assert.deepEqual(ask(), alone);
+});
+
+test("[SR-140] a throw of something that cannot be written as text is still counted", () => {
+  const stop = startCeilingShadow(() => {
+    throw Object.create(null);
+  }, silent);
+  checkFrame(0x12, Uint8Array.of(0x34, 0x00), undefined, 0);
+  const r = stop();
+  assert.equal(r.compared, 1);
+  assert.equal(r.different, 1);
+});

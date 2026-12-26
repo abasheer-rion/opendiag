@@ -71,11 +71,13 @@ const rust: ShadowCheck = (target, data, grant, now) => {
 };
 
 let failures = 0;
+let parts = 0;
 const fail = (line: string): void => {
   if (++failures <= 10) console.log("  DIFFERENCE " + line);
 };
 
 async function shadowed(label: string, run: () => Promise<void> | void): Promise<void> {
+  parts++;
   let shown = 0;
   const stop = startCeilingShadow(rust, (l) => void (shown++ < 10 && console.log("  " + l)));
   let report;
@@ -119,6 +121,7 @@ for (const file of values("--frames")) {
 
 const specCount = Number(values("--specs")[0] ?? 0);
 if (specCount > 0) {
+  parts++;
   let state = (Number(values("--seed")[0] ?? 1) >>> 0) || 1;
   const rnd = (): number => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -221,5 +224,7 @@ if (soak.length === 2) {
   }
 }
 
+// A run that was asked for nothing (a mistyped option) compared nothing: it fails.
+if (parts === 0) fail("no part ran: give --frames, --specs, --sim or --soak");
 console.log(failures === 0 ? "shadow check: PASS" : `shadow check: FAIL, ${failures} problem(s)`);
 process.exitCode = failures === 0 ? 0 : 1;

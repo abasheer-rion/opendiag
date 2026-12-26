@@ -56,12 +56,17 @@ export function runShadow(target: number, data: Bytes, grant: Grant | undefined,
     s.compared++;
     let other: string;
     try {
-      // A copy: the second implementation can never change the bytes that are about to be sent.
-      const o = s.check(target, Uint8Array.from(data), grant, now);
+      // Copies of the frame and the permission: the second implementation can never change the bytes about to be sent, nor a later answer.
+      const o = s.check(target, Uint8Array.from(data), structuredClone(grant), now);
       if (v.ok ? o.ok : !o.ok && o.reason === v.reason && o.plain === v.plain) return;
       other = say(o);
     } catch (e) {
-      other = `threw: ${e instanceof Error ? e.message : String(e)}`;
+      try {
+        other = `threw: ${e instanceof Error ? e.message : String(e)}`;
+      } catch {
+        // A thrown value with no text form is still a difference.
+        other = "threw: a value that cannot be written as text";
+      }
     }
     s.different++;
     const d: ShadowDifference = { target, data: Array.from(data.subarray(0, 64), (b) => b.toString(16).padStart(2, "0")).join(""), now, armed: grant !== undefined, typescript: say(v), other };
