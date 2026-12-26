@@ -1,0 +1,44 @@
+# cargo-deny policy for the Rust workspace. See docs/ops/rust-tools.md.
+# Run from packages/core-rs: cargo deny --manifest-path Cargo.toml check
+[graph]
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "wasm32-unknown-unknown",
+]
+
+[advisories]
+# cargo-deny keeps its own copy of the RustSec database in CARGO_HOME/advisory-dbs and fetches it on each check (checked: with the folder removed,
+# a check re-created it). cargo-audit reads the separate clone in .local-rust/advisory-db (docs/ops/rust-tools.md). Both were at the same commit.
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# The project is Apache-2.0: only permissive licences that can be combined with it.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "Unicode-3.0",
+    # Other permissive licences (BSD-2/3, ISC, Zlib) are added here only when a dependency needs one, with a note.
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+# libFuzzer's code (inside libfuzzer-sys, used only by the fuzz crate, which is test tooling and never shipped) is also under NCSA, an OSI-approved
+# permissive licence compatible with Apache-2.0. Allowed for that one crate only.
+[[licenses.exceptions]]
+crate = "libfuzzer-sys"
+allow = ["NCSA"]

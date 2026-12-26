@@ -108,9 +108,24 @@ name = "opendiag-harness"
 version = "0.0.0"
 dependencies = [
  "opendiag-ceiling",
+ "opendiag-oracle",
  "proptest",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "opendiag-oracle"
+version = "0.0.0"
+dependencies = [
+ "opendiag-ceiling",
+]
+
+[[package]]
+name = "opendiag-proofs"
+version = "0.0.0"
+dependencies = [
+ "opendiag-ceiling",
 ]
 
 [[package]]

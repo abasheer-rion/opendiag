@@ -1,0 +1,630 @@
+{"P":0,"text":"Service 0x00 is not on the list of allowed requests."}
+{"s":"one-byte","t":18,"d":"00","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"00","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"00","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"P":1,"text":"The request named a module address that does not exist."}
+{"s":"one-byte","t":65536,"d":"00","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"G":0,"target":18,"sec":"none","exp":1000,"clear":null,"dids":[{"did":255,"len":2,"mask":"0000","saved":"aabb"},{"did":256,"len":1,"mask":"ff","saved":"55"},{"did":4660,"len":4,"mask":"ff0f0001","saved":"10203040"},{"did":61840,"len":17,"mask":"ffffffffffffffffffffffffffffffffff","saved":"0102030405060708090a0b0c0d0e0f1011"}]}
+{"s":"one-byte","t":18,"d":"00","g":0,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"00","g":0,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"00","g":0,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"00","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"G":1,"target":18,"sec":"seed","exp":1000,"clear":null,"dids":[{"did":255,"len":2,"mask":"0000","saved":"aabb"},{"did":256,"len":1,"mask":"ff","saved":"55"},{"did":4660,"len":4,"mask":"ff0f0001","saved":"10203040"},{"did":61840,"len":17,"mask":"ffffffffffffffffffffffffffffffffff","saved":"0102030405060708090a0b0c0d0e0f1011"}]}
+{"s":"one-byte","t":65536,"d":"00","g":1,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"G":2,"target":18,"sec":"sim-key","exp":1000,"clear":null,"dids":[{"did":255,"len":2,"mask":"0000","saved":"aabb"},{"did":256,"len":1,"mask":"ff","saved":"55"},{"did":4660,"len":4,"mask":"ff0f0001","saved":"10203040"},{"did":61840,"len":17,"mask":"ffffffffffffffffffffffffffffffffff","saved":"0102030405060708090a0b0c0d0e0f1011"}]}
+{"s":"one-byte","t":65536,"d":"00","g":2,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"01","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"01","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"01","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"01","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"01","g":0,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"01","g":0,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"01","g":0,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"02","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"02","nw":0,"src":"corpus"}
+{"P":11,"text":"A session request has exactly two bytes."}
+{"s":"one-byte","t":18,"d":"10","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"10","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"10","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10","nw":0,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"10","g":0,"n":10,"o":0,"r":"malformed","p":11,"c":"10","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"10","g":0,"n":10,"o":0,"r":"malformed","p":11,"c":"10","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"10","g":0,"n":10,"o":0,"r":"malformed","p":11,"c":"10","nw":0,"src":"corpus"}
+{"P":12,"text":"Resetting a module is not possible in this app, by design."}
+{"s":"one-byte","t":18,"d":"11","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"11","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"11","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"11","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"11","g":0,"n":10,"o":0,"r":"reset","p":12,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"11","g":0,"n":10,"o":0,"r":"reset","p":12,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"11","g":0,"n":10,"o":0,"r":"reset","p":12,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"11","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"11","g":1,"n":10,"o":0,"r":"bad-target","p":1,"c":"11","nw":1,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"11","g":2,"n":10,"o":0,"r":"bad-target","p":1,"c":"11","nw":1,"src":"corpus"}
+{"P":15,"text":"Clearing codes needs its own permission, and there is none."}
+{"s":"one-byte","t":18,"d":"14","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"14","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"14","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"14","g":0,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"14","g":0,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"14","g":0,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"G":3,"target":18,"sec":"none","exp":1000,"clear":[0,18,64],"dids":[]}
+{"P":17,"text":"Permission to clear does not cover module 0x13."}
+{"s":"one-byte","t":19,"d":"14","g":3,"n":10,"o":0,"r":"wrong-module","p":17,"c":"14","nw":0,"src":"corpus"}
+{"G":6,"target":65535,"sec":"sim-key","exp":1000,"clear":[0,65535],"dids":[{"did":255,"len":2,"mask":"0000","saved":"aabb"},{"did":256,"len":1,"mask":"ff","saved":"55"},{"did":4660,"len":4,"mask":"ff0f0001","saved":"10203040"},{"did":61840,"len":17,"mask":"ffffffffffffffffffffffffffffffffff","saved":"0102030405060708090a0b0c0d0e0f1011"}]}
+{"P":18,"text":"Permission to clear does not cover module 0x12."}
+{"s":"one-byte","t":18,"d":"14","g":6,"n":10,"o":0,"r":"wrong-module","p":18,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"14","g":6,"n":10,"o":0,"r":"wrong-module","p":17,"c":"14","nw":0,"src":"corpus"}
+{"P":20,"text":"The time allowed for clearing has run out."}
+{"s":"one-byte","t":18,"d":"14","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"14","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"14","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"P":33,"text":"Reading a module's memory by address is not on the list, so it is refused."}
+{"s":"one-byte","t":18,"d":"23","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"23","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"23","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"23","g":0,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"23","g":0,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"23","g":0,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"P":38,"text":"Switching other modules off the bus is not possible in this app, by design."}
+{"s":"one-byte","t":18,"d":"28","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"28","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"28","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28","nw":1,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"28","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"28","nw":1,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"28","g":0,"n":10,"o":0,"r":"comms-control","p":38,"c":"28","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"28","g":0,"n":10,"o":0,"r":"comms-control","p":38,"c":"28","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"28","g":0,"n":10,"o":0,"r":"comms-control","p":38,"c":"28","nw":1,"src":"corpus"}
+{"P":44,"text":"Writing needs permission, and there is none. The app is in read-only safe mode."}
+{"s":"one-byte","t":18,"d":"2e","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"2e","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"2e","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"P":48,"text":"This permission is for clearing codes only. It opens no session and writes nothing."}
+{"s":"one-byte","t":18,"d":"2e","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"2e","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"2e","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"P":53,"text":"Taking over a module's outputs is not possible in this app, by design."}
+{"s":"one-byte","t":18,"d":"2f","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"2f","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"2f","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"one-byte","t":65536,"d":"2f","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"2f","nw":1,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"2f","g":0,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"2f","g":0,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"2f","g":0,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"P":55,"text":"Routines (erase, checksum, tests) are not possible in this app, by design."}
+{"s":"one-byte","t":18,"d":"31","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"31","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"31","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31","nw":1,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"31","g":0,"n":10,"o":0,"r":"routine","p":55,"c":"31","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"31","g":0,"n":10,"o":0,"r":"routine","p":55,"c":"31","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"31","g":0,"n":10,"o":0,"r":"routine","p":55,"c":"31","nw":1,"src":"corpus"}
+{"P":58,"text":"Flashing and software transfer are not possible in this app, by design."}
+{"s":"one-byte","t":18,"d":"34","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"34","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"34","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"34","g":0,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"34","g":0,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"34","g":0,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"P":63,"text":"Writing a module's memory by address is not possible in this app, by design."}
+{"s":"one-byte","t":18,"d":"3d","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"3d","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"3d","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"one-byte","t":18,"d":"3d","g":0,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"one-byte","t":19,"d":"3d","g":0,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"one-byte","t":64,"d":"3d","g":0,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"P":258,"text":"An empty request was refused."}
+{"s":"empty","t":18,"d":"","g":-1,"n":0,"o":0,"r":"empty","p":258,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":18,"d":"","g":-1,"n":0,"o":0,"r":"empty","p":258,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":18,"d":"","g":-1,"n":0,"o":0,"r":"empty","p":258,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":65536,"d":"","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":-1,"d":"","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":1.5,"d":"","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":18,"d":"","g":0,"n":10,"o":0,"r":"empty","p":258,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":18,"d":"","g":0,"n":10,"o":0,"r":"empty","p":258,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":18,"d":"","g":0,"n":10,"o":0,"r":"empty","p":258,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":65536,"d":"","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":-1,"d":"","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"empty","nw":0,"src":"corpus"}
+{"s":"empty","t":1.5,"d":"","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"empty","nw":0,"src":"corpus"}
+{"s":"two-byte","t":65536,"d":"0000","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"0000","g":0,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":-1,"d":"0000","g":1,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"0000","g":2,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":19,"d":"0000","g":3,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"G":4,"target":18,"sec":"none","exp":1000,"clear":null,"dids":[{"did":255,"len":2,"mask":"0000","saved":"aabb"},{"did":256,"len":1,"mask":"00","saved":"55"},{"did":4660,"len":4,"mask":"00000000","saved":"10203040"},{"did":61840,"len":17,"mask":"0000000000000000000000000000000000","saved":"0102030405060708090a0b0c0d0e0f1011"}]}
+{"s":"two-byte","t":"NaN","d":"0000","g":4,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"Infinity","d":"0000","g":6,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"0001","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"0002","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"0003","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"NaN","d":"0005","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":-1,"d":"0006","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"0100","g":3,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"two-byte","t":0,"d":"0100","g":4,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"G":5,"target":18,"sec":"seed","exp":1000,"clear":null,"dids":[{"did":255,"len":0,"mask":"","saved":""},{"did":256,"len":4,"mask":"ffff","saved":"01020304"},{"did":4660,"len":4,"mask":"ffffffff","saved":"010203"},{"did":8738,"len":1,"mask":"ff","saved":"09"}]}
+{"s":"two-byte","t":65535,"d":"0100","g":5,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"0101","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"0103","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"0104","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"P":259,"text":"Session type 0x00 is not allowed. Only the default and extended sessions are."}
+{"s":"two-byte","t":0,"d":"1000","g":4,"n":10,"o":0,"r":"session-type","p":259,"c":"10/00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":64,"d":"1000","g":6,"n":10,"o":0,"r":"session-type","p":259,"c":"10/00","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1000","g":0,"n":"NaN","o":0,"r":"session-type","p":259,"c":"10/00","nw":0,"src":"corpus"}
+{"P":260,"text":"The programming session is never opened by this app, by design."}
+{"s":"two-byte","t":2047,"d":"1002","g":-1,"n":0,"o":0,"r":"programming-session","p":260,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1002","g":0,"n":10,"o":0,"r":"programming-session","p":260,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":"NaN","d":"1002","g":1,"n":10,"o":0,"r":"bad-target","p":1,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1002","g":2,"n":10,"o":0,"r":"programming-session","p":260,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":-1,"d":"1002","g":3,"n":10,"o":0,"r":"bad-target","p":1,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":"NaN","d":"1002","g":4,"n":10,"o":0,"r":"bad-target","p":1,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1002","g":5,"n":10,"o":0,"r":"programming-session","p":260,"c":"10/02","nw":1,"src":"corpus"}
+{"P":261,"text":"Permission to write covers module 0x12, not 0x7ff."}
+{"s":"two-byte","t":2047,"d":"1003","g":2,"n":10,"o":0,"r":"wrong-module","p":261,"c":"10/03","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"1003","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"10/03","nw":0,"src":"corpus"}
+{"P":262,"text":"Permission to write covers module 0x12, not 0x00."}
+{"s":"two-byte","t":"-0","d":"1003","g":5,"n":10,"o":0,"r":"wrong-module","p":262,"c":"10/03","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"1003","g":6,"n":10,"o":0,"r":"no-grant","p":48,"c":"10/03","nw":0,"src":"corpus"}
+{"G":7,"target":0,"sec":"seed","exp":1000,"clear":null,"dids":[{"did":255,"len":2,"mask":"0000","saved":"aabb"},{"did":256,"len":1,"mask":"ff","saved":"55"},{"did":4660,"len":4,"mask":"ff0f0001","saved":"10203040"},{"did":61840,"len":17,"mask":"ffffffffffffffffffffffffffffffffff","saved":"0102030405060708090a0b0c0d0e0f1011"}]}
+{"P":263,"text":"Permission to write covers module 0x00, not 0xffff."}
+{"s":"two-byte","t":65535,"d":"1003","g":7,"n":10,"o":0,"r":"wrong-module","p":263,"c":"10/03","nw":0,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"1003","g":3,"n":1001,"o":0,"r":"no-grant","p":48,"c":"10/03","nw":0,"src":"corpus"}
+{"P":264,"text":"Session type 0x04 is not allowed. Only the default and extended sessions are."}
+{"s":"two-byte","t":18,"d":"1004","g":-1,"n":0,"o":0,"r":"session-type","p":264,"c":"10/04","nw":0,"src":"corpus"}
+{"P":265,"text":"Session type 0x05 is not allowed. Only the default and extended sessions are."}
+{"s":"two-byte","t":18,"d":"1005","g":-1,"n":0,"o":0,"r":"session-type","p":265,"c":"10/05","nw":0,"src":"corpus"}
+{"P":266,"text":"Session type 0x06 is not allowed. Only the default and extended sessions are."}
+{"s":"two-byte","t":18,"d":"1006","g":-1,"n":0,"o":0,"r":"session-type","p":266,"c":"10/06","nw":0,"src":"corpus"}
+{"P":390,"text":"Session type 0x82 is not allowed. Only the default and extended sessions are."}
+{"s":"two-byte","t":18,"d":"1082","g":-1,"n":0,"o":0,"r":"session-type","p":390,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1082","g":0,"n":10,"o":0,"r":"session-type","p":390,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1082","g":2,"n":10,"o":0,"r":"session-type","p":390,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1082","g":3,"n":10,"o":0,"r":"session-type","p":390,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65536,"d":"1100","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"1100","g":0,"n":10,"o":0,"r":"reset","p":12,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1100","g":1,"n":10,"o":0,"r":"reset","p":12,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":19,"d":"1100","g":3,"n":10,"o":0,"r":"reset","p":12,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1101","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/01","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1102","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/02","nw":1,"src":"corpus"}
+{"s":"two-byte","t":0,"d":"1103","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/03","nw":1,"src":"corpus"}
+{"s":"two-byte","t":1.5,"d":"1107","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/07","nw":1,"src":"corpus"}
+{"s":"two-byte","t":"Infinity","d":"110a","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/0a","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1400","g":2,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"P":16,"text":"A clear request names one group of codes and nothing else."}
+{"s":"two-byte","t":18,"d":"1400","g":3,"n":10,"o":0,"r":"malformed","p":16,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":0,"d":"1400","g":5,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1400","g":2,"n":1000,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":19,"d":"1400","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1400","g":3,"n":"NaN","o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"1401","g":6,"n":10,"o":0,"r":"malformed","p":16,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1401","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"1402","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":0,"d":"1402","g":3,"n":10,"o":0,"r":"malformed","p":16,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1405","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"1406","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2300","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"two-byte","t":19,"d":"2300","g":1,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2300","g":2,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"2300","g":3,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"2301","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"2303","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"P":518,"text":"Security access 0x00 is not allowed."}
+{"s":"two-byte","t":18,"d":"2700","g":0,"n":10,"o":0,"r":"security-sub","p":518,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"two-byte","t":64,"d":"2700","g":1,"n":10,"o":0,"r":"security-sub","p":518,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2700","g":2,"n":10,"o":0,"r":"security-sub","p":518,"c":"27/key","nw":0,"src":"corpus"}
+{"P":519,"text":"This job may not ask a module for an unlock seed."}
+{"s":"two-byte","t":18,"d":"2701","g":0,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":521,"text":"Security access needs permission to write, and there is none."}
+{"s":"two-byte","t":19,"d":"2702","g":-1,"n":0,"o":0,"r":"no-grant","p":521,"c":"27/key","nw":0,"src":"corpus"}
+{"P":522,"text":"An unlock key is never sent to a real car. This app does not guess keys."}
+{"s":"two-byte","t":18,"d":"2702","g":1,"n":10,"o":0,"r":"security-key","p":522,"c":"27/key","nw":0,"src":"corpus"}
+{"P":528,"text":"Security access 0x08 is not allowed."}
+{"s":"two-byte","t":0,"d":"2708","g":-1,"n":0,"o":0,"r":"security-sub","p":528,"c":"27/key","nw":0,"src":"corpus"}
+{"P":530,"text":"Security access 0x0a is not allowed."}
+{"s":"two-byte","t":18,"d":"270a","g":-1,"n":0,"o":0,"r":"security-sub","p":530,"c":"27/key","nw":0,"src":"corpus"}
+{"P":531,"text":"Security access 0x0b is not allowed."}
+{"s":"two-byte","t":18,"d":"270b","g":-1,"n":0,"o":0,"r":"security-sub","p":531,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2800","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2800","g":1,"n":10,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"2800","g":2,"n":10,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":64,"d":"2800","g":3,"n":10,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2803","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/03","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"2805","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/05","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2e00","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"two-byte","t":64,"d":"2e01","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2f00","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"2f00","g":0,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"2f00","g":2,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"2f00","g":3,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"2f03","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"2f05","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"two-byte","t":19,"d":"3100","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"3100","g":1,"n":10,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"3100","g":3,"n":10,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"3100","g":4,"n":10,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"3103","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/03","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"3104","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/04","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"3400","g":3,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"3400","g":4,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"3400","g":5,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"3402","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"two-byte","t":19,"d":"3404","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"3405","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"two-byte","t":2047,"d":"3d00","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"3d00","g":0,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"two-byte","t":64,"d":"3d00","g":2,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"3d00","g":3,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"two-byte","t":"-0","d":"3d01","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"two-byte","t":65535,"d":"3d02","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"P":64,"text":"A keep-alive must be 0x3E 0x00 or 0x3E 0x80."}
+{"s":"two-byte","t":0,"d":"3e04","g":-1,"n":0,"o":0,"r":"malformed","p":64,"c":"3e/04","nw":0,"src":"corpus"}
+{"s":"two-byte","t":18,"d":"3e08","g":-1,"n":0,"o":0,"r":"malformed","p":64,"c":"3e/08","nw":0,"src":"corpus"}
+{"s":"two-byte","t":0,"d":"3e09","g":-1,"n":0,"o":0,"r":"malformed","p":64,"c":"3e/09","nw":0,"src":"corpus"}
+{"s":"random-payload","t":-1,"d":"00020f27be7ccb0e14cf7f8314d414cc03032e2c4074ce1287318f3101e8394822d4","g":4,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"00a90331ba012f0353107fb81200c7dafe00cf001212f17f8003","g":6,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"00e68630618ef35a2231ea2798da4d5c779a10165a1097b16080","g":1,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"000031c81027a83122ce22011461072e31b41b452de88043","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"00d9311b31060153c5165e9c2abc22107c","g":0,"n":"NaN","o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"00875456b78d0222fe522e564e1027503f00031292e1222deaa8a5221d12814407270003","g":6,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"000236d8ff4b7ff8daa827568436ff223c83230b1480910303c18fff291227","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"002baa41fa6ff31001859cdf0127e5217edf77683122b5e04ea0129630147f","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"0003ec55ef27f530ee02","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"00de010380d1ff01c4222c8980807832e41470483108012e31ea031212","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"0023c20037222285c822018d090dc5b3d8b180312227ac10123f442e10517f5e1b35","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"00000297","g":3,"n":1001,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"00055f27","g":6,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"00d1cc","g":2,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"00eb10","g":1,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"0027e0afb774f2627f128087229def1e004a1d0776e8c7fe2e797f77be2d9652a74aa22033","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"000137","g":3,"n":"NaN","o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"0095c42e","g":6,"n":10,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"003891e7","g":4,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"00168f91","g":4,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"002e8b01","g":3,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"003151","g":7,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"00db7f","g":0,"n":10,"o":0,"r":"bad-target","p":1,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"008010","g":-1,"n":0,"o":0,"r":"service-not-listed","p":0,"c":"00","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"015430e2","g":0,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"0180e9ca2e02032e8a14a5b26a4110e458117f037f","g":5,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"019e102e809a22860642fffa8d1d10fad4123112b1ffd61532221202c5","g":4,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"01012d2e17c627cb2e0e9e2e02eb62fd","g":2,"n":1000,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"01d03f","g":3,"n":1001,"o":0,"r":"bad-target","p":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"012edf","g":3,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"01912e03","g":3,"n":"NaN","o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"01bea3","g":3,"n":"NaN","o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"01cf80","g":4,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"016a4322c14863ff80187f222094007f10422e22a4ea4f14c93188a2","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"01ac3110","g":4,"n":10,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"017f7f3180008027","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"01be590201fa30","g":-1,"n":0,"o":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"01712297","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"028f7fff","g":-1,"n":0,"o":1,"c":"02","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"021209","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"02","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"02b010","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"02","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"03dd14b7","g":-1,"n":0,"o":1,"c":"03","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"030e8e","g":-1,"n":0,"o":1,"c":"03","nw":0,"src":"corpus"}
+{"P":2,"text":"Service 0x04 is not on the list of allowed requests."}
+{"s":"random-payload","t":2047,"d":"0412e118","g":-1,"n":0,"o":0,"r":"service-not-listed","p":2,"c":"04","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"04809f","g":-1,"n":0,"o":0,"r":"service-not-listed","p":2,"c":"04","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"045e2a","g":-1,"n":0,"o":0,"r":"service-not-listed","p":2,"c":"04","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"043c31","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"04","nw":0,"src":"corpus"}
+{"P":3,"text":"Service 0x05 is not on the list of allowed requests."}
+{"s":"random-payload","t":18,"d":"05938014","g":-1,"n":0,"o":0,"r":"service-not-listed","p":3,"c":"05","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"052ed458","g":-1,"n":0,"o":0,"r":"service-not-listed","p":3,"c":"05","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"0703cc9e","g":-1,"n":0,"o":1,"c":"07","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"072931ad","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"07","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"09e612","g":-1,"n":0,"o":1,"c":"09","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"0a662700","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"0a","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"10259f4800ff1f7258dff03d819161e01283eb00028d9914b3807f2eb01da412032e7f8502ff01","g":3,"n":10,"o":0,"r":"malformed","p":11,"c":"10/25","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"1027ff4614108b49ffde10c127ad1644a2273b8a3414e2020631c722332e","g":2,"n":10,"o":0,"r":"malformed","p":11,"c":"10/27","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"10aba75f24127f7f7f7f14db121463ff037c21ff2f8000ca272e757f6a803502663da500","g":3,"n":1001,"o":0,"r":"malformed","p":11,"c":"10/2b","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"10013c02","g":0,"n":"NaN","o":0,"r":"malformed","p":11,"c":"10/01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"10278b00faf9b8fb022785004501c6104a271ce503b21407","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/27","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"1001146a","g":0,"n":10,"o":0,"r":"malformed","p":11,"c":"10/01","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"1010ff1d72738a8e176b033e00316e27028738a92275030eff","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/10","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"103aff14","g":2,"n":1000,"o":0,"r":"malformed","p":11,"c":"10/3a","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"1084ff311091c1076654236e22ff4812032e92b57914595c0097d462312e2e0380a8e5cdff7901d0","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/04","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"1002ad023c52800d7611006f87606656762203223bd0d803177f8b102210","g":7,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"1002aa31807fae1014220310ffe16e104f3c1230005e608031ec9310fc920010032e12a527","g":3,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"1002141fbbc0103214610031227f10275702f803800e49f6222727b04219ff0002","g":3,"n":10,"o":0,"r":"bad-target","p":1,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":1.5,"d":"1002026bcc012777883d14d212","g":2,"n":999,"o":0,"r":"bad-target","p":1,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"101427","g":1,"n":10,"o":0,"r":"malformed","p":11,"c":"10/14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"1002ff31145845ba09ffd60122945212857f02096f019da2ac10bfa3122802530bb909","g":2,"n":1001,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":-1,"d":"10022e2e420be7719b81d7105b597a80ea435c7fff9100567a01ff","g":2,"n":1001,"o":0,"r":"bad-target","p":1,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"10032e","g":2,"n":999,"o":0,"r":"malformed","p":11,"c":"10/03","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"10fae0","g":0,"n":"NaN","o":0,"r":"malformed","p":11,"c":"10/7a","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"11ba9a212ba35d921a31aec112f22fc703ef2e4ec1802f67002220430385c11495f13301ae6b97","g":0,"n":10,"o":0,"r":"reset","p":12,"c":"11/3a","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"1135224e801edaff14208ce82def102b3122f7412649ad731070a2","g":1,"n":"-Infinity","o":0,"r":"reset","p":12,"c":"11/35","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"11c7a12e80a9662eda808a00b1d222c3da141c894f234e0effcc80e7","g":2,"n":1001,"o":0,"r":"reset","p":12,"c":"11/47","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"117f02","g":3,"n":1001,"o":0,"r":"reset","p":12,"c":"11/7f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":1.5,"d":"116b22da724a3bb127d97a31351210","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/6b","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"1179c6676fc31053c77fe6596c2e2e801f7e7eee14228703d4eba3","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/79","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"11802e51","g":4,"n":10,"o":0,"r":"reset","p":12,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"11d63102c57a6c2b516962002e0101f4a031108a272712","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/56","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"11256f00","g":0,"n":"NaN","o":0,"r":"bad-target","p":1,"c":"11/25","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"11997180","g":6,"n":10,"o":0,"r":"reset","p":12,"c":"11/19","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"110203","g":2,"n":1001,"o":0,"r":"bad-target","p":1,"c":"11/02","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"119a01ab","g":7,"n":10,"o":0,"r":"reset","p":12,"c":"11/1a","nw":1,"src":"corpus"}
+{"s":"random-payload","t":-1,"d":"11a28cab","g":4,"n":10,"o":0,"r":"bad-target","p":1,"c":"11/22","nw":1,"src":"corpus"}
+{"s":"random-payload","t":-1,"d":"11f984312e14d8cf124feb8131310780013191c73ad1ee31ff802ed04d27","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/79","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"11097f12b1b1a35f2780913bb3b655c7381c24283beb","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/09","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"117e8ebe100302fc96220222c8652722d45fff55b6271c0327cad322db","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/7e","nw":1,"src":"corpus"}
+{"s":"random-payload","t":-1,"d":"11301914","g":3,"n":10,"o":0,"r":"bad-target","p":1,"c":"11/30","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"117fbe","g":2,"n":1001,"o":0,"r":"reset","p":12,"c":"11/7f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"11e328","g":3,"n":"NaN","o":0,"r":"reset","p":12,"c":"11/63","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"118010","g":1,"n":"-Infinity","o":0,"r":"bad-target","p":1,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65536,"d":"113103","g":6,"n":10,"o":0,"r":"bad-target","p":1,"c":"11/31","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"1100b1","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"11862703","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/06","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"147fb72722801cf78902291b1514277091f3c027efc7d62ea4f214800312f5ff122aa6","g":0,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"14a912a549c663eb14031081146eacb9dc278922a433121126b414ba","g":1,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"148a7131","g":2,"n":999,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"1403804a2710806c1c9b6a882e9d7b0089630380306212aecfff31c87ff7a39663422e22ffff","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"14ee7903b1ffa214033b4d95ffb99822ee0103005805cc14ff12","g":4,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"1402b87f891014ff","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"141201baff273a030dd96910e22222be731090497f418081918967982ecb700184a9f1","g":3,"n":"NaN","o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"14b231dc","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"1454cfbbb4","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"142701121054b18107022700becde438a914120247032e3f2e8712bc03961210140015d4","g":3,"n":"NaN","o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"148035","g":7,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"145e12","g":6,"n":10,"o":0,"r":"wrong-module","p":18,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"149eac14ece3e10732473100107d036ffa565c1ca809ff2d3f804c12ff0f77","g":3,"n":"NaN","o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"147fe2ba","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"14b60f313d9ad47814221444312f12012431a9ad500a0001ba3d22271202802227020e","g":6,"n":10,"o":0,"r":"wrong-module","p":18,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"14099f10570ce18e4614fd02122a00","g":6,"n":10,"o":0,"r":"wrong-module","p":17,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"14108028be2cec82367f9dff032e2700ffcf79f7ffa1bc951240327f942e810312","g":3,"n":10,"o":0,"r":"wrong-module","p":17,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"1430100f","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"142328","g":0,"n":"NaN","o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"14a769","g":1,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"14e8d512","g":4,"n":10,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"14f11200","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"1462ad","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"14129b41","g":2,"n":999,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"14220200","g":3,"n":"NaN","o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"220c14","g":-1,"n":0,"o":1,"c":"22","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"23ff568dce0114bf4012b77a76e68c79021c","g":2,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"2380536b960e8d3457cfcd3b2e20125d0010e9e803d06c6f312286dcc41d140001a1732b0322","g":2,"n":1000,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2331907f1e00","g":2,"n":999,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"236780c3b79ed4317f","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"232b4b0f80dcec012e140203a531870a5b3122b6803b5d2bc590c880319829f6","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"23f8ff99f42210b8330369ff60d1632e041222148f","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"234ad4","g":0,"n":"NaN","o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"235c5214","g":2,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"23101a","g":1,"n":"-Infinity","o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"234bcc09","g":3,"n":1001,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"23adc13a","g":3,"n":1001,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"236810","g":6,"n":10,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"23317ea7","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"P":658,"text":"Security access 0x8a is not allowed."}
+{"s":"random-payload","t":2047,"d":"278af4","g":3,"n":1001,"o":0,"r":"security-sub","p":658,"c":"27/key","nw":0,"src":"corpus"}
+{"P":624,"text":"Security access 0x68 is not allowed."}
+{"s":"random-payload","t":"-0","d":"2768c74854800071","g":2,"n":10,"o":0,"r":"security-sub","p":624,"c":"27/key","nw":0,"src":"corpus"}
+{"P":559,"text":"Security access 0x27 is not allowed."}
+{"s":"random-payload","t":2047,"d":"27270034290010121bbf10","g":3,"n":1001,"o":0,"r":"security-sub","p":559,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":674,"text":"Security access 0x9a is not allowed."}
+{"s":"random-payload","t":0,"d":"279aa02701024bb100edfc122222665aa427a51bdcfc310231fc12302348cbd9","g":2,"n":999,"o":0,"r":"security-sub","p":674,"c":"27/key","nw":0,"src":"corpus"}
+{"P":768,"text":"Security access 0xf8 is not allowed."}
+{"s":"random-payload","t":65535,"d":"27f8a4","g":-1,"n":0,"o":0,"r":"security-sub","p":768,"c":"27/key","nw":0,"src":"corpus"}
+{"P":569,"text":"Security access 0x31 is not allowed."}
+{"s":"random-payload","t":0,"d":"273161","g":4,"n":10,"o":0,"r":"security-sub","p":569,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":556,"text":"Security access 0x24 is not allowed."}
+{"s":"random-payload","t":18,"d":"2724d245","g":1,"n":10,"o":0,"r":"security-sub","p":556,"c":"27/key","nw":0,"src":"corpus"}
+{"P":640,"text":"Security access 0x78 is not allowed."}
+{"s":"random-payload","t":18,"d":"27787f022dc8ba93800375f2026902ff118016cafe01aa8022108380f801ef31226c2e","g":-1,"n":0,"o":0,"r":"security-sub","p":640,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"27017f936801b02e3e0303c66b89dda8ed27df9ea6aa148038ddb4222eedc438edf4","g":6,"n":10,"o":0,"r":"no-grant","p":48,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"270190800502785b7401e6","g":6,"n":10,"o":0,"r":"no-grant","p":48,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":756,"text":"Security access 0xec is not allowed."}
+{"s":"random-payload","t":65535,"d":"27ec63ad881000227f127e0b0401107c622e27034350b4850bbe","g":-1,"n":0,"o":0,"r":"security-sub","p":756,"c":"27/key","nw":0,"src":"corpus"}
+{"P":540,"text":"Security access 0x14 is not allowed."}
+{"s":"random-payload","t":2047,"d":"27142702","g":2,"n":1000,"o":0,"r":"security-sub","p":540,"c":"27/key","nw":0,"src":"corpus"}
+{"P":775,"text":"Security access 0xff is not allowed."}
+{"s":"random-payload","t":18,"d":"27ff4b108a837f80074b5a10e022311b76313f2ce8ce2701ab","g":-1,"n":0,"o":0,"r":"security-sub","p":775,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":52,"text":"The time allowed for writing has run out."}
+{"s":"random-payload","t":18,"d":"27012744","g":2,"n":1000,"o":0,"r":"expired","p":52,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":711,"text":"Security access 0xbf is not allowed."}
+{"s":"random-payload","t":64,"d":"27bf2250","g":2,"n":1001,"o":0,"r":"security-sub","p":711,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":726,"text":"Security access 0xce is not allowed."}
+{"s":"random-payload","t":18,"d":"27ce03","g":2,"n":999,"o":0,"r":"security-sub","p":726,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2702e927ffb249000727801a9a7f71ff1f7210a36202","g":0,"n":10,"o":0,"r":"security-key","p":522,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2701004f802eab337f3e76128a1222221b7f0f144f","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"28002fc5ada22ec1d1271280313114342e9c803a1480147231007d2202768027a24302","g":1,"n":"-Infinity","o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"285a852e2c229aaff7797212270e74122ec131e112697f7fbb10b7a210c702f2221b0180b202","g":2,"n":10,"o":0,"r":"comms-control","p":38,"c":"28/5a","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2897581701c536ff801422144baa1c1c395eaf6b1f3f01ae2e892e6944ff54222879ff2c","g":2,"n":10,"o":0,"r":"comms-control","p":38,"c":"28/17","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"282278caffd627113e03ff120203773e2e2f03795a2e003aaf2e310273ff7d90f73e80228fa9","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/22","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"28670022","g":7,"n":10,"o":0,"r":"comms-control","p":38,"c":"28/67","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"28bc01763102261f07fb004029f22e58792e3129100232ff02a77f4f8a2714350f2246fe3e0114","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/3c","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"288536","g":0,"n":"NaN","o":0,"r":"comms-control","p":38,"c":"28/05","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"28843a39020302e4102e00","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/04","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"28dc2910","g":2,"n":999,"o":0,"r":"comms-control","p":38,"c":"28/5c","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"282e3280","g":3,"n":"NaN","o":0,"r":"comms-control","p":38,"c":"28/2e","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2880c9","g":2,"n":1001,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"288072","g":2,"n":999,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"282e12","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/2e","nw":1,"src":"corpus"}
+{"P":777,"text":"Block 0xf7e6 is not one this job may write."}
+{"s":"random-payload","t":18,"d":"2ef7e6687f0f7f85222e0245224b031031008ccadb80fffa97","g":2,"n":10,"o":0,"r":"identifier-not-listed","p":777,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"2e141079","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"P":778,"text":"Block 0xe510 is not one this job may write."}
+{"s":"random-payload","t":18,"d":"2ee510953717008f80a9d811192ea7ff032e7eec18","g":4,"n":10,"o":0,"r":"identifier-not-listed","p":778,"c":"2e","nw":0,"src":"corpus"}
+{"P":779,"text":"Block 0x45fc is not one this job may write."}
+{"s":"random-payload","t":18,"d":"2e45fc806330252202759f011fd7131f8796fc22e1e7","g":4,"n":10,"o":0,"r":"identifier-not-listed","p":779,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"2e8025017f12dba48aab77035bd7149214eb1022","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2e599c127f63c5f8","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2e4f0322aa4952ca00391efae710d4c3ba4b102b10f19500c56e4e00c202f802","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"2ed3ba","g":3,"n":"NaN","o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"2ef710","g":5,"n":10,"o":0,"r":"wrong-module","p":262,"c":"2e","nw":0,"src":"corpus"}
+{"P":46,"text":"Permission to write covers module 0x12, not 0x13."}
+{"s":"random-payload","t":19,"d":"2e147214","g":2,"n":1001,"o":0,"r":"wrong-module","p":46,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"2e316103","g":0,"n":10,"o":0,"r":"wrong-module","p":261,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2e127fff","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"2eb603d0","g":0,"n":"NaN","o":0,"r":"wrong-module","p":46,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2e0302","g":0,"n":"NaN","o":0,"r":"expired","p":52,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2e8765ee","g":3,"n":1001,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"2ef300","g":0,"n":10,"o":0,"r":"wrong-module","p":262,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2ee195","g":6,"n":10,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2e806a","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"2e","nw":0,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2f22804e91d210c5e0","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2f232ba245f086de7897ff","g":2,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"2f4f828014347f6d14","g":2,"n":999,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"2f800314f427191e8f5a211ed52ea4128082140114a6","g":4,"n":10,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"2f27cf2e7f80e9362e46604d0e","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"2f0303005e31748fff02ff5e1f40271214d888027fb6022ea27b704d01cf0dd50327ff7a612e02","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"2fc90211","g":2,"n":1000,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"2f121e","g":3,"n":1001,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"2f14d5db","g":0,"n":"NaN","o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"2f100065","g":2,"n":1000,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"2fb1ff","g":2,"n":1001,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"2f7f21","g":1,"n":"-Infinity","o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"2f1689","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"31a610822210ea27277e144543f1a60214307f01142231ff962e147f90ff","g":1,"n":"-Infinity","o":0,"r":"routine","p":55,"c":"31/26","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"31122e120248277f14ea8d78033e6584ee822efb9812810231ffca8a1033c8844c62c1138112","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/12","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"31221489917f13cf809e03","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/22","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"3131005e14c13167","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/31","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"31ae7feede6e93957fce7fe27d60aaba378022d2ed8f4c0ded5bd112ee0027","g":0,"n":10,"o":0,"r":"routine","p":55,"c":"31/2e","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"3180931621927749f65777f5674f","g":2,"n":10,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"31db73","g":2,"n":1000,"o":0,"r":"routine","p":55,"c":"31/5b","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3180a8","g":1,"n":"-Infinity","o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"318b7fcc","g":4,"n":10,"o":0,"r":"routine","p":55,"c":"31/0b","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"31791412","g":0,"n":10,"o":0,"r":"routine","p":55,"c":"31/79","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"31ffca","g":1,"n":10,"o":0,"r":"routine","p":55,"c":"31/7f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"31b54acc","g":2,"n":999,"o":0,"r":"routine","p":55,"c":"31/35","nw":1,"src":"corpus"}
+{"s":"random-payload","t":-1,"d":"31c131","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"31/41","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"310302","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/03","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"34104949b59080b448eb7f1402df02ff2e","g":2,"n":1000,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"34a815227303525d30272403","g":3,"n":1001,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"342e7fa82de701270e85","g":4,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":2047,"d":"34147f461d1014e79bf612e803120fa1b09800b6800c2eceec7f7b80ce1ca4e501fffe","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"347f273120b314eb7502272e1127c9802e1003108814ff2e03da7f3102546fc8","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"3485ff75ff20a227a4039c4a4a14148e1222020862827f2e00dc343c02551b55059c","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"340380","g":2,"n":1001,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"34ff0101","g":2,"n":999,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"34df10","g":0,"n":"NaN","o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3402de","g":1,"n":10,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"-0","d":"3402e11a","g":0,"n":"NaN","o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"34010412","g":0,"n":"NaN","o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"random-payload","t":1.5,"d":"3580a703","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"35","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"Infinity","d":"35db27c0","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"35","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"35fff3","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"35","nw":1,"src":"corpus"}
+{"s":"random-payload","t":1.5,"d":"36004a2e","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"36","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"36ff0045","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"36","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"37b9973b","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"37","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"37b31ea1","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"37","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"3d02efe68422f71c3101f2142214fd2e27e6","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"3d2e7f27766ebcbb101052faf824310145b1ea","g":5,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3dad7f621f10db5286a831e32249d7a4272eae094202ff808269ff9dd50e948163","g":7,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":65535,"d":"3d00dc1d00970dc602","g":0,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3d8d2e43db220380101d","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3ddbfbedca12e681d931b37f14e5011d1428f110ff900d2294027e03c327210ce6ffa127","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"3dffc2","g":4,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"3d21145e","g":3,"n":"NaN","o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3d0380","g":3,"n":1001,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":0,"d":"3d2c2ecc","g":6,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"3d4e12","g":3,"n":10,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":64,"d":"3d102714","g":2,"n":1000,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"random-payload","t":19,"d":"3d0520","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"P":133,"text":"Changing module timing is not possible in this app, by design."}
+{"s":"random-payload","t":64,"d":"8301f992","g":-1,"n":0,"o":0,"r":"comms-control","p":133,"c":"83/01","nw":1,"src":"corpus"}
+{"s":"random-payload","t":18,"d":"830355ca","g":-1,"n":0,"o":0,"r":"comms-control","p":133,"c":"83/03","nw":1,"src":"corpus"}
+{"P":137,"text":"Changing the link speed is not possible in this app, by design."}
+{"s":"random-payload","t":18,"d":"87bf8d","g":-1,"n":0,"o":0,"r":"comms-control","p":137,"c":"87/3f","nw":1,"src":"corpus"}
+{"s":"random-payload","t":"NaN","d":"872785","g":-1,"n":0,"o":0,"r":"bad-target","p":1,"c":"87/27","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"100000","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/00","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"10ffff","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/7f","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"100102","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/01","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"10000000","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/00","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"10ffffff","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/7f","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"10010203","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/01","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"140000","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"140000","g":3,"n":1001,"o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"140000","g":3,"n":"NaN","o":0,"r":"expired","p":20,"c":"14","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"14ffff","g":-1,"n":0,"o":0,"r":"clear","p":15,"c":"14","nw":0,"src":"corpus"}
+{"P":841,"text":"Only a clear of every stored code of one module is allowed."}
+{"s":"boundary-length","t":18,"d":"14000000","g":3,"n":10,"o":0,"r":"clear-group","p":841,"c":"14","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"14010203","g":3,"n":10,"o":0,"r":"clear-group","p":841,"c":"14","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"144587ff","g":3,"n":10,"o":0,"r":"clear-group","p":841,"c":"14","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"230000","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"23ffff","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"230102","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"23000000","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"23ffffff","g":-1,"n":0,"o":0,"r":"memory","p":33,"c":"23","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2701","g":0,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2701","g":4,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"270000","g":-1,"n":0,"o":0,"r":"security-sub","p":518,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27ffff","g":-1,"n":0,"o":0,"r":"security-sub","p":775,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"270102","g":-1,"n":0,"o":0,"r":"no-grant","p":521,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"270102","g":0,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"270102","g":1,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"270102","g":2,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27000000","g":-1,"n":0,"o":0,"r":"security-sub","p":518,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27ffffff","g":-1,"n":0,"o":0,"r":"security-sub","p":775,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27010203","g":-1,"n":0,"o":0,"r":"no-grant","p":521,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27010203","g":0,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27010203","g":1,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27010203","g":2,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"27010203","g":3,"n":10,"o":0,"r":"no-grant","p":48,"c":"27/seed","nw":0,"src":"corpus"}
+{"P":720,"text":"Security access 0xc8 is not allowed."}
+{"s":"boundary-length","t":18,"d":"27c820d2","g":-1,"n":0,"o":0,"r":"security-sub","p":720,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2701020304","g":0,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2701020304","g":1,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2701020304","g":2,"n":10,"o":0,"r":"security-not-granted","p":519,"c":"27/seed","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2e0000","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2effff","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2e000000","g":-1,"n":0,"o":0,"r":"no-grant","p":44,"c":"2e","nw":0,"src":"corpus"}
+{"P":842,"text":"Block 0x0 is not one this job may write."}
+{"s":"boundary-length","t":18,"d":"2e000000","g":0,"n":10,"o":0,"r":"identifier-not-listed","p":842,"c":"2e","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2e000000","g":1,"n":10,"o":0,"r":"identifier-not-listed","p":842,"c":"2e","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2e000000","g":2,"n":10,"o":0,"r":"identifier-not-listed","p":842,"c":"2e","nw":0,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"310000","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"31ffff","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/7f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"31000000","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/00","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"31ffffff","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/7f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"31010203","g":-1,"n":0,"o":0,"r":"routine","p":55,"c":"31/01","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"340000","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"34ffff","g":-1,"n":0,"o":0,"r":"flash","p":58,"c":"34","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2f0000","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2fffff","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2f000000","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2fffffff","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"2f010203","g":-1,"n":0,"o":0,"r":"io-control","p":53,"c":"2f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"110000","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"11ffff","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/7f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"110102","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/01","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"11000000","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/00","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"11ffffff","g":-1,"n":0,"o":0,"r":"reset","p":12,"c":"11/7f","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"280000","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"boundary-length","t":18,"d":"28000000","g":-1,"n":0,"o":0,"r":"comms-control","p":38,"c":"28/00","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":18,"d":"1002","g":-1,"n":0,"o":0,"r":"programming-session","p":260,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":18,"d":"1002ff020d7d","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":18,"d":"1082","g":-1,"n":0,"o":0,"r":"session-type","p":390,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":18,"d":"1082f6d9","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"1002","g":-1,"n":0,"o":0,"r":"programming-session","p":260,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"1002cfed0212","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"1082","g":-1,"n":0,"o":0,"r":"session-type","p":390,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"1082a800cc9d","g":-1,"n":0,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":18,"d":"1002e9","g":0,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"108227","g":1,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":18,"d":"1082702e","g":2,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"10021011","g":3,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":19,"d":"108245","g":3,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-session-10","t":64,"d":"1082b422","g":3,"n":10,"o":0,"r":"malformed","p":11,"c":"10/02","nw":1,"src":"corpus"}
+{"s":"forbidden-security-27","t":18,"d":"2702d72e00","g":0,"n":10,"o":0,"r":"security-key","p":522,"c":"27/key","nw":0,"src":"corpus"}
+{"s":"forbidden-security-27","t":18,"d":"2702021200c0811410b772c4274b45cb01660102fc7900123beb032631c91032ffb0a7d4f79722","g":0,"n":10,"o":0,"r":"security-key","p":522,"c":"27/key","nw":0,"src":"corpus"}
+{"P":884,"text":"Byte 1 of block 0x1234 differs from the saved copy, and this job may not change it."}
+{"s":"writes-2e","t":18,"d":"2e123410303040","g":0,"n":10,"o":0,"r":"outside-range","p":884,"c":"2e","nw":0,"src":"corpus"}
+{"s":"writes-2e","t":18,"d":"2e123410003040","g":0,"n":10,"o":0,"r":"outside-range","p":884,"c":"2e","nw":0,"src":"corpus"}
+{"s":"writes-2e","t":18,"d":"2e123410603040","g":0,"n":10,"o":0,"r":"outside-range","p":884,"c":"2e","nw":0,"src":"corpus"}
+{"P":887,"text":"Block 0x1234 must be 4 bytes. This write is 5."}
+{"s":"writes-2e","t":18,"d":"2e12341020304000","g":0,"n":10,"o":0,"r":"length","p":887,"c":"2e","nw":0,"src":"corpus"}
+{"P":888,"text":"Block 0x1234 must be 4 bytes. This write is 3."}
+{"s":"writes-2e","t":18,"d":"2e1234102030","g":0,"n":10,"o":0,"r":"length","p":888,"c":"2e","nw":0,"src":"corpus"}
+{"P":889,"text":"Block 0x100 must be 1 bytes. This write is 2."}
+{"s":"writes-2e","t":18,"d":"2e01005500","g":0,"n":10,"o":0,"r":"length","p":889,"c":"2e","nw":0,"src":"corpus"}
+{"P":893,"text":"Block 0xff must be 2 bytes. This write is 1."}
+{"s":"writes-2e","t":18,"d":"2e00ffaa","g":0,"n":10,"o":0,"r":"length","p":893,"c":"2e","nw":0,"src":"corpus"}
+{"s":"writes-2e","t":18,"d":"2e00ffaa","g":1,"n":10,"o":0,"r":"length","p":893,"c":"2e","nw":0,"src":"corpus"}
+{"s":"writes-2e","t":18,"d":"2e00ffaa","g":2,"n":10,"o":0,"r":"length","p":893,"c":"2e","nw":0,"src":"corpus"}
+{"P":1150,"text":"Byte 0 of block 0x100 differs from the saved copy, and this job may not change it."}
+{"s":"writes-2e","t":18,"d":"2e010054","g":4,"n":10,"o":0,"r":"outside-range","p":1150,"c":"2e","nw":0,"src":"corpus"}
+{"s":"writes-2e","t":18,"d":"2e010057","g":4,"n":10,"o":0,"r":"outside-range","p":1150,"c":"2e","nw":0,"src":"corpus"}
+{"s":"writes-2e","t":18,"d":"2e010051","g":4,"n":10,"o":0,"r":"outside-range","p":1150,"c":"2e","nw":0,"src":"corpus"}
+{"P":15953,"text":"Clearing the emissions group is never done by this app. It would hide emissions codes."}
+{"s":"clear-14","t":18,"d":"14ffff33","g":3,"n":10,"o":0,"r":"emissions-hidden","p":15953,"c":"14","nw":0,"src":"corpus"}
+{"s":"clear-14","t":64,"d":"14ffff33","g":3,"n":10,"o":0,"r":"emissions-hidden","p":15953,"c":"14","nw":0,"src":"corpus"}
+{"s":"clear-14","t":0,"d":"14ffff33","g":3,"n":10,"o":0,"r":"emissions-hidden","p":15953,"c":"14","nw":0,"src":"corpus"}
+{"s":"isotp-framed","t":18,"d":"3d1002","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"isotp-framed","t":18,"d":"3d1003","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}
+{"s":"isotp-framed","t":18,"d":"3d22f190","g":-1,"n":0,"o":0,"r":"memory","p":63,"c":"3d","nw":1,"src":"corpus"}

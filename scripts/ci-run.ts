@@ -12,6 +12,10 @@
  *   - the changed files could be listed against origin/main, and there is at least one;
  *   - every changed file, old and new path of a rename included, is in SKIP_ONLY (notes folders that nothing reads).
  * Never skipped, whatever the diff: the safety gate (pnpm safety) and the "checks" job. They do not use this wrapper.
+ *
+ * With `--only-if-rust` as the first argument the command is the Rust job's: it is also skipped when the pull request changes nothing that
+ * the Rust workspace, the ceiling or the recorder reads (RUST_RELATED). Same rules: only a pull request, only a list that was read and is not
+ * empty, and a path that looks odd (".." or "." parts, empty parts) counts as related. The job still runs and reports; only its steps say "skipped".
  */
 import { spawnSync } from "node:child_process";
 
@@ -22,6 +26,30 @@ export function onlyNotes(files: readonly string[]): boolean {
   return files.length > 0 && files.every((f) => !f.split("/").some((part) => part === ".." || part === "." || part === "") && SKIP_ONLY.some((re) => re.test(f)));
 }
 
+/**
+ * Files the Rust job reads: the Rust workspace and its tool settings, the TypeScript ceiling it is compared with and that ceiling's tests,
+ * the frame recorder and the Rust scripts, and the files that wire the job into CI. A change to one of these runs the Rust job.
+ */
+export const RUST_RELATED: readonly RegExp[] = [
+  /^packages\/core-rs\//,
+  // Any file in the ceiling's folder whose name starts with "ceiling" (a table split out of ceiling.ts later is still caught), and what ceiling.ts imports.
+  /^packages\/core\/src\/pro\/ceiling[^/]*$/,
+  /^packages\/core\/src\/util\.ts$/,
+  /^packages\/core\/test\/[^/]*ceiling[^/]*$/,
+  /^scripts\/(?:rs-[^/]+|rust-[^/]+|ci-run\.ts|ci-needs\.ts|safety-golden\.ts)$/,
+  // The never-on-the-wire classes the corpus is labelled with, and the files that module imports.
+  /^scripts\/safety\/(?:checks|hardening|lex|lib)\.ts$/,
+  /^packages\/sim\/src\/(?:check-scenarios|rng)\.ts$/,
+  /^\.github\/workflows\/ci\.yml$/,
+  /^docs\/safety\/ci-contract\.json$/,
+];
+
+/** True when the Rust job must run for these changed files. An empty list, or a path that looks odd, counts as related (fail closed). */
+export function rustRelated(files: readonly string[]): boolean {
+  if (files.length === 0) return true;
+  return files.some((f) => f.split("/").some((part) => part === ".." || part === "." || part === "") || RUST_RELATED.some((re) => re.test(f)));
+}
+
 export function changedFiles(env: NodeJS.ProcessEnv): string[] | undefined {
   if (env.GITHUB_EVENT_NAME !== "pull_request") return undefined;
   const r = spawnSync("git", ["diff", "--name-only", "--no-renames", "-z", "origin/main...HEAD"], { encoding: "utf8" });
@@ -29,9 +57,15 @@ export function changedFiles(env: NodeJS.ProcessEnv): string[] | undefined {
   return r.stdout.split("\0").filter((x) => x.length > 0);
 }
 
-export function main(argv: string[], env: NodeJS.ProcessEnv): number {
+export function main(args: string[], env: NodeJS.ProcessEnv): number {
+  const onlyIfRust = args[0] === "--only-if-rust";
+  const argv = onlyIfRust ? args.slice(1) : args;
   if (argv.length === 0) return console.error("ci-run: no command given"), 1;
   const files = changedFiles(env);
+  if (onlyIfRust && files && !rustRelated(files)) {
+    console.log(`ci-run: skipped "${argv.join(" ")}": this pull request changes no Rust, ceiling or recorder file (${files.length} file(s)). The job still ran and reported.`);
+    return 0;
+  }
   if (files && onlyNotes(files)) {
     console.log(`ci-run: skipped "${argv.join(" ")}": this pull request changes only notes that nothing reads (${files.length} file(s)). The safety gate and the checks job still ran.`);
     return 0;

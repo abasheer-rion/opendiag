@@ -120,6 +120,23 @@
      ]
     },
     {
+     "name": "rust",
+     "needs": [
+      "checks"
+     ],
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh setup",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh fmt",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh clippy",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh test",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh differential",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh deny",
+      "node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh audit"
+     ]
+    },
+    {
      "name": "test",
      "aggregate": true,
      "needs": [
@@ -127,10 +144,11 @@
       "test-1",
       "test-2",
       "test-3",
-      "smoke"
+      "smoke",
+      "rust"
      ],
      "run": [
-      "node scripts/ci-needs.ts typecheck test-1 test-2 test-3 smoke"
+      "node scripts/ci-needs.ts typecheck test-1 test-2 test-3 smoke rust"
      ]
     },
     {

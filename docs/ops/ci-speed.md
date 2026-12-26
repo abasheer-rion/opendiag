@@ -57,6 +57,10 @@ If it is still slow, the next move is more mutation slices (3), then moving the 
 7. **Not run on GitHub.** Workflow syntax was parsed with Python YAML and read by hand. `actionlint` is not installed here. The first real run is the real test.
 8. **Mutation `--shard` runs fewer mutants per job but each job still builds its own baseline.** If a slice's baseline is red, that slice fails, as before.
 
+## The Rust job (added on `rust-safety-tools`)
+
+A new job `rust` runs next to the test slices, waits for `checks`, and is part of what the required `test` check waits for (a failed, skipped, cancelled or missing `rust` job fails `test`, exactly like the others). Its steps run through `scripts/ci-run.ts --only-if-rust`: a pull request that changes no Rust, ceiling or recorder file skips the steps (the job still passes and says why), anything else and every push to main runs them. The list of files is `RUST_RELATED` in that script; `packages/core/test/rust-tools.test.ts` follows the imports of the TypeScript ceiling so a file it reads cannot be left off the list. Required check names are unchanged. Cold run time on GitHub is not measured (not run there yet): the two `cargo install` steps take about 10 minutes here. See `docs/ops/rust-tools.md`.
+
 ## Gate result on this branch
 
 `pnpm safety` passes registers, traceability, static scans, workflows and build config, code owners and the rest. It fails only on the review record: this change touches class A files (workflow, contract, scripts, `package.json`, `static-scan.json`) so it needs `docs/safety/reviews/ci-faster.json` from a registered reviewer who did not write it, with these named loosenings: `ci-contract-changed`, `workflow-changed:.github/workflows/ci.yml`, `package-json-changed:package.json`, and a `scan-allow-added:...` entry for each new script. The builder did not write one.

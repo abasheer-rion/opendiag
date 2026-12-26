@@ -1,0 +1,32 @@
+[package]
+name = "opendiag-ceiling-fuzz"
+description = "cargo-fuzz targets for the ceiling. Built on the pinned nightly only; never shipped."
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+opendiag-ceiling = { path = "../core" }
+opendiag-oracle = { path = "../oracle" }
+
+# Its own workspace: the fuzz crate needs the nightly and is not part of the stable build.
+[workspace]
+
+[[bin]]
+name = "decide_invariants"
+path = "fuzz_targets/decide_invariants.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decide_vs_oracle"
+path = "fuzz_targets/decide_vs_oracle.rs"
+test = false
+doc = false
+bench = false

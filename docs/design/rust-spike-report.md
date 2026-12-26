@@ -2,6 +2,8 @@
 
 Status: spike finished on branch `rust-spike`. Nothing merged, nothing pushed, no production code changed. Plan and criteria: [rust-core.md](rust-core.md) section 10. Open owner questions: [rust-core-open-questions.md](rust-core-open-questions.md). Counts and hashes of the recorded frames: [rust-spike-manifest.json](rust-spike-manifest.json).
 
+Follow-on (2026-12-26): mutation testing, fuzzing, Kani proofs, dependency checks and a CI job for the Rust ceiling are in [rust-tools-report.md](rust-tools-report.md); the tools are installed as described in `docs/ops/rust-tools.md`.
+
 ## 1. Result in five lines
 
 - The Rust ceiling gives the same answer as TypeScript on **2,065,818 of 2,065,818 frames** (2,022,047 when the builder first ran it; the review added frames, section 14): accept or refuse, reason code, and the plain sentence byte for byte. Zero mismatches, in native Rust and in the WASM build run from Node.

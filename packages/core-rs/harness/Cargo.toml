@@ -18,3 +18,4 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
+opendiag-oracle = { path = "../oracle" }
