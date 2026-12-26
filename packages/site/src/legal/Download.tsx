@@ -44,8 +44,10 @@ export function Download() {
 
       <h2 id="new">What is new in this version</h2>
       <ul>
-        <li>History: each car keeps a record of its scans, codes, the mileage it reported, and when a code was cleared or came back. A drop in mileage shows as a red notice.</li>
-        <li>Backup: a new Backup file page seals your saved copies into one file locked with your passphrase. A lost passphrase cannot be recovered.</li>
+        <li>Sensor recording: record sensor values, play a recording back, and run threshold tests on it. Recordings are never edited.</li>
+        <li>A secured car link: the app remembers your adapter and car, and refuses strangers.</li>
+        <li>Retries and clear errors: when a request fails the app tries again with care and says plainly what went wrong. This was tried with simulated failures, not a real car.</li>
+        <li>A printable car report: after a finished scan, save one web page you can print or save as a PDF.</li>
         <li>A mechanic guide, <a href={GUIDE}>History and backup</a>, is on the OpenDiag website, in the Library under How to. The Mac app does not contain it.</li>
       </ul>
       <p className="dl-small">Still unsigned, and still not tried on a real car.</p>
@@ -100,7 +102,7 @@ export function Download() {
       <p>This is a beta. It can crash, show wrong values or stop in the middle of a job. Coding changes how a car behaves, and a wrong change can leave a module unable to start. Nobody has tried this app on a real car, so you would be the first. Only use it on a car you own, keep a charger connected, and read the <a href={PROTOCOL}>first-car protocol</a> before the first connection. It lays out six stages, and the first four only read.</p>
       <p>If something goes wrong, <a href={ISSUES}>open an issue</a>. Do not put your VIN in it.</p>
       <h2 id="previous">Previous version</h2>
-      <p><a href={PREVIOUS.url}>OpenDiag Pro {PREVIOUS.version}</a> ({PREVIOUS.file}). Same unsigned beta, without History and Backup. Its SHA-256 is <code>{PREVIOUS.sha256}</code>.</p>
+      <p><a href={PREVIOUS.url}>OpenDiag Pro {PREVIOUS.version}</a> ({PREVIOUS.file}). Same unsigned beta, without sensor recording, the secured car link or the printable report. Its SHA-256 is <code>{PREVIOUS.sha256}</code>.</p>
       <p className="legal-go"><a href="/changelog/">Patch notes</a><a href="/support/">Support</a></p>
     </>
   );
