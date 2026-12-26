@@ -139,6 +139,8 @@ export interface ConnectOpts {
   tester: number;
   gateway: number;
   timing: Timing;
+  iface: string;
+  acceptNewDevice: boolean;
 }
 
 const TIMING_KEYS = ["testerPresentMs", "s3Ms", "p2Ms", "p2StarMs", "pendingLimit", "deadlineMs", "connectTimeoutMs", "backoffMs"];
@@ -166,9 +168,9 @@ export function parseTiming(v: unknown, what = "timing"): Timing {
 
 export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number; opts?: Partial<ConnectOpts> } {
   const o = plain(v, "connect");
-  only(o, ["adapter", "host", "port", "tester", "gateway", "timing"], "connect");
+  only(o, ["adapter", "host", "port", "tester", "gateway", "timing", "iface", "acceptNewDevice"], "connect");
   if (o.adapter === "sim") {
-    if (o.host !== undefined || o.port !== undefined || o.tester !== undefined || o.gateway !== undefined || o.timing !== undefined) throw new IpcRejected("connect: the simulator takes no address");
+    if (o.iface !== undefined || o.acceptNewDevice !== undefined || o.host !== undefined || o.port !== undefined || o.tester !== undefined || o.gateway !== undefined || o.timing !== undefined) throw new IpcRejected("connect: the simulator takes no address");
     return { adapter: "sim" };
   }
   if (o.adapter !== "enet") throw new IpcRejected("connect: unknown adapter");
@@ -185,6 +187,16 @@ export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: stri
     if (r) throw new IpcRejected(`connect: ${r}`);
   }
   if (o.timing !== undefined) opts.timing = parseTiming(o.timing);
+  // The network of this computer to connect from, by its own address. Optional: with one matching network none is needed.
+  if (o.iface !== undefined) {
+    if (typeof o.iface !== "string" || !isLocalIpv4(o.iface)) throw new IpcRejected("connect: iface must be this computer's own network address, such as 169.254.10.2");
+    opts.iface = o.iface;
+  }
+  // The owner's yes to an adapter or car that is not the one seen on this address before. Never a default.
+  if (o.acceptNewDevice !== undefined) {
+    if (o.acceptNewDevice !== true) throw new IpcRejected("connect: acceptNewDevice can only be true");
+    opts.acceptNewDevice = true;
+  }
   const out: { adapter: "enet"; host: string; port?: number; opts?: Partial<ConnectOpts> } = { adapter: "enet", host: o.host };
   if (o.port !== undefined) out.port = int(o.port, "port", 1, 65535);
   if (Object.keys(opts).length) out.opts = opts;

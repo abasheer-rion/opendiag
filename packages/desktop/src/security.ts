@@ -46,6 +46,14 @@ export function isAppUrl(url: string): boolean {
   }
 }
 
+/**
+ * May this IPC call be answered? Only the top frame of our own page, never a sub-frame, never a page from anywhere else.
+ * The event's own frame is what is checked, so a page that was navigated away or a frame inside ours is refused.
+ */
+export function trustedSender(frame: { url: string } | null | undefined, isTopFrame: boolean): boolean {
+  return frame !== null && frame !== undefined && isTopFrame && isAppUrl(frame.url);
+}
+
 /** Requests the window may make: our own pages, and data: images. Everything else is cancelled. */
 export function isAllowedRequest(url: string): boolean {
   return isAppUrl(url) || url.startsWith("data:");

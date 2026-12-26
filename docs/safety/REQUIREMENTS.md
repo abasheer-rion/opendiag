@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 107 requirements.
-- tested: 88
+- 114 requirements.
+- tested: 95
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1181,3 +1181,106 @@ The app shall: The history shall show each code's first and last sighting, wheth
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: a code the clear plan listed is kept in the record even when the look just before the clear could not read that module`
   - `packages/sim/test/clear-sweep-lead.test.ts::[SR-119] review: the clear sweeps count from the clear's own first request`
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: the clear's line on the screen says which codes came from the clear plan`
+
+### SR-120 (link-security, tested)
+
+The app shall: The app shall connect only to a link-local or private adapter address given as a number (never a name, a public address or, in the shipped app, loopback), only on an adapter port, on every connect and reconnect, to the number it checked, from the one network of this computer the adapter is on; a name that is resolved is resolved once and every answer must pass.
+
+- Controls hazards: H-059, H-064
+- Code: `packages/core/src/link-trust.ts`, `packages/core/src/link.ts`, `packages/core/src/tcp.ts`, `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/main.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-120] address classes: link-local, private and loopback are named, everything else is public or invalid`
+  - `packages/core/test/link-trust.test.ts::[SR-120] ports: an adapter port or nothing, except loopback with the relaxed policy`
+  - `packages/core/test/link-trust.test.ts::[SR-120] pinning: a name is looked up once, every answer must be local, and the number is what is used`
+  - `packages/core/test/link-trust.test.ts::[SR-120] interface: the connection is tied to the one network the adapter is on, and never guessed`
+  - `packages/core/test/link-anomaly.test.ts::[SR-120] with the strict address policy a public address, a name, this computer and a wrong port are refused before any socket is opened`
+  - `packages/core/test/link-anomaly.test.ts::[SR-120] a public address is refused even with the relaxed policy used by tests and the browser preview`
+  - `packages/core/test/link-anomaly.test.ts::[SR-120] the link can be tied to one network of this computer`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-120] a public address is turned away by the session and nothing is opened`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-120] the shipped policy: no loopback, only adapter ports, and the connection is tied to the one matching network`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-120] the connect call takes an own-network address and the owner's yes, nothing else new`
+
+### SR-121 (link-security, tested)
+
+The app shall: The app shall remember, as hashes, which car and adapter answered on each adapter address, refuse to connect when the adapter and the car disagree or when either differs from the one remembered (until the owner says yes in the connect call), and re-read the car number before each write job and close the link if it changed.
+
+- Controls hazards: H-058, H-057
+- Code: `packages/core/src/link-trust.ts`, `packages/core/src/discovery.ts`, `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/contract.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-121] a DoIP vehicle announcement is read only when it is well formed`
+  - `packages/core/test/link-trust.test.ts::[SR-121] an ENET identify answer: gateway address, adapter id and car number, with junk ignored`
+  - `packages/core/test/link-trust.test.ts::[SR-121] the adapter and the car must agree on the car number`
+  - `packages/core/test/link-trust.test.ts::[SR-121] pins: new, same, changed by field; stored as hashes only; replaced only when told to`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-121] a different car or adapter on a known address is turned away until the owner says yes, and nothing is sent to any module`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-121] the adapter and the car disagreeing about the car number is refused`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-121] a different car number mid-session closes the link, switches writing off and refuses the job`
+  - `packages/core/test/link-anomaly.test.ts::[SR-121] the identify question goes to one address, only that address is heard, and the answer is read for who it is`
+
+### SR-122 (link-security, tested)
+
+The app shall: The link shall flag a reply from an address never asked, a frame claiming to come from this computer, a second answer to one request (two different answers close the link), an impossible value and unsolicited acknowledgements, never give such a frame to a request, and the session shall then switch Real car mode off, refuse writing for the connection, disarm any armed job and show it red until the next connection.
+
+- Controls hazards: H-057, H-058
+- Code: `packages/core/src/link.ts`, `packages/core/src/net.ts`, `packages/core/src/link-trust.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-122] answers that cannot be true`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] control: a plain answer from the module asked raises nothing`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] a frame from an address we never asked is flagged and never answers a request`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] a frame that claims to come from this computer is flagged`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] two different answers to one question close the link and the question fails`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] a different second answer after the first was used closes the link`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] the same answer twice is flagged but does not close the link`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] an answer that cannot be true is refused and never retried`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] more acknowledgements than frames sent is flagged once`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-122] a warning from the link drops the session to read only: switch off, writing refused, notice red, cleared only by a new connection`
+
+### SR-123 (link-security, tested)
+
+The app shall: The app shall open no listening socket and accept no inbound connection (the made-up adapter for tests binds loopback only, the identify datagram hears only the address asked), the preview helper shall bind 127.0.0.1 and check Host and Origin and stay out of the packaged app, the window shall have no way to reach the network, and any web page that talks to an adapter shall first pass the link gate (https, a click, the device chooser, no auto reconnect, no ws:// to a non-private host).
+
+- Controls hazards: H-060
+- Code: `packages/core/src/link-trust.ts`, `packages/core/src/discovery.ts`, `packages/core/src/sim-net.ts`, `packages/desktop/scripts/pro.ts`, `packages/desktop/src/pro/web-guard.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-123] a web page that talks to an adapter must be on https, act on a click, use the device chooser and never reconnect by itself`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] no code in the app listens for connections, apart from the two named, and those are loopback or short lived`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] the browser preview helper binds 127.0.0.1 only, checks Host and Origin, and is not part of the packaged app`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] the web app has no WebSerial, WebUSB, Web Bluetooth, WebSocket or raw socket code; one that starts must use the link gate`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] the Pro window can reach nothing outside the app: no fetch or http in the window or the main process except the manual update check`
+
+### SR-124 (link-security, tested)
+
+The app shall: Both windows shall keep isolation, sandbox, web security and the page policy; refuse new windows, webviews, navigation, redirects, permissions and proxies for every page; answer an IPC call only from the top frame of our own page; refuse any argument shape the channel does not name; read no file outside the chosen one, the app folder, or through a symbolic link; and the packaged app shall keep its fuses.
+
+- Controls hazards: H-061, H-062
+- Code: `packages/desktop/src/security.ts`, `packages/desktop/src/main.ts`, `packages/desktop/src/pro/main.ts`, `packages/desktop/src/pro/preload.cts`, `packages/desktop/src/pro/history-disk.ts`, `packages/desktop/scripts/pro-fuses.ts`
+- Tests: 
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-124] a saved file that is a symbolic link is refused, for reading and for writing`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] window settings: isolation on, node off, sandbox on, web security on, no webview, nothing loosened, and the table cannot be edited`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] the page policy: nothing from outside, no inline script, no eval, no frames, no forms, no network from the page`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] both windows: new windows, webviews, navigation, redirects and permissions are refused, for every page ever created`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] a call from anywhere but the top frame of our own page is refused`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] the preload exposes one fixed object, no ipcRenderer, and only literal channels on the main list`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] every channel refuses foreign shapes: strings, arrays, numbers, prototype tricks and unknown fields, with an answer and never a crash`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] app files cannot be read through the page address: traversal, encodings, backslashes, host tricks`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] the packaged app keeps its fuses: no run-as-node, no NODE_OPTIONS, no inspector, the archive is checked, only the archive loads`
+
+### SR-125 (link-security, tested)
+
+The app shall: Pro shall show the owner a security panel in plain words (link, adapter address, car and adapter identity, open doors, writing, last warning) in green, yellow or red; a private network address is yellow with the advice to use the cable, a changed identity or a link warning is red, and the panel shall never say the car is protected.
+
+- Controls hazards: H-064
+- Code: `packages/core/src/link-trust.ts`, `packages/desktop/src/pro/session.ts`, `packages/desktop/pro-ui/src/screens.tsx`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-125] the security panel: cable green, shared network yellow with the advice, anything wrong red`
+
+### SR-126 (link-security, tested)
+
+The app shall: Every locked package shall carry a sha512 hash and come from the registry (no git, tarball or file source), our packages shall have no install-time scripts, every workflow action shall be pinned to a full commit, the workflow token shall only read, and the update check shall stay manual and read only a signed manifest.
+
+- Controls hazards: H-063
+- Code: `pnpm-lock.yaml`, `.github/workflows/ci.yml`, `docs/ops/supply-chain.md`, `packages/desktop/src/pro/update.ts`
+- Tests: 
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] the lockfile: every package has a sha512 hash, comes from the registry, and nothing is a git, tarball or file link`
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] package manifests: no install-time scripts, no dependency from a git address, a link or a web address`
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] every GitHub Action is pinned to a full commit, none runs on pull_request_target, and the token can only read`
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] the update path: manual only, a signed manifest, and the download page is the documented one`
