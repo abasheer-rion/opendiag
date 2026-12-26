@@ -8,7 +8,8 @@ targets = [
 ]
 
 [advisories]
-# The advisory database is a local clone (see docs/ops/rust-tools.md); cargo-deny never fetches it by itself in CI or on the dev box.
+# cargo-deny keeps its own copy of the RustSec database in CARGO_HOME/advisory-dbs and fetches it on each check (checked: with the folder removed,
+# a check re-created it). cargo-audit reads the separate clone in .local-rust/advisory-db (docs/ops/rust-tools.md). Both were at the same commit.
 version = 2
 yanked = "deny"
 ignore = []

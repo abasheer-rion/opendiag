@@ -69,6 +69,33 @@ Runs: formatting (workspace and the fuzz sources), clippy with warnings as error
 
 Not in CI: the simulator-scenario recording (about 4 minutes, 371,634 frames, partly wall-clock dependent), mutation, fuzzing and Kani. They are slower, need the nightly or a 117 MB bundle, and are run here on demand. The Kani proofs only mean something for the code as it is today: a change to the ceiling needs them rerun by hand until a CI job exists.
 
+## Independent review (rust-safety-tools, 2026-12-26)
+
+Everything re-run from scratch by a separate reviewer, same commands, new seeds. Record: `docs/safety/reviews/rust-safety-tools.json`.
+
+| Re-run | Result (reviewer) | Builder's number |
+|---|---|---|
+| cargo-mutants | 128 mutants: 120 caught, 8 unviable, 0 missed, 0 timeouts, 164 s | same counts, 8 min |
+| Refusal-to-accept script | 37 of 37 killed, 45 s | same |
+| cargo-fuzz, committed seed, new seeds | invariants 695,077,146 runs (seed 777), oracle 670,177,787 runs (seed 31337), 661 s each, 0 crashes | 550 M and 539 M |
+| cargo-fuzz, empty corpus, seed 4242 | 170,432,601 and 161,820,835 runs, 181 s each, 0 crashes | not run |
+| Kani | 8 of 8 proved, 4 of 4 covers satisfied, 1 m 41 s | 2 m 18 s |
+| cargo-deny, cargo-audit | clean, advisory database at the same commit `bc59f0e1` | same |
+
+Each tool was shown to catch a bug, by injecting one into a scratch copy of the ceiling (the repository was not touched):
+
+| Injected bug | Kani | Fuzz (both targets) | `cargo test --workspace` |
+|---|---|---|---|
+| clock check `<` turned into `<=` | 3 proofs fail | crash in seconds | fails |
+| clear accepts `14 00 ff ff` (only the last byte checked) | 1 fails | crash in seconds | fails |
+| write mask ignores the top bit | 1 fails | crash in seconds | fails |
+| flash service accepted only when the frame is 8 bytes or longer | **passes (8 of 8)** | crash in seconds | fails |
+| writes always refused (a vacuous proof) | **exit 0**, cover "0 of 1 satisfied" | n/a | n/a |
+
+Two lessons, both now handled. The 8-byte bug is past Kani's 6-byte bound, so the proofs cannot see it: the bound in this report is real, and the fuzz targets and the tests are what cover longer frames. A vacuous proof does not fail Kani: it exits 0 and only prints the cover line, so `tools/kani-check.py` now fails on an unsatisfied cover, a missing proof or a missing cover. cargo-deny failed with `MIT` taken off the allowed list (exit 4); cargo-audit failed (exit 1) on a lock file with smallvec 0.6.9 (RUSTSEC-2021-0003, RUSTSEC-2019-0009).
+
+Problems found and fixed in the review (details in the record): the install script created and filled a `.local-rust` next to a copy of itself anywhere (now refuses outside the repository); the differential stage ran `rm -rf` on whatever `OPENDIAG_FRAMES_DIR` named (now makes a fresh folder inside it and removes only that); the differential stage passed with any non-empty corpus (now needs at least 1.6 million lines); the path filter missed a `ceiling*` file next to `ceiling.ts` and four files the corpus labels import (now covered, with a test that follows the imports); a misleading comment in `deny.toml`.
+
 ## Mapping to the safety harness
 
 Same table is in `docs/safety/PROTOCOLS.md`, Part 1c.

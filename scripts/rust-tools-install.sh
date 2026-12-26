@@ -25,6 +25,13 @@ ADVISORY_DB_URL="https://github.com/rustsec/advisory-db"
 # ---------------------------------------------------------------------------------------------------------------------
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# Refuse to run from anywhere but this repository: a copy of the script elsewhere would create a .local-rust beside it and install there.
+for marker in pnpm-workspace.yaml packages/core-rs/rust-toolchain.toml scripts/rust-tools-install.sh; do
+  if [ ! -f "$REPO/$marker" ]; then
+    echo "refusing to run: $REPO is not the OpenDiag repository (no $marker). This script installs project-locally only." >&2
+    exit 2
+  fi
+done
 LOCAL="$REPO/.local-rust"
 mkdir -p "$LOCAL"
 LOCAL="$(cd "$LOCAL" && pwd -P)"

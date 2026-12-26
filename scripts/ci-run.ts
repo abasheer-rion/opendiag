@@ -32,10 +32,13 @@ export function onlyNotes(files: readonly string[]): boolean {
  */
 export const RUST_RELATED: readonly RegExp[] = [
   /^packages\/core-rs\//,
-  /^packages\/core\/src\/pro\/ceiling\.ts$/,
+  // Any file in the ceiling's folder whose name starts with "ceiling" (a table split out of ceiling.ts later is still caught), and what ceiling.ts imports.
+  /^packages\/core\/src\/pro\/ceiling[^/]*$/,
+  /^packages\/core\/src\/util\.ts$/,
   /^packages\/core\/test\/[^/]*ceiling[^/]*$/,
   /^scripts\/(?:rs-[^/]+|rust-[^/]+|ci-run\.ts|ci-needs\.ts|safety-golden\.ts)$/,
-  /^scripts\/safety\/checks\.ts$/,
+  // The never-on-the-wire classes the corpus is labelled with, and the files that module imports.
+  /^scripts\/safety\/(?:checks|hardening|lex|lib)\.ts$/,
   /^packages\/sim\/src\/(?:check-scenarios|rng)\.ts$/,
   /^\.github\/workflows\/ci\.yml$/,
   /^docs\/safety\/ci-contract\.json$/,

@@ -1,0 +1,136 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-10",
+ "verdict": "approve",
+ "critical_files_sha256": "31338403e710a7cad6334b1a650c4169f3e05ac856404ca061d6cc91a1da110f",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no wire frame, job or link code is changed and the TypeScript ceiling is untouched",
+  "soak": "n/a: no job, link or session logic is changed"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: the Rust ceiling is not wired into any product code and the branch adds no request call site; the Rust job and scripts only read files and run the checker. Grepped the diff for send, request, fetch, listen: none outside the install script's curl (https, checksum pinned).",
+  "AC-02": "attacked: injected a bug that accepts a flash service (0x34 to 0x38) only when the frame is 8 bytes or longer into a scratch copy: Kani passes (6-byte bound), both fuzz targets crash in seconds and cargo test fails. Services and session lists are not changed by the branch.",
+  "AC-03": "n/a: no grant or plan code is changed; the proofs and fuzz targets only check the module equality the ceiling already has",
+  "AC-04": "n/a: the ceiling has no notion of car; no saved copy, plan or lock is changed",
+  "AC-05": "attacked: injected the clock check '<' turned into '<=' into a scratch copy: 3 Kani proofs fail, both fuzz targets crash in seconds, cargo test fails; the real tree passes all of them. NaN and infinite clocks are in the fuzz decode table.",
+  "AC-06": "n/a: pure function and CI scripts; no timer or shared state. CI job concurrency is the existing group rule",
+  "AC-07": "n/a: no write step, link or put-back is changed",
+  "AC-08": "n/a: no write, retry or job code is changed",
+  "AC-09": "n/a: no reply handling is changed",
+  "AC-10": "n/a: no adapter or transport code is changed",
+  "AC-11": "n/a: no battery or ignition code is changed",
+  "AC-12": "n/a: no restore path is changed",
+  "AC-13": "attacked: the differential stage deleted whatever OPENDIAG_FRAMES_DIR named (rm -rf then mkdir): finding RV-2, fixed (fresh mktemp folder, only that folder removed, test). The install script also wrote a .local-rust next to a copy of itself outside the repository: RV-1, fixed.",
+  "AC-14": "attacked: injected a clear that accepts 14 00 ff ff (only the last byte checked) and a write mask that ignores the top bit: Kani fails 1 proof each, both fuzz targets crash in seconds, cargo test fails. No protected-module list is changed.",
+  "AC-15": "attacked: the Kani key proof (accepted only for a simulator grant) was re-run and passes; the clock mutant above fails it. No key code is changed.",
+  "AC-16": "n/a: no link kind code is changed",
+  "AC-17": "n/a: Real car mode and its gate are not changed",
+  "AC-18": "n/a: no lock code is changed",
+  "AC-19": "attacked: read every number in the builder's report and docs against re-runs (mutants 128/120/8/0, accept mutants 37 of 37, Kani 8 of 8, fuzz 0 crashes, deny and audit clean, corpus 1,694,220 frames 0 mismatches): all agree. The proof of a bound was checked with an 8-byte bug that Kani cannot see; the report now says so. A vacuous proof passes Kani with exit 0: RV-5, fixed.",
+  "AC-20": "n/a: no window, preload or IPC channel is changed",
+  "AC-21": "n/a: no listener or network code is added; CI downloads only pinned, checksum-verified files",
+  "AC-22": "attacked: grepped the diff and the new CI job for secrets, tokens and env names: none. The job has only the top-level contents: read permission. No key is created, read or printed.",
+  "AC-23": "n/a: no data pack is changed",
+  "AC-24": "attacked: diffed the TypeScript ceiling and every guard file against main: untouched. The branch loosens nothing but the three named below (workflow and contract changed to add the Rust job; the review's own additions only tighten). Injected the path filter returning 'unrelated' for the ceiling and for an empty list: the new tests fail.",
+  "AC-25": "attacked: new tests were run against the old code: the install-script, CI-stage and path-filter tests fail 3 of 4 on the builder's versions and pass now; the Kani check fails on a log with a failed proof, an unsatisfied cover, a missing cover, a missing proof and a cut log. The attack list gained C01k to C01p (an if on the Rust job, continue-on-error, needs emptied, || true, wrapper removed, write permission and a secret): all caught.",
+  "AC-26": "n/a: the branch touches no job, lock, link or read-back code that another open branch could combine with; the other in-flight branches' files were not touched",
+  "AC-27": "n/a: the simulator is not changed (the committed seed of recorded frames is data)",
+  "AC-28": "attacked: the deny.toml comment said cargo-deny never fetches its database; with the folder removed, a check re-created it. Fixed (RV-6). The ops note said a clean install was untested: now tested for the toolchain step and the note says what is still not.",
+  "AC-29": "attacked: no scan allowance is added. The new test file spawns bash, git, node and python only with fixed arguments and passes the static scans.",
+  "AC-30": "attacked: the new tests import test from node:test, read production scripts or run them, and fail on the old code (shown); the source-structure tests say so in their header.",
+  "AC-31": "attacked: the only widenings are the CI contract and workflow edits that add the Rust job to the required test check, named below. No list, allowance, waiver, floor, mutant, critical path or reviewer is widened; reviewers.json is not edited. The corpus floor and the path filter were made stricter.",
+  "AC-32": "attacked: re-ran the contract tests and added six attacks against the Rust job (an if on the job, continue-on-error on a step, needs emptied, || true on a step, a step without the wrapper, write permission and a secret): all caught as CI findings. The aggregate still waits for rust, fails on skipped, failed, cancelled and missing, and judge() names a job it does not expect. Actions are pinned to the same commits as every other job, top-level permissions are contents: read.",
+  "AC-33": "attacked: independent-review-agent-10 is registered in reviewers.json on main (registered by its own earlier commit, not edited here) and is not an author or committer name in this branch (author Ayan Basheer)",
+  "AC-34": "n/a: nothing under packages/site is changed",
+  "AC-35": "attacked: the order of the stages in the Rust job (setup, fmt, clippy, test, differential, deny, audit): each is its own step and fails the job on its own; the skip decision is made per step from the same changed-file list. An unreadable or empty list, an odd path and a push all run."
+ },
+ "loosenings": {
+  "ci-contract-changed": "Adds the rust job to the CI contract and to what the required test check waits for, with its seven stages run through the wrapper; the test aggregate still fails on a skipped, failed or missing rust job.",
+  "workflow-changed:.github/workflows/ci.yml": "Adds the rust job (pinned actions, contents: read, no secret, needs checks) and adds it to the test aggregate. Nothing is removed from any other job."
+ },
+ "findings": [
+  {
+   "id": "RV-1",
+   "class": "AC-13",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "A copy of the install script outside the repository created and filled its own .local-rust next to itself (it only checked the three home variables). Now it refuses unless the repository markers exist.",
+   "regression_test": "packages/core/test/rust-tools.test.ts::the install script refuses to run outside the repository"
+  },
+  {
+   "id": "RV-2",
+   "class": "AC-13",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The differential stage ran rm -rf on whatever OPENDIAG_FRAMES_DIR named. Now it makes a fresh mktemp folder inside it and removes only that folder.",
+   "regression_test": "packages/core/test/rust-tools.test.ts::the Rust CI stages keep their teeth"
+  },
+  {
+   "id": "RV-3",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The path filter listed only ceiling.ts and checks.ts, so a change to a ceiling* file beside it, or to util.ts, hardening.ts, lex.ts or lib.ts (which the corpus labels import), could skip the Rust differential. Widened, with a test that follows the imports.",
+   "regression_test": "packages/core/test/rust-tools.test.ts::every file the TypeScript ceiling and the corpus labels read triggers the Rust job"
+  },
+  {
+   "id": "RV-4",
+   "class": "AC-25",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The differential stage passed on any non-empty corpus, so a recorder that stopped early or a cut case count would pass with less. Now fails under 1.6 million lines.",
+   "regression_test": "packages/core/test/rust-tools.test.ts::the Rust CI stages keep their teeth"
+  },
+  {
+   "id": "RV-5",
+   "class": "AC-25",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "Kani exits 0 when a cover property is unsatisfied, so a proof that checks nothing looks proved. Injected a write path that refuses everything: 8 of 8 verified, exit 0, cover 0 of 1. Added tools/kani-check.py, which fails on that, and on a missing proof or cover.",
+   "regression_test": "packages/core/test/rust-tools.test.ts::the Kani check script fails a proof that failed"
+  },
+  {
+   "id": "RV-6",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "deny.toml said cargo-deny never fetches its advisory database; it does, on each check. Comment corrected."
+  },
+  {
+   "id": "RV-7",
+   "class": "AC-19",
+   "severity": "S3",
+   "status": "open",
+   "summary": "Kani, mutants and fuzz are not in CI, so a change to the ceiling is not re-proved there. The proofs stop at 6-byte frames (an 8-byte injected bug passes Kani and is caught by fuzz and tests). Documented in the report; a nightly job is the follow-up."
+  },
+  {
+   "id": "RV-8",
+   "class": "AC-32",
+   "severity": "S3",
+   "status": "open",
+   "summary": "The rust job has never run on GitHub: the ci setup stage (cargo install of cargo-deny and cargo-audit, about 10 minutes) and the Linux Kani digest were not run. Everything else was run here."
+  },
+  {
+   "id": "RV-9",
+   "class": "AC-32",
+   "severity": "S3",
+   "status": "open",
+   "summary": "With .local-rust present the safety gate walks about 62,000 extra files (47 s instead of a few seconds). Teaching scripts/safety/lib.ts to skip it is a class A change not made here."
+  }
+ ]
+}

@@ -36,11 +36,14 @@ case "$stage" in
     # then replayed against the Rust ceiling. Decision, reason code and plain sentence must match on every frame. The simulator scenario
     # recording (about 4 minutes, 370,000 frames) is NOT run here: only the corpus is. See docs/design/rust-tools-report.md.
     # The recorder refuses an output folder inside the repository, so it goes to the runner's temp folder (or OPENDIAG_FRAMES_DIR on a dev box).
-    out="${OPENDIAG_FRAMES_DIR:-$(mktemp -d "${RUNNER_TEMP:-/tmp}/opendiag-frames.XXXXXX")}"
-    rm -rf "$out"
-    mkdir -p "$out"
+    # Always a fresh folder made here, inside the base folder: only that new folder is removed at the end, so a base folder that holds other files is safe.
+    out="$(mktemp -d "${OPENDIAG_FRAMES_DIR:-${RUNNER_TEMP:-/tmp}}/opendiag-frames.XXXXXX")"
+    case "$(basename "$out")" in opendiag-frames.??????) trap 'rm -rf -- "$out"' EXIT ;; *) echo "unexpected folder $out" >&2; exit 1 ;; esac
     (cd "$REPO" && node --expose-gc scripts/rs-record.ts corpus --out "$out" --manifest "$out/manifest.json")
-    test -s "$out/corpus-frames.jsonl"
+    # A corpus that shrank (a recorder that stopped early, a case count cut) must fail, not pass with less. The real file has 1,694,184 frames
+    # plus a few thousand grant and sentence lines. Lowering this number is a visible change to a class A file.
+    lines="$(wc -l < "$out/corpus-frames.jsonl" | tr -d ' ')"
+    if [ "$lines" -lt 1600000 ]; then echo "the corpus has only $lines lines (expected 1,694,000 or more): the recorder stopped early or the corpus shrank" >&2; exit 1; fi
     cargo run --release --locked -p opendiag-harness --bin diff -- "$out/corpus-frames.jsonl" harness/testdata/seed-frames-sim.jsonl
     ;;
   deny)

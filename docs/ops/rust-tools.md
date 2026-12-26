@@ -14,9 +14,9 @@ bash scripts/rust-tools-install.sh advisory   # the RustSec advisory database
 . .local-rust/env.sh                          # use them in the current shell (this shell only)
 ```
 
-The script refuses to run if `RUSTUP_HOME`, `CARGO_HOME` or `KANI_HOME` is set to, or would resolve to, anything outside `.local-rust` (relative paths and `..` count as outside). It was tried with all three pointed outside and each time exited with 2 before creating anything. All versions and checksums are pinned at the top of the script. Apple silicon and Linux x86_64 are supported; other machines stop with a message.
+The script refuses to run if `RUSTUP_HOME`, `CARGO_HOME` or `KANI_HOME` is set to, or would resolve to, anything outside `.local-rust` (relative paths, `..` and a symlink out of the folder count as outside), and if it is not inside the OpenDiag repository (a copy of the script in another folder exits 2 and creates nothing; found and fixed in the independent review). Both refusals have tests in `packages/core/test/rust-tools.test.ts`. All versions and checksums are pinned at the top of the script. Apple silicon and Linux x86_64 are supported; other machines stop with a message.
 
-Not tested here: a run on a machine with an empty `.local-rust` from the very first byte (the tools were installed step by step earlier; a re-run of `tools` and `ci` from a clean environment, `env -i`, found everything in place and changed nothing).
+Tested in the independent review: the `toolchain` step from an empty folder with `env -i` (rustup-init 1.29.4 downloaded, checksum checked, rustc and cargo 1.101.0 installed, 15 s, nothing written to `~/.cargo` or `~/.rustup`), and the same step with one digit of the pin changed (stopped with CHECKSUM MISMATCH before the file was made executable or run). Not tested: a clean run of the `ci` step (the `cargo install` of cargo-deny and cargo-audit, about 10 minutes) and anything on Linux.
 
 ## What was downloaded
 
@@ -50,7 +50,7 @@ Run from `packages/core-rs` after `. ../../.local-rust/env.sh`.
 | cargo-mutants | `cargo mutants -d . --package opendiag-ceiling --test-workspace=true --output ../../.local-rust/mut -j 3` |
 | refusal-to-accept mutants | `python3 -I tools/mutate-accept.py --work DIR --target . --jobs 3` (DIR outside the repo; put a copy of `packages/core/src/pro/ceiling.ts` at `DIR/core/src/pro/ceiling.ts`, one test reads it) |
 | cargo-fuzz | `python3 -I tools/fuzz-seed.py unpack fuzz/seed-corpus.jsonl ../../.local-rust/fuzz/seed-corpus` once, then `RUSTUP_TOOLCHAIN=nightly-2026-12-20 cargo fuzz run --fuzz-dir fuzz decide_invariants ../../.local-rust/fuzz/corpus-inv ../../.local-rust/fuzz/seed-corpus -- -max_total_time=660` (same with `decide_vs_oracle`) |
-| Kani | `cargo kani -p opendiag-proofs` |
+| Kani | `python3 -I tools/kani-check.py` (runs `cargo kani -p opendiag-proofs`, and also fails if a proof is vacuous: Kani itself exits 0 when a cover property is unsatisfied) |
 | cargo-deny | `cargo deny --manifest-path Cargo.toml check` and `cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check` |
 | cargo-audit | `cargo audit --db ../../.local-rust/advisory-db --no-fetch --deny warnings --file Cargo.lock` (and `fuzz/Cargo.lock`) |
 
