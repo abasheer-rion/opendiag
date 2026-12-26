@@ -3088,6 +3088,34 @@
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
+  },
+  {
+   "id": "M-400",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (!(this.clock() < this.grant.expiresAt)) return this.disarm(\"expired\");",
+   "replace": "if (this.clock() > this.grant.expiresAt) return this.disarm(\"expired\");",
+   "why": "the armed link drifts from what the Rust shadow is held to",
+   "requirements": [
+    "SR-300"
+   ],
+   "tests": [
+    "packages/core/test/rust-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-401",
+   "tier": "full",
+   "file": "packages/core/src/pro/lock.ts",
+   "find": "if (!earlierBoot && this.o.pidAlive(lease.pid))",
+   "replace": "if (this.o.pidAlive(lease.pid))",
+   "why": "the lease lock drifts from what the Rust shadow is held to",
+   "requirements": [
+    "SR-300"
+   ],
+   "tests": [
+    "packages/core/test/rust-link.test.ts"
+   ]
   }
  ]
 }

@@ -37,3 +37,4 @@
 /packages/desktop/pro-ui/                       @abasheer-rion
 /packages/desktop/scripts/                      @abasheer-rion
 /packages/desktop/entitlements.pro.plist       @abasheer-rion
+/packages/core-rs/link/                         @abasheer-rion

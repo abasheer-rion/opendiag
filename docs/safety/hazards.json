@@ -1467,6 +1467,24 @@
    "residual_risk": "The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.",
    "status": "mitigated-unproven",
    "open_gaps": "A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-200",
+   "title": "The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted",
+   "severity": "S2",
+   "description": "The shadow link lets a frame out, stays armed, or gives a second window the car where the TypeScript would not.",
+   "causes": [
+    "a rule ported wrongly",
+    "the TypeScript changed and the Rust did not",
+    "the shadow crate wired into the product before it is proven"
+   ],
+   "controls": [
+    "SR-300",
+    "SR-301"
+   ],
+   "residual_risk": "Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Needs the independent review record before merge. Proofs cover the decision pieces, not the whole state machines. Rust tests are not yet cited by the trace check."
   }
  ]
 }

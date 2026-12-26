@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 126 requirements.
-- tested: 107
+- 128 requirements.
+- tested: 109
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1480,3 +1480,21 @@ The app shall: Every call from the Pro window shall run inside one protocol runn
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a watch that never answers`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a budget of zero`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] once an operation is stopped`
+
+### SR-300 (armed-link, tested)
+
+The app shall: The Rust link gate and lease lock shall give the TypeScript's answers on the recorded scenarios, and the TypeScript shall stay authoritative; a change to the TypeScript link or lock shall fail until the scenarios and the Rust follow.
+
+- Controls hazards: H-200
+- Code: `packages/core-rs/link/src/lib.rs`, `packages/core-rs/link/src/armed.rs`, `packages/core-rs/link/src/lock.rs`, `packages/core-rs/link/src/trust.rs`, `packages/core-rs/link/src/js.rs`, `packages/core-rs/link/src/json.rs`, `packages/core/test/rs-link-record.ts`
+- Tests: 
+  - `packages/core/test/rust-link.test.ts::[SR-300] the scenarios the Rust link`
+
+### SR-301 (armed-link, tested)
+
+The app shall: The Rust link shall ask the hard ceiling before the one place that asks the host to send a job's frame, have no outside dependency or unsafe code, and not be used by any product source.
+
+- Controls hazards: H-200
+- Code: `packages/core-rs/link/src/armed.rs`, `packages/core-rs/link/src/lib.rs`
+- Tests: 
+  - `packages/core/test/rust-link.test.ts::[SR-301] the Rust link has one place`

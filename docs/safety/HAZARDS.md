@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 79 hazards: 37 S1, 37 S2, 5 S3.
+- 80 hazards: 37 S1, 38 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 41
+- mitigated-unproven: 42
 - open: 7
 - accepted: 2
 
@@ -108,6 +108,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-077 | S1 | mitigated-unproven | A clean-up or post-flight step is skipped when something fails | SR-138 |
 | H-078 | S2 | mitigated-unproven | A request reaches the car outside the protocol runner | SR-138 |
 | H-079 | S2 | mitigated-unproven | The circuit breaker does not trip, so a failing job keeps going | SR-137 |
+| H-200 | S2 | mitigated-unproven | The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted | SR-300, SR-301 |
 
 ## Entries
 
@@ -791,3 +792,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-137 (see REQUIREMENTS.md).
 - Residual risk: The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.
 - Open gap: A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
+
+### H-200 The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The shadow link lets a frame out, stays armed, or gives a second window the car where the TypeScript would not.
+- Cause paths: a rule ported wrongly; the TypeScript changed and the Rust did not; the shadow crate wired into the product before it is proven.
+- Controls: SR-300, SR-301 (see REQUIREMENTS.md).
+- Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
+- Open gap: Needs the independent review record before merge. Proofs cover the decision pieces, not the whole state machines. Rust tests are not yet cited by the trace check.

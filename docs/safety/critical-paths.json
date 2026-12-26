@@ -576,6 +576,22 @@
    "class": "B",
    "glob": "packages/sim/src/chaos.ts",
    "why": "chaos simulator and its rules"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core-rs/link/src/**",
+   "why": "Rust shadow of the link gate and lease lock"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core-rs/link/tests/**",
+   "why": "proves the Rust link: replay, properties"
+  },
+  {"class":"B","glob":"packages/core/test/rust-link.test.ts","why":"holds the Rust link to the TypeScript"},
+  {
+   "class": "B",
+   "glob": "packages/core/test/rs-link-record.ts",
+   "why": "writes what the Rust link is held to"
   }
  ],
  "default_class": "C",

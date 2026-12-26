@@ -1,0 +1,25 @@
+[package]
+name = "opendiag-link-fuzz"
+description = "cargo-fuzz target for the link and lock state machines. Built on the pinned nightly only; never shipped."
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+opendiag-ceiling = { path = "../../core" }
+opendiag-link = { path = ".." }
+
+# Its own workspace: the fuzz crate needs the nightly and is not part of the stable build.
+[workspace]
+
+[[bin]]
+name = "link_machine"
+path = "fuzz_targets/link_machine.rs"
+test = false
+doc = false
+bench = false
