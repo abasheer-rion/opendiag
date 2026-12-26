@@ -31,6 +31,11 @@ A second copy of the "may this go to the car" check, written in Rust, now answer
 | Fuzz, 71 s each | 50.3 M, 37.3 M and 8.0 M runs, no crash |
 | Kani | 8 of 8 proved, none vacuous. No new proof for the builders |
 | cargo-audit, cargo-deny | clean |
+| pnpm typecheck | passed |
+| pnpm test | 2,123 passed, 0 failed |
+| golden wire, safety trace | passed (740 cited tests) |
+| TypeScript quick mutants | 213 of 213 caught, the three new ones included |
+| pnpm safety | fails only on the missing review record and its three named loosenings |
 
 CI runs a smaller soak (10 and 20). The 100 and 200 counts above were run by hand.
 
