@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 126 requirements.
-- tested: 107
+- 127 requirements.
+- tested: 108
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1480,3 +1480,14 @@ The app shall: Every call from the Pro window shall run inside one protocol runn
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a watch that never answers`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a budget of zero`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] once an operation is stopped`
+
+### SR-200 (history-backup, tested)
+
+The app shall: The Rust port of the encrypted backup file and the history chain check shall give the TypeScript's verdict on the same input, shall refuse whatever TypeScript refuses, and shall not be used by the app until authority is moved by a later reviewed change.
+
+- Controls hazards: H-100
+- Code: `packages/core-rs/backup/src/archive.rs`, `packages/core-rs/backup/src/history.rs`, `packages/core-rs/backup/src/json.rs`, `packages/core-rs/backup/src/layout.rs`, `packages/core-rs/backup/src/passphrase.rs`, `scripts/rs-backup-diff.ts`
+- Tests: 
+  - `packages/core/test/rust-backup.test.ts::[SR-200] every recorded answer`
+  - `packages/core/test/rust-backup.test.ts::[SR-200] the app does not use the Rust port`
+  - `packages/core/test/rust-backup.test.ts::[SR-200] the Rust port pins its crypto crates`

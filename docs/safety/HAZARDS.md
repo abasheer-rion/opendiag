@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 79 hazards: 37 S1, 37 S2, 5 S3.
+- 80 hazards: 37 S1, 38 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 41
+- mitigated-unproven: 42
 - open: 7
 - accepted: 2
 
@@ -108,6 +108,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-077 | S1 | mitigated-unproven | A clean-up or post-flight step is skipped when something fails | SR-138 |
 | H-078 | S2 | mitigated-unproven | A request reaches the car outside the protocol runner | SR-138 |
 | H-079 | S2 | mitigated-unproven | The circuit breaker does not trip, so a failing job keeps going | SR-137 |
+| H-100 | S2 | mitigated-unproven | The Rust reading of a saved backup or history differs from the TypeScript one | SR-200 |
 
 ## Entries
 
@@ -791,3 +792,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-137 (see REQUIREMENTS.md).
 - Residual risk: The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.
 - Open gap: A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
+
+### H-100 The Rust reading of a saved backup or history differs from the TypeScript one
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: If the port were trusted, a changed or damaged file could be shown as whole, or a good one refused.
+- Cause paths: canonical text built differently from JavaScript; a size or header check ported wrongly; the reference changes and the port does not follow.
+- Controls: SR-200 (see REQUIREMENTS.md).
+- Residual risk: The app does not run the port. Equality is shown on generated and tampered inputs only.
+- Open gap: Shadow only. Known differences are listed in docs/design/rust-core-backup.md. Needs the independent review record before merge.

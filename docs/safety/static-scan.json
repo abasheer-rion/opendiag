@@ -586,6 +586,10 @@
     {
      "file": "scripts/loadtest/static-server.ts",
      "why": "load-test stand-in for the website host; serves the built site on 127.0.0.1 only and accepts only GET and HEAD"
+    },
+    {
+     "file": "scripts/rs-backup-diff.ts",
+     "why": "backup differential test tool (not shipped, no link, no socket): starts the Rust test tool on a pipe to ask it the same questions as the TypeScript"
     }
    ]
   },
@@ -670,6 +674,10 @@
     {
      "file": "scripts/rs-record.ts",
      "why": "Rust spike test tool (not shipped, no link, no socket): writes the recorded frame file with writeSync, outside the repository"
+    },
+    {
+     "file": "scripts/rs-backup-diff.ts",
+     "why": "backup differential test tool (not shipped): fills an in-memory history folder; nothing reaches a disk, a port or a car"
     }
    ]
   },
@@ -804,6 +812,10 @@
     {
      "file": "scripts/rs-wasm-check.ts",
      "why": "Rust spike test tool (not shipped, no link, no socket): turns recorded hex text back into bytes to replay through checkFrame and the Rust ceiling; nothing is sent"
+    },
+    {
+     "file": "scripts/rs-backup-diff.ts",
+     "why": "backup differential test tool (not shipped, sends nothing): hex text to and from the Rust test tool; no diagnostic frame is built"
     }
    ]
   },

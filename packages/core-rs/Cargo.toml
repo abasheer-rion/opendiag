@@ -1,9 +1,9 @@
 # Rust spike for the safety core: the hard ceiling only. Not part of pnpm. See docs/design/rust-spike-report.md.
 [workspace]
 resolver = "2"
-members = ["core", "wasm", "harness", "oracle", "proofs"]
+members = ["core", "wasm", "harness", "oracle", "proofs", "backup"]
 # fuzz is built by cargo-fuzz on the pinned nightly; proofs are run by Kani; see docs/ops/rust-tools.md.
-exclude = ["fuzz"]
+exclude = ["fuzz", "backup-fuzz"]
 
 [workspace.package]
 edition = "2021"
@@ -17,3 +17,19 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Test builds run the key derivation and the cipher in unoptimised code otherwise, which is far too slow for scrypt.
+[profile.dev.package.scrypt]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.pbkdf2]
+opt-level = 3
+[profile.dev.package.salsa20]
+opt-level = 3
+[profile.dev.package.aes]
+opt-level = 3
+[profile.dev.package.ghash]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3

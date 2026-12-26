@@ -1467,6 +1467,23 @@
    "residual_risk": "The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.",
    "status": "mitigated-unproven",
    "open_gaps": "A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-100",
+   "title": "The Rust reading of a saved backup or history differs from the TypeScript one",
+   "severity": "S2",
+   "description": "If the port were trusted, a changed or damaged file could be shown as whole, or a good one refused.",
+   "causes": [
+    "canonical text built differently from JavaScript",
+    "a size or header check ported wrongly",
+    "the reference changes and the port does not follow"
+   ],
+   "controls": [
+    "SR-200"
+   ],
+   "residual_risk": "The app does not run the port. Equality is shown on generated and tampered inputs only.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Shadow only. Known differences are listed in docs/design/rust-core-backup.md. Needs the independent review record before merge."
   }
  ]
 }

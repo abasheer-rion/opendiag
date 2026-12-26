@@ -524,6 +524,16 @@
   },
   {
    "class": "A",
+   "glob": "packages/core-rs/backup/**",
+   "why": "Rust port of the backup file and history chain checks (shadow only)"
+  },
+  {
+   "class": "B",
+   "glob": "scripts/rs-backup-diff.ts",
+   "why": "proves the Rust port equal to TypeScript"
+  },
+  {
+   "class": "A",
    "glob": "packages/core/src/link-trust.ts",
    "why": "address policy, adapter identity pins, reply checks, security panel"
   },
