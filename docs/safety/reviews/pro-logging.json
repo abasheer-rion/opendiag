@@ -27,7 +27,7 @@
   "AC-02": "attacked: frame kinds a log sends are 22 only. The golden wire passed in 3 slices; no new write kind appeared.",
   "AC-03": "n/a: no grant or plan is created or used by logging.",
   "AC-04": "attacked: a recording made on one car opened on another: the car key is shown, not trusted; replay of a file never talks to the car.",
-  "AC-05": "attacked: a log starting while a job, scan or armed link holds the car, and a job starting during a log. Start is refused while armed; a running log ends on any job, link loss, or another window taking the car (tests M-150).",
+  "AC-05": "attacked: a log starting while a job, scan or armed link holds the car, and a job starting during a log. Start is refused while armed; a running log ends on any job, link loss, or another window taking the car (tests M-174).",
   "AC-06": "attacked: two logs at once and two windows: one look gate holds the car; a taken file name is never overwritten (create is exclusive).",
   "AC-07": "attacked: power cut or truncation at every byte of a recording: it reads as interrupted or whole, never as an exception, and never shows a reading that was not written.",
   "AC-08": "attacked: repeated start and stop; a stop request is idempotent; files are only created whole or appended, never rewritten or renamed.",
@@ -40,14 +40,14 @@
   "AC-15": "n/a: no security access frame is sent; a profile cannot name service 27.",
   "AC-16": "n/a: no link kind logic changed.",
   "AC-17": "attacked: real car mode on and off: a signal is asked again against the read-skip rules, protected modules and the real-car read rule before every request, so a rule saved during a log takes effect (fixed F-5).",
-  "AC-18": "attacked: another Pro window holding the car lock ends the log within a second (test M-150).",
+  "AC-18": "attacked: another Pro window holding the car lock ends the log within a second (test M-174).",
   "AC-19": "attacked: clock going backwards while a log runs and fractional milliseconds: a reading never gets an earlier time than the one before (fixed F-6).",
   "AC-20": "attacked: eight new channels. Each is in channels.json with a class and a session method; none takes a path from the window except a recording name that the disk store re-checks; export takes its place only from the system save dialog and refuses the app's own folders.",
   "AC-21": "n/a: no network code or listener added.",
   "AC-22": "n/a: no key, passphrase or secret is read, stored or logged by this change.",
   "AC-23": "n/a: no data pack touched.",
   "AC-24": "attacked: compared with the base for a looser limit, list or test. The loosenings are listed below; no existing expected value was changed.",
-  "AC-25": "attacked: each new test is tied to a mutant (M-127 to M-150); 148 quick mutants ran in two slices and all were killed.",
+  "AC-25": "attacked: each new test is tied to a mutant (M-151 to M-174); 148 quick mutants ran in two slices and all were killed.",
   "AC-26": "n/a: other open branches were not read; no skip of a lock or check was added.",
   "AC-27": "attacked: the practice car answers every built-in identifier with a steady made-up value; a real car may refuse or time out. Those cases are tested as refused, no-answer and short. Not tried on a real car.",
   "AC-28": "attacked: every line of replay and recording text says made up or read-only where it applies; a threshold pass says how many odd readings were left out instead of passing quietly (fixed F-8).",
@@ -76,7 +76,7 @@
    "severity": "S2",
    "status": "fixed",
    "summary": "A recording file's header was trusted as it was: a hand-edited header could carry any module, identifier, decode layout, check or trigger into the reader, list, spreadsheet and checks.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-122] review: a header from a file is checked"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: a header from a file is checked"
   },
   {
    "id": "F-2",
@@ -84,7 +84,7 @@
    "severity": "S3",
    "status": "fixed",
    "summary": "An end marker from a file was trusted, including the words for why the log stopped.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-122] review: an end marker that does not fit"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: an end marker that does not fit"
   },
   {
    "id": "F-3",
@@ -92,7 +92,7 @@
    "severity": "S2",
    "status": "fixed",
    "summary": "The history pointer to a recording accepted any plain file name, so a name like ../x could point outside the logs folder.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-122] review: a header from a file is checked"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: a header from a file is checked"
   },
   {
    "id": "F-4",
@@ -100,7 +100,7 @@
    "severity": "S3",
    "status": "fixed",
    "summary": "A scale below 1e-5 was accepted and every reading rounded silently to 0.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-120] review: a service, a write or a frame cannot be hidden"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-127] review: a service, a write or a frame cannot be hidden"
   },
   {
    "id": "F-5",
@@ -108,7 +108,7 @@
    "severity": "S2",
    "status": "fixed",
    "summary": "A read-skip rule or a protected module that changed while a log ran was not applied until the next log; the signal was still asked.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-121] review: a signal that stops being allowed while the log runs"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-128] review: a signal that stops being allowed while the log runs"
   },
   {
    "id": "F-6",
@@ -116,7 +116,7 @@
    "severity": "S3",
    "status": "fixed",
    "summary": "A reading at a fractional millisecond could be called time going backwards and stop the log with a disk error.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-122] review: the writer keeps time in whole milliseconds"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: the writer keeps time in whole milliseconds"
   },
   {
    "id": "F-7",
@@ -124,7 +124,7 @@
    "severity": "S3",
    "status": "fixed",
    "summary": "A threshold check over a recording as long as the size limit threw (too many arguments), so the check never ran.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-125] review: a spread check over a recording as long as the size limit allows"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-132] review: a spread check over a recording as long as the size limit allows"
   },
   {
    "id": "F-8",
@@ -132,7 +132,7 @@
    "severity": "S3",
    "status": "fixed",
    "summary": "Readings marked outside the usual range were left out of a check and it still said pass without saying so.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-125] review: readings marked outside the usual range"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-132] review: readings marked outside the usual range"
   },
   {
    "id": "F-9",
@@ -140,7 +140,7 @@
    "severity": "S3",
    "status": "fixed",
    "summary": "A negative reading was written to the spreadsheet with a leading quote, turning a number into text.",
-   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-122] review: a negative reading stays a number"
+   "regression_test": "packages/core/test/pro-logging-review.test.ts::[SR-129] review: a negative reading stays a number"
   }
  ]
 }

@@ -32,7 +32,7 @@ function mutate(text: string, r: () => number, most = 4): string {
   return t;
 }
 
-test("[SR-120] fuzz: a profile file of any shape never throws, and anything accepted is a read of one identifier at a limited rate", () => {
+test("[SR-127] fuzz: a profile file of any shape never throws, and anything accepted is a read of one identifier at a limited rate", () => {
   const r = rng(1201);
   const base = JSON.stringify({ schema: 1, id: "fz", name: "Fuzz", version: 1, description: "A fuzz profile.", car: "Any", status: "unverified", durationS: 60, triggers: [], checks: [], signals: [{ id: "t", label: "Temp", module: 18, did: 53507, hz: 1, basis: "owner", decode: { type: "i16", endian: "big", byte: 0, scale: 0.1, offset: 0, unit: "°C" } }] });
   let ok = 0, refused = 0;
@@ -53,7 +53,7 @@ test("[SR-120] fuzz: a profile file of any shape never throws, and anything acce
   assert.ok(ok > 50 && refused > 100, `the fuzz saw ${ok} accepted and ${refused} refused`);
 });
 
-test("[SR-122] fuzz: a recording of any shape never throws in the reader, the list, the checks or the spreadsheet file", () => {
+test("[SR-129] fuzz: a recording of any shape never throws in the reader, the list, the checks or the spreadsheet file", () => {
   const r = rng(1222);
   const ids = SIM_RECORDINGS.map((x) => x.id);
   const texts = ids.map((id) => {

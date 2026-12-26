@@ -1,6 +1,8 @@
 import dgram from "node:dgram";
 import os from "node:os";
 import { HSFZ_CTRL, HsfzDecoder, encodeHsfz } from "./hsfz.ts";
+import { classifyAddress, parseIdentText } from "./link-trust.ts";
+import type { CarIdentity } from "./link-trust.ts";
 import type { Bytes } from "./util.ts";
 import { ascii } from "./util.ts";
 
@@ -69,6 +71,50 @@ export interface DiscoveryOptions {
   interfaces?: readonly LocalInterface[];
 }
 
+/**
+ * Whose answer to an identify message is heard. When one address was asked, only that address. Never an address
+ * that is not on the local network: a broadcast can be answered by anyone, and a public source is not an adapter.
+ */
+export function mayAnswer(from: string, asked?: string): boolean {
+  if (asked !== undefined && from !== asked) return false;
+  const c = classifyAddress(from);
+  return c !== "public" && c !== "invalid";
+}
+
+/**
+ * Ask ONE adapter who it is (the same identify message discovery sends, to the one address) and read the answer's identity:
+ * gateway address, hardware id and car number if it gives them. Used only to remember and compare, never shown or stored in the
+ * clear. Undefined when it says nothing in time. Sends to no module.
+ */
+export async function identifyAdapter(host: string, opts: { port?: number; waitMs?: number; localAddress?: string } = {}): Promise<CarIdentity | undefined> {
+  if (!mayAnswer(host)) return undefined;
+  const s = dgram.createSocket("udp4");
+  try {
+    return await new Promise<CarIdentity | undefined>((resolve) => {
+      const timer = setTimeout(() => resolve(undefined), opts.waitMs ?? 800);
+      s.on("error", () => resolve(undefined));
+      s.on("message", (msg, from) => {
+        if (!mayAnswer(from.address, host)) return;
+        try {
+          for (const f of new HsfzDecoder().push(msg)) {
+            const id = parseIdentText(ascii(f.payload));
+            if (id.vin !== undefined || id.eid !== undefined || id.logical !== undefined) {
+              clearTimeout(timer);
+              return resolve(id);
+            }
+          }
+        } catch {
+          /* a bad datagram is ignored */
+        }
+      });
+      // Bound to the one network the adapter is on when it is known, so the short-lived socket is not open on every network of this computer.
+      s.bind({ port: 0, ...(opts.localAddress === undefined ? {} : { address: opts.localAddress }) }, () => s.send(discoveryRequest(), opts.port ?? HSFZ_DISCOVERY_PORT, host, () => undefined));
+    });
+  } finally {
+    s.close();
+  }
+}
+
 export async function discoverAdapters(opts: DiscoveryOptions = {}): Promise<FoundAdapter[]> {
   const port = opts.port ?? HSFZ_DISCOVERY_PORT;
   const found = new Map<string, FoundAdapter>();
@@ -82,6 +128,7 @@ export async function discoverAdapters(opts: DiscoveryOptions = {}): Promise<Fou
       // An interface that is down or refuses broadcast is skipped, not fatal.
       s.on("error", () => resolve());
       s.on("message", (msg, from) => {
+        if (!mayAnswer(from.address, opts.host)) return;
         const a = parseDiscoveryReply(msg, from.address);
         if (a) found.set(a.host, a);
       });

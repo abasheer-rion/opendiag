@@ -36,7 +36,7 @@ function fileOf(p: LogProfile, rows: { ms: number; v: number; q?: Sample["q"] }[
 
 /* ------------------------------------------------------------------ profiles: smuggling */
 
-test("[SR-120] review: a service, a write or a frame cannot be hidden by escapes, case, duplicates or prototype keys", () => {
+test("[SR-127] review: a service, a write or a frame cannot be hidden by escapes, case, duplicates or prototype keys", () => {
   const good = JSON.stringify(one());
   // JSON escapes of forbidden or prototype names are still those names once parsed.
   for (const [find, put] of [['"hz":1', '"hz":1,"\\u0073ervice":46'], ['"hz":1', '"hz":1,"SERVICE":46'], ['"hz":1', '"hz":1,"Write":true'], ['"hz":1', '"hz":1,"\\u005f_proto__":{"service":46}'], ['"hz":1', '"hz":1,"cons\\u0074ructor":{}'], ['"schema":1', '"schema":1,"frame":"2E"'], ['"did":53507', '"did":53507,"did":53507,"bytes":[46]']] as const) {
@@ -63,7 +63,7 @@ test("[SR-120] review: a service, a write or a frame cannot be hidden by escapes
   for (const label of ["=1+1", "@SUM(A1)", "a\nb", "a\u0000b", "<script>", "\u202eevil"]) assert.equal(checkProfile(one({ signals: [sig({ label })] })).ok, false, JSON.stringify(label));
 });
 
-test("[SR-120] review: a user file of profiles never lets one bad profile through, and never takes a built-in id", () => {
+test("[SR-127] review: a user file of profiles never lets one bad profile through, and never takes a built-in id", () => {
   const p = one();
   const r = parseUserProfiles(JSON.stringify([p, { ...p, id: "idle-check" }, { ...p, id: "my-a", signals: [sig({ service: 0x2e })] }, { ...p, id: "my-b", signals: [sig({ did: "0xD103" })] }, p]), BUILTIN_IDS);
   assert.deepEqual(r.profiles.map((x) => x.id), ["my-rev"]);
@@ -100,7 +100,7 @@ function fake(reply: (n: number, now: number) => Reply, o: { interrupt?: SchedDe
 }
 const okReply = (ms = 20): Reply => ({ kind: "ok", ms, data: Uint8Array.from([0, 100]) });
 
-test("[SR-121] review: 24 signals at 5 a second each cannot make more than the budget, one at a time, never closer than the gap, whatever the answers", async () => {
+test("[SR-128] review: 24 signals at 5 a second each cannot make more than the budget, one at a time, never closer than the gap, whatever the answers", async () => {
   const p = profile({ signals: Array.from({ length: 24 }, (_, i) => sig({ id: `s${i}`, did: 0xd100 + i, hz: 5 })), durationS: 120 });
   for (const mk of [() => okReply(5), () => okReply(400), (n: number): Reply => (n % 2 ? okReply(10) : { kind: "timeout", ms: 600 }), (n: number): Reply => (n % 3 ? okReply(50) : { kind: "nrc", nrc: 0x31, ms: 30 })] as const) {
     const f = fake((n) => mk(n));
@@ -113,7 +113,7 @@ test("[SR-121] review: 24 signals at 5 a second each cannot make more than the b
   }
 });
 
-test("[SR-121] review: the clock jumping back while a log runs never makes a reading earlier than the one before, and the file still reads whole", async () => {
+test("[SR-128] review: the clock jumping back while a log runs never makes a reading earlier than the one before, and the file still reads whole", async () => {
   const p = profile({ durationS: 30 });
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -141,7 +141,7 @@ test("[SR-121] review: the clock jumping back while a log runs never makes a rea
 
 /* ------------------------------------------------------------------ recordings */
 
-test("[SR-122] review: a negative reading stays a number in the spreadsheet file, and text that looks like a formula is still defanged", () => {
+test("[SR-129] review: a negative reading stays a number in the spreadsheet file, and text that looks like a formula is still defanged", () => {
   const p = profile();
   const text = fileOf(p, [{ ms: 0, v: -12.5 }, { ms: 500, v: 3 }, { ms: 1000, v: -0.1 }]);
   const r = readLog(text);
@@ -158,7 +158,7 @@ test("[SR-122] review: a negative reading stays a number in the spreadsheet file
   assert.ok(csv.some((l) => l.includes("'=1+1")) && csv.some((l) => l.includes("'+1")) && csv.some((l) => l.includes("'-1")) && csv.some((l) => l.includes("'@A1")));
 });
 
-test("[SR-122] review: a header from a file is checked: nothing in it can crash the reader, the list, the spreadsheet or the checks", () => {
+test("[SR-129] review: a header from a file is checked: nothing in it can crash the reader, the list, the spreadsheet or the checks", () => {
   const p = profile({ checks: [{ id: "cold", name: "Cold", kind: "within", signal: "temp", min: -40, forS: 5 }] });
   const good = JSON.parse(fileOf(p, [{ ms: 0, v: 1 }]).split("\n")[0] as string) as Record<string, unknown>;
   assert.ok(checkHeader(good).ok);
@@ -205,7 +205,7 @@ test("[SR-122] review: a header from a file is checked: nothing in it can crash 
   }
 });
 
-test("[SR-122] review: an end marker that does not fit, or names a stop this app does not know, is damage, and the words for a stop come from the app", () => {
+test("[SR-129] review: an end marker that does not fit, or names a stop this app does not know, is damage, and the words for a stop come from the app", () => {
   const p = profile();
   const text = fileOf(p, [{ ms: 0, v: 1 }]);
   const lines = text.trimEnd().split("\n");
@@ -221,7 +221,7 @@ test("[SR-122] review: an end marker that does not fit, or names a stop this app
   assert.equal(isLogPointer({ file: "log-a.odlog", head: "a", rows: 1, profile: "x", profileName: "x", durationMs: 1, stop: "done" }), true);
 });
 
-test("[SR-122] review: the writer keeps time in whole milliseconds, so two readings that round alike are not called going back", () => {
+test("[SR-129] review: the writer keeps time in whole milliseconds, so two readings that round alike are not called going back", () => {
   const p = profile();
   const w = new LogWriter(new MemoryLogStorage(), header(p));
   assert.equal(w.add({ ms: 100.6, sig: 0, q: "no-answer", raw: "" }), "ok");
@@ -229,7 +229,7 @@ test("[SR-122] review: the writer keeps time in whole milliseconds, so two readi
   assert.equal(w.add({ ms: 100.2, sig: 0, q: "no-answer", raw: "" }), "disk", "a real step back is still refused");
 });
 
-test("[SR-122] review: a recording cut off at any byte reads as interrupted or whole, never as an exception, and never shows a reading that was not written", () => {
+test("[SR-129] review: a recording cut off at any byte reads as interrupted or whole, never as an exception, and never shows a reading that was not written", () => {
   const p = profile();
   const rows = Array.from({ length: 6 }, (_, i) => ({ ms: i * 500, v: i }));
   const text = fileOf(p, rows);
@@ -253,7 +253,7 @@ const logWith = (checks: unknown[], rows: { ms: number; v: number; q?: Sample["q
   return (r as { ok: true; log: LogRead }).log;
 };
 
-test("[SR-125] review: readings marked outside the usual range are left out of a check, and a pass must say so instead of passing quietly", () => {
+test("[SR-132] review: readings marked outside the usual range are left out of a check, and a pass must say so instead of passing quietly", () => {
   const within = { id: "cold", name: "Stays above 10", kind: "within", signal: "temp", min: 10, forS: 5 };
   const good = Array.from({ length: 10 }, (_, i) => ({ ms: i * 1000, v: 20 }));
   const plain = runLogChecks(logWith([within], good))[0];
@@ -275,7 +275,7 @@ test("[SR-125] review: readings marked outside the usual range are left out of a
   assert.match(res?.measured ?? "", /1 reading outside the usual range was left out/);
 });
 
-test("[SR-125] review: a spread check over a recording as long as the size limit allows runs to the end and does not throw", () => {
+test("[SR-132] review: a spread check over a recording as long as the size limit allows runs to the end and does not throw", () => {
   const n = 200_000;
   const p2 = profile({ signals: [sig(), sig({ id: "temp2", did: 0xd104 })], checks: [{ id: "same", name: "Same", kind: "spread", signals: ["temp", "temp2"], maxSpread: 5 }] });
   const h = header(p2);
@@ -287,7 +287,7 @@ test("[SR-125] review: a spread check over a recording as long as the size limit
   assert.equal(res?.verdict, "pass");
 });
 
-test("[SR-125] review: float rounding, units and temperature scales cannot move a reading across a limit", () => {
+test("[SR-132] review: float rounding, units and temperature scales cannot move a reading across a limit", () => {
   // 12400 x 0.001 and the like are rounded to six places, so a reading exactly on a limit is on it in every case.
   for (const raw of [12400, 12399, 12401]) {
     const d = decodeValue({ type: "u16", endian: "big", byte: 0, scale: 0.001, offset: 0, unit: "V" }, Uint8Array.from([(raw >> 8) & 0xff, raw & 0xff]));
@@ -311,14 +311,14 @@ test("[SR-125] review: float rounding, units and temperature scales cannot move 
   for (const unit of ["K", "mph", "mi", "°F", "psi"]) assert.equal(checkProfile(one({ signals: [sig({ decode: { ...sig().decode, unit } })] })).ok, false, unit);
 });
 
-test("[SR-124] review: every built-in recording opens as a replay of a made-up recording, and a recording of any origin never reads as live", () => {
+test("[SR-131] review: every built-in recording opens as a replay of a made-up recording, and a recording of any origin never reads as live", () => {
   for (const s of SIM_RECORDINGS) {
     const r = simRecording(s.id);
     assert.ok(r && r.header.source === "built-in-simulation" && r.state === "complete", s.id);
   }
 });
 
-test("[SR-121] review: a signal that stops being allowed while the log runs is not asked again, and the recording says why", async () => {
+test("[SR-128] review: a signal that stops being allowed while the log runs is not asked again, and the recording says why", async () => {
   const p = profile({ signals: [sig({ id: "a", did: 0xd103 }), sig({ id: "b", did: 0xd104 })], durationS: 20 });
   const f = fake(() => okReply(20));
   const asked: number[] = [];

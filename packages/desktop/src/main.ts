@@ -5,7 +5,7 @@ import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALLOWED_CHANNELS } from "./contract.ts";
 import { DesktopSession, createDispatcher, handleIpc } from "./handlers.ts";
-import { APP_SCHEME, APP_URL, CSP, MIME, WEB_PREFERENCES, isAllowedRequest, isAppUrl, resolveAppFile } from "./security.ts";
+import { APP_SCHEME, APP_URL, CSP, MIME, WEB_PREFERENCES, isAllowedRequest, isAppUrl, resolveAppFile, trustedSender } from "./security.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** build.ts copies the built web app here. */
@@ -39,7 +39,7 @@ function lockDownSession(): void {
 /** Only our own page, in the top frame, may call in. */
 function fromOurPage(e: IpcMainInvokeEvent): boolean {
   const f = e.senderFrame;
-  return f !== null && f === e.sender.mainFrame && isAppUrl(f.url);
+  return trustedSender(f, f !== null && f === e.sender.mainFrame);
 }
 
 function registerIpc(): void {

@@ -46,7 +46,7 @@ const until = async (f: () => boolean, ms = 8000): Promise<void> => {
   }
 };
 
-test("[SR-126] the logging channels are on the fixed list, named plainly, and take only what they should", () => {
+test("[SR-133] the logging channels are on the fixed list, named plainly, and take only what they should", () => {
   const names = ["logProfiles", "logStart", "logStop", "logLive", "logList", "logOpen", "logExport"] as const;
   for (const n of names) {
     const c = PRO_CHANNELS[n];
@@ -67,11 +67,11 @@ test("[SR-126] the logging channels are on the fixed list, named plainly, and ta
   assert.throws(() => parseLogExport({ builtin: "sim-idle-good", limits: {} }), IpcRejected);
 });
 
-test("[SR-121] the logging pace is never below the data browser's own minimum gap", () => {
+test("[SR-128] the logging pace is never below the data browser's own minimum gap", () => {
   assert.ok(LOG_MIN_GAP_MS >= PROBE.minGapMs, `${LOG_MIN_GAP_MS} vs ${PROBE.minGapMs}`);
 });
 
-test("[SR-124] on the practice car a log runs, sends only reads, saves a recording, and files it in the car history", async () => {
+test("[SR-131] on the practice car a log runs, sends only reads, saves a recording, and files it in the car history", async () => {
   const { s, dir } = rig();
   const prof = s.logProfiles();
   assert.ok(prof.profiles.length >= 10 && prof.profiles.every((p) => p.status === "unverified"));
@@ -132,7 +132,7 @@ test("[SR-124] on the practice car a log runs, sends only reads, saves a recordi
   assert.ok(rp.signals.every((x) => x.count >= 3 && x.noAnswer === 0));
 });
 
-test("[SR-121] the owner's stop ends a log at its next request and the recording says it was stopped by the owner", async () => {
+test("[SR-128] the owner's stop ends a log at its next request and the recording says it was stopped by the owner", async () => {
   const { s } = rig();
   await s.logStart({ profile: "temperatures", durationS: null });
   await until(() => s.logLive().values.every((v) => v.ok >= 1));
@@ -145,7 +145,7 @@ test("[SR-121] the owner's stop ends a log at its next request and the recording
   assert.match(ev?.text ?? "", /You stopped it/);
 });
 
-test("[SR-121] a real car refuses the brake computer: the wheel speed profile asks for nothing and says why", async () => {
+test("[SR-128] a real car refuses the brake computer: the wheel speed profile asks for nothing and says why", async () => {
   const { s } = rig({ car: true });
   await s.connect("enet", "127.0.0.1");
   const start = await s.logStart({ profile: "wheel-speeds", durationS: 5 });
@@ -163,7 +163,7 @@ test("[SR-121] a real car refuses the brake computer: the wheel speed profile as
   assert.match(l.banner, /real car/);
 });
 
-test("[SR-121] a log is refused while a job, a scan, a read or an armed link holds the car, and a job that starts ends it", async () => {
+test("[SR-128] a log is refused while a job, a scan, a read or an armed link holds the car, and a job that starts ends it", async () => {
   const { s, t } = rig();
   // A read of identifiers is running: simulate by holding the look gate through the data browser's own flag.
   const first = s.valueProbe(0x12, 0xf100, 0xf1ff);
@@ -178,7 +178,7 @@ test("[SR-121] a log is refused while a job, a scan, a read or an armed link hol
   await s.logs.finished();
 });
 
-test("[SR-120] the owner's own profile file is checked: a good one runs, one that tries to name a write is refused with the reason", async () => {
+test("[SR-127] the owner's own profile file is checked: a good one runs, one that tries to name a write is refused with the reason", async () => {
   const { s, dir } = rig();
   const good = { schema: 1, id: "my-volts", name: "My volts", version: 1, description: "Battery only.", car: "Any", status: "unverified", durationS: 3, triggers: [], checks: [], signals: [{ id: "volt", label: "Voltage", module: 0x12, did: 0xd101, hz: 2, basis: "owner", decode: { type: "u16", endian: "big", byte: 0, scale: 0.001, offset: 0, unit: "V" } }] };
   const evil = { ...good, id: "my-evil", signals: [{ ...good.signals[0], service: 0x2e, did: 0xd101 }] };
@@ -202,7 +202,7 @@ test("[SR-120] the owner's own profile file is checked: a good one runs, one tha
   assert.match(s.logProfiles().problems.join(), /larger than 64 KB/);
 });
 
-test("[SR-124] a replay says it is a replay everywhere, and a live view never says so; built-in recordings are labelled as made up", async () => {
+test("[SR-131] a replay says it is a replay everywhere, and a live view never says so; built-in recordings are labelled as made up", async () => {
   const { s } = rig();
   const idle = s.logLive();
   assert.equal(idle.kind, "live");
@@ -237,7 +237,7 @@ test("[SR-124] a replay says it is a replay everywhere, and a live view never sa
   assert.ok(weak.series.every((x) => x.points.length > 20 && x.points.length <= 1500));
 });
 
-test("[SR-122] a recording saved as a spreadsheet file goes where the owner picks, never inside the app's folders, and never over a file", async () => {
+test("[SR-129] a recording saved as a spreadsheet file goes where the owner picks, never inside the app's folders, and never over a file", async () => {
   const out = tmp();
   const { s } = rig({ files: { pickSave: async () => undefined, pickOpen: async () => undefined, pickSaveCsv: async (n: string) => join(out, n) } });
   let insideDir = "";
@@ -277,7 +277,7 @@ function service(over: Partial<LogDeps> = {}, answer: (m: number, d: number, n: 
   return { svc: new LogService(deps), storage, notes, held: () => held };
 }
 
-test("[SR-122] the size limit stops a log with a warning in the recording and the history, and the file is never cut short silently", async () => {
+test("[SR-129] the size limit stops a log with a warning in the recording and the history, and the file is never cut short silently", async () => {
   const { svc, storage, notes } = service({ caps: { fileBytes: 12_000 } });
   await svc.start({ profile: "battery-voltage", durationS: null });
   await svc.finished();
@@ -291,7 +291,7 @@ test("[SR-122] the size limit stops a log with a warning in the recording and th
   assert.ok((storage.bytes(name as string) as number) <= 12_000);
 });
 
-test("[SR-122] a full recordings folder refuses a new log with a message, deletes nothing, and releases the car", async () => {
+test("[SR-129] a full recordings folder refuses a new log with a message, deletes nothing, and releases the car", async () => {
   const { svc, storage, held } = service({ caps: { folderBytes: 5000 } });
   storage.createNew("log-old.odlog", "x".repeat(6000));
   await assert.rejects(() => svc.start({ profile: "battery-voltage" }), /folder of recordings is full.*Nothing was deleted/);
@@ -300,7 +300,7 @@ test("[SR-122] a full recordings folder refuses a new log with a message, delete
   assert.match(svc.list().warning ?? "", /At the limit new recordings are refused/);
 });
 
-test("[SR-122] a disk that fails mid-log ends it with a reason, and the car is released", async () => {
+test("[SR-129] a disk that fails mid-log ends it with a reason, and the car is released", async () => {
   const { svc, storage, held, notes } = service();
   await svc.start({ profile: "battery-voltage", durationS: null });
   await until(() => svc.live().values.every((v) => v.ok >= 2));
@@ -312,7 +312,7 @@ test("[SR-122] a disk that fails mid-log ends it with a reason, and the car is r
   storage.failAppend = false;
 });
 
-test("[SR-121] a car that goes silent ends the log in three requests, shows no old value as new, and the owner is told", async () => {
+test("[SR-128] a car that goes silent ends the log in three requests, shows no old value as new, and the owner is told", async () => {
   let go = false;
   const { svc } = service({}, () => (go ? { kind: "timeout", ms: 600 } : { kind: "ok", ms: 10, data: Uint8Array.from([0x32, 0xc8]) }));
   await svc.start({ profile: "battery-voltage", durationS: null });
@@ -327,7 +327,7 @@ test("[SR-121] a car that goes silent ends the log in three requests, shows no o
   for (const v of asleep) assert.equal(v.last, undefined, "a value that did not come is not shown as the last value");
 });
 
-test("[SR-126] a log folder on disk is private, only appended to, and a half-made file never has the final name", () => {
+test("[SR-133] a log folder on disk is private, only appended to, and a half-made file never has the final name", () => {
   const dir = join(tmp(), "logs");
   const st = new DiskLogStorage(dir);
   assert.equal(st.createNew("log-a.odlog", "head\n"), true);
@@ -344,7 +344,7 @@ test("[SR-126] a log folder on disk is private, only appended to, and a half-mad
   assert.equal(readdirSync(dir).length, 1, "no temporary file is left");
 });
 
-test("[SR-126] the car history keeps a pointer to the file, not the readings", async () => {
+test("[SR-133] the car history keeps a pointer to the file, not the readings", async () => {
   const { s, dir } = rig();
   await s.logStart({ profile: "battery-voltage", durationS: 3 });
   await s.logs.finished();
@@ -355,7 +355,7 @@ test("[SR-126] the car history keeps a pointer to the file, not the readings", a
   assert.equal(builtinProfile("battery-voltage")?.status, "unverified");
 });
 
-test("[SR-125] edited limits in the screen are numbers or a plain refusal, and an empty field is not an edit", () => {
+test("[SR-132] edited limits in the screen are numbers or a plain refusal, and an empty field is not an edit", () => {
   const defs = builtinProfile("idle-check")!.checks;
   const first = defs[0]!;
   assert.deepEqual(parseLimits(defs, {}), { ok: true, limits: {} });

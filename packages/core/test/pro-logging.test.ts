@@ -57,7 +57,7 @@ const ok = (v: number, ms = 20): Reply => ({ kind: "ok", ms, data: Uint8Array.fr
 
 /* ------------------------------------------------------------------ profiles */
 
-test("[SR-120] every built-in profile is valid, marked unverified, and its guesses say so", () => {
+test("[SR-127] every built-in profile is valid, marked unverified, and its guesses say so", () => {
   assert.ok(BUILTIN_PROFILES.length >= 10);
   for (const p of BUILTIN_PROFILES) {
     assert.equal(p.status, "unverified", p.id);
@@ -69,7 +69,7 @@ test("[SR-120] every built-in profile is valid, marked unverified, and its guess
   for (const id of ["battery-voltage", "engine-speed", "temperatures", "fuel-trim", "boost", "throttle-pedal", "rail-pressure", "wheel-speeds", "idle-check", "cold-start"]) assert.ok(builtinProfile(id), id);
 });
 
-test("[SR-120] a profile cannot name a write, a routine, a session or any service: each is refused by name", () => {
+test("[SR-127] a profile cannot name a write, a routine, a session or any service: each is refused by name", () => {
   for (const k of ["service", "sid", "session", "routine", "write", "frame", "request", "bytes", "data", "hex", "command", "key", "seed", "security", "reset", "flash", "control", "actuator", "clear", "coding", "payload", "io", "Service", "SID"]) {
     const sig = { id: "volt", label: "V", module: 0x12, did: 0xd101, hz: 1, basis: "owner", decode: { type: "u8", endian: "big", byte: 0, scale: 1, offset: 0, unit: "V" }, [k]: 0x2e };
     const r = checkProfile(one({ signals: [sig] }));
@@ -82,7 +82,7 @@ test("[SR-120] a profile cannot name a write, a routine, a session or any servic
   }
 });
 
-test("[SR-120] the only request a profile leads to is a 0x22 read, and the ceiling is asked again at run time", () => {
+test("[SR-127] the only request a profile leads to is a 0x22 read, and the ceiling is asked again at run time", () => {
   for (const did of [0, 1, 0xd101, 0xf190, 0xffff]) {
     const f = readFrame(did);
     assert.deepEqual([...f], [0x22, did >> 8, did & 0xff]);
@@ -98,7 +98,7 @@ test("[SR-120] the only request a profile leads to is a 0x22 read, and the ceili
   assert.equal(checkFrame(0x12, Uint8Array.from([0x2e, 0xd1, 0x01, 0x00]), undefined, 0).ok, false);
 });
 
-test("[SR-120] schema fuzz: random garbage is refused or accepted whole, never half, and never throws", () => {
+test("[SR-127] schema fuzz: random garbage is refused or accepted whole, never half, and never throws", () => {
   let seed = 12345;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 0x100000000);
   const junk = (d = 0): unknown => {
@@ -128,7 +128,7 @@ test("[SR-120] schema fuzz: random garbage is refused or accepted whole, never h
   }
 });
 
-test("[SR-120] a profile file: size cap, bad JSON, prototype keys, the my- prefix, built-in ids and duplicates", () => {
+test("[SR-127] a profile file: size cap, bad JSON, prototype keys, the my- prefix, built-in ids and duplicates", () => {
   assert.equal(parseProfileText("x".repeat(LOG_LIMITS.maxFileBytes + 1)).ok, false);
   assert.equal(parseProfileText("{not json").ok, false);
   assert.equal(parseProfileText('{"__proto__": {"x": 1}}').ok, false);
@@ -146,7 +146,7 @@ test("[SR-120] a profile file: size cap, bad JSON, prototype keys, the my- prefi
   assert.equal(checkProfile({ ...one(), extra: deep(12) }).ok, false);
 });
 
-test("[SR-120] a profile that reaches the scheduler is checked again, and one that names a bad frame is not asked", async () => {
+test("[SR-127] a profile that reaches the scheduler is checked again, and one that names a bad frame is not asked", async () => {
   const p = profile();
   const mangled: LogProfile = { ...p, signals: [{ ...p.signals[0]!, did: 0x12345 }] };
   const f = fake(() => ok(13000));
@@ -157,7 +157,7 @@ test("[SR-120] a profile that reaches the scheduler is checked again, and one th
 
 /* ------------------------------------------------------------------ decode */
 
-test("[SR-123] decode: scale, offset, signedness and byte order, with the unit from the profile", () => {
+test("[SR-130] decode: scale, offset, signedness and byte order, with the unit from the profile", () => {
   const d = (type: string, endian: string, byte: number, scale: number, offset: number): import("../src/pro/index.ts").Decode => ({ type, endian, byte, scale, offset, unit: "V" }) as never;
   assert.deepEqual(decodeValue(d("u16", "big", 0, 0.001, 0), Uint8Array.from([0x32, 0xc8])), { ok: true, raw: 13000, value: 13, implausible: false });
   assert.deepEqual(decodeValue(d("u16", "little", 0, 0.001, 0), Uint8Array.from([0xc8, 0x32])), { ok: true, raw: 13000, value: 13, implausible: false });
@@ -177,7 +177,7 @@ test("[SR-123] decode: scale, offset, signedness and byte order, with the unit f
 
 /* ------------------------------------------------------------------ scheduler */
 
-test("[SR-121] the plan: a profile asking for more than the budget is slowed to fit, and a skipped signal is said", () => {
+test("[SR-128] the plan: a profile asking for more than the budget is slowed to fit, and a skipped signal is said", () => {
   const p = builtinProfile("idle-check")!;
   const pl = planRun(p, undefined);
   assert.ok(pl.plan.reduce((n, x) => n + x.plannedHz, 0) <= LOG_BUDGET_HZ + 1e-6);
@@ -195,7 +195,7 @@ test("[SR-121] the plan: a profile asking for more than the budget is slowed to 
   assert.ok(planRun(p, undefined, { budgetHz: 1000 }).budgetHz <= 1000 / LOG_MIN_GAP_MS);
 });
 
-test("[SR-121] budget property: over many random profiles and answer patterns, one request at a time, never closer than the gap, never over the budget", async () => {
+test("[SR-128] budget property: over many random profiles and answer patterns, one request at a time, never closer than the gap, never over the budget", async () => {
   let seed = 99;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 0x100000000);
   for (let run = 0; run < 60; run++) {
@@ -216,7 +216,7 @@ test("[SR-121] budget property: over many random profiles and answer patterns, o
   }
 });
 
-test("[SR-121] real rate: the report gives the rate that was got, which is below the plan when the car is slow", async () => {
+test("[SR-128] real rate: the report gives the rate that was got, which is below the plan when the car is slow", async () => {
   const p = profile({ durationS: 20, signals: [{ id: "a", label: "A", module: 0x12, did: 0xd101, hz: 4, basis: "owner", decode: { type: "u16", endian: "big", byte: 0, scale: 1, offset: 0, unit: "V" } }] });
   const quick = fake(() => ok(1, 10));
   const r1 = await runLog(p, quick.deps, {});
@@ -228,7 +228,7 @@ test("[SR-121] real rate: the report gives the rate that was got, which is below
   assert.ok(r1.stop === "done" && r2.stop === "done");
 });
 
-test("[SR-121] three silent requests in a row stop it, two slow it, and nothing is made up", async () => {
+test("[SR-128] three silent requests in a row stop it, two slow it, and nothing is made up", async () => {
   const p = profile({ durationS: 600 });
   const f = fake(() => ({ kind: "timeout", ms: 600 }));
   const r = await runLog(p, f.deps, {});
@@ -243,7 +243,7 @@ test("[SR-121] three silent requests in a row stop it, two slow it, and nothing 
   assert.equal(r2.stop, "done");
 });
 
-test("[SR-121] a signal refused three times in a row is dropped with a marker, and all refused stops the log", async () => {
+test("[SR-128] a signal refused three times in a row is dropped with a marker, and all refused stops the log", async () => {
   const two = profile({ durationS: 60, signals: [1, 2].map((i) => ({ id: `s${i}`, label: `S ${i}`, module: 0x12, did: 0xd100 + i, hz: 1, basis: "owner", decode: { type: "u16", endian: "big", byte: 0, scale: 1, offset: 0, unit: "V" } })) });
   const f = fake((_m, did) => (did === 0xd101 ? { kind: "nrc", nrc: 0x31, ms: 20 } : ok(5)));
   const r = await runLog(two, f.deps, {});
@@ -258,7 +258,7 @@ test("[SR-121] a signal refused three times in a row is dropped with a marker, a
   assert.equal((await runLog(profile({ durationS: 600 }), busy.deps, {})).stop, "busy");
 });
 
-test("[SR-121] it yields: a job, the owner or a full file stops it between two requests, and a link that throws ends it", async () => {
+test("[SR-128] it yields: a job, the owner or a full file stops it between two requests, and a link that throws ends it", async () => {
   const p = profile({ durationS: 600 });
   let stopAt = 2000;
   const f = fake(() => ok(1), { interrupt: (now) => (now >= stopAt ? "job" : undefined) });
@@ -276,14 +276,14 @@ test("[SR-121] it yields: a job, the owner or a full file stops it between two r
   assert.equal(f.deps.interrupt(), "job");
 });
 
-test("[SR-121] a trigger writes a marker once per crossing and sends nothing", async () => {
+test("[SR-128] a trigger writes a marker once per crossing and sends nothing", async () => {
   const p = profile({ durationS: 20, triggers: [{ signal: "volt", when: "below", value: 12, mark: "Under 12 V" }] });
   const f = fake((_m, _d, n) => ok(n < 4 ? 13000 : n < 8 ? 11000 : 13000));
   await runLog(p, f.deps, {});
   assert.deepEqual(f.markers, ["Under 12 V"]);
 });
 
-test("[SR-121] a signal the session refuses (protected module on a real car) is not asked", async () => {
+test("[SR-128] a signal the session refuses (protected module on a real car) is not asked", async () => {
   const p = builtinProfile("wheel-speeds")!;
   const f = fake(() => ok(1), { allow: (s) => (s.module === 0x29 ? "protected module" : undefined) });
   const r = await runLog(p, f.deps, { durationS: 5 });
@@ -303,7 +303,7 @@ const header = (p: LogProfile, over: Partial<LogHeader> = {}): LogHeader => ({
 const run = (stop: StopWhy = "done") => ({ stop, why: "x", elapsedMs: 5000, slowedBy: 1, plan: [], stats: [], requests: 3 });
 const smp = (ms: number, v = 13): Sample => ({ ms, sig: 0, q: "ok", raw: (Math.round(v * 1000).toString(16).toUpperCase().padStart(4, "0")), v });
 
-test("[SR-122] a session round-trips: header, readings, markers and footer, and the hash chain checks", () => {
+test("[SR-129] a session round-trips: header, readings, markers and footer, and the hash chain checks", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -328,7 +328,7 @@ test("[SR-122] a session round-trips: header, readings, markers and footer, and 
   assert.ok(isLogPointer(pointerOf(w.name, r.log.header, r.log.footer!)));
 });
 
-test("[SR-122] crash mid-write: a torn last line is ignored and says so; a file with no footer is interrupted, not damaged", () => {
+test("[SR-129] crash mid-write: a torn last line is ignored and says so; a file with no footer is interrupted, not damaged", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -351,7 +351,7 @@ test("[SR-122] crash mid-write: a torn last line is ignored and says so; a file 
   }
 });
 
-test("[SR-122] changed, dropped, reordered or edited lines break the chain from that line on", () => {
+test("[SR-129] changed, dropped, reordered or edited lines break the chain from that line on", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -373,7 +373,7 @@ test("[SR-122] changed, dropped, reordered or edited lines break the chain from 
   assert.ok(truncated.problems.length > 0);
 });
 
-test("[SR-122] timestamps going backwards are refused by the writer and flagged by the reader", () => {
+test("[SR-129] timestamps going backwards are refused by the writer and flagged by the reader", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -396,7 +396,7 @@ test("[SR-122] timestamps going backwards are refused by the writer and flagged 
   assert.ok(forged.ok && forged.log.state === "damaged");
 });
 
-test("[SR-122] size limit: at the cap it stops, says so in the footer, and keeps everything it wrote", () => {
+test("[SR-129] size limit: at the cap it stops, says so in the footer, and keeps everything it wrote", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p), { capBytes: 9000 });
@@ -419,7 +419,7 @@ test("[SR-122] size limit: at the cap it stops, says so in the footer, and keeps
   assert.equal(readLog(big).ok, false);
 });
 
-test("[SR-122] a disk that fails ends the write with a reason and a file that still reads; an unwritable folder says so", () => {
+test("[SR-129] a disk that fails ends the write with a reason and a file that still reads; an unwritable folder says so", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -437,7 +437,7 @@ test("[SR-122] a disk that fails ends the write with a reason and a file that st
   assert.throws(() => new LogWriter(taken, header(p)), /already there/);
 });
 
-test("[SR-122] a newer format is refused, and an empty or foreign file says it is not a recording", () => {
+test("[SR-129] a newer format is refused, and an empty or foreign file says it is not a recording", () => {
   const p = profile();
   const newer = JSON.stringify({ ...header(p), format: "opendiag.log/2" });
   const r = readLog(`${newer}\n`);
@@ -445,7 +445,7 @@ test("[SR-122] a newer format is refused, and an empty or foreign file says it i
   for (const t of ["", "\n", "hello", "{}\n", '{"format":"opendiag.log/1"}\n']) assert.equal(readLog(t).ok, false, t);
 });
 
-test("[SR-123] a value that does not match its bytes (a wrong scale or unit) is caught when the file is read", () => {
+test("[SR-130] a value that does not match its bytes (a wrong scale or unit) is caught when the file is read", () => {
   const p = profile();
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -460,7 +460,7 @@ test("[SR-123] a value that does not match its bytes (a wrong scale or unit) is 
   for (const s of sim.header.signals) assert.ok(LOG_UNITS.includes(s.decode.unit), s.id);
 });
 
-test("[SR-122] CSV: one row per reading, the unit and quality in columns, no value for a missing answer, formulas defanged", () => {
+test("[SR-129] CSV: one row per reading, the unit and quality in columns, no value for a missing answer, formulas defanged", () => {
   const p = profile({ signals: [{ id: "volt", label: "+Boost", module: 0x12, did: 0xd101, hz: 1, basis: "owner", decode: { type: "u16", endian: "big", byte: 0, scale: 0.001, offset: 0, unit: "V" } }] });
   const st = new MemoryLogStorage();
   const w = new LogWriter(st, header(p));
@@ -505,7 +505,7 @@ const IDLE = { signal: "rpm", min: 500, max: 1100 };
 const within = (o: Record<string, unknown> = {}) => ({ id: "idle-battery", name: "Battery at idle", kind: "within", signal: "volt", min: 12.4, forS: 60, when: IDLE, ...o });
 const series = (n: number, v: (i: number) => number, rpm = 800): [number, number, number?][] => Array.from({ length: n }, (_, i): [number, number, number?][] => [[i * 1000, rpm, 1], [i * 1000 + 100, v(i), 0]]).flat() as never;
 
-test("[SR-125] within: pass, warn near the limit, fail with the exact numbers and which readings broke it", () => {
+test("[SR-132] within: pass, warn near the limit, fail with the exact numbers and which readings broke it", () => {
   const p = bat([within({ warnMargin: 0.2 })]);
   const pass = runLogChecks(logOf(p, series(70, () => 13.1)))[0]!;
   assert.equal(pass.verdict, "pass");
@@ -524,7 +524,7 @@ test("[SR-125] within: pass, warn near the limit, fail with the exact numbers an
   assert.doesNotMatch(fail.measured, /faulty|bad battery|replace|diagnos(is|ed) /i, "a failure never claims a diagnosis");
 });
 
-test("[SR-125] within edge cases: exactly at the limit passes, too little time is no-data (but a broken reading still fails), the condition is honoured", () => {
+test("[SR-132] within edge cases: exactly at the limit passes, too little time is no-data (but a broken reading still fails), the condition is honoured", () => {
   const p = bat([within()]);
   assert.equal(runLogChecks(logOf(p, series(70, () => 12.4)))[0]!.verdict, "pass", "exactly at the limit is inside it");
   assert.equal(runLogChecks(logOf(p, series(70, () => 12.399)))[0]!.verdict, "fail");
@@ -550,13 +550,13 @@ test("[SR-125] within edge cases: exactly at the limit passes, too little time i
   assert.equal(runLogChecks(stale)[0]!.numbers.samples, 13, "11 with a fresh engine speed, and 2 more inside the 3 s freshness window");
 });
 
-test("[SR-125] a checked profile marks guesses; an owner-verified profile does not", () => {
+test("[SR-132] a checked profile marks guesses; an owner-verified profile does not", () => {
   const p = { ...bat([within()]), status: "owner-verified" as const };
   const r = runLogChecks(logOf(p, series(70, () => 13)))[0]!;
   assert.equal(r.limitsAreGuesses, false);
 });
 
-test("[SR-125] reaches: pass with the time, fail when late, fail when never, no-data when the recording is too short", () => {
+test("[SR-132] reaches: pass with the time, fail when late, fail when never, no-data when the recording is too short", () => {
   const p = profile({ signals: [{ id: "cool", label: "Coolant", module: 0x12, did: 0xd103, hz: 1, basis: "owner", decode: { type: "u8", endian: "big", byte: 0, scale: 1, offset: -40, unit: "°C" } }], checks: [{ id: "warm", name: "Warm up", kind: "reaches", signal: "cool", value: 80, direction: "at-least", withinS: 600 }] });
   const rows = (f: (i: number) => number, n: number): [number, number][] => Array.from({ length: n }, (_, i): [number, number] => [i * 10_000, f(i)]);
   const pass = runLogChecks(logOf(p, rows((i) => 20 + i * 2, 50)))[0]!;
@@ -575,7 +575,7 @@ test("[SR-125] reaches: pass with the time, fail when late, fail when never, no-
   assert.equal(runLogChecks(logOf(down, rows((i) => 90 - i * 10, 10)))[0]!.verdict, "pass");
 });
 
-test("[SR-125] spread: the readings differ by at most N, with the pair that broke it named", () => {
+test("[SR-132] spread: the readings differ by at most N, with the pair that broke it named", () => {
   const sigs = ["a", "b"].map((id, i) => ({ id, label: `Wheel ${id}`, module: 0x29, did: 0xd201 + i, hz: 1, basis: "owner", decode: { type: "u16", endian: "big", byte: 0, scale: 0.0625, offset: 0, unit: "km/h" } }));
   const p = profile({ signals: sigs, checks: [{ id: "agree", name: "Wheels agree", kind: "spread", signals: ["a", "b"], maxSpread: 3, when: { signal: "a", min: 10 } }] });
   const pairs = (diff: (i: number) => number, n = 30): [number, number, number][] => Array.from({ length: n }, (_, i): [number, number, number][] => [[i * 1000, 50, 0], [i * 1000 + 50, 50 + diff(i), 1]]).flat() as never;
@@ -592,7 +592,7 @@ test("[SR-125] spread: the readings differ by at most N, with the pair that brok
   assert.equal(runLogChecks(slow)[0]!.verdict, "no-data");
 });
 
-test("[SR-125] edited limits are numbers, in range, and only for checks the recording has", () => {
+test("[SR-132] edited limits are numbers, in range, and only for checks the recording has", () => {
   const known = new Set(["idle-battery"]);
   assert.deepEqual(checkOverrides(undefined, known), { ok: true, overrides: {} });
   assert.equal(checkOverrides({ "idle-battery": { min: 12 } }, known).ok, true);
@@ -603,7 +603,7 @@ test("[SR-125] edited limits are numbers, in range, and only for checks the reco
 
 /* ------------------------------------------------------------------ built-in simulated recordings */
 
-test("[SR-124] built-in simulated recordings are read through the real reader, say what they are, and drive the checks as intended", () => {
+test("[SR-131] built-in simulated recordings are read through the real reader, say what they are, and drive the checks as intended", () => {
   assert.ok(SIM_RECORDINGS.length >= 3);
   for (const r of SIM_RECORDINGS) {
     const log = simRecording(r.id)!;
@@ -624,7 +624,7 @@ test("[SR-124] built-in simulated recordings are read through the real reader, s
   assert.equal(simRecording("nope"), undefined);
 });
 
-test("[SR-121] replies that get slower and slower slow the whole log down, and it never speeds up again", async () => {
+test("[SR-128] replies that get slower and slower slow the whole log down, and it never speeds up again", async () => {
   const p = profile({ durationS: 60, signals: [{ id: "a", label: "A", module: 0x12, did: 0xd101, hz: 4, basis: "owner", decode: { type: "u16", endian: "big", byte: 0, scale: 1, offset: 0, unit: "V" } }] });
   const f = fake((_m, _d, n) => ok(1, n <= 5 ? 20 : 20 + n * 4));
   const r = await runLog(p, f.deps, {});
@@ -639,7 +639,7 @@ test("[SR-121] replies that get slower and slower slow the whole log down, and i
 import { HistoryStore, MemoryStorage, historyView, PRO_CAR_VIN } from "../src/pro/index.ts";
 import type { SafetyState } from "../src/pro/index.ts";
 
-test("[SR-126] a log session is a note in the car history that points at its file, and shows as its own kind of event", () => {
+test("[SR-133] a log session is a note in the car history that points at its file, and shows as its own kind of event", () => {
   const SAFE: SafetyState = { state: "safe", realCarMode: false, writesEnabled: true, link: "read-only", ceiling: "on" };
   const h = new HistoryStore(new MemoryStorage(), { vin: PRO_CAR_VIN, appVersion: "0.1.0", now: () => new Date("2026-12-25T10:00:00Z") });
   const p = profile();
@@ -661,7 +661,7 @@ test("[SR-126] a log session is a note in the car history that points at its fil
   assert.equal(h.load().check.ok, false, "a pointer with a path in it is not a readable record");
 });
 
-test("[SR-120] a field the schema does not know is refused, at the top, in a signal, in a decode and in a check", () => {
+test("[SR-127] a field the schema does not know is refused, at the top, in a signal, in a decode and in a check", () => {
   const sig = (one().signals as Record<string, unknown>[])[0] as Record<string, unknown>;
   const dec = sig.decode as Record<string, unknown>;
   for (const bad of [

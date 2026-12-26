@@ -39,7 +39,7 @@ const rig = (look = fakeTime()) => {
   return { s, dir };
 };
 
-test("[SR-122] review: a link, a pipe, a huge file or a bad header in the logs folder never takes the list down, is never followed, and is never read into memory", async () => {
+test("[SR-129] review: a link, a pipe, a huge file or a bad header in the logs folder never takes the list down, is never followed, and is never read into memory", async () => {
   const { s, dir } = rig();
   await s.logStart({ profile: "battery-voltage", durationS: 4 });
   await s.logs.finished();
@@ -72,7 +72,7 @@ test("[SR-122] review: a link, a pipe, a huge file or a bad header in the logs f
   assert.doesNotThrow(() => st.names());
 });
 
-test("[SR-120] review: a profile file that is a link, a pipe or a folder is not read, and says so", () => {
+test("[SR-127] review: a profile file that is a link, a pipe or a folder is not read, and says so", () => {
   const { s, dir } = rig();
   const target = join(tmp(), "p.json");
   writeFileSync(target, "[]");
@@ -86,13 +86,13 @@ test("[SR-120] review: a profile file that is a link, a pipe or a folder is not 
   assert.match(s.logProfiles().problems.join(), /not a plain file/);
 });
 
-test("[SR-126] review: a recording name from the window can only be a plain name in the logs folder", () => {
+test("[SR-133] review: a recording name from the window can only be a plain name in the logs folder", () => {
   for (const f of ["../log-a.odlog", "log-a/../../x.odlog", "log-a.odlog\0.txt", "log-a.odlog/", "/etc/passwd", "log-%2e%2e%2fx.odlog", "log-a\\..\\x.odlog", "LOG-a.odlog", "log-a.ODLOG", " log-a.odlog", `log-${"a".repeat(130)}.odlog`]) assert.throws(() => parseLogOpen({ file: f }), IpcRejected, JSON.stringify(f));
   const st = new MemoryLogStorage();
   assert.equal(st.read("../x"), undefined);
 });
 
-test("[SR-121] review: a log never reads a recording past the size limit into memory", async () => {
+test("[SR-128] review: a log never reads a recording past the size limit into memory", async () => {
   const dir = tmp();
   let reads = 0;
   const inner = new MemoryLogStorage();
@@ -110,7 +110,7 @@ test("[SR-121] review: a log never reads a recording past the size limit into me
   assert.equal(reads, 0, "the list did not read it either");
 });
 
-test("[SR-121] review: a log yields to an assisted job and to an armed link, and nothing else can start while it runs", async () => {
+test("[SR-128] review: a log yields to an assisted job and to an armed link, and nothing else can start while it runs", async () => {
   const { s } = rig();
   s.holdForAssist(true);
   await assert.rejects(() => s.logStart({ profile: "battery-voltage", durationS: 3 }), /assisted job/);
@@ -129,7 +129,7 @@ test("[SR-121] review: a log yields to an assisted job and to an armed link, and
   assert.equal(s.logLive().stop, "done");
 });
 
-test("[SR-121] review: switching Real car mode on or off while a log runs changes nothing it sends: every frame is still one read, to a listed module", async () => {
+test("[SR-128] review: switching Real car mode on or off while a log runs changes nothing it sends: every frame is still one read, to a listed module", async () => {
   const t = fakeTime();
   const dir = tmp();
   const { proCar } = await import("../../core/src/pro/index.ts");
@@ -159,7 +159,7 @@ test("[SR-121] review: switching Real car mode on or off while a log runs change
   }
 });
 
-test("[SR-121] review: a wall clock or a monotonic clock that steps back during a log ends it as it would anyway, never as a failed disk, and the file reads whole", async () => {
+test("[SR-128] review: a wall clock or a monotonic clock that steps back during a log ends it as it would anyway, never as a failed disk, and the file reads whole", async () => {
   const { s, dir } = rig(fakeTime({ at: 12, by: 4000 }));
   await s.logStart({ profile: "battery-voltage", durationS: 10 });
   await s.logs.finished();
@@ -175,7 +175,7 @@ test("[SR-121] review: a wall clock or a monotonic clock that steps back during 
   }
 });
 
-test("[SR-124] review: the Logging screen can only call the logging channels, and the replay and live views cannot be mistaken for each other", () => {
+test("[SR-131] review: the Logging screen can only call the logging channels, and the replay and live views cannot be mistaken for each other", () => {
   const ui = readFileSync(new URL("../pro-ui/src/Logging.tsx", import.meta.url), "utf8");
   const calls = [...ui.matchAll(/\bapi\.(\w+)/g)].map((m) => m[1]);
   assert.ok(calls.length > 5);
@@ -183,7 +183,7 @@ test("[SR-124] review: the Logging screen can only call the logging channels, an
   assert.doesNotMatch(ui, /style=\{/);
 });
 
-test("[SR-121] review: another Pro window taking the car while a log runs ends the log, and a log does not start while another window holds it", async () => {
+test("[SR-128] review: another Pro window taking the car while a log runs ends the log, and a log does not start while another window holds it", async () => {
   const { s } = rig();
   const other = { state: "other", message: "Another Pro window holds this car." };
   (s as unknown as { lockView: () => unknown }).lockView = () => other;
@@ -198,7 +198,7 @@ test("[SR-121] review: another Pro window taking the car while a log runs ends t
   assert.ok(l.elapsedMs < 120_000);
 });
 
-test("[SR-121] review: whatever goes wrong at the end of a log, the run ends with a reason, the car is released and nothing is left unhandled", async () => {
+test("[SR-128] review: whatever goes wrong at the end of a log, the run ends with a reason, the car is released and nothing is left unhandled", async () => {
   const dir = tmp();
   let held = 0;
   const deps: LogDeps = {

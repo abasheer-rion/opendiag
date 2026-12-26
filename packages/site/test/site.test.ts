@@ -88,7 +88,7 @@ test("site: fonts come from the UI library, self-hosted, open-licensed, with the
 test("site: no inline style attributes or inline scripts in the page shells, and every page exists", () => {
   for (const p of ["../index.html", "../ui/index.html", "../coder/index.html"]) {
     const html = readFileSync(rel(p), "utf8");
-    assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)/i, p);
+    assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)(?![^>]*application\/ld\+json)/i, p); // JSON-LD is data, not executable
   }
 });
 
