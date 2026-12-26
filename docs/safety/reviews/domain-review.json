@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-8",
+ "verdict": "approve",
+ "critical_files_sha256": "a098cabbc562d95c59e8a4631a0bc0d4f9ca7e78c1247ff01b1587882c012d02",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": false,
+  "golden_wire": true,
+  "soak": false
+ },
+ "attack_classes": {
+  "AC-01": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-02": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-03": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-04": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-05": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-06": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-07": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-08": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-09": "attacked: the status byte the history reads is the one the module gave; a set bit is never reinterpreted. A module whose availability mask lacks bit 0 can no longer produce a stored not-failing claim (listed instead).",
+  "AC-10": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-11": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-12": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-13": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-14": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-15": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-16": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-17": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-18": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-19": "attacked: the dangerous direction. Commit 849dcf1 mapped bit 7 (warning lamp), bit 1 (failed this cycle), bit 5 and the not-completed bits 4 and 6 to 'Stored, not failing now' in yellow, and status 0 (permanent emissions rows) as stored. Fixed: worst-first order active, lamp (red), intermittent, stored (needs bit 3 with bits 4 and 6 clear and bit 0 reported), pending, unchecked, listed. Property test over all 256 values plus 0x100 masking and the mask rule. A module that did not answer or a vanished code still shows 'Not in the latest scan', never OK.",
+  "AC-20": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-21": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-22": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-23": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-24": "attacked: compared the diff with its base for a looser limit or test. No expected value in an existing test was weakened; one test expectation (permanent row, status 0) was tightened from stored to listed.",
+  "AC-25": "attacked: new property test fails if the order is changed (lamp, bit 1 or the not-completed bits routed to stored).",
+  "AC-26": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-27": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-28": "attacked: read the guide, both changelogs, the design page and the app help. The guide listed a printable report layout without saying the app lacks one (fixed, tests assert the line and the changelog wording). Checked for safe, guarantee, brick, tool names and mileage-editing words: none. Guide says nothing has been tried on a real car. Fixed one file-name tip that was ambiguous about the car number.",
+  "AC-29": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-30": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-31": "attacked: only loosening is the reviewer register entry below.",
+  "AC-32": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
+  "AC-33": "attacked: independent-review-agent-8 registered in an earlier commit (9f2774a); all commits in the change are by Ayan Basheer.",
+  "AC-34": "attacked: guides.ts, library.css, Library.tsx for banned words, hex colours and inline styles; library tests and the site build pass; css has no hex colours.",
+  "AC-35": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-8": "Registers the new independent reviewer for this review, as every earlier review did; no check was widened."
+ },
+ "findings": [
+  "F-1 status mapping showed bit 7, bit 1, bit 5 and unfinished checks as stored not failing: fixed with test",
+  "F-2 permanent row with status 0 shown as stored: now listed",
+  "F-3 guide and changelog implied a printable report: fixed",
+  "F-4 availability mask unused: stored needs bit 0 reported",
+  "F-5 guide step listed only three kinds: updated"
+ ]
+}
