@@ -56,7 +56,7 @@ mod proofs {
         assert!(ms >= 0.0 && ms <= 127.0);
     }
 
-    /// Any frame of up to 8 bytes fed to a fresh or a half-filled receiver: no panic (first frame length 8..=4095 included).
+    /// Any frame of up to 8 bytes through the flow control parser: no panic. The receiver itself is not proved (property tests, fuzzing).
     #[kani::proof]
     #[kani::unwind(4)]
     fn flow_control_never_panics() {
