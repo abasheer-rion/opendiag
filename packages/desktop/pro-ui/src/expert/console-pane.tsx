@@ -2,6 +2,7 @@
 // one box to ask a module one frame from a short list of reads. Look only. A frame that could change the car is refused here
 // and again in main, the console is off while any job holds the car, and there is no script, list or repeat.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@opendiag/ui";
 import type { KeyboardEvent } from "react";
 import type { LogEntry, LogReply, ProApi, Status } from "../bridge.ts";
 import { COMPOSE_GAP_MS, DIRS, MAX_FRAME, NO_FILTER, composeCheck, consoleOff, exportText, filterActive, filterFrames, hexOfBytes, isNegative, pairOf, parseFrameText, pieces } from "./console-rules.ts";
@@ -202,12 +203,12 @@ export function ConsolePane({ api, address, title, status, entries, meta, protec
           <span className="ex-dim">slow ms</span>
           <input className="lk-in lk-in-s" inputMode="numeric" value={filter.slowMs || ""} onChange={(e) => setFilter((f) => ({ ...f, slowMs: Math.max(0, Math.min(99999, Number(e.target.value.replace(/\D/g, "")) || 0)) }))} placeholder="0" aria-label="Only replies at least this slow, in ms" />
         </label>
-        <button type="button" className="lk-btn" disabled={!filterActive(filter)} onClick={() => setFilter({ ...NO_FILTER })}>
+        <Button size="xs" disabled={!filterActive(filter)} onClick={() => setFilter({ ...NO_FILTER })}>
           all frames
-        </button>
-        <button type="button" className="lk-btn" onClick={() => setExp((x) => (x ? "" : "open"))} aria-keyshortcuts="e">
+        </Button>
+        <Button size="xs" onClick={() => setExp((x) => (x ? "" : "open"))} aria-keyshortcuts="e">
           export  e
-        </button>
+        </Button>
       </p>
 
       <div ref={box} className="co-box" onScroll={(ev) => { const el = ev.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24; }}>
@@ -265,9 +266,9 @@ export function ConsolePane({ api, address, title, status, entries, meta, protec
           aria-label="One frame in hex"
           aria-keyshortcuts="c"
         />
-        <button type="button" className="lk-btn lk-go" disabled={!canAsk} onClick={() => void ask()}>
+        <Button size="xs" variant="primary" disabled={!canAsk} onClick={() => void ask()}>
           ask  Enter
-        </button>
+        </Button>
       </p>
       <p className={`ex-line co-why ${off ? "t-warn" : typed ? "ex-dim" : !parsed.ok ? "t-warn" : verdict?.allowed ? "ex-dim" : "t-alert"}`} role="status">
         {off ? `console off: ${off}` : typed ? `one frame, at most ${MAX_FRAME} bytes, one every ${COMPOSE_GAP_MS} ms. Reads only: 19  22  3E  10 01  OBD 01 02 03 07 09 0A` : !parsed.ok ? parsed.why : verdict?.allowed ? `reads: ${verdict.reads}` : `refused: ${verdict?.why}`}

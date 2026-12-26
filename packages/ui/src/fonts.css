@@ -15,3 +15,14 @@
   src: url("./fonts/roboto-mono-latin-wght-normal.woff2") format("woff2-variations");
   src: url("./fonts/roboto-mono-latin-wght-normal.woff2") format("woff2") tech(variations);
 }
+/* A stand-in sized to match Inter, so text does not reflow when the real font arrives. It reads a font already on the computer; nothing is downloaded. */
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 100 900;
+  src: local("Arial");
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}

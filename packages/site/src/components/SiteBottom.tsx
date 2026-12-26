@@ -6,6 +6,8 @@ export function SiteBottom() {
     <SiteFooter>
       <ul className="foot-links">
         <li><a href={REPO}>GitHub</a></li>
+        <li><a href="/#cars">Cars</a></li>
+        <li><a href="/#faq">FAQ</a></li>
         <li><a href="/blog/">Blog</a></li>
         <li><a href="/download/">Mac app</a></li>
         <li><a href="/changelog/">Patch notes</a></li>

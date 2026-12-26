@@ -11,7 +11,7 @@ function subscribeReduced(cb: () => void) {
 }
 
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(QUERY).matches, () => false);
+  return useSyncExternalStore(subscribeReduced, () => document.documentElement.getAttribute("data-motion") === "reduce" || window.matchMedia(QUERY).matches, () => false);
 }
 
 /** True once (or while, with once=false) the element is on screen. */

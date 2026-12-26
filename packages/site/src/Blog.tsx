@@ -5,6 +5,8 @@ import { followHash } from "./lib/focus.ts";
 import { AUTHORS, BLOG_LEDE, DISCLOSURE, HOST, PAGE_SIZE, STANCE_NOTES, TYPES, fmtDate, pages, postPath, route, typeSlug, type BuiltPost, type Route } from "./lib/newsroom.ts";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
+import { Crumbs } from "./components/Crumbs.tsx";
+import "./reading.css";
 import "./blog.css";
 
 const names = (p: BuiltPost) => p.authors.map((a) => AUTHORS[a]!.name).join(" and ");
@@ -63,6 +65,7 @@ function List({ at }: { at: Extract<Route, { kind: "list" }> }) {
   const pageHref = (n: number) => (n === 1 ? "/blog/" : `/blog/page/${n}/`);
   return (
     <>
+      <Crumbs trail={[{ label: "Home", href: "/" }, { label: "Blog", href: author || at.tag ? "/blog/" : undefined }, ...(author ? [{ label: author.name }] : at.tag ? [{ label: `Tagged ${at.tag}` }] : [])]} />
       <h1>{author ? author.name : at.tag ? `Tagged ${at.tag}` : "Blog"}</h1>
       <p className="nr-lede">{author ? `${author.role}. Posts by ${author.name}.` : BLOG_LEDE}</p>
       <nav className="nr-filters" aria-label="Blog categories">
@@ -124,9 +127,13 @@ function Article({ post }: { post: BuiltPost }) {
   const related = [...POSTS.filter((p) => p.slug !== post.slug)]
     .sort((a, b) => Number(post.related.includes(b.slug)) - Number(post.related.includes(a.slug)) || shared(b) - shared(a))
     .slice(0, 3);
+  const idx = POSTS.findIndex((p) => p.slug === post.slug);
+  const newer = idx > 0 ? POSTS[idx - 1] : undefined;
+  const older = idx >= 0 ? POSTS[idx + 1] : undefined;
   return (
     <>
       <div className="nr-progress" ref={bar} aria-hidden="true" />
+      <Crumbs trail={[{ label: "Home", href: "/" }, { label: "Blog", href: "/blog/" }, { label: post.title }]} />
       <article ref={body}>
         {post.status !== "published" && <p className="nr-banner">Draft, not public. It shows on this computer only.</p>}
         <header className="nr-head">
@@ -170,8 +177,14 @@ function Article({ post }: { post: BuiltPost }) {
           </div>
         </footer>
       </article>
+      {(newer || older) && (
+        <nav className="nr-adjacent rv" aria-label="More posts">
+          {newer ? <a href={postPath(newer.slug)} rel="prev"><small>Newer post</small><strong>{newer.title}</strong></a> : <span />}
+          {older && <a href={postPath(older.slug)} rel="next"><small>Older post</small><strong>{older.title}</strong></a>}
+        </nav>
+      )}
       {related.length > 0 && (
-        <section className="nr-related" aria-labelledby="more">
+        <section className="nr-related rv" aria-labelledby="more">
           <h2 id="more">Related posts</h2>
           <ul className="nr-grid">{related.map((p) => <Card key={p.slug} post={p} level={3} />)}</ul>
         </section>

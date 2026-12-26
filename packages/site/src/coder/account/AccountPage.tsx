@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Icon, toast, useSharedPill } from "@opendiag/ui";
+import { Button, Icon, toast, useSharedPill } from "@opendiag/ui";
 import { AuthFlow, type Step } from "./AuthFlow.tsx";
 import { CarImage } from "../../components/CarImage.tsx";
 import { download } from "../../lib/download.ts";
@@ -125,7 +125,7 @@ function Result({ said }: { said: Said | undefined }) {
 }
 
 function Act({ children, onClick, busy, kind = "secondary", label }: { children: ReactNode; onClick: () => void; busy?: boolean; kind?: "primary" | "secondary" | "danger"; label?: string }) {
-  return <button type="button" className={`ui-btn ui-btn-${kind} ui-btn-md`} aria-busy={busy || undefined} aria-label={label} onClick={onClick}>{children}</button>;
+  return <Button variant={kind} aria-busy={busy || undefined} aria-label={label} onClick={onClick}>{children}</Button>;
 }
 
 /** Label, value, one action. Anything the action opens goes underneath. */
@@ -160,7 +160,7 @@ function Reveal({ label, value, open: word, name, kind, children, onClose }: {
   const show = () => { window.clearTimeout(timer.current); setState("open"); };
   return (
     <Row label={label} value={value} action={
-      <button ref={trigger} type="button" className={`ui-btn ui-btn-${kind ?? "secondary"} ui-btn-md`} aria-expanded={state === "open"} aria-label={name} onClick={state === "open" ? close : show}>{word}</button>
+      <Button variant={kind ?? "secondary"} ref={trigger} aria-expanded={state === "open"} aria-label={name} onClick={state === "open" ? close : show}>{word}</Button>
     }>
       {state !== "shut" && (
         <div ref={panel} className="acc-reveal" role="group" aria-label={name ?? label} data-closing={state === "closing" || undefined} onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
@@ -193,7 +193,7 @@ function ChangeEmail({ email, close }: { email: string; close: () => void }) {
         <input className="ui-input" type="email" autoComplete="email" spellCheck={false} autoCapitalize="none" maxLength={254} value={next} aria-invalid={act.said && !act.said.ok ? true : undefined} onChange={(e) => { setNext(e.target.value); act.clear(); }} />
       </label>
       <div className="acc-actions">
-        <button type="submit" className="ui-btn ui-btn-primary ui-btn-md" aria-busy={act.busy || undefined}>{act.busy ? "Sending" : "Send links"}</button>
+        <Button variant="primary" type="submit" aria-busy={act.busy || undefined}>{act.busy ? "Sending" : "Send links"}</Button>
         <Act onClick={close}>Close</Act>
       </div>
       <Result said={act.said} />
@@ -223,7 +223,7 @@ function DeleteAccount({ close }: { close: () => void }) {
         <input className="ui-input" autoComplete="off" spellCheck={false} autoCapitalize="characters" value={word} aria-invalid={act.said ? true : undefined} onChange={(e) => { setWord(e.target.value); act.clear(); }} />
       </label>
       <div className="acc-actions">
-        <button type="submit" className="ui-btn ui-btn-danger ui-btn-md" aria-busy={act.busy || undefined}>Delete my account</button>
+        <Button variant="danger" type="submit" aria-busy={act.busy || undefined}>Delete my account</Button>
         <Act onClick={close}>Keep it</Act>
       </div>
       <Result said={act.said} />
@@ -249,7 +249,7 @@ function Cars({ account, cars, onManage }: { account: Account; cars: readonly Ve
           <span className="acc-empty-icon" aria-hidden><Icon name="car" size={48} /></span>
           <h3>No cars yet</h3>
           <p>A car is added to your account after its VIN is read over OBD.</p>
-          <a className="ui-btn ui-btn-primary ui-btn-lg" href="#connect">Connect a car</a>
+          <Button variant="primary" size="lg" href="#connect">Connect a car</Button>
         </div>
       ) : (
         <>
@@ -278,8 +278,8 @@ function Cars({ account, cars, onManage }: { account: Account; cars: readonly Ve
                     </Reveal>
                   ) : (
                     <div className="acc-actions">
-                      <a className="ui-btn ui-btn-secondary ui-btn-md" href="#connect" aria-label={`Connect ${carName(c)}`}>Connect</a>
-                      <a className="ui-btn ui-btn-tertiary ui-btn-md" href="#overview" aria-label={`Manage ${carName(c)} on Overview`} onClick={() => onManage(c.id)}>Manage</a>
+                      <Button variant="secondary" href="#connect" aria-label={`Connect ${carName(c)}`}>Connect</Button>
+                      <Button variant="tertiary" href="#overview" aria-label={`Manage ${carName(c)} on Overview`} onClick={() => onManage(c.id)}>Manage</Button>
                     </div>
                   )}
                 </li>
@@ -287,7 +287,7 @@ function Cars({ account, cars, onManage }: { account: Account; cars: readonly Ve
             })}
           </ul>
           <div className="acc-foot">
-            <a className="ui-btn ui-btn-primary ui-btn-md" href="#connect">Connect a car</a>
+            <Button variant="primary" href="#connect">Connect a car</Button>
             <a className="acc-link" href="/credits/">Photo credits</a>
           </div>
         </>

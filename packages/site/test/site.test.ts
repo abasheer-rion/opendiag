@@ -75,7 +75,9 @@ test("site: fonts come from the UI library, self-hosted, open-licensed, with the
     assert.ok(existsSync(rel(`../../ui/src/fonts/${n}`)), n);
   }
   const faces = readFileSync(rel("../../ui/src/fonts.css"), "utf8");
-  assert.equal([...faces.matchAll(/@font-face/g)].length, 2);
+  assert.equal([...faces.matchAll(/@font-face/g)].length, 3, "Inter, Roboto Mono and the local stand-in sized like Inter");
+  assert.match(faces, /font-family: "Inter Fallback";[^}]*src: local\("Arial"\);[^}]*size-adjust: 107\.4%/);
+  assert.match(readFileSync(rel("../../ui/src/tokens.css"), "utf8"), /--font-text: "Inter", "Inter Fallback", system-ui/);
   assert.doesNotMatch(faces, /https?:/);
   for (const f of ["site.css", "../../ui/src/tokens.css", "../../ui/src/ui.css"]) {
     const css = readFileSync(rel(`../src/${f}`), "utf8");
