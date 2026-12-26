@@ -2,7 +2,7 @@
 // the frame log along the bottom. Look only. It reads through the Pro bridge and starts nothing.
 import type { ComponentProps, KeyboardEvent as RKeyEvent, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Icon, toast } from "@opendiag/ui";
+import { Button, Icon, toast } from "@opendiag/ui";
 import type { LogEntry, LogReply, ProApi, Status, Vehicle } from "../bridge.ts";
 import { isStopKey, safeModeStrip, STOP_KEYS } from "../safe-mode.ts";
 import { ignoreTarget, HELP_KEYS, mapKey } from "./keys.ts";
@@ -81,10 +81,10 @@ function SafeSeg({ api, status, statusAt, onChanged }: { api: ProApi; status?: S
       <Icon name={v.icon} size={14} />
       <span className="ex-safe-label">{v.label}</span>
       {v.button ? (
-        <button type="button" className="ex-stop" disabled={v.button.disabled} aria-keyshortcuts={STOP_KEYS} title={`Stop writing now (${STOP_KEYS})`} onClick={() => void stop()}>
+        <Button variant="danger" size="xs" className="ex-stop" disabled={v.button.disabled} aria-keyshortcuts={STOP_KEYS} title={`Stop writing now (${STOP_KEYS})`} onClick={() => void stop()}>
           <Icon name="stop" size={12} />
           {v.button.label}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -228,15 +228,15 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
         </span>
         <ModeSwitch mode="expert" onChange={(m) => m === "simple" && onSimple()} off={switchOff(status)} />
         <SafeSeg api={api} {...(status ? { status } : {})} statusAt={statusAt} onChanged={onChanged} />
-        <button type="button" className="ex-btn ex-help" onClick={() => dispatch({ t: "palette" })} aria-keyshortcuts="Control+K" title="Jump to a module, a value or a fault code (Ctrl+K)">
+        <Button size="xs" className="ex-help" onClick={() => dispatch({ t: "palette" })} aria-keyshortcuts="Control+K" title="Jump to a module, a value or a fault code (Ctrl+K)">
           Commands
-        </button>
-        <button type="button" className="ex-btn" onClick={() => dispatch({ t: "help" })} aria-keyshortcuts="?" title="Every key (?)">
+        </Button>
+        <Button size="xs" onClick={() => dispatch({ t: "help" })} aria-keyshortcuts="?" title="Every key (?)">
           Keys
-        </button>
-        <button type="button" className="ex-btn" aria-expanded={showUpdates} aria-controls="ex-updates" onClick={() => setShowUpdates((v) => !v)} title="Settings: check for updates">
+        </Button>
+        <Button size="xs" aria-expanded={showUpdates} aria-controls="ex-updates" onClick={() => setShowUpdates((v) => !v)} title="Settings: check for updates">
           Settings
-        </button>
+        </Button>
       </header>
       {showUpdates && (
         <section id="ex-updates" className="ex-update" aria-label="Updates">

@@ -44,13 +44,14 @@ button { font: inherit; color: inherit; }
 /* Buttons */
 /* One button language (the Parity buttons, in OpenDiag's own colours): 10px corners, 550 weight, a 1px edge, a small press scale.
    Variants: primary (also cta) is the amber fill, secondary (also ghost, outline) is the edged one, tertiary (also quiet) is plain text,
-   link is underlined text, danger is the red edged one. Sizes sm 34, md 40, lg 46; on phones every size is 44 tall. */
+   link is underlined text, danger is the red edged one. Sizes xs 28 (dense tools), sm 34, md 40, lg 46; on phones every size is 44 tall. */
 .ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid transparent; border-radius: var(--radius-lg); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-button); line-height: var(--lh-xs); white-space: nowrap; cursor: pointer; text-decoration: none; transition: transform var(--dur-hover) var(--ease-out); }
 .ui-btn:hover { text-decoration: none; }
 .ui-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(var(--btn-press-scale)); }
 .ui-btn:focus-visible, .ui-iconbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: .4; cursor: default; pointer-events: none; }
 .ui-btn.is-loading { cursor: progress; }
+.ui-btn-xs { min-height: 28px; padding: 0 var(--space-3); font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .ui-btn-sm { min-height: 34px; padding: 0 var(--space-3); font-size: var(--fs-nav); }
 .ui-btn-md { min-height: 40px; padding: 0 var(--space-4); }
 .ui-btn-lg { min-height: 46px; padding: 0 var(--space-5); }
@@ -69,7 +70,7 @@ button { font: inherit; color: inherit; }
 .ui-btn-danger { background: transparent; border-color: var(--alert); color: var(--alert); }
 .ui-btn-danger:hover { background: var(--hover); }
 @media (max-width: 860px) { .ui-site-links a { min-height: 44px; } }
-@media (max-width: 760px) { .ui-btn-sm, .ui-btn-md, .ui-btn-lg { min-height: 44px; } .ui-btn-link { min-height: 44px; } }
+@media (max-width: 760px) { .ui-btn-xs, .ui-btn-sm, .ui-btn-md, .ui-btn-lg { min-height: 44px; } .ui-btn-link { min-height: 44px; } }
 .ui-btn-group { display: inline-flex; flex-wrap: wrap; gap: var(--space-3); }
 .ui-spinner { width: 12px; height: 12px; border-radius: var(--radius-round); border: 2px solid currentColor; border-right-color: transparent; animation: ui-spin var(--dur-loop) var(--ease-in-out) infinite; }
 .ui-iconbtn { display: inline-grid; place-items: center; width: var(--ui-size); height: var(--ui-size); border: 0; padding: 0; border-radius: var(--radius-sm); color: var(--text-2); cursor: pointer; text-decoration: none; transition: transform var(--dur-press) var(--ease-out); }
@@ -80,8 +81,6 @@ button { font: inherit; color: inherit; }
 .ui-iconbtn.on { color: var(--accent-text); }
 .ui-icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-2); cursor: pointer; }
 .ui-icon-btn:hover { background: var(--hover); color: var(--text); text-decoration: none; }
-.ui-linkbtn { border: 0; background: none; padding: 0 var(--space-1); color: var(--link); font: inherit; font-size: var(--fs-md); cursor: pointer; }
-.ui-linkbtn:hover { text-decoration: underline; }
 
 /* Inputs */
 .ui-input { height: var(--control-h); width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border-2); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-md); }

@@ -170,7 +170,7 @@ function Data() {
         title="Erase this browser's data?"
         footer={
           <>
-            <button type="button" id="set-keep" className="ui-btn ui-btn-secondary ui-btn-md" onClick={() => setAsking(false)}>Keep it</button>
+            <Button variant="secondary" id="set-keep" onClick={() => setAsking(false)}>Keep it</Button>
             <Button variant="danger" disabled={busy} onClick={() => void wipe()}>Erase everything</Button>
           </>
         }
