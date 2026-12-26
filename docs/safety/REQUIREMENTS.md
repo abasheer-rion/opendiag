@@ -1390,6 +1390,7 @@ The app shall: A log session shall be filed in the car history as a note with a 
   - `packages/desktop/test/pro-logging.test.ts::[SR-133] the logging channels are on the fixed list, named plainly, and take only what they should`
   - `packages/desktop/test/pro-logging.test.ts::[SR-133] a log folder on disk is private, only appended to, and a half-made file never has the final name`
   - `packages/desktop/test/pro-logging.test.ts::[SR-133] the car history keeps a pointer to the file, not the readings`
+
 ### SR-134 (reliability, tested)
 
 The app shall: Every outcome of an exchange with a car shall be classified into one closed list of classes (refusal codes 0x00 to 0xFF, timeouts, no reply, cut, damaged, overlong and wrong-checksum frames, ISO-TP errors, duplicate or out-of-order replies, adapter loss, bus off, low voltage, module restart, tester present lapse, unknown) with a kind, a retry rule, a limit and plain words. Anything unknown is permanent and never asked again. Classifying never throws.

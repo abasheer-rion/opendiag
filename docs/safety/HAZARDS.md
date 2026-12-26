@@ -719,6 +719,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-132 (see REQUIREMENTS.md).
 - Residual risk: Results are the measured numbers and the readings that broke the limit, end with a line that it is not a diagnosis, and unverified limits are marked as guesses.
 - Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
 ### H-072 A write is sent again by a retry rule, without checking the module
 
 - Severity: S1. Status: mitigated-unproven.
