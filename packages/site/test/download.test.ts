@@ -81,3 +81,22 @@ test("download: its styles use tokens only, no hex colours and no animation", ()
   assert.ok(block.length > 100);
   assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|animation|transition|linear/i);
 });
+
+test("download: beta.1 stays reachable as the previous version, and the page lists what is new", async () => {
+  const { html } = await drawn();
+  const { PREVIOUS } = await import("../src/data/previous-download.ts");
+  assert.notEqual(PREVIOUS.version, DOWNLOAD.version);
+  assert.equal(PREVIOUS.url, `https://github.com/abasheer-rion/opendiag/releases/download/${PREVIOUS.tag}/${PREVIOUS.file}`);
+  assert.ok(html.includes(`href="${PREVIOUS.url}"`) && html.includes(PREVIOUS.sha256), "previous version link and checksum");
+  for (const must of ["Previous version", "History", "Backup", "mechanic guide", "Still unsigned"]) assert.ok(html.includes(must), must);
+});
+
+test("download: the mechanic guide is said to live on the website (it is not inside the Mac app) and links to the real entry", async () => {
+  const { html } = await drawn();
+  const { GUIDES } = await import("../src/coder/library/guides.ts");
+  assert.ok(GUIDES.some((g) => g.id === "history-and-backup"), "the guide exists");
+  assert.ok(html.includes('href="https://opendiag.endyland.com/coder/#library/guide/history-and-backup"'), "guide link");
+  assert.ok(html.includes("The Mac app does not contain it"), "says where it is not");
+  assert.doesNotMatch(html, /in the app under Library/i);
+  assert.doesNotMatch(read("../src/legal/changelog.ts"), /guide in the app's Library/);
+});
