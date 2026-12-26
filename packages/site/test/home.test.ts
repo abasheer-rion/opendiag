@@ -162,52 +162,61 @@ test("showcase css: tokens only, a fixed shape, opacity and transform only, 300m
   assert.ok(tabs.indexOf('role="tablist"') < tabs.indexOf('className="mw"'), "and the window is last, so on a phone it is below the tabs");
 });
 
-test("header: logo mark, spaced wordmark, three links, a quiet Sign in and one filled button", async () => {
+test("header: logo mark, spaced wordmark, three links, a quiet Sign in and one filled button, as floating groups", async () => {
   const html = await ssr("/src/components/SiteTop.tsx", (m) => renderToStaticMarkup(createElement(m.SiteTop as () => null)));
   assert.match(html, /ui-org-mark/);
   assert.equal([...html.matchAll(/<nav class="ui-site-links"[^>]*>([\s\S]*?)<\/nav>/g)][0]![1]!.match(/<a /g)!.length, 3);
   assert.equal(html.match(/ui-btn-cta/g)?.length, 1);
   assert.match(html, /ui-btn-quiet[^>]*>(<span>)?Sign in/);
-  assert.ok(read("../src/site.css").includes(".ui-site-head .ui-org-name { font-size: var(--fs-xs); letter-spacing: .2em; text-transform: uppercase; }"));
+  assert.match(html, /ui-corner ui-corner-logo/);
+  assert.match(html, /ui-corner ui-corner-nav/);
+  const ui = read("../../ui/src/ui.css");
+  assert.match(ui, /\.ui-site-head \.ui-org-name \{[^}]*letter-spacing: \.16em; text-transform: uppercase/);
+  assert.match(ui, /\.ui-corner\.away \{ opacity: 0; pointer-events: none; transform: translateY\(-8px\); \}/);
 });
 
-test("buttons: every marketing state clears AA (4.5:1 for text, 3:1 for outlines and the focus ring)", () => {
+test("buttons: every state clears AA (4.5:1 for text, 3:1 for outlines and the focus ring)", () => {
   const bg = hex("--bg"), canvas = hex("--canvas");
-  const cta = hex("--cta"), hover = hex("--cta-hover"), onCta = hex("--on-cta");
+  const accent = hex("--brand-accent"), hover = hex("--brand-accent-hover"), press = hex("--brand-accent-press"), ink = hex("--brand-accent-ink");
   const states: [string, string, string, number][] = [
-    ["cta", onCta, cta, 4.5], ["cta hover and press", onCta, hover, 4.5],
-    ["ghost", hex("--text"), bg, 4.5], ["ghost hover", hex("--text"), hex("--hover"), 4.5],
-    ["ghost outline", hex("--border-2"), bg, 1.5], ["ghost outline hover", hex("--axis"), bg, 2.5],
+    ["primary", ink, accent, 4.5], ["primary hover", ink, hover, 4.5], ["primary pressed", ink, press, 4.5],
+    ["secondary", hex("--text"), bg, 4.5], ["secondary hover", hex("--text"), hex("--hover"), 4.5],
+    ["secondary outline", hex("--border-2"), bg, 1.5], ["secondary outline hover", hex("--axis"), bg, 2.5],
     ["link", hex("--text"), bg, 4.5], ["link rule", hex("--axis"), bg, 2.5],
     ["quiet", hex("--text-2"), canvas, 4.5], ["quiet hover", hex("--text"), hex("--hover"), 4.5],
-    ["focus ring on the page", hex("--focus"), bg, 3], ["focus ring on the filled button", hex("--focus"), cta, 1.5],
+    ["danger", hex("--alert"), bg, 4.5],
+    ["focus ring on the page", hex("--focus"), bg, 3], ["focus ring next to the filled button", hex("--focus"), bg, 3],
+    ["amber link text", hex("--brand-accent-hover"), bg, 4.5],
   ];
   for (const [name, fg, back, min] of states) assert.ok(ratio(fg, back) >= min, `${name}: ${ratio(fg, back).toFixed(2)}`);
   assert.ok(ratio(hex("--muted"), bg) >= 4.5, "the small line under the buttons");
   assert.ok(ratio(hex("--text-2"), bg) >= 4.5, "the paragraph under the headline");
+  // The brand amber must stay visibly apart from the status warn colour.
+  const hue = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const d = mx - mn; const x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (x * 60 + 360) % 360; };
+  assert.ok(hue(accent) - hue(hex("--warn")) >= 8, "brand amber is not the warn colour");
 });
 
-test("buttons: the new set lives in the shared library, press scale and focus ring included, and the old set is untouched", () => {
+test("buttons: the one set lives in the shared library, press scale and focus ring included", () => {
   const ui = read("../../ui/src/ui.css");
   const btn = read("../../ui/src/buttons.tsx");
-  for (const v of ["cta", "ghost", "link", "quiet"]) { assert.match(ui, new RegExp(`\\.ui-btn-${v} \\{`)); assert.match(btn, new RegExp(`"${v}"`)); }
-  assert.match(ui, /\.ui-btn:active:not\(:disabled\):not\(\[aria-disabled="true"\]\) \{ transform: scale\(var\(--press-scale\)\); \}/);
-  assert.match(ui, /:is\(\.ui-btn-cta, \.ui-btn-ghost, \.ui-btn-link, \.ui-btn-quiet\):focus-visible \{ outline: 2px solid var\(--focus\)/);
+  for (const v of ["primary", "cta", "ghost", "link", "quiet"]) { assert.match(ui, new RegExp(`\\.ui-btn-${v}[ ,:{]`)); assert.match(btn, new RegExp(`"${v}"`)); }
+  assert.match(ui, /\.ui-btn:active:not\(:disabled\):not\(\[aria-disabled="true"\]\) \{ transform: scale\(var\(--btn-press-scale\)\); \}/);
+  assert.match(ui, /\.ui-btn:focus-visible[^{]*\{ outline: 2px solid var\(--focus\)/);
   assert.match(ui, /\.ui-btn:disabled, \.ui-btn\[aria-disabled="true"\]/);
+  assert.match(ui, /\.ui-btn-primary, \.ui-btn-cta \{ background: var\(--brand-accent\)/);
   assert.match(btn, /aria-busy=\{loading \|\| undefined\}/);
-  assert.match(ui, /\.ui-btn-primary \{ background: var\(--accent\); color: var\(--on-accent\); \}/);
   assert.doesNotMatch(ui, /#[0-9a-f]{3,8}\b/i, "no hex colours outside the token file");
 });
 
 test("home css: tokens only, nothing animated but opacity and transform, no hex, no inline style anywhere on the home page", () => {
   const css = read("../src/site.css");
-  const home = css.slice(css.indexOf("/* Home: left-aligned"), css.indexOf("/* 44px targets in the header. */"));
+  const home = css.slice(css.indexOf("/* Home: left-aligned"), css.indexOf("/* Privacy, terms"));
   assert.ok(home.length > 1000);
   assert.doesNotMatch(home, /#[0-9a-f]{3,8}\b/i, "no hex colours");
   assert.doesNotMatch(home, /\blinear\b/);
   assert.doesNotMatch(home, /transition:[^;]*\b(width|height|top|left|right|bottom|margin|padding|background|color)\b/);
   assert.doesNotMatch(css, /sf-|signal-field/, "the old line picture is gone");
-  assert.match(css, /\.ui-btn-primary \{ background: var\(--cta\); color: var\(--on-cta\);/, "the web app's solid buttons share the call to action");
+  assert.doesNotMatch(css, /\.ui-btn-\w+ \{/, "no button styles of the site's own: the library is the single source");
   assert.doesNotMatch(read("../src/components/Showcase.tsx") + read("../src/App.tsx"), /style=\{/);
 });
 

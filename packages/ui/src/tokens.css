@@ -6,8 +6,8 @@
    - series-1..8 are categorical, assigned in order, by index, never by meaning.
    - There is no good/bad colour. A change carries a sign (+ or U+2212) and an arrow; colour never carries it alone.
    - warn and alert are fault severities. They always travel with a word or an icon.
-   - accent is the primary action and is neutral. accent-text is the restrained blue for links, focus and selected states.
-   - brand (yellow) is for the logo only. Shapes are rounded rectangles: 6-8px controls, 10-12px cards. radius-round is for knobs, dots and the avatar.
+   - accent is the primary action (brand amber, dark ink on it). accent-text is the lighter amber for links, focus and selected states.
+   - brand-accent (amber) is the marketing and button accent; status colours are separate. Shapes are rounded rectangles: 6-8px controls, 10-12px cards. radius-round is for knobs, dots and the avatar.
    - Timings live here only. Component CSS reads them by variable. Only transform, opacity and clip-path are animated. */
 
 :root {
@@ -31,29 +31,35 @@
   --text-body: #dedede;
   --text-2: #adadad;
   --muted: #979797;
-  --on-accent: #141414;
+  --on-accent: var(--brand-accent-ink);
   --on-inverse: #181818;
   --inverse: #f5f5f5;
 
   /* The brand yellow: the logo and the favicon, nothing else. */
   --brand: #edb000;
   --on-brand: #1a1300;
-  /* Accent is the primary action: neutral, high contrast. */
-  --accent: #f0f0f0;
-  --accent-hover: #d6d6d6;
-  --accent-soft: #2a2a2a;
-  /* Where a colour is needed to show what is on, selected or clickable: a restrained blue. */
-  --accent-text: #85a3e8;
-  --link: #85a3e8;
-  --focus: #85a3e8;
-  --control-on: #4b70cc;
-  --on-control: #ffffff;
-  /* Marketing call to action: a solid blue-violet. White text on it is 5.1:1 (hover 6.2:1). Site buttons only; the app keeps the neutral accent. */
-  --cta: #5062dc;
-  --cta-hover: #4256c8;
-  --on-cta: #ffffff;
-  --glow: rgb(80 98 220 / 0.2);
-  --glow-soft: rgb(80 98 220 / 0.08);
+  /* Accent is the primary action: the brand amber. */
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --accent-soft: var(--brand-accent-wash);
+  /* Links, focus rings and selected marks use the lighter amber. */
+  --accent-text: var(--brand-accent-hover);
+  --link: var(--brand-accent-hover);
+  --focus: var(--brand-accent-hover);
+  --control-on: var(--brand-accent);
+  --on-control: var(--brand-accent-ink);
+  /* Brand accent: the warm amber of the logo tile, pushed a little towards orange so it never reads as the status warn colour.
+     Dark ink on it: 8.7:1 at rest, 10.5:1 on hover, 7.1:1 pressed. Used for primary buttons, links, focus and selected marks.
+     Green, yellow/orange and red stay reserved for status (ok, warn, fail). */
+  --brand-accent: #f5a00a;
+  --brand-accent-hover: #ffb52e;
+  --brand-accent-press: #e08f00;
+  --brand-accent-ink: #1a1300;
+  --brand-glow: rgb(245 160 10 / 0.1);
+  --brand-glow-soft: rgb(245 160 10 / 0.05);
+  --brand-accent-wash: rgb(245 160 10 / 0.12);
+
+  --bar-glass: rgb(24 24 24 / 0.72); --bar-blur: 14px;
 
   /* Status (always with a word or icon) */
   --warn: #f08c4b;
@@ -79,7 +85,7 @@
   /* Type scale */
   --fs-xs: 13px; --fs-sm: 15px; --fs-nav: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 32px; --fs-3xl: 44px; --fs-hero: 60px;
   --lh-xs: 20px; --lh-sm: 24px; --lh-md: 24px; --lh-lg: 28px; --lh-xl: 30px; --lh-2xl: 40px; --lh-3xl: 52px; --lh-hero: 64px;
-  --fw-regular: 400; --fw-medium: 480; --fw-bold: 530; --fw-display: 650;
+  --fw-regular: 400; --fw-medium: 480; --fw-bold: 530; --fw-display: 650; --fw-button: 550;
 
   /* Space and radius (Parity) */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
@@ -92,16 +98,16 @@
 
   /* Motion. Press 150ms at .97, enter 250ms, exit 80% of enter, stagger 30ms. */
   --dur-1: 100ms; --dur-2: 160ms; --dur-3: 250ms; --dur-4: 300ms;
-  --dur-press: 150ms; --dur-enter: 250ms; --dur-exit: 200ms; --dur-screen: 250ms; --dur-loop: 900ms; --dur-pop-out: 128ms;
+  --dur-press: 150ms; --dur-hover: 160ms; --dur-enter: 250ms; --dur-exit: 200ms; --dur-screen: 250ms; --dur-loop: 900ms; --dur-pop-out: 128ms;
   --stagger: 30ms;
-  --press-scale: .97; --pop-scale: .95;
+  --press-scale: .97; --btn-press-scale: .985; --pop-scale: .95;
   --ease-out: cubic-bezier(0, 0, .2, 1);
   --ease-in-out: cubic-bezier(.2, .4, .2, 1);
   --ease-spring: cubic-bezier(.2, .9, .25, 1);
   --ease-fade: cubic-bezier(.35, 0, .5, 1);
 
   /* Layout (Parity) */
-  --side-w: 192px; --topbar-h: 56px; --control-h: 44px; --row-h: 48px; --content-w: 968px; --content-wide: 1440px;
+  --side-w: 192px; --topbar-h: 56px; --site-head-h: 72px; --control-h: 44px; --row-h: 48px; --content-w: 968px; --content-wide: 1440px;
 
   /* Set from script by the components (never inline style attributes). Defaults only. */
   --ui-w: 0; --ui-m: 0; --ui-width: 100%; --ui-x: 0px; --ui-y: 0px; --ui-left: 0px; --ui-top: 0px; --ui-origin: center;

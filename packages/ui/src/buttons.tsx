@@ -1,22 +1,23 @@
 // Buttons. One primary per view; everything else is quiet. A button with `href` renders a link.
-// Press feedback is a .97 scale over 150ms (see ui.css).
-import type { ReactNode } from "react";
+// The look is the Parity button: 10px corners, 550 weight, a small press scale (see ui.css).
+import type { ComponentPropsWithoutRef, ReactNode, Ref } from "react";
 import { Icon } from "./icons";
 import { Vx } from "./vars";
 
-/** cta, ghost, link and quiet are the marketing set (solid blue-violet, outline, underlined text, plain text). The rest are the app's. */
+/** One set, from the Parity buttons. primary (alias cta) is the amber fill, secondary (aliases ghost, outline) the edged one, tertiary (alias quiet) plain text, link underlined text, danger the red edged one. */
 export type ButtonVariant = "primary" | "secondary" | "tertiary" | "outline" | "danger" | "cta" | "ghost" | "link" | "quiet";
 export type ButtonSize = "sm" | "md" | "lg";
 
-export interface ButtonProps {
+interface Own {
   variant?: ButtonVariant; size?: ButtonSize; icon?: string; iconRight?: string; full?: boolean; loading?: boolean;
-  className?: string; children?: ReactNode; title?: string; href?: string; onClick?: () => void; disabled?: boolean;
-  type?: "button" | "submit"; "aria-label"?: string; target?: string; download?: string;
+  className?: string; children?: ReactNode; href?: string; onClick?: () => void; type?: "button" | "submit"; target?: string; download?: string; rel?: string; ref?: Ref<HTMLButtonElement & HTMLAnchorElement>;
 }
+/** Everything else a button or a link takes (aria-*, data-*, id, title, disabled, target, download, onFocus, ...). */
+export type ButtonProps = Own & Omit<ComponentPropsWithoutRef<"button">, keyof Own | "style">;
 
-export function Button({ variant = "secondary", size = "md", icon, iconRight, full, loading, className = "", children, href, onClick, disabled, type = "button", title, ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "md", icon, iconRight, full, loading, className = "", children, href, onClick, disabled, type = "button", ...rest }: ButtonProps) {
   const cls = `ui-btn ui-btn-${variant} ui-btn-${size} ${full ? "ui-btn-full" : ""} ${loading ? "is-loading" : ""} ${className}`.replace(/\s+/g, " ").trim();
-  const px = size === "sm" ? 13 : 14;
+  const px = size === "sm" ? 14 : 16;
   const inner = (
     <>
       {loading ? <span className="ui-spinner" aria-hidden /> : icon && <Icon name={icon} size={px} />}
@@ -24,8 +25,8 @@ export function Button({ variant = "secondary", size = "md", icon, iconRight, fu
       {iconRight && <Icon name={iconRight} size={px} />}
     </>
   );
-  if (href) return <a className={cls} href={href} title={title} {...rest} aria-disabled={disabled || undefined} aria-busy={loading || undefined}>{inner}</a>;
-  return <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading || undefined} title={title} {...rest}>{inner}</button>;
+  if (href) return <a className={cls} href={href} {...(rest as object)} aria-disabled={disabled || undefined} aria-busy={loading || undefined}>{inner}</a>;
+  return <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>{inner}</button>;
 }
 
 /** A round icon-only button. Always needs a label. */

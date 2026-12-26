@@ -117,7 +117,7 @@ main:focus { outline: none; }
   .s-sec { padding-top: 56px; }
   .s-head h2 { font-size: var(--fs-xl); line-height: var(--lh-xl); }
   .ui-hero { padding: var(--space-8) var(--space-4) var(--space-6); }
-  .ui-site-head-in, .ui-site-foot { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .ui-site-foot { padding-left: var(--space-4); padding-right: var(--space-4); }
 }
 @media (max-width: 700px) {
   .home-hero { padding-top: 40px; }
@@ -143,7 +143,8 @@ main:focus { outline: none; }
 
 @media print {
   [data-rv] { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .ui-site-head { position: static; }
+  .ui-site-head { position: static; height: auto; }
+  .ui-corner { position: static; }
   .demo, .skip { display: none; }
   .ui-site-actions, .ui-site-menu, .ui-site-end { display: none; }
   .faq-panel { grid-template-rows: 1fr; opacity: 1; clip-path: none; }
@@ -194,7 +195,7 @@ main:focus { outline: none; }
 @media (max-width: 560px) { .car-stage { height: 260px; padding-inline: var(--space-2); } .car-float > img { max-height: 180px; } .cars-tbl .ui-table tr > :first-child { display: none; } .cars-tbl .ui-table tr > :nth-child(2) { padding-left: var(--space-4); } }
 
 /* Home: left-aligned, a big tight headline, one quiet paragraph, one clear button. */
-.home { overflow-x: clip; background: radial-gradient(ellipse 70% 520px at 72% 0, var(--glow), transparent 70%) no-repeat, radial-gradient(ellipse 50% 360px at 8% 0, var(--glow-soft), transparent 70%) no-repeat; }
+.home { overflow-x: clip; background: radial-gradient(ellipse 70% 520px at 72% 0, var(--brand-glow), transparent 70%) no-repeat, radial-gradient(ellipse 50% 360px at 8% 0, var(--brand-glow-soft), transparent 70%) no-repeat; }
 .home-hero { padding-top: 72px; padding-bottom: 0; }
 .home-hero-copy { display: grid; justify-items: start; gap: var(--space-5); max-width: 560px; }
 .home-hero h1 { margin: 0; font-size: clamp(36px, 5.4vw, 56px); line-height: 1.05; font-weight: var(--fw-display); letter-spacing: -0.04em; text-wrap: balance; }
@@ -232,15 +233,6 @@ main:focus { outline: none; }
 .home-faq details p { margin: 0 0 var(--space-4); color: var(--text-2); }
 @media (max-width: 700px) { .home-faq { grid-template-columns: 1fr; } .home-faq h2 { margin: 0; } }
 
-/* The header: a logo mark and a spaced wordmark on the left, three links, a quiet Sign in and a filled button. */
-.ui-site-head .ui-org-name { font-size: var(--fs-xs); letter-spacing: .2em; text-transform: uppercase; }
-.ui-site-links a { font-size: var(--fs-nav); font-weight: var(--fw-medium); border-radius: var(--radius-lg); }
-
-/* 44px targets in the header. */
-.ui-site-head .ui-btn, .ui-site-links a { min-height: 44px; }
-.ui-site-links a { display: inline-flex; align-items: center; }
-.ui-site-head .ui-icon-btn, .ui-site-head .ui-iconbtn { min-width: 44px; min-height: 44px; }
-.ui-site-head .ui-org-button { min-height: 44px; }
 
 /* Privacy, terms, accessibility and the 404 page. */
 .legal { padding-top: 56px; }
@@ -279,13 +271,7 @@ main:focus { outline: none; }
 .acct:hover { text-decoration: none; }
 .acct:active { transform: scale(var(--press-scale)); }
 .acct > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-round); background: var(--hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-2); font-weight: var(--fw-bold); }
-.ui-site-drawer-actions { flex-wrap: wrap; }
-@media (max-width: 860px) { .ui-site-end { margin-left: auto; } .ui-site-end + .ui-site-menu { margin-left: 0; } }
 
-/* The site and the web app share the marketing call to action: their solid buttons take the blue-violet. The Pro window loads only the library styles, so it keeps its own. */
-.ui-btn-primary { background: var(--cta); color: var(--on-cta); border-radius: var(--radius-lg); }
-.ui-btn-primary:hover { background: var(--cta-hover); }
-.ui-btn-primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 /* What it can and cannot do, and why we are building it. */
 .home-lead { max-width: 60ch; }
