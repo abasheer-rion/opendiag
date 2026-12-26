@@ -1,12 +1,13 @@
 {
  "version": 1,
- "note": "Counts and hashes of the recorded frame files used by the Rust spike. The frame files are not in git. Regenerate: node --expose-gc scripts/rs-record.ts all --out DIR. Same code and same seeds give the same hashes.",
+ "note": "Counts and hashes of the recorded frame files used by the Rust spike. The frame files are not in git. Regenerate: node --expose-gc scripts/rs-record.ts all --out DIR. Same code and same seeds give the same corpus sha256. The simulator file holds wall-clock readings from some scenarios, so only sha256_clock_zeroed is repeatable for it.",
  "node": "v26.5.0",
  "files": {
   "sim-frames.jsonl": {
-   "sha256": "ec04e3a8a11c76296f995d827a5da4d052bef8af681bbb2342b56bd6cbc7de74",
-   "bytes": 34832604,
-   "gzip_bytes": 751518,
+   "sha256": "d2750a1322764a04853696b8f8ac9fc3f18fe45398ce42f08f68c248a3a2fad6",
+   "sha256_clock_zeroed": "ff67bb6aa05843c5034e5167490b5fcd942c05b3124a7b0d137582b3217dc10e",
+   "bytes": 34824697,
+   "gzip_bytes": 745096,
    "frames": 371634,
    "accepted": 367328,
    "refused": 4306,
@@ -17,7 +18,7 @@
    "wire_frames_to_simulated_car": 183594,
    "scenarios_run": 58,
    "scenarios_with_frames": 58,
-   "seconds": 243,
+   "seconds": 171,
    "per_scenario": {
     "adapterSwapped": {
      "frames": 988,
@@ -370,12 +371,13 @@
    }
   },
   "corpus-frames.jsonl": {
-   "sha256": "6cde8f51dd4eb715bc467994f5ae4fa217949c5cfdc6d26a82869dc97de1eb25",
-   "bytes": 206055478,
-   "gzip_bytes": 14342074,
-   "frames": 1650413,
-   "accepted": 77819,
-   "refused": 1572594,
+   "sha256": "3382d5fe796f2fd7e030df968c353fa75e719fbc83d20ef0ff94daebc4a49775",
+   "sha256_clock_zeroed": "3fa828d80a14b709c0d584bddd9cc1b77e306ad2115a12475f8ba551b5747e6d",
+   "bytes": 325657488,
+   "gzip_bytes": 18103204,
+   "frames": 1694184,
+   "accepted": 81584,
+   "refused": 1612600,
    "seeds": {
     "two-byte": 219832320,
     "random-payload": 219840239,
@@ -387,7 +389,9 @@
     "forbidden-routine": 219887753,
     "writes": 219895672,
     "clear": 219903591,
-    "isotp": 219911510
+    "isotp": 219911510,
+    "clock-edge": 219919429,
+    "long-frames": 219927348
    },
    "grant_situations": [
     "safe",
@@ -436,20 +440,12 @@
     "forbidden-routine-31": 30672,
     "writes-2e": 206253,
     "clear-14": 21360,
-    "isotp-framed": 51968
+    "isotp-framed": 51968,
+    "clock-edge": 21020,
+    "long-frames": 5840,
+    "clear-bytes": 16911
    },
-   "seconds": 5
+   "seconds": 7
   }
- },
- "determinism": {
-  "corpus-frames.jsonl": "reproducible: two runs gave the same sha256",
-  "sim-frames.jsonl": "frame bytes, counts and decisions are the same on every run, but some scenarios stamp a real monotonic clock into the grants and the clock field (for example frameChaos), so the file hash changes from run to run. Counts and per-scenario numbers are stable. Two runs: 371,634 frames both times."
- },
- "frame_files_location": "outside git: /private/tmp/claude-501/s/423454222200/scratchpad/rs-frames/ (a scratch folder; copy it somewhere durable to keep it)",
- "toolchain": {
-  "rustup-init sha256 (verified against the .sha256 file from static.rust-lang.org)": "217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8",
-  "rust": "1.101.0",
-  "target": "wasm32-unknown-unknown",
-  "wasm-bindgen-cli": "0.2.131 (cargo install --locked)"
  }
 }

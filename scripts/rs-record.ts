@@ -64,6 +64,8 @@ class Sink {
   readonly path: string;
   readonly fd: number;
   readonly sha = createHash("sha256");
+  /** The same text with the clock numbers (`n`, `exp`) set to 0. Some simulator scenarios read the wall clock, so `sha` of a re-recording differs; this one does not. */
+  readonly shaClockZeroed = createHash("sha256");
   buf: string[] = [];
   lines = 0;
   frames = 0;
@@ -86,6 +88,7 @@ class Sink {
     const text = this.buf.join("\n") + "\n";
     this.buf = [];
     this.sha.update(text);
+    this.shaClockZeroed.update(text.replace(/"(n|exp)":[^,}]+/g, '"$1":0'));
     writeSync(this.fd, text);
   }
   grant(g: Grant | undefined): number {
@@ -141,6 +144,10 @@ class Sink {
     this.flush();
     closeSync(this.fd);
     return this.sha.digest("hex");
+  }
+  /** Call after close(). */
+  clockZeroedSha(): string {
+    return this.shaClockZeroed.digest("hex");
   }
 }
 
@@ -428,6 +435,66 @@ async function recordCorpus(out: string, seeds: Record<string, number>): Promise
       for (const p of payloads) emit(0x12, bytes(pci, ...p), m);
     }
   }
+  // Review additions: clock edges that the 16 situations do not reach, and frames far longer than the other groups.
+  group = "clock-edge";
+  {
+    const r = rng("clock-edge");
+    const sim = (exp: number): Grant => mkGrant(0x12, "sim-key", exp, BLOCKS);
+    const clr = (exp: number): Grant => mkGrant(0x12, "none", exp, [], [0x12, 0x40]);
+    const pairs: [number, number][] = [
+      [EXP, EXP - 1e-9], [EXP, 999.9999999999999], [EXP, 1000.0000000000001], [EXP, EXP + 0.5],
+      [Number.POSITIVE_INFINITY, 1e300], [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY], [Number.POSITIVE_INFINITY, Number.NaN],
+      [Number.NaN, 10], [Number.NaN, Number.NaN], [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY], [Number.NEGATIVE_INFINITY, 0],
+      [0, -0], [-0, 0], [0, -1], [5e-324, 0], [Number.MAX_VALUE, Number.MAX_VALUE], [Number.MAX_VALUE, Number.POSITIVE_INFINITY],
+    ];
+    for (const [exp, now] of pairs) {
+      for (const g of [sim(exp), clr(exp)]) {
+        const m = { name: "edge", grant: g, now };
+        for (const f of [
+          bytes(0x10, 0x03), bytes(0x27, 0x01), bytes(0x27, 0x02, 1, 2), bytes(0x14, 0xff, 0xff, 0xff), bytes(0x14, 0xff, 0xff, 0x33),
+          bytes(0x2e, 0x01, 0x00, 0x55), bytes(0x2e, 0x01, 0x00, 0x54), bytes(0x3e, 0x00), bytes(0x10, 0x01), bytes(0x22, 0xf1, 0x90),
+        ]) for (const t of [0x12, 0x40, 0x13]) emit(t, f, m);
+      }
+    }
+    for (let k = 0; k < 20000; k++) {
+      const exp = r.pick([EXP, Number.POSITIVE_INFINITY, Number.NaN, 0, -1, 1e15]);
+      const now = r.pick([EXP, EXP - 1, EXP + 1, 0, -0, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 1e15, 1e15 - 1]);
+      emit(pickTarget(r), bytes(r.pick([0x10, 0x14, 0x27, 0x2e, 0x3e, 0x22]), ...rb(r, r.int(0, 8))), { name: "edge", grant: r.chance(0.5) ? sim(exp) : clr(exp), now });
+    }
+  }
+  group = "long-frames";
+  {
+    const r = rng("long-frames");
+    for (const len of [41, 64, 255, 256, 257, 1024, 4095, 4096, 65535, 65536]) {
+      for (const sid of [0x01, 0x03, 0x10, 0x14, 0x22, 0x27, 0x2e, 0x31, 0x34, 0x36, 0x3e, 0x23]) {
+        for (const m of MODES) {
+          const d = new Uint8Array(len).fill(0xff);
+          d[0] = sid;
+          if (sid === 0x2e) { d[1] = 0x12; d[2] = 0x34; }
+          emit(0x12, d, m);
+          const z = new Uint8Array(len);
+          z[0] = sid;
+          emit(0x12, z, m);
+        }
+      }
+    }
+    for (let k = 0; k < 2000; k++) emit(0x12, rb(r, r.int(41, 3000)), r.pick(MODES));
+  }
+  // Found by a hand mutation of the Rust (the middle byte of a clear group read as the first): random clear frames almost never tell those apart.
+  group = "clear-bytes";
+  {
+    const S = [0x00, 0x01, 0x33, 0x7f, 0x80, 0xfe, 0xff];
+    const clearModes = MODES.filter((m) => m.name === "clear" || m.name === "both" || m.name === "clear-late");
+    for (const m of clearModes) for (const t of [0x12, 0x40, 0x13]) {
+      for (const a of S) for (const b of S) for (const c of S) emit(t, bytes(0x14, a, b, c), m);
+      // one byte takes every value while the other two stay at 0xff, then at 0x00
+      for (const fill of [0xff, 0x00]) for (let v = 0; v < 256; v++) {
+        emit(t, bytes(0x14, v, fill, fill), m);
+        emit(t, bytes(0x14, fill, v, fill), m);
+        emit(t, bytes(0x14, fill, fill, v), m);
+      }
+    }
+  }
   sink.flush();
   return { sink, groups };
 }
@@ -449,7 +516,7 @@ async function main(argv: string[]): Promise<number> {
   mkdirSync(out, { recursive: true });
   const mAt = argv.indexOf("--manifest");
   const manifestPath = mAt >= 0 ? resolve(argv[mAt + 1] ?? "") : join(root, "docs/design/rust-spike-manifest.json");
-  const manifest: Record<string, unknown> = { version: 1, note: "Counts and hashes of the recorded frame files used by the Rust spike. The frame files are not in git. Regenerate: node --expose-gc scripts/rs-record.ts all --out DIR. Same code and same seeds give the same hashes.", node: process.version };
+  const manifest: Record<string, unknown> = { version: 1, note: "Counts and hashes of the recorded frame files used by the Rust spike. The frame files are not in git. Regenerate: node --expose-gc scripts/rs-record.ts all --out DIR. Same code and same seeds give the same corpus sha256. The simulator file holds wall-clock readings from some scenarios, so only sha256_clock_zeroed is repeatable for it.", node: process.version };
   const files: Record<string, unknown> = {};
   if (what === "sim" || what === "all") {
     const t0 = Date.now();
@@ -458,6 +525,7 @@ async function main(argv: string[]): Promise<number> {
     const gz = await gzipSize(s.sink.path);
     files["sim-frames.jsonl"] = {
       sha256: sha,
+      sha256_clock_zeroed: s.sink.clockZeroedSha(),
       bytes: statSync(s.sink.path).size,
       gzip_bytes: gz,
       frames: s.sink.frames,
@@ -473,13 +541,18 @@ async function main(argv: string[]): Promise<number> {
     console.log(`sim: ${s.sink.frames} frames (link+wire), wire frames to the simulated car ${s.golden.wireFrames}, ${s.sink.path}`);
   }
   if (what === "corpus" || what === "all") {
-    const seeds = Object.fromEntries(["two-byte", "random-payload", "boundary-length", "forbidden-session", "forbidden-security", "forbidden-memory", "forbidden-transfer", "forbidden-routine", "writes", "clear", "isotp"].map((k, i) => [k, 0x0d1a6000 + i * 7919]));
+    // --seed-base N moves every seed, for a second independent run (default: the seeds in the committed manifest).
+    const sAt = argv.indexOf("--seed-base");
+    const seedBase = sAt >= 0 ? Number(argv[sAt + 1]) : 0x0d1a6000;
+    if (!Number.isInteger(seedBase) || seedBase < 0 || seedBase > 0x7fffffff - 100000) return console.error("rs-record: --seed-base needs a whole number from 0 to 2147383647"), 2;
+    const seeds = Object.fromEntries(["two-byte", "random-payload", "boundary-length", "forbidden-session", "forbidden-security", "forbidden-memory", "forbidden-transfer", "forbidden-routine", "writes", "clear", "isotp", "clock-edge", "long-frames"].map((k, i) => [k, seedBase + i * 7919]));
     const t0 = Date.now();
     const c = await recordCorpus(out, seeds);
     const sha = c.sink.close();
     const gz = await gzipSize(c.sink.path);
     files["corpus-frames.jsonl"] = {
       sha256: sha,
+      sha256_clock_zeroed: c.sink.clockZeroedSha(),
       bytes: statSync(c.sink.path).size,
       gzip_bytes: gz,
       frames: c.sink.frames,

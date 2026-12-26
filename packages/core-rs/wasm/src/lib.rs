@@ -33,6 +33,24 @@ pub fn plain_safe(target: f64, data: &[u8]) -> String {
     plain_of(decide(Frame { target, data }, &Mode::Safe))
 }
 
+/// A JavaScript number that is a whole number from 0 to `max`, or nothing. `4.9`, `-1`, `65536`, NaN and
+/// infinities are all nothing. The wasm-bindgen integer types would wrap or truncate them, and a wrapped
+/// number can make a grant cover a module or block that the TypeScript ceiling would refuse.
+fn whole(x: f64, max: f64) -> Option<f64> {
+    if x >= 0.0 && x <= max && x == (x as u64) as f64 {
+        Some(x)
+    } else {
+        None
+    }
+}
+
+fn exact_u16(x: f64, what: &str) -> Result<u16, JsError> {
+    match whole(x, 65535.0) {
+        Some(v) => Ok(v as u16),
+        None => Err(JsError::new(what)),
+    }
+}
+
 struct OwnedDid {
     did: u16,
     len: usize,
@@ -41,6 +59,8 @@ struct OwnedDid {
 }
 
 /// A grant the host built. The core never sends; this only answers questions about frames.
+/// Every number the host passes is checked to be exact. A number that is not exact makes the call throw
+/// and builds nothing: a grant that cannot be built cannot let a frame through.
 #[wasm_bindgen]
 pub struct ArmedGrant {
     target: u16,
@@ -52,23 +72,44 @@ pub struct ArmedGrant {
 
 #[wasm_bindgen]
 impl ArmedGrant {
-    /// `security`: 0 none, 1 seed, 2 simulator key. Anything else counts as none.
+    /// `security`: exactly 0 (none), 1 (seed) or 2 (simulator key). Any other number, 258 included, throws.
     #[wasm_bindgen(constructor)]
-    pub fn new(target: u16, security: u8, expires_at: f64) -> ArmedGrant {
-        let security = match security {
-            1 => Security::Seed,
-            2 => Security::SimKey,
-            _ => Security::None,
+    pub fn new(target: f64, security: f64, expires_at: f64) -> Result<ArmedGrant, JsError> {
+        let target = exact_u16(target, "grant target is not a whole number from 0 to 65535")?;
+        let security = if security == 0.0 {
+            Security::None
+        } else if security == 1.0 {
+            Security::Seed
+        } else if security == 2.0 {
+            Security::SimKey
+        } else {
+            return Err(JsError::new("security is not 0, 1 or 2"));
         };
-        ArmedGrant { target, security, expires_at, clear: None, dids: Vec::new() }
+        Ok(ArmedGrant { target, security, expires_at, clear: None, dids: Vec::new() })
     }
 
-    pub fn add_block(&mut self, did: u16, len: usize, mask: &[u8], saved: &[u8]) {
-        self.dids.push(OwnedDid { did, len, mask: mask.to_vec(), saved: saved.to_vec() });
+    /// One block, as the TypeScript map holds it: a second block with the same identifier replaces the first.
+    pub fn add_block(&mut self, did: f64, len: f64, mask: &[u8], saved: &[u8]) -> Result<(), JsError> {
+        let did = exact_u16(did, "block identifier is not a whole number from 0 to 65535")?;
+        let len = match whole(len, 4_294_967_295.0) {
+            Some(v) => v as usize,
+            None => return Err(JsError::new("block length is not a whole number")),
+        };
+        let entry = OwnedDid { did, len, mask: mask.to_vec(), saved: saved.to_vec() };
+        match self.dids.iter_mut().find(|d| d.did == did) {
+            Some(slot) => *slot = entry,
+            None => self.dids.push(entry),
+        }
+        Ok(())
     }
 
-    pub fn set_clear_targets(&mut self, targets: &[u16]) {
-        self.clear = Some(targets.to_vec());
+    pub fn set_clear_targets(&mut self, targets: &[f64]) -> Result<(), JsError> {
+        let mut list = Vec::with_capacity(targets.len());
+        for &t in targets {
+            list.push(exact_u16(t, "clear target is not a whole number from 0 to 65535")?);
+        }
+        self.clear = Some(list);
+        Ok(())
     }
 
     fn run(&self, target: f64, data: &[u8], now: f64) -> Decision {
