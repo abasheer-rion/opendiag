@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-14",
+ "verdict": "approve",
+ "critical_files_sha256": "183c095c8e08b249872a158728864e5365aab6ac6ec1e391553d994180b9f57b",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no job, link or session logic is changed and no product code loads the Rust"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: searched the diff and packages/*/src for a new send path or loader of the Rust; no production TypeScript changed, the crate has no IO, no WASM export and no dependency. The recorder only writes a file.",
+  "AC-02": "attacked: 3.16 million fresh-seed cases (builders, answers, expectPositive) equal to TypeScript; the framing builders do not judge or send anything and the ceiling is untouched.",
+  "AC-03": "attacked: replies for another service, identifier or routine in 100,000 random request and reply pairs per seed, answers() equal on all. Handle reuse in the unused Rust handle surface can point a stale number at a new decoder (R-1, S3, open).",
+  "AC-04": "n/a: no car identity, saved copy or plan is ported or changed",
+  "AC-05": "attacked: stall checks with clock going backwards, 2^52 and 2^53-1; equal on whole milliseconds. Fractional milliseconds cannot be passed to Rust (R-2, S3, open). No stop or permission logic is ported.",
+  "AC-06": "n/a: no shared state, timer or thread; each decoder is owned by its caller and nothing loads the Rust",
+  "AC-07": "n/a: no write step, vault or put-back is ported or changed",
+  "AC-08": "n/a: no job runner or link is ported or changed",
+  "AC-09": "attacked: short, long, corrupted and split replies; 6,000 extra reassembly sequences per seed with long frames and damaged sequence numbers, 5,000 corrupted HSFZ and DoIP streams per seed, 0 differences; fuzz 90 s per target (4.8 and 9.6 million runs, new seeds), no crash.",
+  "AC-10": "attacked: header lengths at and past the limits up to 32-bit maximum, random cuts, bad version bytes; same error and same held-back bytes as TypeScript. No adapter or socket code changed.",
+  "AC-11": "n/a: battery and ignition checks are not touched",
+  "AC-12": "n/a: no restore path is touched",
+  "AC-13": "n/a: no vault or disk code is touched",
+  "AC-14": "attacked: clear group builder over random and boundary groups equals TypeScript; the new scan exception is for a recorder that only writes expected bytes and imports no link or socket.",
+  "AC-15": "n/a: no security access logic is ported or changed; 0x27 appears only in reply matching, covered under AC-03",
+  "AC-16": "n/a: link kind is not ported or changed",
+  "AC-17": "n/a: Real car mode and the gate are not changed",
+  "AC-18": "n/a: no lock code is touched",
+  "AC-19": "attacked: re-measured the builder's claims: 0 mismatches, 332 mutants with 0 missed, Kani 6 of 6, hand mutant M-300 fails the test, golden wire passes, 2120 tests pass. One proof comment claimed the receiver was proved; corrected (R-3)."
+ },
+ "loosenings": {
+  "codeowners-changed": "Adds the owner as code owner of the new Rust framing folder; no existing line is removed or changed.",
+  "scan-allow-added:frame_rules:F-CLEAR-CODES:scripts/rs-record-framing.ts": "The test recorder calls the TypeScript clear-codes builder to write expected bytes to a file. It imports no link or socket and is not shipped."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-03",
+   "severity": "S3",
+   "status": "open",
+   "summary": "The unused Rust handle surface reuses freed numbers and numbers overlap between decoder kinds, so a stale or wrong-kind handle is accepted. Never reuse numbers before any wiring."
+  },
+  {
+   "id": "R-2",
+   "class": "AC-05",
+   "severity": "S3",
+   "status": "open",
+   "summary": "Rust stall time is a whole number of milliseconds; TypeScript accepts fractions. The future wrapper must not silently truncate."
+  },
+  {
+   "id": "R-3",
+   "class": "AC-19",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A proof comment said the half-filled receiver was proved; only the flow control parser is."
+  }
+ ]
+}
