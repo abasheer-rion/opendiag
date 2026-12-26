@@ -43,6 +43,7 @@ function rawButtons(src: string): string[] {
 /** Controls that are not action buttons: tabs, toggles, tiles, grid cells, close glyphs. Each has a reason. */
 const ALLOW: { match: RegExp; why: string }[] = [
   { match: /role="tab"/, why: "tab of a tab list (selected state, arrow keys), not an action" },
+  { match: /className="faq-q"/, why: "accordion trigger (aria-expanded, arrow keys), not an action" },
   { match: /role="radio"/, why: "radio of a radio group, not an action" },
   { match: /className="(frow-b|au-show|co-choice|coder-svc-choice|app-ws app-ws-btn|pro-tile-btn|ex-fold|ex-tg|ex-tg ex-tg-insp|ex-start|ex-x|ex-x ex-intro-x|fl-code ex-hex|co-id ex-hex|dd-id ex-hex)"/, why: "disclosure, choice tile, launcher tile, show-password or close glyph: a widget part with its own shape" },
   { match: /className=\{`(coder-s\$|srs-step|dd-b ex-hex|cd-b ex-hex|cd-cell|lk-way)/, why: "chart legend toggle, step marker, hex cell, bit cell or way picker: a grid or stepper cell" },

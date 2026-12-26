@@ -35,7 +35,16 @@ Brand amber `#f5a00a`, hover `#ffb52e`, press `#e08f00`, ink `#1a1300` (tokens `
 
 1. Hero: headline, paragraph, two buttons, honest line, and the dashboard picture (beside the text from 1024px, under it and full width below that; fixed 16:11 shape so nothing shifts). Six value tiles, a data-log trace and a battery test result update from a seeded simulation once a second and the trace slides by transform. It stops off screen, in a hidden tab and under reduced motion (still picture). Labelled "Sample data, practice mode". The Logging frame in the showcase shows profiles and a results list instead, so it does not repeat the hero.
 2. What it looks like: two columns of the same height (the window has a fixed 7:5 shape and the text column stretches to it; descriptions are stacked so nothing changes the height). Both cross-fade together every 6 seconds. Tabs and arrow keys jump; the loop starts again 9 seconds later. It holds while the pointer or focus is inside, after Pause, and never moves under reduced motion. Automatic changes are not announced.
-3. What it can and cannot do. 4. Why we are building this. 5. How it works, cars, help, questions.
+3. What it can and cannot do.
+4. Why we are building this: one large sentence with an amber rule, the rest in a quiet column.
+5. How it works: four numbered steps (demo, plug in, scan and review, code with a backup) on a line that draws in once when the section first scrolls into view (scaleX on wide screens, scaleY per step on phones). Each step has a small drawing that pops in once. Without script or under reduced motion the finished picture shows.
+6. Cars: four cards with own line drawings (generic body shapes, not real models). BMW F30 is the one Supported car, with an amber edge and chip; the others carry a dashed outline and a Planned chip, and list only generic engine codes and live data. Where there is a pointer, a card lifts 4px and its wheels turn half a turn; the "what works today" lines slide in. A caption says the drawings are generic.
+7. What we will never do: a band of large type (flash a control unit, change the mileage, hide an emissions or airbag fault), links to SAFETY.md and LIMITS.md.
+8. Help build it: five path cards (Mac beta, add a car's data, review the safety docs, translate, star the repository), each with an icon tile and one button, then a short list of first jobs linking to the good-first-issue label. No counts anywhere.
+9. Open source: licence, a Read the code button and a tree of the real top-level folders, each linking to GitHub.
+10. Questions: an accordion with real buttons (aria-expanded, aria-controls, labelled regions), a search box, an "n of m" line, and arrow, Home and End keys between questions. The answer opens by clip-path and opacity; no height is animated.
+
+Scroll motion is one hook (`components/Draw.tsx`): the element is marked "wait" before the first paint and "in" the first time it is on screen, once. The rules are in `src/sections.css` and tested in `test/sections.test.ts`.
 
 ## Buttons everywhere
 

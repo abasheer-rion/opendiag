@@ -35,21 +35,53 @@ export const WHY = [
 ] as const;
 
 export const HOW = [
-  { title: "Try the demo", say: "Open the web app and look around a made-up car. No account needed." },
-  { title: "Read your car", say: "Add your car, then read its fault codes and live data with an adapter." },
-  { title: "Code it with guards", say: "The Mac app (beta) checks each coding change before it writes. Not yet tried on a real car." },
+  { icon: "flask", title: "Try the demo", say: "Open the web app and look around a made-up car. No account and no cable needed.", visual: "demo" },
+  { icon: "ethernet", title: "Plug in", say: "Reading can use some adapters. Coding is built around a wired ENET cable.", visual: "plug" },
+  { icon: "obd", title: "Scan and review", say: "Every module is asked who it is and what it stored. You read the answers in plain words.", visual: "scan" },
+  { icon: "backup", title: "Code with a backup", say: "The Mac app (beta) saves and checks a copy first, then changes one thing. Not yet tried on a real car.", visual: "code" },
 ] as const;
 
-export const BRANDS = [
-  { name: "BMW", status: "Main focus", say: "Modules, fault codes, live data and car list from E36 to G-series." },
-  { name: "Mercedes-Benz", status: "Planned", say: "Standard engine codes and live data for now." },
-  { name: "Toyota and Lexus", status: "Planned", say: "Standard engine codes and live data for now." },
+export type CarStatus = "Supported" | "Planned";
+
+/** Own line drawings, not pictures of real models. "works" is what is true today; for planned cars it is only the generic part. */
+export const CARS = [
+  { name: "BMW F30", kind: "3 Series saloon", status: "Supported" as CarStatus, shape: "saloon", say: "The first car. Everything on this page is built for it.", works: ["Fault codes and live data", "Whole-car scan and history", "Guarded coding on the body module (Mac beta)"], note: "Practice mode only so far. Not yet tried on a real car.", link: `${BLOB}/docs/design/pro-first-car-protocol.md`, linkText: "Read the first-car protocol" },
+  { name: "Other BMW F-series", kind: "Same family", status: "Planned" as CarStatus, shape: "touring", say: "Close cousins of the F30. Each needs its own check.", works: ["Generic engine codes and live data today"], note: "Nothing model-specific yet.", link: `${BLOB}/docs/design/roadmap.md`, linkText: "See the roadmap" },
+  { name: "Mercedes-Benz", kind: "Standard codes only", status: "Planned" as CarStatus, shape: "coupe", say: "Not started beyond the standard codes.", works: ["Generic engine codes and live data today"], note: "No model-specific data.", link: `${BLOB}/docs/design/roadmap.md`, linkText: "See the roadmap" },
+  { name: "Toyota and Lexus", kind: "Standard codes only", status: "Planned" as CarStatus, shape: "suv", say: "Not started beyond the standard codes.", works: ["Generic engine codes and live data today"], note: "No model-specific data.", link: `${BLOB}/docs/design/roadmap.md`, linkText: "See the roadmap" },
 ] as const;
 
+/** Ways to take part. No counts: how many people have done any of it is not something to boast about yet. */
 export const HELP = [
-  { title: "Try it on your car", say: "Tell us your adapter, car and what happened." },
-  { title: "Write code", say: "TypeScript. Web, Mac, and next Windows and phones." },
-  { title: "Share knowledge", say: "Fault meanings and coding you have checked yourself." },
+  { icon: "download", title: "Try the Mac beta and tell us", say: "Say what adapter and car you used and what happened. Leave out the VIN.", link: "/download/", linkText: "Get the Mac app" },
+  { icon: "database", title: "Add a car's data", say: "Fault meanings and module lists you have checked yourself, written as plain data files.", link: `${BLOB}/docs/design/pack-authoring.md`, linkText: "Read the pack guide" },
+  { icon: "shield", title: "Review the safety docs", say: "Read the rules and the limits. If something is unclear or wrong, say so.", link: `${BLOB}/SAFETY.md`, linkText: "Read SAFETY.md" },
+  { icon: "quote", title: "Translate the words", say: "The screens and docs are English only for now. Help with another language is welcome.", link: `${BLOB}/CONTRIBUTING.md`, linkText: "How to start" },
+  { icon: "bookmark", title: "Star the repository", say: "It helps other owners find it. It costs nothing.", link: REPO, linkText: "Open the repository" },
+] as const;
+
+/** Small jobs for a first visit. All three links go to the issue list filtered by label. */
+export const FIRST_ISSUES = [
+  { title: "Fix a wording slip in a fault description", tag: "Words" },
+  { title: "Add a test for a decoder with a made-up reply", tag: "Tests" },
+  { title: "Check a doc against what the code does", tag: "Docs" },
+] as const;
+export const GOOD_FIRST = `${REPO}/labels/good%20first%20issue`;
+
+/** The promises, in the plainest words. Each is also in the cannot list above. */
+export const NEVER = [
+  { icon: "chip", big: "Flash a control unit.", say: "No reprogramming, no unlocking." },
+  { icon: "road", big: "Change the mileage.", say: "We show what the car reports and flag a drop." },
+  { icon: "shield", big: "Hide an emissions or airbag fault.", say: "Faults show as the car reports them." },
+] as const;
+
+/** The top-level folders of the repository, as they are. */
+export const REPO_TREE = [
+  { dir: "packages/core", what: "Protocols, decoders and the coding guards" },
+  { dir: "packages/ui", what: "The shared look: buttons, tokens, charts" },
+  { dir: "packages/site", what: "This website and the web app" },
+  { dir: "packages/desktop", what: "The Mac app" },
+  { dir: "docs", what: "Design notes and the safety documents" },
 ] as const;
 
 export interface Faq {

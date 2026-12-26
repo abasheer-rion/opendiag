@@ -135,9 +135,7 @@ main:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .signal svg, .flow .wire::after, .does-say { animation: none; }
-  .flow .wire::after { display: none; }
-  .faq-q:active, .frow-b:active, .info-btn:active { transform: none; }
+    .faq-q:active, .frow-b:active, .info-btn:active { transform: none; }
 }
 
 @media print {
@@ -211,31 +209,9 @@ main:focus { outline: none; }
 .home-sec .home-note { margin-top: var(--space-6); }
 
 .home-sec { padding-top: 96px; }
-.home-steps { counter-reset: none; }
-.home-step { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--hover); color: var(--text); font-weight: var(--fw-bold); font-size: var(--fs-sm); }
-.home-cards { list-style: none; }
 .home-sec h2 { margin: 0 0 var(--space-6); font-size: var(--fs-2xl); line-height: var(--lh-2xl); font-weight: var(--fw-display); letter-spacing: -0.03em; }
 .home-lead { margin: calc(-1 * var(--space-4)) 0 var(--space-6); color: var(--text-2); }
-.home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-6); padding: 0; list-style: none; }
-.home-cards li { display: grid; align-content: start; justify-items: start; gap: var(--space-3); padding: var(--space-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.home-cards h3, .home-cards p { margin: 0; }
-.home-cards p { color: var(--text-2); }
-.home-cards svg { color: var(--text-2); }
-.home-tag { font-size: var(--fs-md); color: var(--text-2); }
-.home-faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-6); }
-.home-faq details { border-bottom: 1px solid var(--border); }
-.home-faq summary { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); min-height: 56px; cursor: pointer; list-style: none; font-size: var(--fs-lg); }
-.home-faq summary::-webkit-details-marker { display: none; }
-.home-faq summary { transition: transform var(--dur-press) var(--ease-out); }
-.home-faq summary:active { transform: scale(var(--press-scale)); }
-.home-faq summary svg { transition: transform var(--dur-enter) var(--ease-in-out); }
-.home-faq details[open] summary svg { transform: rotate(180deg); }
-.home-faq details[open] p { animation: faq-open var(--dur-enter) var(--ease-out) backwards; }
-@keyframes faq-open { from { clip-path: inset(0 0 100% 0); } }
-@media (prefers-reduced-motion: reduce) { .home-faq details[open] p { animation: none; } .home-faq summary:active { transform: none; } }
-.home-faq details p { margin: 0 0 var(--space-4); color: var(--text-2); }
-@media (max-width: 700px) { .home-faq { grid-template-columns: 1fr; } .home-faq h2 { margin: 0; } }
-
+@media (prefers-reduced-motion: reduce) { @media (max-width: 700px) { 
 
 /* Privacy, terms, accessibility and the 404 page. */
 .legal { padding-top: 56px; }

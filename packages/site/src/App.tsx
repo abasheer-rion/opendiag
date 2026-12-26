@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import { followHash } from "./lib/focus.ts";
-import { BLOB, BRANDS, CANNOT, CAN, HELP, HOW, REPO, WHY } from "./data/content.ts";
+import { BLOB, CANNOT, CAN } from "./data/content.ts";
 import { Showcase } from "./components/Showcase.tsx";
 import { HeroDash } from "./components/HeroDash.tsx";
+import { Cars, Help, HowFlow, Never, OpenSource, Why } from "./components/Sections.tsx";
 import { Faq } from "./components/Faq.tsx";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
@@ -70,55 +71,12 @@ export function App() {
           </p>
         </section>
 
-        <section id="why" className="home-sec wrap" aria-labelledby="why-h">
-          <h2 id="why-h">Why we are building this</h2>
-          <div className="why">
-            {WHY.map((t) => <p key={t}>{t}</p>)}
-          </div>
-        </section>
-
-        <section id="how" className="home-sec wrap" aria-labelledby="how-h">
-          <h2 id="how-h">How it works</h2>
-          <ol className="home-cards home-steps">
-            {HOW.map((h, i) => (
-              <li key={h.title} className="rv">
-                <span className="home-step" aria-hidden="true">{i + 1}</span>
-                <h3>{h.title}</h3>
-                <p>{h.say}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="cars" className="home-sec wrap" aria-labelledby="cars-h">
-          <h2 id="cars-h">Cars</h2>
-          <ul className="home-cards">
-            {BRANDS.map((b) => (
-              <li key={b.name} className="rv">
-                <span className="home-tag">{b.status}</span>
-                <h3>{b.name}</h3>
-                <p>{b.say}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="help" className="home-sec wrap" aria-labelledby="help-h">
-          <h2 id="help-h">Help build it</h2>
-          <p className="home-lead">The goal is free diagnostic access for everyone. It needs more than one person.</p>
-          <ul className="home-cards">
-            {HELP.map((h) => (
-              <li key={h.title} className="rv">
-                <h3>{h.title}</h3>
-                <p>{h.say}</p>
-              </li>
-            ))}
-          </ul>
-          <div className="home-actions">
-            <Button variant="cta" href={`${BLOB}/CONTRIBUTING.md`}>How to contribute</Button>
-            <Button variant="ghost" href={`${REPO}/issues`}>Open issues</Button>
-          </div>
-        </section>
+        <Why />
+        <HowFlow />
+        <Cars />
+        <Never />
+        <Help />
+        <OpenSource />
 
         <Faq />
       </main>
