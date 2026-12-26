@@ -2,6 +2,7 @@
 // (skip). Never applied to the checks, the Simple screens, a snapshot, a report or an export, and never to emissions.
 // The list lives in a small file in main; this screen only edits the list and asks main to save it.
 import { useState } from "react";
+import { Button } from "@opendiag/ui";
 import { MAX_RULES, MAX_NOTE, checkRule, exportText, kindWord, normCode, ruleWords } from "./rules-rules.ts";
 import type { Rule, RuleKind, RuleWhat } from "./rules-rules.ts";
 import type { RulesState } from "./hooks.ts";
@@ -86,9 +87,9 @@ export function RulesPane({ rules }: { rules: RulesState }) {
           <span className="ex-dim">note</span>
           <input className="lk-in" value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_NOTE} spellCheck={false} autoComplete="off" aria-label="A note of your own" />
         </label>
-        <button type="submit" className="lk-btn">
+        <Button size="xs" type="submit">
           add rule
-        </button>
+        </Button>
       </form>
       <p className={`ex-line ${msg === "rule added" || msg === "rule removed" ? "t-ok" : msg ? "t-warn" : "ex-dim"}`} role="status">
         {msg || "\u00a0"}
@@ -118,9 +119,9 @@ export function RulesPane({ rules }: { rules: RulesState }) {
                   <td className="ex-dim">{c.seen === 0 ? "nothing read yet" : `${c.matches} of ${c.seen} seen`}</td>
                   <td className="ex-dim">{r.note ?? ""}</td>
                   <td>
-                    <button type="button" className="lk-btn" aria-label={`Remove rule ${i + 1}`} onClick={() => void rules.remove(i).then(setMsg)}>
+                    <Button size="xs" aria-label={`Remove rule ${i + 1}`} onClick={() => void rules.remove(i).then(setMsg)}>
                       remove
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               );
@@ -129,9 +130,9 @@ export function RulesPane({ rules }: { rules: RulesState }) {
         </table>
       )}
       <p className="ex-line">
-        <button type="button" className="lk-btn" aria-expanded={shown} onClick={() => setShown(!shown)}>
+        <Button size="xs" aria-expanded={shown} onClick={() => setShown(!shown)}>
           {shown ? "hide the text" : "show as text"}
-        </button>
+        </Button>
       </p>
       {shown && <textarea className="ru-text" readOnly rows={Math.min(12, rules.list.length + 3)} value={exportText(rules.list, rules.vin)} aria-label="The rules as text" />}
     </div>

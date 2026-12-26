@@ -2,6 +2,7 @@
 // reported and who last coded each module. Look only. It can ask for a new scan (reads), and nothing here writes to a car.
 import { useCallback, useEffect, useState } from "react";
 import { Animate, Badge, Button, EmptyState, Icon, PageHeader, Panel, Tile, staggerDelay } from "@opendiag/ui";
+import { MAX_REPORT_NOTES } from "../../../core/src/car-report.ts";
 import type { CompareReply } from "../../../core/src/pro/index.ts";
 import type { HistoryViewReply, ProApi } from "./bridge.ts";
 import { Info } from "./bits.tsx";
@@ -15,6 +16,8 @@ export function History({ api, onError }: { api: ProApi; onError: Fail }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
   const [cmp, setCmp] = useState<CompareReply>();
   const load = useCallback(() => api.historyView().then(setR, onError), [api, onError]);
   useEffect(() => void load(), [load]);
@@ -25,6 +28,10 @@ export function History({ api, onError }: { api: ProApi; onError: Fail }) {
   const scan = () => {
     setBusy(true);
     api.historyScan().then((x) => { setNote(x.message); void load(); }, onError).finally(() => setBusy(false));
+  };
+  const report = () => {
+    setSaving(true);
+    api.historyReport({ notes }).then((x) => setNote(x.message), onError).finally(() => setSaving(false));
   };
   const v = r?.view;
   const line = checkLine(r?.check);
@@ -72,6 +79,16 @@ export function History({ api, onError }: { api: ProApi; onError: Fail }) {
                 </div>
               );
             })}
+          </Panel>
+          <Panel title="Car report" icon="download" footer={<span className="pro-muted">A read-only record of the newest finished scan. It lists only what that scan read, and says so.</span>}>
+            <div className="hs-form">
+              <p className="hs-pad">Saves one web page with the car, VIN, date, modules found, codes worst first and the mileage if the car gave it. Open it in a browser and print it, or choose Save as PDF.</p>
+              <label className="ui-field">
+                <span className="ui-field-label">Notes for the report (typed by you, not read from the car)</span>
+                <textarea className="ui-input hs-notes" rows={4} maxLength={MAX_REPORT_NOTES} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </label>
+              <div><Button icon="download" loading={saving} disabled={!r?.connected || v.scans.length === 0} onClick={report}>Save the car report</Button></div>
+            </div>
           </Panel>
           <Panel title="Scans" icon="list" flush footer={<span className="pro-muted">Tick two scans to compare them.</span>}>
             {[...v.scans].reverse().map((s) => (

@@ -1,4 +1,4 @@
-import type { ClearBody, CodingBody, HistoryRecord, ScanBody } from "./history-store.ts";
+import type { ClearBody, CodingBody, HistoryRecord, NoteBody, ScanBody } from "./history-store.ts";
 
 /**
  * What the history says, worked out from the records. Pure: it reads records and returns plain data, so the screen and the
@@ -423,7 +423,12 @@ export function historyView(records: readonly HistoryRecord[]): HistoryView {
     } else if (r.kind === "backup") {
       const b = r.body as { state: string; message: string };
       events.push({ seq: r.seq, t: r.t, kind: "backup", tone: b.state === "failed" ? "alert" : "ok", text: b.message });
-    } else if (r.kind === "note") events.push({ seq: r.seq, t: r.t, kind: "note", tone: "info", text: (r.body as { text: string }).text });
+    } else if (r.kind === "note") {
+      const b = r.body as NoteBody;
+      // A sensor log shows as its own kind of event, with the profile and how long it ran. Older apps show it as a plain note.
+      if (b.log) events.push({ seq: r.seq, t: r.t, kind: "log", tone: b.log.stop === "done" || b.log.stop === "stopped" ? "info" : "warn", text: b.text });
+      else events.push({ seq: r.seq, t: r.t, kind: "note", tone: "info", text: b.text });
+    }
   }
   // Records are in the order they were made. If the computer's clock went back between two of them, say so: the times alone would read as out of order.
   for (let i = 1; i < records.length; i++) {

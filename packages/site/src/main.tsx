@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "@opendiag/ui/styles.css";
 import "./site.css";
+import "./showcase.css";
+import "./dash.css";
+import "./sections.css";
 import { Crash } from "./components/Crash.tsx";
 import { App } from "./App.tsx";
 

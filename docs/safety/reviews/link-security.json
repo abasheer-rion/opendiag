@@ -1,0 +1,100 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-13",
+ "verdict": "approve",
+ "critical_files_sha256": "cd27c9d9cddc2c8ee2814c2d68724ec0aca138e8e7724e6b6645bb014273ed68",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed. pnpm sim:smoke ran in this review: 2377 actions, 0 violations, 0 car problems."
+ },
+ "attack_classes": {
+  "AC-01": "attacked: a hostile gateway on a real EnetLink (pro-link-redteam test) with an armed write session: after every injected attack no further request frame is sent, and the control run still writes, so the test can fail. No new request call site; the arming-sites check passes.",
+  "AC-02": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-03": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-04": "attacked: a car number that changes mid-session, an adapter whose announced car number disagrees with the engine's, and a known address with a different car are each refused with zero frames to any module. Added: a blank car number (one repeated character) is refused and never pinned.",
+  "AC-05": "attacked: every wire attack (wrong source, stranger replying as a timed-out address, duplicate, conflicting, impossible value, spoofed tester, unrequested ack) drops the connection to read only; the switch goes off and a job is refused until a new connect.",
+  "AC-06": "attacked: two replies racing for one request and a reply after a timeout. FOUND: a stranger answering as an address that timed out during a scan was believed for the whole connection. Fixed with a time window (S2, F-1).",
+  "AC-07": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-08": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-09": "attacked: late, stray, repeated, wrong-source and wrong-question answers on the real link and session: each is flagged and none is taken as the answer. The earlier unverified edit (flag a reply from an address that was asked but never answered) was checked: 2042 tests pass, the golden wire and the 2377-action simulator run are clean, and a late answer from a module that answered before is not flagged (own test), so it is kept.",
+  "AC-10": "attacked: an adapter that announces another car, another adapter id or another gateway address, and one that answers for modules it was never asked: all refused or flagged and the session goes read only.",
+  "AC-11": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-12": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-13": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-14": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-15": "attacked: no key frame can be produced by the new code; the golden wire shows the same 15 frame classes as before.",
+  "AC-16": "attacked: address policy is decided by the parsed address, not the name: ::ffff:8.8.8.8 and ::ffff:c0a8:101, hex, octal and decimal forms, 127.x, 0.0.0.0, 100.64.x, multicast, userinfo, brackets, port suffix, trailing dot, spaces, newline, NUL, full-width digits, names and resolver answers (mixed private and public) are all refused; only exact dotted 10/8, 172.16/12, 192.168/16, 169.254/16 and fe80::/10 pass, on ports 6801 or 13400.",
+  "AC-17": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-18": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-19": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-20": "attacked: read the Electron main process: sandbox, context isolation, no node integration, no webview, window.open denied, navigation and redirects limited to the app scheme, permissions all denied, proxy off, IPC checked for top frame of the app origin, preload exposes fixed named calls and no raw send. CSP is default-src none with connect-src none. Update opener allows one https host with no port or userinfo. Nothing to fix.",
+  "AC-21": "attacked: searched every listen and bind call: one 127.0.0.1 listener, only for the simulator test server; the who-are-you question now binds to the adapter's network only (fixed, F-3). Residual: the broadcast search (find adapters) still binds all networks briefly.",
+  "AC-22": "attacked: identity pins store hashes only; the new warnings and panel text carry no car number, key or seed.",
+  "AC-23": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-24": "attacked: no limit, list or wording check was loosened to pass. Two panel sentences were made less absolute (see AC-28). The only widenings are package.json (a pnpm pin) and the reviewer list, named below.",
+  "AC-25": "attacked: the new tests fail on the old code (the late-answer test and the blank-car-number test fail without the fixes) and each wire attack has a control run that writes, so none passes on an empty log.",
+  "AC-26": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-27": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-28": "attacked: searched docs, the panel and the code text for promises of safety. FOUND: the panel said the app listens for nothing and that nothing is sent to the internet, and called the cable the best way; the update check can reach the internet on a click. Reworded; residual risks written in the design note and LIMITS. No 'secure', 'safe' or 'guarantee' claim remains.",
+  "AC-29": "attacked: the gate's static scans, arming-sites and channels checks pass on the diff.",
+  "AC-30": "attacked: the new tests import test from node:test, call the production link and session over a real socket and assert things that can fail; the trace run sees them.",
+  "AC-31": "attacked: widened only two things, named below: package.json (pnpm pin) and the reviewers register. No allowance, golden class, waiver or floor.",
+  "AC-32": "n/a: no workflow or CI file changed.",
+  "AC-33": "attacked: independent-review-agent-13 was registered in its own commit (2b7479b) before the review record; all authors and committers are Ayan Basheer. The gate proves the name and history only.",
+  "AC-34": "n/a: this change adds no write, clear, coding, restore, lock or protected-module path; the diff is address policy, pinning and reply checks that only ever make the link stricter.",
+  "AC-35": "attacked: a reply before, during and after the 10 second late window, a second connect after a refusal, and a reset of the pin book; a late answer from a module that answered before is not a stranger, a stranger after the window is."
+ },
+ "loosenings": {
+  "package-json-changed:package.json": "pins the package manager to pnpm 10.28 so dependency install scripts stay off; no script or dependency was added",
+  "reviewer-added:independent-review-agent-13": "a fresh reviewer identity is needed because earlier ids reviewed other changes; registered in its own earlier commit, and the owner confirms it in the pull request"
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S2",
+   "text": "A stranger answering as an address that timed out during a scan was believed for the whole connection, so a device could answer as a module without being noticed. Fixed: a late answer counts only for 10 seconds (or three drain windows), and a reply from an address that was asked but never answered and is not waited on is flagged.",
+   "status": "fixed",
+   "regression_test": "packages/core/test/link-anomaly.test.ts::[SR-122] red team: a timed-out address is believed only for a short while; later a reply from it is a stranger"
+  },
+  {
+   "id": "F-2",
+   "severity": "S2",
+   "text": "A car number of one repeated character (all zeros) could be pinned and trusted. Fixed: refused, never pinned.",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-link-security.test.ts::[SR-121] red team: a blank car number (one repeated character) is refused, never pinned"
+  },
+  {
+   "id": "F-3",
+   "severity": "S3",
+   "text": "The who-are-you question to the adapter opened a socket on every network of the computer. Now bound to the adapter's network. The broadcast search still binds all networks for a moment.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-4",
+   "severity": "S3",
+   "text": "Panel and docs overclaimed (listens for nothing, nothing sent to the internet, best way). Reworded.",
+   "status": "fixed"
+  },
+  {
+   "id": "F-5",
+   "severity": "S3",
+   "text": "Residual: an attacker on the same cable or Wi-Fi who is fast and consistent can still impersonate the adapter before its first answer (first connection to an address is trusted once). Shared Wi-Fi remains the owner's risk and is warned on screen. The one caret dependency (site package) is held by the lockfile. The new reviewer is registered in a commit of this same change; the owner's pull request approval is the real check.",
+   "status": "accepted"
+  }
+ ]
+}

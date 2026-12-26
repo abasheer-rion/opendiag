@@ -28,8 +28,9 @@ export function Terms() {
         <li>You can delete your account at any time. The service may change, pause or end, and accounts that break these terms may be removed.</li>
       </ul>
 
-      <h2>Not affiliated</h2>
-      <p>OpenDiag is not affiliated with or endorsed by BMW, Mercedes-Benz, Toyota, Lexus or any other carmaker. Their names are used only to say which cars are meant.</p>
+      <h2>Not affiliated, no proprietary material</h2>
+      <p>OpenDiag is not affiliated with or endorsed by BMW, Mercedes-Benz, Toyota, Lexus or any other carmaker or affiliated company. Their names are used only to say which cars are meant, and all brand names belong to their owners.</p>
+      <p>OpenDiag uses no proprietary material from any carmaker or affiliate: no factory software, data files, keys or decompiled code. It is written from public standards and open sources. You use it at your own risk.</p>
 
       <h2>Contact and changes</h2>
       <p>Questions: <a href={ISSUES}>open an issue on GitHub</a>. If these terms change, the date at the top changes too. See also the <a href="/privacy/">privacy policy</a>.</p>

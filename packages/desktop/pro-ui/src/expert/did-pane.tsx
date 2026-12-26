@@ -2,6 +2,7 @@
 // a reading beside it only where a rule allows one, and the rest left unknown. Look only: no control here can send anything
 // but a read of identifiers, and a probe runs only inside the limits in did-rules.ts.
 import { hidesDid } from "./rules-rules.ts";
+import { Button } from "@opendiag/ui";
 import type { Rule, Subjects } from "./rules-rules.ts";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -221,9 +222,9 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
         <span className="ex-dim">{protectedModule ? "[X] protected: identification list only on a real car" : "[R] look only"}</span>
       </p>
       <p className="ex-line fl-tools">
-        <button type="button" className="lk-btn" disabled={busy !== ""} onClick={readAll} aria-keyshortcuts="r">
+        <Button size="xs" disabled={busy !== ""} onClick={readAll} aria-keyshortcuts="r">
           read list  r
-        </button>
+        </Button>
         <label className="fl-find">
           <span className="ex-dim">id  d</span>
           <input
@@ -240,9 +241,9 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
             aria-keyshortcuts="d"
           />
         </label>
-        <button type="button" className="lk-btn" disabled={busy !== "" || one.trim() === ""} onClick={readOne}>
+        <Button size="xs" disabled={busy !== "" || one.trim() === ""} onClick={readOne}>
           read one
-        </button>
+        </Button>
       </p>
       <p className={`ex-line dd-msg ${msg.tone === "dim" ? "ex-dim" : `t-${msg.tone}`}`} role="status">
         {msg.text || "\u00a0"}
@@ -252,12 +253,12 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
         <input className="lk-in lk-in-s" value={from} onChange={(e) => setFrom(e.target.value)} maxLength={6} spellCheck={false} aria-label="Probe from, four hex digits" />
         <span className="ex-dim">to</span>
         <input className="lk-in lk-in-s" value={to} onChange={(e) => setTo(e.target.value)} maxLength={6} spellCheck={false} aria-label="Probe to, four hex digits" />
-        <button type="button" className="lk-btn" disabled={!policy.allowed || busy !== ""} onClick={() => void probe()} aria-keyshortcuts="p">
+        <Button size="xs" disabled={!policy.allowed || busy !== ""} onClick={() => void probe()} aria-keyshortcuts="p">
           probe  p
-        </button>
-        <button type="button" className="lk-btn" disabled={busy === ""} onClick={stop} aria-keyshortcuts="x">
+        </Button>
+        <Button size="xs" disabled={busy === ""} onClick={stop} aria-keyshortcuts="x">
           stop  x
-        </button>
+        </Button>
         <span className={policy.allowed ? "ex-dim" : "t-warn"}>
           {policy.allowed ? `at most ${PROBE.maxDids}, one every ${PROBE.minGapMs} ms, stops on busy, pending storms, silence, slowing replies` : policy.why}
         </span>

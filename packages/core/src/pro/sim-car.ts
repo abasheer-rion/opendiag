@@ -2,6 +2,7 @@ import { demoCar, DEMO_CAR_VIN, DEMO_CAR_ENGINE, encodeDtc } from "../demo-car.t
 import { asciiBytes } from "../util.ts";
 import type { SimVehicle } from "../sim.ts";
 import { DRL_DID, SIM_LIGHT_MODULE, SIM_LIGHT_SOFTWARE, drlBlock } from "./features.ts";
+import { simLogDids } from "./log-sim.ts";
 
 /** Reuses the demo car, then adds what Pro needs to practise on: ignition and battery state, learned values, a fault that returns after a clear, and a made-up light module. */
 export const PRO_CAR_VIN = DEMO_CAR_VIN;
@@ -65,6 +66,12 @@ export function proCar(opts: { clock?: () => number; drl?: number } = {}): ProCa
   const gearbox = car.ecus.get(0x18);
   if (gearbox) {
     gearbox.cfg.dids = { ...gearbox.cfg.dids, [ADAPTATIONS[1]!.did]: [0x10, 0x20, 0x30, 0x40, 0x50, 0x60] };
+  }
+
+  // The practice car answers the data identifiers of the built-in log profiles with made-up idle values that move a little with the clock.
+  for (const [address, table] of simLogDids(clock)) {
+    const ecu = car.ecus.get(address);
+    if (ecu) ecu.cfg.dids = Object.defineProperties({ ...ecu.cfg.dids }, table) as Record<number, number[]>;
   }
 
   car.add(SIM_LIGHT_MODULE, {

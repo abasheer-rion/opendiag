@@ -82,7 +82,7 @@ test("app: the screens offer no clear or write action", () => {
 
 test("app: the info button is a real button with a label that opens a dialog", () => {
   const bits = readFileSync(join(src, "bits.tsx"), "utf8");
-  assert.match(bits, /<button[^>]*aria-label=\{`Info: /);
+  assert.match(bits, /<IconButton[^>]*label=\{`Info: /);
   assert.match(bits, /aria-haspopup="dialog"/);
   assert.match(bits, /<Dialog/);
   assert.match(bits, /<Tooltip/);

@@ -5,6 +5,7 @@
  * checks the frame against that list, and the hard ceiling under the link refuses everything that could change a car. Every argument is checked here.
  * No electron import, so the tests run on plain Node.
  */
+import { MAX_REPORT_NOTES, cleanNotes } from "../../../core/src/car-report.ts";
 import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
 import { SRS_LABELS } from "../../../core/src/pro/srs.ts";
 import type { SrsLabel, SrsLamp } from "../../../core/src/pro/srs.ts";
@@ -93,6 +94,8 @@ export const PRO_CHANNELS = {
   historyScan: "pro:history-scan",
   /** File dialog: exports the history to a file the owner picks, reads it back, then moves the older history aside. Deletes nothing. No frame to the car. */
   historyPrune: "pro:history-prune",
+  /** File dialog: writes the printable car report of the newest finished scan, as one web page, to a place the owner picks. Reads this computer's files only. No frame to the car. */
+  historyReport: "pro:history-report",
   /** Look only: which cars have saved copies here. Reads this computer's files only. */
   backupList: "pro:backup-list",
   /** Reads the coding blocks of the car with the read-only link, twice, and saves a verified copy. Frames are reads only. */
@@ -103,6 +106,20 @@ export const PRO_CHANNELS = {
   backupPreview: "pro:backup-preview",
   /** File dialog: restores the saved copies from a backup file into the vault. Never writes to a car. */
   backupImport: "pro:backup-import",
+  /** Look only: the built-in logging profiles and the owner's own, each checked. Reads this computer's files only. */
+  logProfiles: "pro:log-profiles",
+  /** Reads the car: starts one logging profile. Each request is a read of one data identifier through the look gate, and nothing else. */
+  logStart: "pro:log-start",
+  /** Ends a running log at its next request. Sends nothing. */
+  logStop: "pro:log-stop",
+  /** Look only: the live values, chart points and state of the log that is running or just ended. Sends nothing. */
+  logLive: "pro:log-live",
+  /** Look only: the recordings in this computer's logs folder, and the built-in simulated ones. Sends nothing. */
+  logList: "pro:log-list",
+  /** Look only: opens a recording (or a built-in simulated one) as a replay, with its threshold tests. Reads this computer's files only. */
+  logOpen: "pro:log-open",
+  /** File dialog: saves one recording as a spreadsheet file the owner places. Sends no frame, arms nothing. */
+  logExport: "pro:log-export",
 } as const;
 
 export type ProChannel = (typeof PRO_CHANNELS)[keyof typeof PRO_CHANNELS];
@@ -139,6 +156,8 @@ export interface ConnectOpts {
   tester: number;
   gateway: number;
   timing: Timing;
+  iface: string;
+  acceptNewDevice: boolean;
 }
 
 const TIMING_KEYS = ["testerPresentMs", "s3Ms", "p2Ms", "p2StarMs", "pendingLimit", "deadlineMs", "connectTimeoutMs", "backoffMs"];
@@ -166,9 +185,9 @@ export function parseTiming(v: unknown, what = "timing"): Timing {
 
 export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: string; port?: number; opts?: Partial<ConnectOpts> } {
   const o = plain(v, "connect");
-  only(o, ["adapter", "host", "port", "tester", "gateway", "timing"], "connect");
+  only(o, ["adapter", "host", "port", "tester", "gateway", "timing", "iface", "acceptNewDevice"], "connect");
   if (o.adapter === "sim") {
-    if (o.host !== undefined || o.port !== undefined || o.tester !== undefined || o.gateway !== undefined || o.timing !== undefined) throw new IpcRejected("connect: the simulator takes no address");
+    if (o.iface !== undefined || o.acceptNewDevice !== undefined || o.host !== undefined || o.port !== undefined || o.tester !== undefined || o.gateway !== undefined || o.timing !== undefined) throw new IpcRejected("connect: the simulator takes no address");
     return { adapter: "sim" };
   }
   if (o.adapter !== "enet") throw new IpcRejected("connect: unknown adapter");
@@ -185,6 +204,16 @@ export function parseConnect(v: unknown): { adapter: "sim" | "enet"; host?: stri
     if (r) throw new IpcRejected(`connect: ${r}`);
   }
   if (o.timing !== undefined) opts.timing = parseTiming(o.timing);
+  // The network of this computer to connect from, by its own address. Optional: with one matching network none is needed.
+  if (o.iface !== undefined) {
+    if (typeof o.iface !== "string" || !isLocalIpv4(o.iface)) throw new IpcRejected("connect: iface must be this computer's own network address, such as 169.254.10.2");
+    opts.iface = o.iface;
+  }
+  // The owner's yes to an adapter or car that is not the one seen on this address before. Never a default.
+  if (o.acceptNewDevice !== undefined) {
+    if (o.acceptNewDevice !== true) throw new IpcRejected("connect: acceptNewDevice can only be true");
+    opts.acceptNewDevice = true;
+  }
   const out: { adapter: "enet"; host: string; port?: number; opts?: Partial<ConnectOpts> } = { adapter: "enet", host: o.host };
   if (o.port !== undefined) out.port = int(o.port, "port", 1, 65535);
   if (Object.keys(opts).length) out.opts = opts;
@@ -498,9 +527,72 @@ export function parseBackupImport(v: unknown): { passphrase: string; history: bo
   return { passphrase: pass(o.passphrase, "passphrase"), history: o.history === true };
 }
 
+/** The owner's own notes for the printed report. Plain text, capped. They are never read from the car and never sent anywhere. */
+export function parseHistoryReport(v: unknown): { notes: string } {
+  const o = plain(v, "history-report");
+  only(o, ["notes"], "history-report");
+  if (o.notes === undefined) return { notes: "" };
+  if (typeof o.notes !== "string" || o.notes.length > MAX_REPORT_NOTES) throw new IpcRejected(`history-report: the notes must be text, at most ${MAX_REPORT_NOTES} characters`);
+  return { notes: cleanNotes(o.notes) };
+}
+
 export function parseHistoryPrune(v: unknown): { keepLast: number; passphrase: string; again: string } {
   const o = plain(v, "history-prune");
   only(o, ["keepLast", "passphrase", "again", "confirm"], "history-prune");
   if (o.confirm !== true) throw new IpcRejected("history-prune: moving history aside needs an explicit yes");
   return { keepLast: int(o.keepLast, "keepLast", 1, 100_000), passphrase: pass(o.passphrase, "passphrase"), again: pass(o.again, "the second passphrase") };
+}
+
+const LOG_FILE = /^log-[\w.-]+\.odlog$/;
+const BUILTIN_ID = /^sim-[a-z0-9-]{1,40}$/;
+const PROFILE_ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
+
+/** A profile to run, by its id, and optionally a different length. The profile itself is never sent from the window: it is looked up and checked again in main. */
+export function parseLogStart(v: unknown): { profile: string; durationS?: number | null } {
+  const o = plain(v, "log-start");
+  only(o, ["profile", "durationS"], "log-start");
+  if (typeof o.profile !== "string" || !PROFILE_ID.test(o.profile)) throw new IpcRejected("log-start: pick a profile");
+  const out: { profile: string; durationS?: number | null } = { profile: o.profile };
+  if (o.durationS !== undefined) out.durationS = o.durationS === null ? null : int(o.durationS, "durationS", 1, 3600);
+  return out;
+}
+
+/** One recording, by file name or by the id of a built-in simulated one. Never a path. Limits are numbers for the checks the recording has. */
+export function parseLogOpen(v: unknown): { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> } {
+  const o = plain(v, "log-open");
+  only(o, ["file", "builtin", "limits"], "log-open");
+  if ((o.file === undefined) === (o.builtin === undefined)) throw new IpcRejected("log-open: name one recording");
+  const out: { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> } = {};
+  if (o.file !== undefined) {
+    if (typeof o.file !== "string" || o.file.length > 120 || !LOG_FILE.test(o.file)) throw new IpcRejected("log-open: that is not a recording name");
+    out.file = o.file;
+  } else {
+    if (typeof o.builtin !== "string" || !BUILTIN_ID.test(o.builtin)) throw new IpcRejected("log-open: that is not a built-in recording");
+    out.builtin = o.builtin;
+  }
+  if (o.limits !== undefined) {
+    const l = plain(o.limits, "limits");
+    const keys = Object.keys(l);
+    if (keys.length > 16) throw new IpcRejected("limits: too many");
+    const lim: Record<string, Record<string, number>> = {};
+    for (const k of keys) {
+      if (!/^[a-z][a-z0-9-]{0,23}$/.test(k)) throw new IpcRejected("limits: not a check name");
+      const one = plain(l[k], "limits");
+      only(one, ["min", "max", "value", "maxSpread", "forS", "withinS"], "limits");
+      const nums: Record<string, number> = {};
+      for (const [n, x] of Object.entries(one)) {
+        if (typeof x !== "number" || !Number.isFinite(x)) throw new IpcRejected("limits: each limit is a number");
+        nums[n] = x;
+      }
+      lim[k] = nums;
+    }
+    out.limits = lim;
+  }
+  return out;
+}
+
+export function parseLogExport(v: unknown): { file?: string; builtin?: string } {
+  const o = parseLogOpen(v);
+  if (o.limits !== undefined) throw new IpcRejected("log-export: takes no limits");
+  return o;
 }

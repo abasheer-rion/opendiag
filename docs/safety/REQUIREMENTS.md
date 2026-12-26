@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 112 requirements.
-- tested: 93
+- 126 requirements.
+- tested: 107
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1182,6 +1182,214 @@ The app shall: The history shall show each code's first and last sighting, wheth
   - `packages/sim/test/clear-sweep-lead.test.ts::[SR-119] review: the clear sweeps count from the clear's own first request`
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: the clear's line on the screen says which codes came from the clear plan`
 
+### SR-120 (link-security, tested)
+
+The app shall: The app shall connect only to a link-local or private adapter address given as a number (never a name, a public address or, in the shipped app, loopback), only on an adapter port, on every connect and reconnect, to the number it checked, from the one network of this computer the adapter is on; a name that is resolved is resolved once and every answer must pass.
+
+- Controls hazards: H-059, H-064
+- Code: `packages/core/src/link-trust.ts`, `packages/core/src/link.ts`, `packages/core/src/tcp.ts`, `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/main.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-120] address classes: link-local, private and loopback are named, everything else is public or invalid`
+  - `packages/core/test/link-trust.test.ts::[SR-120] ports: an adapter port or nothing, except loopback with the relaxed policy`
+  - `packages/core/test/link-trust.test.ts::[SR-120] pinning: a name is looked up once, every answer must be local, and the number is what is used`
+  - `packages/core/test/link-trust.test.ts::[SR-120] interface: the connection is tied to the one network the adapter is on, and never guessed`
+  - `packages/core/test/link-anomaly.test.ts::[SR-120] with the strict address policy a public address, a name, this computer and a wrong port are refused before any socket is opened`
+  - `packages/core/test/link-anomaly.test.ts::[SR-120] a public address is refused even with the relaxed policy used by tests and the browser preview`
+  - `packages/core/test/link-anomaly.test.ts::[SR-120] the link can be tied to one network of this computer`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-120] a public address is turned away by the session and nothing is opened`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-120] the shipped policy: no loopback, only adapter ports, and the connection is tied to the one matching network`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-120] the connect call takes an own-network address and the owner's yes, nothing else new`
+
+### SR-121 (link-security, tested)
+
+The app shall: The app shall remember, as hashes, which car and adapter answered on each adapter address, refuse to connect when the adapter and the car disagree or when either differs from the one remembered (until the owner says yes in the connect call), and re-read the car number before each write job and close the link if it changed.
+
+- Controls hazards: H-058, H-057
+- Code: `packages/core/src/link-trust.ts`, `packages/core/src/discovery.ts`, `packages/desktop/src/pro/session.ts`, `packages/desktop/src/pro/contract.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-121] a DoIP vehicle announcement is read only when it is well formed`
+  - `packages/core/test/link-trust.test.ts::[SR-121] an ENET identify answer: gateway address, adapter id and car number, with junk ignored`
+  - `packages/core/test/link-trust.test.ts::[SR-121] the adapter and the car must agree on the car number`
+  - `packages/core/test/link-trust.test.ts::[SR-121] pins: new, same, changed by field; stored as hashes only; replaced only when told to`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-121] a different car or adapter on a known address is turned away until the owner says yes, and nothing is sent to any module`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-121] the adapter and the car disagreeing about the car number is refused`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-121] a different car number mid-session closes the link, switches writing off and refuses the job`
+  - `packages/core/test/link-anomaly.test.ts::[SR-121] the identify question goes to one address, only that address is heard, and the answer is read for who it is`
+
+### SR-122 (link-security, tested)
+
+The app shall: The link shall flag a reply from an address never asked, a frame claiming to come from this computer, a second answer to one request (two different answers close the link), an impossible value and unsolicited acknowledgements, never give such a frame to a request, and the session shall then switch Real car mode off, refuse writing for the connection, disarm any armed job and show it red until the next connection.
+
+- Controls hazards: H-057, H-058
+- Code: `packages/core/src/link.ts`, `packages/core/src/net.ts`, `packages/core/src/link-trust.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-122] answers that cannot be true`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] control: a plain answer from the module asked raises nothing`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] a frame from an address we never asked is flagged and never answers a request`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] a frame that claims to come from this computer is flagged`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] two different answers to one question close the link and the question fails`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] a different second answer after the first was used closes the link`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] the same answer twice is flagged but does not close the link`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] an answer that cannot be true is refused and never retried`
+  - `packages/core/test/link-anomaly.test.ts::[SR-122] more acknowledgements than frames sent is flagged once`
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-122] a warning from the link drops the session to read only: switch off, writing refused, notice red, cleared only by a new connection`
+
+### SR-123 (link-security, tested)
+
+The app shall: The app shall open no listening socket and accept no inbound connection (the made-up adapter for tests binds loopback only, the identify datagram hears only the address asked), the preview helper shall bind 127.0.0.1 and check Host and Origin and stay out of the packaged app, the window shall have no way to reach the network, and any web page that talks to an adapter shall first pass the link gate (https, a click, the device chooser, no auto reconnect, no ws:// to a non-private host).
+
+- Controls hazards: H-060
+- Code: `packages/core/src/link-trust.ts`, `packages/core/src/discovery.ts`, `packages/core/src/sim-net.ts`, `packages/desktop/scripts/pro.ts`, `packages/desktop/src/pro/web-guard.ts`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-123] a web page that talks to an adapter must be on https, act on a click, use the device chooser and never reconnect by itself`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] no code in the app listens for connections, apart from the two named, and those are loopback or short lived`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] the browser preview helper binds 127.0.0.1 only, checks Host and Origin, and is not part of the packaged app`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] the web app has no WebSerial, WebUSB, Web Bluetooth, WebSocket or raw socket code; one that starts must use the link gate`
+  - `packages/core/test/link-security-scan.test.ts::[SR-123] the Pro window can reach nothing outside the app: no fetch or http in the window or the main process except the manual update check`
+
+### SR-124 (link-security, tested)
+
+The app shall: Both windows shall keep isolation, sandbox, web security and the page policy; refuse new windows, webviews, navigation, redirects, permissions and proxies for every page; answer an IPC call only from the top frame of our own page; refuse any argument shape the channel does not name; read no file outside the chosen one, the app folder, or through a symbolic link; and the packaged app shall keep its fuses.
+
+- Controls hazards: H-061, H-062
+- Code: `packages/desktop/src/security.ts`, `packages/desktop/src/main.ts`, `packages/desktop/src/pro/main.ts`, `packages/desktop/src/pro/preload.cts`, `packages/desktop/src/pro/history-disk.ts`, `packages/desktop/scripts/pro-fuses.ts`
+- Tests: 
+  - `packages/desktop/test/pro-link-security.test.ts::[SR-124] a saved file that is a symbolic link is refused, for reading and for writing`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] window settings: isolation on, node off, sandbox on, web security on, no webview, nothing loosened, and the table cannot be edited`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] the page policy: nothing from outside, no inline script, no eval, no frames, no forms, no network from the page`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] both windows: new windows, webviews, navigation, redirects and permissions are refused, for every page ever created`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] a call from anywhere but the top frame of our own page is refused`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] the preload exposes one fixed object, no ipcRenderer, and only literal channels on the main list`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] every channel refuses foreign shapes: strings, arrays, numbers, prototype tricks and unknown fields, with an answer and never a crash`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] app files cannot be read through the page address: traversal, encodings, backslashes, host tricks`
+  - `packages/desktop/test/pro-electron-hardening.test.ts::[SR-124] the packaged app keeps its fuses: no run-as-node, no NODE_OPTIONS, no inspector, the archive is checked, only the archive loads`
+
+### SR-125 (link-security, tested)
+
+The app shall: Pro shall show the owner a security panel in plain words (link, adapter address, car and adapter identity, open doors, writing, last warning) in green, yellow or red; a private network address is yellow with the advice to use the cable, a changed identity or a link warning is red, and the panel shall never say the car is protected.
+
+- Controls hazards: H-064
+- Code: `packages/core/src/link-trust.ts`, `packages/desktop/src/pro/session.ts`, `packages/desktop/pro-ui/src/screens.tsx`
+- Tests: 
+  - `packages/core/test/link-trust.test.ts::[SR-125] the security panel: cable green, shared network yellow with the advice, anything wrong red`
+
+### SR-126 (link-security, tested)
+
+The app shall: Every locked package shall carry a sha512 hash and come from the registry (no git, tarball or file source), our packages shall have no install-time scripts, every workflow action shall be pinned to a full commit, the workflow token shall only read, and the update check shall stay manual and read only a signed manifest.
+
+- Controls hazards: H-063
+- Code: `pnpm-lock.yaml`, `.github/workflows/ci.yml`, `docs/ops/supply-chain.md`, `packages/desktop/src/pro/update.ts`
+- Tests: 
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] the lockfile: every package has a sha512 hash, comes from the registry, and nothing is a git, tarball or file link`
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] package manifests: no install-time scripts, no dependency from a git address, a link or a web address`
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] every GitHub Action is pinned to a full commit, none runs on pull_request_target, and the token can only read`
+  - `packages/core/test/link-security-scan.test.ts::[SR-126] the update path: manual only, a signed manifest, and the download page is the documented one`
+
+### SR-127 (logging, tested)
+
+The app shall: A logging profile shall be data that can name only a module, one data identifier to read, how to turn the answer into a number from a fixed list of units, and a pace. Any field that could carry a service, a frame, bytes, a routine, a write or a session is refused by name, at load and again at run, and the only request a profile leads to is a read of one identifier that the ceiling accepts.
+
+- Controls hazards: H-065
+- Code: `packages/core/src/pro/log-profile.ts`, `packages/core/src/pro/log-builtin.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-127] every built-in profile is valid, marked unverified, and its guesses say so`
+  - `packages/core/test/pro-logging.test.ts::[SR-127] a profile cannot name a write, a routine, a session or any service: each is refused by name`
+  - `packages/core/test/pro-logging.test.ts::[SR-127] the only request a profile leads to is a 0x22 read, and the ceiling is asked again at run time`
+  - `packages/core/test/pro-logging.test.ts::[SR-127] schema fuzz: random garbage is refused or accepted whole, never half, and never throws`
+  - `packages/core/test/pro-logging.test.ts::[SR-127] a profile file: size cap, bad JSON, prototype keys, the my- prefix, built-in ids and duplicates`
+  - `packages/core/test/pro-logging.test.ts::[SR-127] a profile that reaches the scheduler is checked again, and one that names a bad frame is not asked`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-127] the owner's own profile file is checked: a good one runs, one that tries to name a write is refused with the reason`
+  - `packages/core/test/pro-logging.test.ts::[SR-127] a field the schema does not know is refused, at the top, in a signal, in a decode and in a check`
+
+### SR-128 (logging, tested)
+
+The app shall: The logging scheduler shall keep one request in flight, never ask faster than the budget or the minimum gap, only ever slow down, stop after repeated silence, refusal or busy answers, say the rate it really got, refuse while a job, scan, other read or armed link holds the car, and skip a signal the session would not read.
+
+- Controls hazards: H-066
+- Code: `packages/core/src/pro/log-sched.ts`, `packages/desktop/src/pro/logging.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-128] the plan: a profile asking for more than the budget is slowed to fit, and a skipped signal is said`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] budget property: over many random profiles and answer patterns, one request at a time, never closer than the gap, never over the budget`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] real rate: the report gives the rate that was got, which is below the plan when the car is slow`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] three silent requests in a row stop it, two slow it, and nothing is made up`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] a signal refused three times in a row is dropped with a marker, and all refused stops the log`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] it yields: a job, the owner or a full file stops it between two requests, and a link that throws ends it`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] a trigger writes a marker once per crossing and sends nothing`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] a signal the session refuses (protected module on a real car) is not asked`
+  - `packages/core/test/pro-logging.test.ts::[SR-128] replies that get slower and slower slow the whole log down, and it never speeds up again`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-128] the logging pace is never below the data browser's own minimum gap`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-128] the owner's stop ends a log at its next request and the recording says it was stopped by the owner`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-128] a real car refuses the brake computer: the wheel speed profile asks for nothing and says why`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-128] a log is refused while a job, a scan, a read or an armed link holds the car, and a job that starts ends it`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-128] a car that goes silent ends the log in three requests, shows no old value as new, and the owner is told`
+
+### SR-129 (logging, tested)
+
+The app shall: A recording shall be append-only and chained, end with a footer, be read back with a torn tail marked interrupted, stop with a written warning at its size limit, refuse new sessions when the folder is full and delete nothing, refuse time going backwards, export as a spreadsheet only where the owner picks, and never contain the car's number.
+
+- Controls hazards: H-067, H-069
+- Code: `packages/core/src/pro/log-file.ts`, `packages/desktop/src/pro/log-disk.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-129] a session round-trips: header, readings, markers and footer, and the hash chain checks`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] crash mid-write: a torn last line is ignored and says so; a file with no footer is interrupted, not damaged`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] changed, dropped, reordered or edited lines break the chain from that line on`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] timestamps going backwards are refused by the writer and flagged by the reader`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] size limit: at the cap it stops, says so in the footer, and keeps everything it wrote`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] a disk that fails ends the write with a reason and a file that still reads; an unwritable folder says so`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] a newer format is refused, and an empty or foreign file says it is not a recording`
+  - `packages/core/test/pro-logging.test.ts::[SR-129] CSV: one row per reading, the unit and quality in columns, no value for a missing answer, formulas defanged`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-129] a recording saved as a spreadsheet file goes where the owner picks, never inside the app's folders, and never over a file`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-129] the size limit stops a log with a warning in the recording and the history, and the file is never cut short silently`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-129] a full recordings folder refuses a new log with a message, deletes nothing, and releases the car`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-129] a disk that fails mid-log ends it with a reason, and the car is released`
+
+### SR-130 (logging, tested)
+
+The app shall: Every reading shall carry the unit from the profile's fixed list, and the reader shall recompute each value from its raw bytes so a wrong scale or unit is reported as damage.
+
+- Controls hazards: H-068
+- Code: `packages/core/src/pro/log-profile.ts`, `packages/core/src/pro/log-file.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-130] decode: scale, offset, signedness and byte order, with the unit from the profile`
+  - `packages/core/test/pro-logging.test.ts::[SR-130] a value that does not match its bytes (a wrong scale or unit) is caught when the file is read`
+
+### SR-131 (logging, tested)
+
+The app shall: A replay shall be labelled as a replay and never as live in every view, a built-in simulated recording shall say it was made up by the app, and a live view shall never carry the replay label.
+
+- Controls hazards: H-070
+- Code: `packages/core/src/pro/log-sim.ts`, `packages/desktop/src/pro/logging.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-131] built-in simulated recordings are read through the real reader, say what they are, and drive the checks as intended`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-131] on the practice car a log runs, sends only reads, saves a recording, and files it in the car history`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-131] a replay says it is a replay everywhere, and a live view never says so; built-in recordings are labelled as made up`
+
+### SR-132 (logging, tested)
+
+The app shall: A threshold test shall give pass, warn, fail or no-data with the exact numbers and the readings that broke it, never claim a diagnosis, mark default limits as guesses for an unverified profile, fail on a broken reading, and take edited limits only as bounded numbers for checks that exist.
+
+- Controls hazards: H-071
+- Code: `packages/core/src/pro/log-checks.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-132] within: pass, warn near the limit, fail with the exact numbers and which readings broke it`
+  - `packages/core/test/pro-logging.test.ts::[SR-132] within edge cases: exactly at the limit passes, too little time is no-data (but a broken reading still fails), the condition is honoured`
+  - `packages/core/test/pro-logging.test.ts::[SR-132] a checked profile marks guesses; an owner-verified profile does not`
+  - `packages/core/test/pro-logging.test.ts::[SR-132] reaches: pass with the time, fail when late, fail when never, no-data when the recording is too short`
+  - `packages/core/test/pro-logging.test.ts::[SR-132] spread: the readings differ by at most N, with the pair that broke it named`
+  - `packages/core/test/pro-logging.test.ts::[SR-132] edited limits are numbers, in range, and only for checks the recording has`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-132] edited limits in the screen are numbers or a plain refusal, and an empty field is not an edit`
+
+### SR-133 (logging, tested)
+
+The app shall: A log session shall be filed in the car history as a note with a pointer to its file and not its readings, old apps shall still read it as a note, and the logging channels shall be look-only or read, listed, named plainly and unable to arm anything.
+
+- Controls hazards: H-066, H-067
+- Code: `packages/core/src/pro/history-store.ts`, `packages/core/src/pro/history-view.ts`, `packages/desktop/src/pro/contract.ts`, `packages/desktop/src/pro/handlers.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-133] a log session is a note in the car history that points at its file, and shows as its own kind of event`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-133] the logging channels are on the fixed list, named plainly, and take only what they should`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-133] a log folder on disk is private, only appended to, and a half-made file never has the final name`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-133] the car history keeps a pointer to the file, not the readings`
 ### SR-134 (reliability, tested)
 
 The app shall: Every outcome of an exchange with a car shall be classified into one closed list of classes (refusal codes 0x00 to 0xFF, timeouts, no reply, cut, damaged, overlong and wrong-checksum frames, ISO-TP errors, duplicate or out-of-order replies, adapter loss, bus off, low voltage, module restart, tester present lapse, unknown) with a kind, a retry rule, a limit and plain words. Anything unknown is permanent and never asked again. Classifying never throws.

@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-25",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-10",
+ "verdict": "approve",
+ "critical_files_sha256": "442e5792b61afe8befef58a2cc9a30cb7e089dc323b780245be9902e4d8f25fd",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no job, link or session logic is changed"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: grepped the wasm glue and the module exports for any send, write, fetch or socket (exports are ArmedGrant new/add_block/set_clear_targets/decide/plain/free, decide_safe, plain_safe and runtime helpers; imports are only the error thrower and the externref table); no new request call site in TypeScript (the three rs-*.ts scripts only call checkFrame and the Rust decide). Found R-1 instead: the wrapper wrapped numbers so Rust could accept what TypeScript refuses; fixed.",
+  "AC-02": "attacked: 3.7 million recorded frames plus the exhaustive tests try every service id with every second byte in read-only mode and 16 grant situations; no accepted frame of 0x34-0x38, 0x3D, 0x31, 0x11, 0x28, 0x83, 0x85, 0x87, 0x2F, 0x23, 0x2A, 0x10 0x02 or another session type (136,397+ never-on-the-wire frames, 0 accepted); 37 mutants that turn a refusal into Accept were all caught.",
+  "AC-03": "attacked: grant for module A against module B across 9 fixed and 750,000 random grants (live fuzz), the ArmedGrant target wrapping (0x10012 to 0x12) was a real route: R-1, fixed and tested.",
+  "AC-04": "n/a: the ceiling has no notion of car; saved copies, plans and locks are not ported or changed",
+  "AC-05": "attacked: expiry edges one step either side, at, NaN, +/-infinity, minus zero, smallest and largest numbers, grant NaN and infinite expiry (new clock-edge corpus group, 17 pairs plus 20,000 random); found the harness reading 999.9999999999999 as 1000 (R-3, fixed). Stop, job end and permission change are link logic, not ported.",
+  "AC-06": "n/a: the ceiling is a pure function with no state, timer or shared data; races belong to the link, which is not ported",
+  "AC-07": "n/a: no write step, link, vault or put-back is ported or changed",
+  "AC-08": "n/a: duplicate-write rules live in the link and job runner, not in the ceiling; not ported",
+  "AC-09": "n/a: no reply handling is ported or changed",
+  "AC-10": "n/a: no adapter or transport code is ported or changed",
+  "AC-11": "n/a: battery and ignition checks are not ported or changed",
+  "AC-12": "n/a: no restore path is ported; the restore grant shape (all masks zero) is covered in the corpus only as a ceiling input",
+  "AC-13": "n/a: no vault or disk code is ported or changed",
+  "AC-14": "attacked: clear and write lists are inputs to the ceiling; every clear group byte pattern (all 16,777,216) and every block identifier (65,536) were tried against a valid grant: only the all-codes group and the listed block pass (R-2, fixed). Protected-module lists themselves are not ported.",
+  "AC-15": "attacked: 0x27 with every sub-function and random payloads in 16 situations, plus a security level of 258 through the WASM builder (would have wrapped to the simulator key, R-1, fixed); a key passes only on a sim-key grant, a seed only when the grant allows it.",
+  "AC-16": "n/a: link kind is not ported; the spike has no link",
+  "AC-17": "n/a: Real car mode and the gate are not ported or changed",
+  "AC-18": "n/a: no lock code is ported or changed",
+  "AC-19": "attacked: read the report's claims against measurements: frame counts, mismatches, 533 core lines, 36 locked crates, 183,594 wire frames, 136,397 never-on-wire frames with none accepted, property run all match; WASM size changed with R-1 and the report is corrected; the manifest sentence about repeatable hashes was wrong for the simulator file and is corrected (R-5).",
+  "AC-20": "n/a: no window, preload or IPC channel is added or changed",
+  "AC-21": "n/a: no listener or network code is added; the three scripts read files and call local functions only",
+  "AC-22": "attacked: no secret is read or written; rustup-init checksum compared with the saved value; no key, token or credential appears in any new file",
+  "AC-23": "n/a: no data pack is added or changed",
+  "AC-24": "attacked: diffed the TypeScript ceiling and every guard file against the base: untouched. The only widenings are the reviewer entry and nine scan allowances for test tools, each named below. No limit, list or wording check was loosened.",
+  "AC-25": "attacked: new tests were run against the old code: the boundary check fails 15 of 15 on the old WASM build and passes on the new; the TypeScript wrapper test fails on the old wrapper source; the mutation run shows the new Rust tests kill the survivors; the Rust exhaustive test kills the middle-byte mutant. No new test passes on an empty list.",
+  "AC-26": "n/a: the branch touches no job, lock, link or read-back code that another open branch could combine with",
+  "AC-27": "n/a: the simulator is only read through its existing recorder; nothing in it changed. Note for later: the simulator rarely proposes forbidden frames, so the hostile corpus does the refusal testing.",
+  "AC-28": "attacked: the spike report claims were read against measurements; stale numbers (WASM size, wrapper size, frame counts, manifest hash sentence) were corrected in the report",
+  "AC-29": "attacked: the new TypeScript scripts needed nine allowances because the scans see their 0x2E, 0x27, 0x14 builders, request wrapper, dynamic require and hex parsing; each is a named loosening below, limited to named files that only call checkFrame or the Rust decide. No attempt was made to hide anything from the scans.",
+  "AC-30": "attacked: packages/core/test/rust-spike.test.ts imports test from node:test, reads production sources, and its assertions can fail (shown failing against the old wasm wrapper); it is source-structure checking, said so in its header, and the behavioural tests are the Rust tests and rs-wasm-check.ts, which need the project-local toolchain.",
+  "AC-31": "attacked: reviewer-added and nine scan-allow-added entries are the only widenings; each is named under loosenings.",
+  "AC-32": "n/a: no workflow, ci-contract, package.json script or tsconfig is changed; no Rust CI job was added (listed as not done)",
+  "AC-33": "attacked: independent-review-agent-10 was registered in its own earlier commit (c939a28) and is not an author or committer name in the history (authors are Ayan Basheer)",
+  "AC-34": "n/a: nothing under packages/site changed",
+  "AC-35": "attacked: clock edges and boundary lengths (zero to 65,536 bytes, all 256 first bytes, every two-byte pair in read-only mode) are the timing and order cases a pure function has; ordering across calls belongs to the link"
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-10": "Fresh independent reviewer for the Rust spike, registered in its own earlier commit; not an author or committer of this branch.",
+  "scan-allow-added:capability_rules:C-BYTES-FROM-TEXT:scripts/rs-coverage.ts": "Test tool for the Rust spike (scripts/rs-coverage.ts); only calls checkFrame or the Rust decide, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:capability_rules:C-BYTES-FROM-TEXT:scripts/rs-wasm-check.ts": "Test tool for the Rust spike (scripts/rs-wasm-check.ts); only calls checkFrame or the Rust decide, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:capability_rules:C-DYNAMIC-CODE:scripts/rs-wasm-check.ts": "Test tool for the Rust spike (scripts/rs-wasm-check.ts); only calls checkFrame or the Rust decide, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:capability_rules:C-REQUEST-PROPERTY:scripts/rs-record.ts": "Test tool for the Rust spike (scripts/rs-record.ts); only calls checkFrame or the Rust decide, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:capability_rules:C-WRITE-SINK:scripts/rs-record.ts": "Test tool for the Rust spike (scripts/rs-record.ts); only calls checkFrame or the Rust decide, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:frame_rules:F-CLEAR-CODES:scripts/rs-wasm-check.ts": "Test tool for the Rust spike (scripts/rs-wasm-check.ts); builds the frame only to ask the ceilings about it, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:frame_rules:F-SECURITY-ACCESS:scripts/rs-wasm-check.ts": "Test tool for the Rust spike (scripts/rs-wasm-check.ts); builds the frame only to ask the ceilings about it, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:frame_rules:F-WRITE-DID:scripts/rs-record.ts": "Test tool for the Rust spike (scripts/rs-record.ts); builds the frame only to ask the ceilings about it, sends nothing, not shipped. Reason is in static-scan.json.",
+  "scan-allow-added:frame_rules:F-WRITE-DID:scripts/rs-wasm-check.ts": "Test tool for the Rust spike (scripts/rs-wasm-check.ts); builds the frame only to ask the ceilings about it, sends nothing, not shipped. Reason is in static-scan.json."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-01",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The WASM grant builder wrapped numbers (module 0x10012 became 0x12, block 0x11234 became 0x1234, length 2^32+4 became 4, security 258 became the simulator key), so Rust could accept what TypeScript refuses.",
+   "regression_test": "packages/core/test/rust-spike.test.ts::the WASM wrapper takes every number from JavaScript as a whole-number-checked f64"
+  },
+  {
+   "id": "R-2",
+   "class": "AC-14",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "No test told the middle byte of a clear group from the first byte: a hand mutant survived the differential run, the corpus and 55 million random cases and would accept 14 ff 00 ff. Fixed with exhaustive Rust tests over all 16,777,216 groups and a TypeScript-against-WASM sweep.",
+   "regression_test": "packages/core/test/rust-spike.test.ts::the tests that caught the review findings are still in place"
+  },
+  {
+   "id": "R-3",
+   "class": "AC-25",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "The differential harness read 999.9999999999999 as 1000 (serde_json without float_roundtrip), so it could not see a one-step clock error. Fixed with float_roundtrip and a clock-edge corpus group.",
+   "regression_test": "packages/core/test/rust-spike.test.ts::the tests that caught the review findings are still in place"
+  },
+  {
+   "id": "R-4",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "Reason codes were only checked where random properties hit them (15 table mutants survived). Fixed with a test that reads the TypeScript reason list."
+  },
+  {
+   "id": "R-5",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The manifest note said the same seeds give the same hashes; false for the simulator file. Fixed: a clock-zeroed hash is recorded."
+  }
+ ]
+}

@@ -16,6 +16,10 @@
     {
      "file": "packages/lab/src/engine.ts",
      "why": "seed request and key after the extended session, only through the armed link; the ceiling refuses it on a real car unless the link is a simulator"
+    },
+    {
+     "file": "scripts/rs-wasm-check.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): builds 0x27 frames on purpose for the live fuzz; only checkFrame and the Rust ceiling see them"
     }
    ]
   },
@@ -45,6 +49,14 @@
     {
      "file": "packages/lab/src/write-transport.ts",
      "why": "the only builder of a write frame; it sends on the armed link it wraps, and the ceiling checks every one"
+    },
+    {
+     "file": "scripts/rs-record.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): builds 0x2E frames on purpose and only hands them to checkFrame to record the ceiling's answer"
+    },
+    {
+     "file": "scripts/rs-wasm-check.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): builds 0x2E frames on purpose and only hands them to checkFrame and the Rust ceiling to compare answers"
     }
    ]
   },
@@ -64,6 +76,10 @@
     {
      "file": "packages/sim/src/expert-data-scenarios.ts",
      "why": "hands a clear straight to a simulated module to prove it is refused or logged"
+    },
+    {
+     "file": "scripts/rs-wasm-check.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): builds 0x14 frames on purpose for the live fuzz; only checkFrame and the Rust ceiling see them"
     }
    ]
   }
@@ -366,6 +382,10 @@
    "why": "reads the NEEDS result list that GitHub passes in, to fail when a job it waits for did not succeed"
   },
   {
+   "file": "scripts/check-pr-title.ts",
+   "why": "reads GITHUB_EVENT_NAME and GITHUB_EVENT_PATH to find the pull request title and labels; it only judges a title, it touches no car code"
+  },
+  {
    "file": "scripts/ci-run.ts",
    "why": "reads GITHUB_EVENT_NAME to know it is a pull request, and passes the environment to the command it runs"
   },
@@ -405,6 +425,10 @@
     {
      "file": "scripts/safety-golden.ts",
      "why": "wraps the simulated car's request method inside the check process only, to record frame classes, and puts it back; simulator only"
+    },
+    {
+     "file": "scripts/rs-record.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): wraps the simulated car's request method inside the recording process only, as safety-golden does, to count frames, and puts it back; simulator only"
     }
    ]
   },
@@ -443,6 +467,10 @@
     {
      "file": "packages/desktop/src/pro/preload.cts",
      "why": "preload loads Electron's own module, which is how a preload file works"
+    },
+    {
+     "file": "scripts/rs-wasm-check.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): loads the generated WASM wrapper with createRequire from a folder named on the command line"
     }
    ]
   },
@@ -514,6 +542,10 @@
     {
      "file": "scripts/ci-run.ts",
      "why": "CI wrapper: asks git which files changed, then starts the one command it was given"
+    },
+    {
+     "file": "scripts/repo-restructure.ts",
+     "why": "runs git to list and move files in a restructure plan (dry run by default, refuses to move without a matching hash); opens no socket, no car access"
     },
     {
      "file": "scripts/safety-mutate.ts",
@@ -614,6 +646,10 @@
     {
      "file": "scripts/safety-golden.ts",
      "why": "prints progress to the terminal"
+    },
+    {
+     "file": "scripts/rs-record.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): writes the recorded frame file with writeSync, outside the repository"
     }
    ]
   },
@@ -740,6 +776,14 @@
     {
      "file": "packages/desktop/scripts/pro-release-manifest.ts",
      "why": "owner-run: base64 of the update file and its signature, and the private key from the Keychain; builds no frame"
+    },
+    {
+     "file": "scripts/rs-coverage.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): turns recorded hex text back into bytes to replay through checkFrame; nothing is sent"
+    },
+    {
+     "file": "scripts/rs-wasm-check.ts",
+     "why": "Rust spike test tool (not shipped, no link, no socket): turns recorded hex text back into bytes to replay through checkFrame and the Rust ceiling; nothing is sent"
     }
    ]
   },

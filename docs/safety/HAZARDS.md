@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 64 hazards: 31 S1, 29 S2, 4 S3.
+- 79 hazards: 37 S1, 37 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 26
+- mitigated-unproven: 41
 - open: 7
 - accepted: 2
 
@@ -85,6 +85,21 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-054 | S1 | mitigated-unproven | The mileage is written, edited, hidden or filled in | SR-114, SR-119 |
 | H-055 | S3 | mitigated-unproven | History is deleted or lost without the owner knowing | SR-115 |
 | H-056 | S2 | mitigated-unproven | The backup taken when a car connects writes to the car, hides a failure, or delays the owner | SR-117 |
+| H-057 | S1 | mitigated-unproven | A rogue or spoofed device answers in place of a module | SR-122, SR-121 |
+| H-058 | S1 | mitigated-unproven | The adapter or the car is not the one the owner thinks it is | SR-121, SR-122 |
+| H-059 | S1 | mitigated-unproven | The app connects to an address that is not a local adapter | SR-120 |
+| H-060 | S2 | mitigated-unproven | A page or a program reaches the app through a port it listens on | SR-123 |
+| H-061 | S1 | mitigated-unproven | A call into the app comes from the wrong place | SR-124 |
+| H-062 | S2 | mitigated-unproven | A file path leads somewhere it should not | SR-124 |
+| H-063 | S1 | mitigated-unproven | A tampered download or a poisoned dependency | SR-126 |
+| H-064 | S2 | mitigated-unproven | The owner connects over a link that is open to others | SR-120, SR-125 |
+| H-065 | S1 | mitigated-unproven | A logging profile smuggles in a write, a session, a routine or any other request that is not a plain read | SR-127 |
+| H-066 | S2 | mitigated-unproven | Logging floods the car's bus, starves the keep-alive, or runs while a job or an armed write holds the car | SR-128, SR-133 |
+| H-067 | S2 | mitigated-unproven | A recording is silently cut short, lost or rewritten | SR-129, SR-133 |
+| H-068 | S2 | mitigated-unproven | A wrong unit or scale is shown for a reading | SR-130 |
+| H-069 | S3 | mitigated-unproven | Readings out of time order make a chart or a test lie | SR-129 |
+| H-070 | S2 | mitigated-unproven | A replay is mistaken for a live car | SR-131 |
+| H-071 | S2 | mitigated-unproven | A threshold test claims a diagnosis or hides a broken reading | SR-132 |
 | H-072 | S1 | mitigated-unproven | A write is sent again by a retry rule, without checking the module | SR-135, SR-134 |
 | H-073 | S2 | mitigated-unproven | A retry storm floods the link, or an error loop never ends | SR-135, SR-136, SR-137 |
 | H-074 | S2 | mitigated-unproven | An endless 'response pending' keeps the app waiting for ever or sends the request again | SR-136 |
@@ -570,6 +585,140 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Residual risk: A car that gives no coding data yields no copy, and the message says so.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
 
+### H-057 A rogue or spoofed device answers in place of a module
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A device on the adapter's network or the cable answers a request with its own data, or sends a second, different answer, so a read the app trusts (or a write decision built on it) is wrong.
+- Cause paths: a second device on a shared network; a fake adapter relaying with changes; a module that answers for another; a replay of an old answer.
+- Controls: SR-122, SR-121 (see REQUIREMENTS.md).
+- Residual risk: Cannot be removed: the car's protocol has no login. A device that forwards every frame unchanged, or answers with one plausible correct-looking value, is not detectable from our side. Reduced to: unknown sources, duplicates, conflicts and impossible values turn writing off or close the link.
+- Open gap: No real car or real gateway has run the unexpected-source and acknowledgement rules. They fail toward read-only, so a real gateway that chatters will show up as a red notice, not as a write.
+
+### H-058 The adapter or the car is not the one the owner thinks it is
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The adapter on a known address is swapped for another, or the car behind it changed (or changes mid-session), so saved copies, history or a write are tied to the wrong car or the wrong device.
+- Cause paths: an adapter swapped on the same address; a second car plugged in; an evil twin with a known address; the car number changing during a session.
+- Controls: SR-121, SR-122 (see REQUIREMENTS.md).
+- Residual risk: The first connection on an address cannot be told from an honest relay. The pin helps from the second time. An adapter that does not announce itself is checked by the car's own number only.
+- Open gap: Announcement and identify layouts come from public sources, not a real adapter.
+
+### H-059 The app connects to an address that is not a local adapter
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The adapter address is a public address, a name that resolves to one (or changes its answer between two lookups), or this computer itself, so car traffic goes out to the internet or to a local fake.
+- Cause paths: a typed public address; DNS rebinding of a name; a name with mixed answers; loopback fake in the shipped app; a wrong port.
+- Controls: SR-120 (see REQUIREMENTS.md).
+- Residual risk: Low. Names are refused outright in the app. A private address that is not an adapter (a Wi-Fi dongle, a router) is allowed and shown yellow.
+- Open gap: No real adapter has been connected through the address checks or the network binding. A Wi-Fi style adapter on a private address is allowed and only shown yellow.
+
+### H-060 A page or a program reaches the app through a port it listens on
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: If the app listened for connections, a web page in the owner's browser or another program on the network could send it requests.
+- Cause paths: a listening socket added by mistake; the browser preview helper left on; a dependency that starts a server.
+- Controls: SR-123 (see REQUIREMENTS.md).
+- Residual risk: The app opens no listening socket. The development preview helper binds 127.0.0.1 and checks Host and Origin and is not packaged. A page can still attack another app's port.
+- Open gap: The listener count is read from the runtime and proved by source scan and tests, not by a scan of the packaged app's open ports on a real Mac.
+
+### H-061 A call into the app comes from the wrong place
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The window's page is replaced, framed or navigated away, or a sub-frame, so a page that is not ours calls the app's channels, or content from outside runs in the window.
+- Cause paths: navigation to a remote page; a frame inside the page; a new window or webview; a permission request; a proxy in the middle.
+- Controls: SR-124 (see REQUIREMENTS.md).
+- Residual risk: Low. A defect in Electron itself would bypass these. Keep Electron current.
+- Open gap: Proved against the app's source and against the pure sender check. It has not been driven through a live Electron window with a hostile page.
+
+### H-062 A file path leads somewhere it should not
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A path from the window or the page address reads or overwrites a file outside the chosen file or the app folder (dot-dot, encoded separators, a symbolic link).
+- Cause paths: traversal in the page address; a symbolic link in place of a backup file; a path named by the window.
+- Controls: SR-124 (see REQUIREMENTS.md).
+- Residual risk: A process with write access to the chosen folder can swap a file between check and use. Needs the same user, so it is not an extra privilege.
+- Open gap: Symbolic links are refused at open and at the save check. A swap between check and use is not closed.
+
+### H-063 A tampered download or a poisoned dependency
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A changed app archive, a swapped package or a moving action tag puts someone else's code into the app or the build.
+- Cause paths: a package replaced at the same version; a git or tarball dependency; a workflow action tag that moves; a download that does not match its checksum; an unsigned update manifest.
+- Controls: SR-126 (see REQUIREMENTS.md).
+- Residual risk: A malicious new release of a package we choose to upgrade to, and an owner who skips the checksum, are not covered. `pnpm audit` is a manual step.
+- Open gap: The registry audit was not run on this build; a lockfile review was.
+
+### H-064 The owner connects over a link that is open to others
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The owner uses a Wi-Fi style adapter or a shared network, or does not notice a red warning, so the link is exposed or a warning is missed.
+- Cause paths: a Wi-Fi dongle left open; a shared or public network; a red notice ignored.
+- Controls: SR-120, SR-125 (see REQUIREMENTS.md).
+- Residual risk: The panel is advice. It cannot stop an owner who connects anyway, and it cannot see what hardware a private address runs on (a guess from the address).
+- Open gap: The link kind is guessed from the address. No real Wi-Fi or cable adapter has been connected.
+
+### H-065 A logging profile smuggles in a write, a session, a routine or any other request that is not a plain read
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A profile is data the owner can edit. If it could name a service, a frame or a hidden field, a text file would become a way to send a command to the car.
+- Cause paths: a field named service, frame, bytes or similar; a profile that builds a request from its numbers; a file that changes after it was loaded.
+- Controls: SR-127 (see REQUIREMENTS.md).
+- Residual risk: A profile can only name a module, one identifier to read, how to read the answer, and how often. The request is built by the app, the ceiling is asked again at run time.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-066 Logging floods the car's bus, starves the keep-alive, or runs while a job or an armed write holds the car
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: Asking too often, or asking while a job runs, could slow the car's modules or hide a job's own traffic.
+- Cause paths: a profile that asks for more than the budget; a car that answers slowly and is asked faster; a log started during a job, a scan or an armed link.
+- Controls: SR-128, SR-133 (see REQUIREMENTS.md).
+- Residual risk: Pace is fixed by the app and only ever slows. A log refuses while anything else holds the car.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-067 A recording is silently cut short, lost or rewritten
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: If a size limit, a crash or a full disk ended a recording without saying so, the owner would trust a test over data that is not all there.
+- Cause paths: a size limit that drops readings quietly; a torn last line taken for a whole one; an old recording deleted to make room.
+- Controls: SR-129, SR-133 (see REQUIREMENTS.md).
+- Residual risk: The file is append-only and chained, the end is marked, a limit stops the log with a warning, and nothing is deleted for the owner.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-068 A wrong unit or scale is shown for a reading
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A value shown in the wrong unit would mislead the owner about the car's state.
+- Cause paths: a unit typed freely in a profile; a recording whose stored value does not match its bytes.
+- Controls: SR-130 (see REQUIREMENTS.md).
+- Residual risk: Units come from a fixed list and the reader recomputes every value from its bytes.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-069 Readings out of time order make a chart or a test lie
+
+- Severity: S3. Status: mitigated-unproven.
+- What goes wrong: A clock that goes backwards would make a rate or a time-to-reach wrong.
+- Cause paths: a clock step; lines written out of order.
+- Controls: SR-129 (see REQUIREMENTS.md).
+- Residual risk: The writer refuses a step backwards and the reader flags one.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-070 A replay is mistaken for a live car
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A recording shown like live values could lead the owner to think the car is doing that now.
+- Cause paths: the same look for live and replay; a built-in simulation shown without saying so.
+- Controls: SR-131 (see REQUIREMENTS.md).
+- Residual risk: Live and replay are different types with different banners, and simulated recordings say they are made up.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-071 A threshold test claims a diagnosis or hides a broken reading
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: Words like faulty, or a pass over a missing reading, would tell the owner something the data does not show.
+- Cause paths: a result sentence that names a cause; a missing reading skipped in a pass; limits presented as facts.
+- Controls: SR-132 (see REQUIREMENTS.md).
+- Residual risk: Results are the measured numbers and the readings that broke the limit, end with a line that it is not a diagnosis, and unverified limits are marked as guesses.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
 ### H-072 A write is sent again by a retry rule, without checking the module
 
 - Severity: S1. Status: mitigated-unproven.

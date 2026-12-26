@@ -40,8 +40,37 @@ Any file in `critical-paths.json`, plus `.github/`, `scripts/`, `docs/safety/`, 
 - A new frame kind, a new call site that sends a frame, a widened list or a new reviewer is a named loosening and needs the reviewer to approve it by name.
 - `main` must be green after merge. Red means revert first.
 
+## How merged work is described: plain titles, technical depth later
+
+Rule, permanent. The title of a pull request (and the first line of a commit) says what changed **for a person**, in ordinary words. The technical depth goes in the description (the "Technical details" part of the template) and in comments added later. The owner reads the list of merged work and must understand it without opening a file.
+
+A good title is one sentence that starts with what you did:
+- "Show warning-lamp codes as failing, not stored"
+- "Make the checks run faster"
+- "Add a download page for the Mac app"
+
+What the check `pr-title` rejects (code: `scripts/check-pr-title.ts`, try it with `pnpm check:pr-title "your title"`):
+- Too short (under 12 characters) or too long (over 72), a trailing full stop or colon, not starting with a capital letter, shouting in capitals.
+- File paths and file names (`jobs.ts`), backticks and other code symbols, commands and flags, `#123` numbers.
+- Ids such as H-019, SR-070, M-123, hex codes and commit ids, names with underscores or camelCase, and branch-style names (`pro-history-backup`, or the pull request's own branch name).
+- A label and colon at the start (`Pro:`, `CI:`, `fix:`). Write a sentence instead.
+- A short list of jargon words (refactor, IPC, wasm, asar, hash chain, mutant, shard, CI, lint, ECU, DTC and a few more). The list is `JARGON` in the script. Add to it when a new word turns up.
+- Hidden or look-alike characters (zero-width spaces, other alphabets, full-width letters, emoji, markdown symbols), so a banned word cannot be disguised. A first word that is not a verb from the list `START_VERBS` (Add, Fix, Make, Show, Stop, Let, Remove...). If your verb is plain and missing, add it to the list in the same pull request. Known limits: a misspelling such as `l1nt` passes, and a title that starts with a word that is both a verb and a noun and is on the list passes even if it reads like a noun phrase. The check guards against habit, it is not a lock.
+
+Decision on the old style: `Pro: car history and encrypted backup file (local only)` **fails**. The label is jargon and the rest is a noun phrase, not a sentence about what changed. The plain version is "Add car history and an encrypted backup file to OpenDiag Pro". Of the 84 merged titles before this rule, 4 pass and 80 fail (checked 2026-12-25): about 27 start with a label and colon, 10 are over 72 characters, and most of the rest are noun phrases such as "Plain dark look with widget tiles". The failures are fair; the old style was never plain.
+
+The check runs as the job `pr-title` in `.github/workflows/pr-title.yml` when a pull request is opened, pushed to, edited, labelled or unlabelled. Editing the title re-runs only this job.
+
+**Escape hatch, and its honest limit.** The label `title-exempt` lets a bad title through, and the job says so out loud in its log. By policy only the owner sets it, and a builder or agent never adds it to its own pull request. GitHub does not enforce "owner only": anyone with triage access or above (triage, write, maintain, admin) can add a label, and a pull request author without that access cannot. So the limit is the short list of people with those roles, and a PR author with write access could label their own PR. Keep that list short. The job also runs the workflow and script from the pull request itself, so a pull request could edit them to pass: that is stopped only by CODEOWNERS (`/.github/` and `/scripts/` need the owner's review) with branch protection requiring code-owner review and the `pr-title` check. Check both are on.
+
+Where depth goes instead:
+- Description: the template has "What changed for people", "Why", "How it was checked", "Risk and what could go wrong", then a clearly separate "Technical details" (files, ids, hazards, review record).
+- Later comments: any depth, any names, any ids.
+- Commit messages: same rule for the first line. Details go below it. See `CONTRIBUTING.md`.
+
 ## Owner actions
 
 - Branch protection must require these checks by exact name: `checks`, `test`, `safety`. Today `docs/safety/BRANCH-PROTECTION.md` and `scripts/safety-protection.ts` name only `safety` and `test`. Add `checks`, and decide whether `scripts/safety-protection.ts` should require it too.
+- Add the check `pr-title` as a required check, and create the label `title-exempt` (only the owner uses it). Until it is required, a red `pr-title` is advisory. It lives in its own workflow, so a missing run on a push to main is normal.
 - Do not require the new inner jobs (`test-1`, `safety-golden-1`, ...). They feed the two aggregate checks. Requiring them would break whenever a slice is renamed.
 - Merging the CI change itself is Tier 3: it needs an independent review record (see `docs/ops/ci-speed.md`).
