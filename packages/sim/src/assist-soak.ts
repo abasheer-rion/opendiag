@@ -136,6 +136,9 @@ function judge(x: Rig, plan: Plan, v: AssistView, frames: { n: number; target: n
   const truth = holdsOf(x, plan.value, plan.base);
   const said = `${r.headline} ${r.lines.join(" ")}`;
   const orig = Buffer.from(plan.base ?? original()).toString("hex");
+  // After a restart the car may hold a torn or corrupted block (the base), and finishing the open write puts the
+  // saved copy back. That saved copy is the true original, which is not the base. Both are right to write.
+  const saved = Buffer.from(original()).toString("hex");
   const want = Buffer.from(level(plan.value)).toString("hex");
   if (v.active) out.push("the view still says a job is running");
   if (r.verified && r.carHolds !== truth) out.push(`report says the car holds "${r.carHolds}" but it holds "${truth}"`);
@@ -157,7 +160,7 @@ function judge(x: Rig, plan: Plan, v: AssistView, frames: { n: number; target: n
   if (r.end !== "done" && r.end !== "needs-answer" && v.stages.slice(0, 8).every((s) => s.state === "ok")) out.push("not done, but every working stage is green");
   for (const w of frames) {
     if (w.sid !== 0x2e || w.target !== SIM_LIGHT_MODULE) out.push(`a frame other than a light block write went out: ${w.hex.slice(0, 8)} to 0x${w.target.toString(16)}`);
-    else if (w.hex.slice(6) !== orig && w.hex.slice(6) !== want) out.push(`a block that is neither the saved nor the intended value was written`);
+    else if (w.hex.slice(6) !== orig && w.hex.slice(6) !== saved && w.hex.slice(6) !== want) out.push(`a block that is neither the saved nor the intended value was written`);
     else if (plan.canary && w.hex.slice(6) === want) out.push("the change was sent in a canary-only run");
   }
   // Writing stays off after Stop and after a fall of the battery that does not recover.

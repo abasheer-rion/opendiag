@@ -31,6 +31,7 @@ Written plainly. Passing the gate means the rules held on the simulator and in t
 - The gate cannot judge whether a review was any good, or whether an edit to the ceiling is right. It makes sure the edit is seen, named, reviewed by someone else and bitten by a test.
 - A test can pass the shape checks and still be weak. The mutation run is the check on that, and only for the mutants listed.
 - The golden wire covers the simulator scenarios that exist today.
+- The soak judge, after an app restart, accepts a write of the block the car held at restart or of the original saved copy, plus the intended value. Run 152 (corrupt write plus a link drop) left a corrupted block on the car; the restart then correctly put the saved original back, and the old judge compared it only to the corrupted block and called it "neither". The widened check is still exact: any other block, any level that is not the intended one, and any change sent after Stop or a fall of the battery are still failures. It assumes the saved copy is the first-run original, which holds for the soak but not for a car coded by hand between runs.
 
 ## Not yet done
 
