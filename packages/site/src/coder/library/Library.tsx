@@ -127,6 +127,12 @@ function EntryPage({ entry: e, all, actions }: { entry: Entry; all: Entry[]; act
           <h2>The precise version</h2>
           {e.precise.map((p) => <p key={p}>{p}</p>)}
           {e.steps && <ol className="lib-steps">{e.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
+          {e.parts?.map((p) => (
+            <div key={p.heading} className="lib-part">
+              <h3>{p.heading}</h3>
+              <ul className="lib-list">{p.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+          ))}
           {e.note && <p>{e.note}</p>}
           {e.sources.length > 0 && (
             <ul className="lib-sources" aria-label="Sources">

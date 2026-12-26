@@ -26,11 +26,21 @@ A record holds: time, the car number (raw, local only), app version, mode (pract
 
 Record kinds:
 
-- `scan`: time, mileage (value, module and source, or `unknown` with a reason), every module (address, name, identifiers F187/F189/F191/F195, fault codes with the raw bytes, status byte and flags), the modules that were not read and why, and a SHA-256 of each known coding block.
+- `scan` (see "How a code is read" below): time, mileage (value, module and source, or `unknown` with a reason), every module (address, name, identifiers F187/F189/F191/F195, fault codes with the raw bytes, status byte and flags), the modules that were not read and why, and a SHA-256 of each known coding block.
 - `clear`: the job, scope, reason, end state, and the codes that were there just before.
 - `coding`: the job, feature, module, block, whether it read back as asked, and the block hash before and after.
 - `backup`: what the connect backup or a manual backup did.
 - `note`: plain text, for example that a put-back ran.
+
+## How a code is read
+
+The status byte is the one the module gave in its 0x19 reply, decoded with the ISO 14229 bits: 0 testFailed, 1 testFailedThisOperationCycle, 2 pending, 3 confirmed, 4 testNotCompletedSinceLastClear, 5 testFailedSinceLastClear, 6 testNotCompletedThisOperationCycle, 7 warningIndicatorRequested. Bits 4 and 6 are "not completed", so a set bit means the check has not finished.
+
+On the History screen a code that is listed is shown by its latest status, worst first: **Failing now** (bit 0), **Warning lamp requested** (bit 7), **Failed, not failing right now** (bit 1 or 5), **Stored, not failing now** (bit 3 with bits 4 and 6 clear, and only when the module says it reports bit 0), **Pending, not confirmed** (bit 2 without bit 3), **Not re-checked yet** (bit 4 or 6 set) and **Listed, status not conclusive** (no bits, or a module that does not report bit 0). Only failing now and lamp requested are red. Nothing failing, lamp-requested or unfinished is shown as merely stored (property test over all 256 values). The raw three bytes (for example 480D01 on a BMW) are shown next to the letter code, because BMW workshop lookups use that form. A request for the warning lamp (bit 7) and the status byte are printed with the code. Source: `faultTimeline` in `history-view.ts`.
+
+## Restore and the history
+
+The saved copies are added to the vault on any computer. The car history is added only when that computer has no history for the car. After a car has been connected on a computer, it has a history, so a restore there leaves the file's history out. The preview and the result say so in plain words, and nothing is merged or overwritten. Restore on a new computer before connecting the car there.
 
 ## Chain
 
@@ -121,6 +131,10 @@ Not protected, and said plainly:
 - The history and the vault are plain files on this computer. Disk encryption is the operating system's job.
 - A car that reports a wrong mileage is shown as it reported.
 - The label (counts, app version, time and a hash of the car number) is readable without the passphrase. The hash of a car number can be tested against a guessed number.
+
+## Open items
+
+Listed with severity in `docs/research/history-backup-domain-review.md`: the mileage source for an F30, a label on the backup file, a printable report in the app, and the strength of the key settings.
 
 ## Tests and checks
 

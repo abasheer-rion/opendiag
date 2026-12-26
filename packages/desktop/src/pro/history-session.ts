@@ -70,6 +70,15 @@ export interface RecordReply {
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 /** The earlier of two ISO times. A time that cannot be read counts as the oldest possible, so it never makes a copy look fresh. */
+/** One plain sentence on what a restore does with the car history in the file. Empty when the file has none. */
+export function historyNote(h: { records: number; action: string }, restored = false): string {
+  if (h.records === 0 && h.action === "none") return "";
+  if (h.action === "add") return restored ? "" : ` The car history in the file (${h.records} records) would be added.`;
+  if (h.action === "already-have") return " This computer already holds the same car history, so it was left alone.";
+  if (h.action === "skip-has-history") return ` The car history in the file (${h.records} records) was NOT added, because this computer already has a different history for this car. Nothing was merged or overwritten. To bring the history back, restore on a computer where this car has not been connected yet.`;
+  return "";
+}
+
 export function olderOf(a: string, b: unknown): string {
   const ta = Date.parse(a);
   const tb = typeof b === "string" ? Date.parse(b) : Number.NaN;
@@ -385,7 +394,7 @@ export class HistoryService {
     if (o.cancelled) return { ok: false, cancelled: true, message: "Cancelled." };
     try {
       const plan = await planRestore(this.d.vault, o.plain, o.meta, this.d.vin() || undefined, VIN_RE.test(o.plain.vin) ? this.store(o.plain.vin) : undefined);
-      return { ok: true, message: `This file opens and every copy in it checks out. ${plan.toAdd} would be added and ${plan.duplicates} are already here. Nothing was written.`, meta: o.meta, vin: plan.vin, matchesConnected: plan.matchesConnected, items: plan.items.map((x) => ({ seq: x.entry.seq, kind: x.entry.kind, label: x.entry.label, created: x.entry.created, duplicate: x.duplicate })), toAdd: plan.toAdd, duplicates: plan.duplicates, history: plan.history };
+      return { ok: true, message: `This file opens and every copy in it checks out. ${plan.toAdd} would be added and ${plan.duplicates} are already here.${historyNote(plan.history)} Nothing was written.`, meta: o.meta, vin: plan.vin, matchesConnected: plan.matchesConnected, items: plan.items.map((x) => ({ seq: x.entry.seq, kind: x.entry.kind, label: x.entry.label, created: x.entry.created, duplicate: x.duplicate })), toAdd: plan.toAdd, duplicates: plan.duplicates, history: plan.history };
     } catch (e) {
       if (e instanceof BundleError) throw new IpcRejected(e.message);
       throw e;
@@ -401,7 +410,7 @@ export class HistoryService {
       const plan = await planRestore(this.d.vault, o.plain, o.meta, this.d.vin() || undefined, hist);
       const r = await applyRestore(this.d.vault, plan, o.plain, hist);
       const other = plan.matchesConnected === false ? " These copies are for a different car than the one connected. They sit in the vault and are checked against the connected car before any use, so they will not be used here." : "";
-      return { ok: true, message: `Restored ${r.added.length} backup${r.added.length === 1 ? "" : "s"}; ${r.skippedDuplicates} were already here and were left alone.${r.historyWritten ? ` ${r.historyWritten} history records were added.` : ""} Nothing was sent to any car.${other}`, added: r.added.length, skippedDuplicates: r.skippedDuplicates, historyWritten: r.historyWritten, matchesConnected: plan.matchesConnected };
+      return { ok: true, message: `Restored ${r.added.length} backup${r.added.length === 1 ? "" : "s"}; ${r.skippedDuplicates} were already here and were left alone.${r.historyWritten ? ` ${r.historyWritten} history records were added.` : hist ? historyNote(plan.history, true) : ""} Nothing was sent to any car.${other}`, added: r.added.length, skippedDuplicates: r.skippedDuplicates, historyWritten: r.historyWritten, matchesConnected: plan.matchesConnected };
     } catch (e) {
       if (e instanceof BundleError || e instanceof HistoryError) throw new IpcRejected(e.message);
       throw e;

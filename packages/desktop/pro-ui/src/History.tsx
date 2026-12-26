@@ -5,7 +5,7 @@ import { Animate, Badge, Button, EmptyState, Icon, PageHeader, Panel, Tile, stag
 import type { CompareReply } from "../../../core/src/pro/index.ts";
 import type { HistoryViewReply, ProApi } from "./bridge.ts";
 import { Info } from "./bits.tsx";
-import { FAULT_WORD, MARKER_WORD, TRIGGER_WORD, backupTone, checkLine, kmText, noticeTone, pickScan, whenText } from "./history-rules.ts";
+import { FAULT_WORD, KIND_WORD, MARKER_WORD, TRIGGER_WORD, backupTone, checkLine, kmText, noticeTone, pickScan, whenText } from "./history-rules.ts";
 import "./history.css";
 
 type Fail = (e: unknown) => void;
@@ -38,7 +38,8 @@ export function History({ api, onError }: { api: ProApi; onError: Fail }) {
         <>
           <div className="pro-tiles">
             <Tile icon="list" label="Scans">{v.scans.length}</Tile>
-            <Tile icon="alert" label="Codes now" warn={v.faults.some((f) => f.state === "present")}>{v.faults.filter((f) => f.state === "present").length}</Tile>
+            <Tile icon="alert" label="Codes in memory" warn={v.faults.some((f) => f.state === "present")}>{v.faults.filter((f) => f.state === "present").length}</Tile>
+            <Tile icon="alert" label="Failing now" warn={v.faults.some((f) => f.state === "present" && f.kind === "active")}>{v.faults.filter((f) => f.state === "present" && f.kind === "active").length}</Tile>
             <Tile icon="gauge" label="Latest mileage">{kmText(v.mileage.points[v.mileage.points.length - 1]?.km)}</Tile>
           </div>
           {v.mileage.notices.map((n) => (
@@ -47,12 +48,12 @@ export function History({ api, onError }: { api: ProApi; onError: Fail }) {
           <Panel title="Codes over time" icon="alert" flush>
             {v.faults.length === 0 && <p className="pro-muted hs-pad">No codes have been listed in any scan.</p>}
             {v.faults.map((f, i) => {
-              const w = FAULT_WORD[f.state];
+              const w = f.state === "present" ? KIND_WORD[f.kind] : FAULT_WORD[f.state];
               return (
                 <Animate key={`${f.address}${f.code}`} delay={staggerDelay(i)}>
                   <div className="pro-fault">
-                    <span className="pro-code">{f.code}</span>
-                    <span><strong>{f.module}</strong> <span className="pro-muted">{f.text}</span><br /><span className="pro-muted">First seen {whenText(f.firstSeen.t)}, last seen {whenText(f.lastSeen.t)}, in {f.seen} scan{f.seen === 1 ? "" : "s"}{f.returned ? `, came back ${f.returned} time${f.returned === 1 ? "" : "s"}` : ""}</span></span>
+                    <span className="pro-code">{f.code}<br /><span className="pro-muted pro-mono">{f.raw}</span></span>
+                    <span><strong>{f.module}</strong> <span className="pro-muted">{f.text}</span><br /><span className="pro-muted">First seen {whenText(f.firstSeen.t)}, last seen {whenText(f.lastSeen.t)}, in {f.seen} scan{f.seen === 1 ? "" : "s"}{f.returned ? `, came back ${f.returned} time${f.returned === 1 ? "" : "s"}` : ""}. Status {f.lastStatusHex}{f.lampRequested ? ", warning lamp requested" : ""}{f.permanent ? ", emissions permanent code" : ""}.</span></span>
                     <span className="pro-badges"><Badge tone={w.tone === "alert" ? "alert" : w.tone === "warn" ? "warn" : "neutral"} icon={w.icon}>{w.word}</Badge></span>
                   </div>
                 </Animate>
