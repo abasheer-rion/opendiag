@@ -22,7 +22,7 @@ export const CANNOT = [
   { icon: "road", title: "Change mileage", say: "We show the mileage the car reports and flag a drop. We never write it." },
   { icon: "shield", title: "Hide emissions or airbag codes", say: "Faults show as the car reports them. There is no setting that hides airbag or emissions ones." },
   { icon: "car", title: "Work on other brands yet", say: "BMW F30 first. Other makes get generic engine codes and live data, nothing more, for now." },
-  { icon: "wifiOff", title: "Use Wi-Fi or Bluetooth adapters", say: "Not recommended. A link that drops mid-job is the case we worry about most, so coding is built around a wired ENET cable." },
+  { icon: "wifiOff", title: "Code over Wi-Fi or Bluetooth", say: "Reading can use some USB and Bluetooth adapters in the web app. Coding is built around a wired ENET cable, because a link that drops mid-job is the case we worry about most." },
   { icon: "alert", title: "Claim it has run on a real car", say: "It has not. Every timing limit is a guess until it has.", warn: true },
 ] as const;
 

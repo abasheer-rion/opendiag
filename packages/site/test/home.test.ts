@@ -159,15 +159,16 @@ test("showcase css: tokens only, a fixed shape, opacity and transform only, 300m
     for (const d of m[1]!.matchAll(/var\(--(dur-[a-z0-9]+)\)/g)) assert.ok(Number(new RegExp(`--${d[1]}:\\s*(\\d+)ms`).exec(tokens)![1]) <= 300, `${d[1]} is 300ms or less`);
     assert.doesNotMatch(m[1]!, /\d+m?s/, "durations come from tokens");
   }
-  assert.match(css, /\.mw \{[^}]*aspect-ratio: 7 \/ 5;/, "a fixed shape, so nothing moves when a frame changes");
+  assert.match(css, /\.mw \{[^}]*align-self: stretch;/, "the window stretches to the text column, so the two are the same height");
+  assert.match(css, /\.mw-stage::before \{[^}]*padding-top: \d+%;/, "and never gets shorter than a fixed shape, so nothing moves when a frame changes");
   assert.match(css, /\.mw-panel \{ position: absolute; inset: 0; opacity: 0;/);
-  assert.match(css, /\.sc-say \{ position: absolute; inset: 0;[^}]*opacity: 0;/, "descriptions are stacked, so they cross-fade without changing the height");
+  assert.match(css, /\.sc-say \{ grid-area: 1 \/ 1;[^}]*opacity: 0;/, "descriptions share one grid cell, so they cross-fade and the column is as tall as the longest, never clipped");
   assert.match(css, /\.sc \{[^}]*align-items: stretch;/, "both columns are the same height");
   assert.match(css, /prefers-reduced-motion: reduce\) \{ :is\(\.mw-panel, \.sc-say, \.sc-tab\) \{ transition: none; \} \}/);
   assert.match(css, /:root\[data-motion="reduce"\] :is\(\.mw-panel, \.sc-say, \.sc-tab\) \{ transition: none; \}/);
   assert.match(css, /\.mw \{[^}]*max-width: 580px;/);
   assert.match(css, /@media \(max-width: 900px\) \{\s*\.sc \{ grid-template-columns: minmax\(0, 1fr\); \}/, "stacked on a phone, never wider than the page");
-  assert.match(css, /\.sc-says \{ flex: none; height: \d+px; \}/, "a fixed height for the text when stacked");
+  assert.doesNotMatch(css, /\.sc-say \{[^}]*overflow: hidden/, "descriptions are never clipped");
   assert.match(css, /\.sc-tab \{[^}]*min-height: 44px;/);
   assert.match(css, /\.sc-tab:focus-visible \{ outline: 2px solid var\(--focus\)/);
   const tabs = read("../src/components/Showcase.tsx");
