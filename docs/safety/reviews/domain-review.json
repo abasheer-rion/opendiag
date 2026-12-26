@@ -18,9 +18,9 @@
  },
  "evidence": {
   "mutation": true,
-  "fuzz": false,
+  "fuzz": true,
   "golden_wire": true,
-  "soak": false
+  "soak": "n/a: no link, job or timing code changed; text decoding and site pages only"
  },
  "attack_classes": {
   "AC-01": "n/a: this change reads no frame, grant, key, lock or link code. It decodes a status byte already stored in the history and changes words, one site guide and two changelog lines.",
@@ -63,10 +63,38 @@
   "reviewer-added:independent-review-agent-8": "Registers the new independent reviewer for this review, as every earlier review did; no check was widened."
  },
  "findings": [
-  "F-1 status mapping showed bit 7, bit 1, bit 5 and unfinished checks as stored not failing: fixed with test",
-  "F-2 permanent row with status 0 shown as stored: now listed",
-  "F-3 guide and changelog implied a printable report: fixed",
-  "F-4 availability mask unused: stored needs bit 0 reported",
-  "F-5 guide step listed only three kinds: updated"
+  {
+   "id": "F-1",
+   "severity": "S1",
+   "summary": "Bit 7, bit 1, bit 5 and unfinished checks were shown as 'Stored, not failing now' in yellow",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-history.test.ts::[SR-119] property: over all 256 status bytes a failing, lamp or unfinished code is never shown as merely stored"
+  },
+  {
+   "id": "F-2",
+   "severity": "S2",
+   "summary": "A permanent emissions row with status 0 was shown as stored",
+   "status": "fixed",
+   "regression_test": "packages/core/test/pro-history.test.ts::[SR-119] a code in memory is not called failing unless its status byte says the check is failing (ISO 14229 bits 0, 2, 3, 7)"
+  },
+  {
+   "id": "F-3",
+   "severity": "S2",
+   "summary": "Guide and changelogs implied a printable report the app lacks",
+   "status": "fixed",
+   "regression_test": "packages/site/test/library.test.ts::guides: History and backup says the app has no printed report yet, and both changelogs say the same"
+  },
+  {
+   "id": "F-4",
+   "severity": "S3",
+   "summary": "Module availability mask unused for the not-failing claim",
+   "status": "fixed"
+  },
+  {
+   "id": "F-5",
+   "severity": "S3",
+   "summary": "Guide step listed only three code kinds; file name tip was ambiguous",
+   "status": "fixed"
+  }
  ]
 }
