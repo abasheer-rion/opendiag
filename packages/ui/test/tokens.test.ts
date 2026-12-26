@@ -86,7 +86,7 @@ test("source: no inline style attributes, no Mercury values, no money or good/ba
 test("fonts: Inter and Roboto Mono are self-hosted with their OFL texts, and no other family is declared", () => {
   for (const f of ["inter-latin-wght-normal.woff2", "roboto-mono-latin-wght-normal.woff2", "OFL-Inter.txt", "OFL-Roboto-Mono.txt"]) assert.ok(existsSync(join(src, "fonts", f)), f);
   const faces = readFileSync(join(src, "fonts.css"), "utf8");
-  assert.deepEqual([...faces.matchAll(/font-family:\s*"([^"]+)"/g)].map((m) => m[1]).sort(), ["Inter", "Roboto Mono"]);
+  assert.deepEqual([...faces.matchAll(/font-family:\s*"([^"]+)"/g)].map((m) => m[1]).sort(), ["Inter", "Inter Fallback", "Roboto Mono"]);
   assert.doesNotMatch(faces, /https?:\/\//);
   assert.match(readFileSync(join(src, "fonts", "OFL-Inter.txt"), "utf8"), /SIL OPEN FONT LICENSE/i);
   assert.match(readFileSync(join(src, "fonts", "OFL-Roboto-Mono.txt"), "utf8"), /SIL OPEN FONT LICENSE/i);

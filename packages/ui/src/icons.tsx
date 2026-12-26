@@ -56,6 +56,7 @@ const paths: Record<string, ReactNode> = {
   lock: <path d="M4 7h8v6.5H4zM5.5 7V5a2.5 2.5 0 0 1 5 0v2" />,
   play: <path d="M5 3.5v9l7.5-4.5z" />,
   stop: <path d="M4 4h8v8H4z" />,
+  pause: <path d="M4.5 3.5h2.5v9H4.5zM9 3.5h2.5v9H9z" />,
   record: <circle cx="8" cy="8" r="4" />,
   trash: <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.5 6.5v4.5M9.5 6.5v4.5" />,
   upload: <path d="M8 10.5v-8M4.8 5.7 8 2.5l3.2 3.2M3 13.5h10" />,

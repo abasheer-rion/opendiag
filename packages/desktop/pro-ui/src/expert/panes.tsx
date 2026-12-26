@@ -1,6 +1,7 @@
 // What a tab shows. Dense key and value rows, hex first, every pane ends with where the values came from and how old they are.
 // Look only: nothing here calls anything that changes the car.
 import { useEffect, useState } from "react";
+import { Button } from "@opendiag/ui";
 import type { ReactNode } from "react";
 import type { LogEntry, LogReply, ModuleFaultsReply, ProApi, Status, VaultMeta, Vehicle } from "../bridge.ts";
 import { addressOfId, findNode, label } from "./model.ts";
@@ -135,9 +136,9 @@ function Backups({ ctx }: { ctx: PaneCtx }) {
         </table>
       )}
       <p className="ex-line">
-        <button type="button" className="ex-link" onClick={() => ctx.onOpenSimple("backups")}>
+        <Button variant="link" size="xs" onClick={() => ctx.onOpenSimple("backups")}>
           open the Simple Backups screen
-        </button>
+        </Button>
       </p>
       <Src src="pro:vault" at={at} now={ctx.now} />
     </>

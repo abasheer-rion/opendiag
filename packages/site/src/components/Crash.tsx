@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { Button } from "@opendiag/ui";
 import { REPO } from "../data/content.ts";
 
 /** Shown instead of a blank page when drawing it fails. Plain elements: the library may be what broke. */
@@ -14,8 +15,8 @@ export class Crash extends Component<{ children: ReactNode }, { failed: boolean 
         <h1>Something went wrong</h1>
         <p>Reload the page. If it happens again, report it.</p>
         <p className="crash-go">
-          <button type="button" className="ui-btn ui-btn-primary ui-btn-md" onClick={() => window.location.reload()}>Reload</button>
-          <a className="ui-btn ui-btn-secondary ui-btn-md" href={`${REPO}/issues/new?template=bug.md`}>Report a problem</a>
+          <Button variant="primary" onClick={() => window.location.reload()}>Reload</Button>
+          <Button variant="secondary" href={`${REPO}/issues/new?template=bug.md`}>Report a problem</Button>
         </p>
       </main>
     );

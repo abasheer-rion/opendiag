@@ -1,7 +1,7 @@
 // Small pieces the screens share: loading hooks, the "i" info button, notes, the scan bar, the page frame.
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Button, Dialog, Icon, Meter, PageHeader, Skeleton, Tooltip } from "@opendiag/ui";
+import { Button, Dialog, Icon, IconButton, Meter, PageHeader, Skeleton, Tooltip } from "@opendiag/ui";
 import { plainError } from "./data/errors.ts";
 import type { ScanProgress } from "./data/session.ts";
 
@@ -61,9 +61,7 @@ export function Info({ title, children }: { title: string; children: ReactNode }
   return (
     <>
       <Tooltip text="About this screen">
-        <button ref={trigger} type="button" className="ui-iconbtn ui-iconbtn-soft app-info-btn" aria-label={`Info: ${title}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <Icon name="info" size={14} />
-        </button>
+        <IconButton ref={trigger} icon="info" size={40} className="app-info-btn" label={`Info: ${title}`} aria-haspopup="dialog" onClick={() => setOpen(true)} />
       </Tooltip>
       <Dialog open={open} onClose={close} title={title} width={480}>
         <div className="app-info">{children}</div>

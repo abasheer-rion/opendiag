@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "@opendiag/ui";
+import { Button, Icon } from "@opendiag/ui";
 
 /** The whole screen: logo in the corner, one narrow column, small links at the bottom. */
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -123,11 +123,11 @@ export function Agree({ checked, onChange, error }: { checked: boolean; onChange
 }
 
 export function Submit({ busy, disabled, children }: { busy?: boolean; disabled?: boolean; children: ReactNode }) {
-  return <button type="submit" className="au-btn" aria-busy={busy || undefined} disabled={busy || disabled}>{children}</button>;
+  return <Button variant="primary" size="lg" full type="submit" className="au-submit" aria-busy={busy || undefined} disabled={busy || disabled}>{children}</Button>;
 }
 
 export function TextButton({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
-  return <button type="button" className="au-text" onClick={onClick} disabled={disabled}>{children}</button>;
+  return <Button variant="tertiary" size="sm" onClick={onClick} disabled={disabled}>{children}</Button>;
 }
 
 export function Notice({ tone = "bad", children }: { tone?: "bad" | "good" | "info"; children: ReactNode }) {
@@ -138,7 +138,7 @@ export function Who({ email, onChange }: { email: string; onChange: () => void }
   return (
     <div className="au-who">
       <span>{email}</span>
-      <button type="button" className="au-text" onClick={onChange}>Change</button>
+      <Button variant="tertiary" size="sm" onClick={onChange}>Change</Button>
     </div>
   );
 }
