@@ -47,3 +47,4 @@ export * from "./car-report.ts";
 export * from "./recording.ts";
 export * from "./sensors.ts";
 export * from "./battery.ts";
+export * from "./link-trust.ts";

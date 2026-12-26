@@ -4,6 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": { "node": ">=22.18" },
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
     "test": "node --test \"packages/*/test/*.test.ts\"",
     "typecheck": "node scripts/typecheck.ts",

@@ -521,6 +521,41 @@
    "class": "B",
    "glob": "packages/desktop/scripts/pro-smoke.ts",
    "why": "launch check of the packaged app: switches, sockets, window"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/link-trust.ts",
+   "why": "address policy, adapter identity pins, reply checks, security panel"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/link.ts",
+   "why": "the real ENET link: reply correlation and anomaly checks"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/discovery.ts",
+   "why": "identify datagram, who may answer"
+  },
+  {
+   "class": "B",
+   "glob": "packages/core/src/net.ts",
+   "why": "DoIP link"
+  },
+  {
+   "class": "B",
+   "glob": "packages/*/test/link-*.test.ts",
+   "why": "link security tests"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/src/pro/history-disk.ts",
+   "why": "paths the owner picks for backup files"
+  },
+  {
+   "class": "B",
+   "glob": "packages/desktop/pro-ui/src/screens.tsx",
+   "why": "shows the link security panel and the confirm for a changed adapter"
   }
  ],
  "default_class": "C",

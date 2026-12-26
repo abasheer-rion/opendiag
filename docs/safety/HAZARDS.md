@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 56 hazards: 28 S1, 24 S2, 4 S3.
+- 64 hazards: 33 S1, 27 S2, 4 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 18
+- mitigated-unproven: 26
 - open: 7
 - accepted: 2
 
@@ -85,6 +85,14 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-054 | S1 | mitigated-unproven | The mileage is written, edited, hidden or filled in | SR-114, SR-119 |
 | H-055 | S3 | mitigated-unproven | History is deleted or lost without the owner knowing | SR-115 |
 | H-056 | S2 | mitigated-unproven | The backup taken when a car connects writes to the car, hides a failure, or delays the owner | SR-117 |
+| H-057 | S1 | mitigated-unproven | A rogue or spoofed device answers in place of a module | SR-122, SR-121 |
+| H-058 | S1 | mitigated-unproven | The adapter or the car is not the one the owner thinks it is | SR-121, SR-122 |
+| H-059 | S1 | mitigated-unproven | The app connects to an address that is not a local adapter | SR-120 |
+| H-060 | S2 | mitigated-unproven | A page or a program reaches the app through a port it listens on | SR-123 |
+| H-061 | S1 | mitigated-unproven | A call into the app comes from the wrong place | SR-124 |
+| H-062 | S2 | mitigated-unproven | A file path leads somewhere it should not | SR-124 |
+| H-063 | S1 | mitigated-unproven | A tampered download or a poisoned dependency | SR-126 |
+| H-064 | S2 | mitigated-unproven | The owner connects over a link that is open to others | SR-120, SR-125 |
 
 ## Entries
 
@@ -561,3 +569,75 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-117 (see REQUIREMENTS.md).
 - Residual risk: A car that gives no coding data yields no copy, and the message says so.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-057 A rogue or spoofed device answers in place of a module
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A device on the adapter's network or the cable answers a request with its own data, or sends a second, different answer, so a read the app trusts (or a write decision built on it) is wrong.
+- Cause paths: a second device on a shared network; a fake adapter relaying with changes; a module that answers for another; a replay of an old answer.
+- Controls: SR-122, SR-121 (see REQUIREMENTS.md).
+- Residual risk: Cannot be removed: the car's protocol has no login. A device that forwards every frame unchanged, or answers with one plausible correct-looking value, is not detectable from our side. Reduced to: unknown sources, duplicates, conflicts and impossible values turn writing off or close the link.
+- Open gap: No real car or real gateway has run the unexpected-source and acknowledgement rules. They fail toward read-only, so a real gateway that chatters will show up as a red notice, not as a write.
+
+### H-058 The adapter or the car is not the one the owner thinks it is
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The adapter on a known address is swapped for another, or the car behind it changed (or changes mid-session), so saved copies, history or a write are tied to the wrong car or the wrong device.
+- Cause paths: an adapter swapped on the same address; a second car plugged in; an evil twin with a known address; the car number changing during a session.
+- Controls: SR-121, SR-122 (see REQUIREMENTS.md).
+- Residual risk: The first connection on an address cannot be told from an honest relay. The pin helps from the second time. An adapter that does not announce itself is checked by the car's own number only.
+- Open gap: Announcement and identify layouts come from public sources, not a real adapter.
+
+### H-059 The app connects to an address that is not a local adapter
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The adapter address is a public address, a name that resolves to one (or changes its answer between two lookups), or this computer itself, so car traffic goes out to the internet or to a local fake.
+- Cause paths: a typed public address; DNS rebinding of a name; a name with mixed answers; loopback fake in the shipped app; a wrong port.
+- Controls: SR-120 (see REQUIREMENTS.md).
+- Residual risk: Low. Names are refused outright in the app. A private address that is not an adapter (a Wi-Fi dongle, a router) is allowed and shown yellow.
+- Open gap: No real adapter has been connected through the address checks or the network binding. A Wi-Fi style adapter on a private address is allowed and only shown yellow.
+
+### H-060 A page or a program reaches the app through a port it listens on
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: If the app listened for connections, a web page in the owner's browser or another program on the network could send it requests.
+- Cause paths: a listening socket added by mistake; the browser preview helper left on; a dependency that starts a server.
+- Controls: SR-123 (see REQUIREMENTS.md).
+- Residual risk: The app opens no listening socket. The development preview helper binds 127.0.0.1 and checks Host and Origin and is not packaged. A page can still attack another app's port.
+- Open gap: The listener count is read from the runtime and proved by source scan and tests, not by a scan of the packaged app's open ports on a real Mac.
+
+### H-061 A call into the app comes from the wrong place
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: The window's page is replaced, framed or navigated away, or a sub-frame, so a page that is not ours calls the app's channels, or content from outside runs in the window.
+- Cause paths: navigation to a remote page; a frame inside the page; a new window or webview; a permission request; a proxy in the middle.
+- Controls: SR-124 (see REQUIREMENTS.md).
+- Residual risk: Low. A defect in Electron itself would bypass these. Keep Electron current.
+- Open gap: Proved against the app's source and against the pure sender check. It has not been driven through a live Electron window with a hostile page.
+
+### H-062 A file path leads somewhere it should not
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A path from the window or the page address reads or overwrites a file outside the chosen file or the app folder (dot-dot, encoded separators, a symbolic link).
+- Cause paths: traversal in the page address; a symbolic link in place of a backup file; a path named by the window.
+- Controls: SR-124 (see REQUIREMENTS.md).
+- Residual risk: A process with write access to the chosen folder can swap a file between check and use. Needs the same user, so it is not an extra privilege.
+- Open gap: Symbolic links are refused at open and at the save check. A swap between check and use is not closed.
+
+### H-063 A tampered download or a poisoned dependency
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A changed app archive, a swapped package or a moving action tag puts someone else's code into the app or the build.
+- Cause paths: a package replaced at the same version; a git or tarball dependency; a workflow action tag that moves; a download that does not match its checksum; an unsigned update manifest.
+- Controls: SR-126 (see REQUIREMENTS.md).
+- Residual risk: A malicious new release of a package we choose to upgrade to, and an owner who skips the checksum, are not covered. `pnpm audit` is a manual step.
+- Open gap: The registry audit was not run on this build; a lockfile review was.
+
+### H-064 The owner connects over a link that is open to others
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The owner uses a Wi-Fi style adapter or a shared network, or does not notice a red warning, so the link is exposed or a warning is missed.
+- Cause paths: a Wi-Fi dongle left open; a shared or public network; a red notice ignored.
+- Controls: SR-120, SR-125 (see REQUIREMENTS.md).
+- Residual risk: The panel is advice. It cannot stop an owner who connects anyway, and it cannot see what hardware a private address runs on (a guess from the address).
+- Open gap: The link kind is guessed from the address. No real Wi-Fi or cable adapter has been connected.

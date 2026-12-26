@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP_SCHEME, APP_URL, CSP, MIME, WEB_PREFERENCES, isAllowedRequest, isAppUrl, resolveAppFile } from "../security.ts";
+import { APP_SCHEME, APP_URL, CSP, MIME, WEB_PREFERENCES, isAllowedRequest, isAppUrl, resolveAppFile, trustedSender } from "../security.ts";
+import { STRICT_POLICY } from "../../../core/src/link-trust.ts";
 import { PRO_ALLOWED } from "./contract.ts";
 import { createProDispatcher, handleProIpc } from "./handlers.ts";
 import { ProSession } from "./session.ts";
@@ -36,6 +37,8 @@ function lockDownSession(): void {
   ses.setPermissionCheckHandler(() => false);
   ses.setDevicePermissionHandler(() => false);
   ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !isAllowedRequest(d.url) }));
+  // No proxy, ever: nothing the window does goes through a middle man. Adapter traffic does not use this session at all.
+  void ses.setProxy({ mode: "direct" });
   ses.protocol.handle(APP_SCHEME, async (req) => {
     const file = resolveAppFile(APP_ROOT, req.url);
     const headers = { "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" };
@@ -51,7 +54,7 @@ function lockDownSession(): void {
 
 function fromOurPage(e: IpcMainInvokeEvent): boolean {
   const f = e.senderFrame;
-  return f !== null && f === e.sender.mainFrame && isAppUrl(f.url);
+  return trustedSender(f, f !== null && f === e.sender.mainFrame);
 }
 
 function registerIpc(): void {
@@ -106,6 +109,15 @@ function openWindow(): void {
   void win.loadURL(APP_URL);
 }
 
+app.on("web-contents-created", (_e, wc) => {
+  // Same rules for any contents ever created, not only our window: no new windows, no webviews, no navigation away.
+  wc.setWindowOpenHandler(() => ({ action: "deny" }));
+  wc.on("will-attach-webview", (e) => e.preventDefault());
+  wc.on("will-navigate", (e, url) => {
+    if (!isAppUrl(url)) e.preventDefault();
+  });
+});
+
 void app.whenReady().then(() => {
   // A second copy of every saved copy goes to the Documents folder, outside the vault.
   const userData = app.getPath("userData");
@@ -127,7 +139,7 @@ void app.whenReady().then(() => {
       return r.canceled ? undefined : r.filePaths[0];
     },
   };
-  proSession = new ProSession(join(userData, "pro"), { files, mirrorDir: SMOKE ? join(userData, "backup-copies") : join(app.getPath("documents"), "OpenDiag backup copies"), update });
+  proSession = new ProSession(join(userData, "pro"), { security: { policy: STRICT_POLICY }, files, mirrorDir: SMOKE ? join(userData, "backup-copies") : join(app.getPath("documents"), "OpenDiag backup copies"), update });
   dispatcher = createProDispatcher(proSession);
   lockDownSession();
   registerIpc();
