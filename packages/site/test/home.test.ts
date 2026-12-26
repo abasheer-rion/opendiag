@@ -1,4 +1,4 @@
-// The refreshed home page: the showcase, the notice bar, the shared buttons and the rules the site holds itself to.
+// The refreshed home page: the showcase, the shared buttons and the rules the site holds itself to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -8,7 +8,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import { ADVANCE_MS, SHOWCASE, TRACE, TRACE_H, TRACE_MAX, TRACE_MIN, TRACE_W, limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath } from "../src/lib/showcase.ts";
 import { BLOB, CAN, CANNOT, FAQS, HOW, WHY } from "../src/data/content.ts";
-import { NOTICE_KEY, dismiss, wasDismissed, type NoticeStore } from "../src/lib/notice.ts";
 
 const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(rel(p), "utf8");
@@ -18,41 +17,21 @@ const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) 
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
 const over = (rgba: [number, number, number, number], bg: string) => "#" + [0, 1, 2].map((i) => Math.round(rgba[i]! * rgba[3] + parseInt(bg.slice(1 + 2 * i, 3 + 2 * i), 16) * (1 - rgba[3])).toString(16).padStart(2, "0")).join("");
 
-const fake = (init: Record<string, string> = {}): NoticeStore & { data: Record<string, string> } => ({ data: init, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
-
 async function ssr<T>(file: string, run: (mod: Record<string, unknown>) => T): Promise<T> {
   const server = await createServer({ root: rel(".."), configFile: false, logLevel: "silent", server: { middlewareMode: true }, appType: "custom", ssr: { external: ["react", "react-dom"] }, plugins: [(await import("@vitejs/plugin-react")).default()] });
   try { return run((await server.ssrLoadModule(file)) as Record<string, unknown>); } finally { await server.close(); }
 }
 
-test("notice: dismissal is remembered per id, and a broken store never throws", () => {
-  const s = fake();
-  assert.equal(wasDismissed("a", s), false);
-  dismiss("a", s);
-  assert.equal(wasDismissed("a", s), true);
-  assert.equal(s.data[NOTICE_KEY + "a"], "1");
-  assert.equal(wasDismissed("b", s), false, "a new message shows again");
-  const broken: NoticeStore = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("full"); } };
-  assert.equal(wasDismissed("a", broken), false);
-  assert.doesNotThrow(() => dismiss("a", broken));
-  assert.equal(wasDismissed("a", null), false);
-  assert.doesNotThrow(() => dismiss("a", null));
-});
-
-test("notice: draws a labelled region with a Dismiss button, and draws nothing once dismissed", async () => {
-  const g = globalThis as unknown as { window?: unknown };
-  const html = await ssr("/src/components/StatusNotice.tsx", (m) => {
-    const N = m.StatusNotice as (p: { id: string; children?: string }) => null;
-    const shown = renderToStaticMarkup(createElement(N, { id: "t1", children: "Hello" }));
-    g.window = { localStorage: fake({ [NOTICE_KEY + "t1"]: "1" }) };
-    try { return { shown, hidden: renderToStaticMarkup(createElement(N, { id: "t1", children: "Hello" })), other: renderToStaticMarkup(createElement(N, { id: "t2", children: "Hello" })) }; } finally { delete g.window; }
-  });
-  assert.match(html.shown, /<section class="notice-wrap wrap" aria-label="Notice">/);
-  assert.match(html.shown, /<button[^>]*aria-label="Dismiss notice"[^>]*>/);
-  assert.ok(html.shown.includes("Hello"));
-  assert.equal(html.hidden, "");
-  assert.ok(html.other.includes("Hello"), "a different id is not hidden by the first");
-  assert.doesNotMatch(html.shown, /\sstyle=/);
+test("no notice or banner: nothing dismissible sits under the header, and the old notice code is gone", async () => {
+  const html = await ssr("/src/App.tsx", (m) => renderToStaticMarkup(createElement(m.App as () => null)));
+  assert.doesNotMatch(html, /dismiss|class="[^"]*(notice|banner)|role="(alert|status)"/i);
+  assert.doesNotMatch(html, /aria-label="Notice"/);
+  const head = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+  assert.doesNotMatch(head, /dismiss/i);
+  for (const gone of ["../src/components/StatusNotice.tsx", "../src/lib/notice.ts"]) assert.ok(!existsSync(new URL(gone, import.meta.url)), gone + " must stay deleted");
+  const css = read("../src/site.css") + read("../../ui/src/tokens.css") + read("../../ui/src/ui.css");
+  assert.doesNotMatch(css, /\.notice|--notice-/);
+  assert.doesNotMatch(read("../src/App.tsx") + read("../src/main.tsx") + read("../src/components/SiteTop.tsx"), /localStorage|StatusNotice/);
 });
 
 test("home: copy, buttons, headings, images and links all hold up", async () => {
@@ -61,7 +40,7 @@ test("home: copy, buttons, headings, images and links all hold up", async () => 
   assert.ok(html.indexOf("<h1") < html.indexOf("<h2"));
   const heads = [...html.matchAll(/<h([1-3])[\s>]/g)].map((m) => Number(m[1]));
   heads.forEach((h, i) => assert.ok(i === 0 || h <= heads[i - 1]! + 1, `heading levels do not skip: ${heads.join("")}`));
-  for (const must of ["Try the web app", "Get the Mac app (beta)", "ui-btn-cta", "ui-btn-link", "Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.", "What it can and cannot do", "Why we are building this", "How it works", "OpenDiag Pro 0.1.0-beta.2 is out", 'aria-label="Notice"']) assert.ok(html.includes(must), must);
+  for (const must of ["Try the web app", "Get the Mac app (beta)", "ui-btn-cta", "ui-btn-link", "Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.", "What it can and cannot do", "Why we are building this", "How it works"]) assert.ok(html.includes(must), must);
   assert.doesNotMatch(html, /\sstyle=/);
   for (const img of html.match(/<img[^>]*>/g) ?? []) assert.match(img, /alt="[^"]+"/, img);
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
@@ -204,10 +183,6 @@ test("buttons: every marketing state clears AA (4.5:1 for text, 3:1 for outlines
     ["focus ring on the page", hex("--focus"), bg, 3], ["focus ring on the filled button", hex("--focus"), cta, 1.5],
   ];
   for (const [name, fg, back, min] of states) assert.ok(ratio(fg, back) >= min, `${name}: ${ratio(fg, back).toFixed(2)}`);
-  const tint = over([80, 98, 220, 0.12], bg);
-  assert.ok(ratio(hex("--text-body"), tint) >= 4.5, "notice text");
-  assert.ok(ratio(hex("--text"), tint) >= 4.5, "notice link");
-  assert.ok(ratio(hex("--text"), over([80, 98, 220, 0.12], bg)) >= 4.5, "notice Dismiss");
   assert.ok(ratio(hex("--muted"), bg) >= 4.5, "the small line under the buttons");
   assert.ok(ratio(hex("--text-2"), bg) >= 4.5, "the paragraph under the headline");
 });
@@ -233,7 +208,7 @@ test("home css: tokens only, nothing animated but opacity and transform, no hex,
   assert.doesNotMatch(home, /transition:[^;]*\b(width|height|top|left|right|bottom|margin|padding|background|color)\b/);
   assert.doesNotMatch(css, /sf-|signal-field/, "the old line picture is gone");
   assert.match(css, /\.ui-btn-primary \{ background: var\(--cta\); color: var\(--on-cta\);/, "the web app's solid buttons share the call to action");
-  assert.doesNotMatch(read("../src/components/Showcase.tsx") + read("../src/App.tsx") + read("../src/components/StatusNotice.tsx"), /style=\{/);
+  assert.doesNotMatch(read("../src/components/Showcase.tsx") + read("../src/App.tsx"), /style=\{/);
 });
 
 test("changelogs stay in step for the site refresh", () => {

@@ -121,7 +121,6 @@ main:focus { outline: none; }
 }
 @media (max-width: 700px) {
   .home-hero { padding-top: 40px; }
-  .notice { flex-wrap: wrap; }
   .home-sec { padding-top: 64px; }
   .home-hero .home-actions .ui-btn-lg { width: 100%; }
   .dapp { grid-template-columns: minmax(0, 1fr); }
@@ -207,13 +206,6 @@ main:focus { outline: none; }
 .home-hero .home-actions { margin-top: var(--space-2); }
 .home-sec .home-note { margin-top: var(--space-6); }
 
-/* The status notice: a tinted bar, a message and one outline button. It takes its height from its text, in the page flow, so nothing jumps. */
-.notice-wrap { padding-top: var(--space-4); }
-.notice { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--notice-bg); border: 1px solid var(--notice-border); border-radius: var(--radius-xl); }
-.notice p { margin: 0; color: var(--text-body); font-size: var(--fs-sm); line-height: var(--lh-sm); }
-.notice strong { color: var(--text); font-weight: var(--fw-bold); }
-.notice a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.notice .ui-btn { flex: none; min-height: 44px; }
 .home-sec { padding-top: 96px; }
 .home-steps { counter-reset: none; }
 .home-step { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--hover); color: var(--text); font-weight: var(--fw-bold); font-size: var(--fs-sm); }

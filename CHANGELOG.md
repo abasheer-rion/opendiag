@@ -4,7 +4,7 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 
 ## 26 December 2026
 
-- A new home page: a bold left-aligned headline, a small window beside the headline that fades between logging, Pro coding and the overview, a section on what it can and cannot do, a short note on why we are building it, a Try the web app button and a Get the Mac app (beta) link, a three-link header with a quiet Sign in, and a notice bar you can dismiss (it remembers that in this browser). The home page and header buttons share a new look. The Mac app is still an unsigned beta that has not been tried on a real car.
+- A new home page: a bold left-aligned headline, a small window beside the headline that fades between logging, Pro coding and the overview, a section on what it can and cannot do, a short note on why we are building it, a Try the web app button and a Get the Mac app (beta) link, a three-link header with a quiet Sign in. The home page and header buttons share a new look. The Mac app is still an unsigned beta that has not been tried on a real car.
 
 ## 25 December 2026
 

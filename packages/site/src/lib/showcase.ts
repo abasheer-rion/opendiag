@@ -111,12 +111,12 @@ export const MODULES: readonly { name: string; what: string; tone: Tone; word: s
 ];
 
 export const FAULTS: readonly { code: string; text: string; tone: Tone; word: string }[] = [
-  { code: "93C2", text: "Passenger seat sensor, circuit open", tone: "alert", word: "Fault" },
-  { code: "A1F0", text: "Door module, supply voltage low once", tone: "warn", word: "Note" },
+  { code: "93C2", text: "Seat sensor, circuit open", tone: "alert", word: "Fault" },
+  { code: "A1F0", text: "Door module, low voltage once", tone: "warn", word: "Note" },
 ];
 
 export const HISTORY: readonly { when: string; what: string; km: string }[] = [
-  { when: "14 Nov", what: "Scan, 2 codes", km: "78 412 km" },
-  { when: "02 Nov", what: "Code cleared", km: "78 120 km" },
-  { when: "19 Sep", what: "Scan, 3 codes", km: "76 905 km" },
+  { when: "14 Nov", what: "Scan", km: "78 412 km" },
+  { when: "02 Nov", what: "Cleared", km: "78 120 km" },
+  { when: "19 Sep", what: "Scan", km: "76 905 km" },
 ];

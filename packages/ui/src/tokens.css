@@ -54,8 +54,6 @@
   --on-cta: #ffffff;
   --glow: rgb(80 98 220 / 0.2);
   --glow-soft: rgb(80 98 220 / 0.08);
-  --notice-bg: rgb(80 98 220 / 0.12);
-  --notice-border: rgb(133 163 232 / 0.35);
 
   /* Status (always with a word or icon) */
   --warn: #f08c4b;

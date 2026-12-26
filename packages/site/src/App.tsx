@@ -2,8 +2,6 @@ import { useEffect } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import { followHash } from "./lib/focus.ts";
 import { BLOB, BRANDS, CANNOT, CAN, HELP, HOW, REPO, WHY } from "./data/content.ts";
-import { DOWNLOAD } from "./data/download.ts";
-import { StatusNotice } from "./components/StatusNotice.tsx";
 import { Showcase } from "./components/Showcase.tsx";
 import { Faq } from "./components/Faq.tsx";
 import { SiteBottom } from "./components/SiteBottom.tsx";
@@ -18,9 +16,6 @@ export function App() {
       <a className="skip" href="#main">Skip to content</a>
       <SiteTop />
       <main id="main" className="home" tabIndex={-1}>
-        <StatusNotice id={`mac-${DOWNLOAD.version}`}>
-          OpenDiag Pro {DOWNLOAD.version} is out for Apple silicon. It is an unsigned beta. <a href="/download/">See the download page</a>
-        </StatusNotice>
         <section className="home-hero wrap" aria-labelledby="hero-h">
           <Showcase>
             <div className="home-hero-copy">
