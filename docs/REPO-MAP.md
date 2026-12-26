@@ -17,6 +17,8 @@ flowchart TD
   desktop --> app
   desktop --> lab
   desktop --> core
+  desktop --> cli
+  app -.->|types only| desktop
   app --> core
   app --> ui
   site --> core
@@ -24,11 +26,12 @@ flowchart TD
   cli --> core
   lab --> core
   sim --> core
+  sim --> lab
   sim -.->|rehearses| site
   sim -.->|rehearses| desktop
 ```
 
-An arrow means "uses". In text: `core` is the base and uses nothing else. `lab`, `cli`, `app` and `site` use `core`. `desktop` wraps `app` and `lab`. `ui` is the shared look for `app` and `site`. `sim` is only for rehearsals: it reads `core`, and its scenarios drive `site` and `desktop` code.
+An arrow means "uses". In text: the source of `core` is the base and uses nothing else (a few of its tests reach into other packages). `lab`, `cli`, `app` and `site` use `core`. `desktop` wraps `app` and `lab`, and borrows one report function from `cli`. `app` imports message types from `desktop`. `ui` is the shared look for `app` and `site`. `sim` is only for rehearsals: it reads `core` and `lab`, and its scenarios drive `site` and `desktop` code.
 
 ## Top-level folders
 

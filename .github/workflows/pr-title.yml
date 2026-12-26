@@ -2,7 +2,7 @@ name: PR title
 
 # One job, named "pr-title". It fails a pull request whose title is not plain language (rules: docs/ops/review-process.md, code: scripts/check-pr-title.ts).
 # It lives in its own file so that editing a title or a label re-runs only this check, not the whole of ci.yml.
-# The label "title-exempt" lets a bad title through. Only someone with write access can add a label: that is the owner, by policy.
+# The label "title-exempt" lets a bad title through. Anyone with triage access or above can add a label; the owner only, by policy (see docs/ops/review-process.md, the escape hatch).
 # The title is read from the event file by the script, never put into a shell line, so a title cannot run code.
 
 on:

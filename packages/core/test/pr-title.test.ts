@@ -159,3 +159,50 @@ test("the two aggregate checks do not wait for pr-title, and pnpm check:pr-title
   const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
   assert.equal(pkg.scripts["check:pr-title"], "node scripts/check-pr-title.ts");
 });
+
+test("tricks that hide jargon or file names from the word lists are rejected: hidden characters, look-alikes, full-width forms, emoji, markdown", () => {
+  const tricks: [string, string][] = [
+    ["a zero-width space inside a jargon word", "Fix the app and refac\u200btor the layout"],
+    ["a soft hyphen inside a jargon word", "Fix the sh\u00ADard runner for the app"],
+    ["a Cyrillic letter that looks like a Latin one", "Fix the app by refact\u043er the layout"],
+    ["a Cyrillic first letter", "\u0410dd a download page for the Mac app"],
+    ["full-width letters", "Fix the \uFF49\uFF50\uFF43 bridge for the app"],
+    ["a full-width slash", "Fix the page at src\uFF0Fapp for the app"],
+    ["a non-breaking space", "Fix\u00A0the\u00A0download\u00A0page for the app"],
+    ["a right-to-left override", "Fix the download page \u202Egnp.exe for the app"],
+    ["a tag character", "Fix the download page \u{E0041}\u{E0042} for the app"],
+    ["emoji", "Fix the download page \u{1F680}\u{1F680} for the app"],
+    ["a markdown link", "Fix [the download page](http://evil.example) for the app"],
+    ["markdown bold", "Fix **the download page** for the app"],
+    ["an id with a Unicode hyphen", "Fix H\u2010019 download page for the app"],
+  ];
+  for (const [what, t] of tricks) assert.equal(checkTitle(t).ok, false, what);
+  assert.equal(checkTitle("Fix the caf\u00e9 menu \u2014 it was wrong \u201cbefore\u201d").ok, true, "accents, dashes and curly quotes are fine");
+});
+
+test("known limit: a spelling that is not on the word lists passes. The check is a guard against habit, not against someone set on getting past it", () => {
+  assert.equal(checkTitle("Fix the l1nt step in the app today").ok, true);
+  assert.equal(checkTitle("Fix the download page at evil dot example for app").ok, true);
+});
+
+test("a pull_request_target event is judged too, so changing the trigger cannot turn the check into a silent pass", () => {
+  assert.equal(judgeEvent("pull_request_target", event("ci-faster: parallel shards (class A)")).code, 1);
+  assert.equal(judgeEvent("pull_request_target", undefined).code, 1);
+});
+
+test("the job cannot be skipped by a path filter, a job condition or the notes-only skip of the main CI", () => {
+  const yml = read(".github/workflows/pr-title.yml");
+  const code = yml.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  assert.doesNotMatch(code, /^\s*(?:paths|paths-ignore|branches|branches-ignore)\s*:/m, "no filter on what a pull request touches or targets");
+  assert.doesNotMatch(code, /^\s*if\s*:/m, "no condition on the job or a step");
+  assert.doesNotMatch(code, /ci-run\.ts/, "it does not go through the notes-only skip");
+  assert.match(code, /^permissions:\s*\n\s+contents: read\s*$/m, "read-only token, no write permission, no secrets");
+});
+
+test("the real merged titles of the repository: the old style fails, and the failures are for the stated reasons", () => {
+  // 84 merged titles on 2026-12-25 were run through the check: 80 failed. Every failure is one of: a label and colon, over 72 characters, an id,
+  // or a first word that is not a verb (a noun phrase such as "Plain dark look"). Verbs that were wrongly refused (Rebuild, Capture) were added.
+  assert.equal(checkTitle("Rebuild website as a React product site").ok, true);
+  assert.equal(checkTitle("Capture session command with safety gates").ok, true);
+  assert.equal(checkTitle("Plain dark look with widget tiles").ok, false);
+});

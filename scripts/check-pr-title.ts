@@ -8,7 +8,7 @@
  * Technical depth goes in the description and in later comments. The rules and the reasons are in docs/ops/review-process.md.
  *
  * Fail-closed: on a pull request, a missing or unreadable event or title fails. The only way past a bad title is the label
- * "title-exempt", which only someone with write access to the repository can put on a pull request (the owner, by policy).
+ * "title-exempt", which only someone with triage access or above can put on a pull request (the owner, by policy: GitHub does not enforce owner-only).
  */
 import { readFileSync } from "node:fs";
 
@@ -47,6 +47,8 @@ export const START_VERBS: readonly string[] = [
   "settle", "share", "shorten", "show", "shrink", "simplify", "skip", "sort", "speed", "split", "start", "stop", "store", "stretch", "suggest",
   "support", "swap", "switch", "take", "talk", "teach", "tell", "tidy", "track", "treat", "trim", "try", "turn", "undo", "unify", "update",
   "upgrade", "use", "verify", "warn", "wait", "write", "rewrite", "redo", "reorganise", "reorganize", "organise", "organize", "sharpen",
+  // Verbs only: words that are also common nouns (download, design, report, plan, test, list) are left out on purpose, so "Download page for..." still fails.
+  "rebuild", "redesign", "capture", "expand", "approve", "install", "upload", "recover", "reject", "reuse", "strip", "raise", "grow",
   "smooth", "soften", "slow", "steady", "tighten", "widen", "fit", "pause", "play", "refresh", "rework", "separate", "stick", "wrap", "explain",
 ];
 
@@ -83,14 +85,20 @@ export function checkTitle(raw: string, ctx: TitleContext = {}): TitleVerdict {
   if (/[\r\n\t]/.test(t)) add("The title must be one line.");
   if (t.length < MIN_LENGTH) add(`The title is too short (${t.length} characters, at least ${MIN_LENGTH}). Say what changed for a person.`);
   if (t.length > MAX_LENGTH) add(`The title is too long (${t.length} characters, at most ${MAX_LENGTH}). Keep the detail for the description.`);
+  // Characters a reader cannot see or cannot tell apart from plain ones. They would let a jargon word or a file name slip past the word lists below.
+  if (/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}\p{Zl}\p{Zp}]/u.test(t)) add("Remove hidden or control characters (zero-width spaces, direction marks, soft hyphens) from the title.");
+  if (t.normalize("NFKC") !== t) add("Use ordinary characters: no full-width letters, ligatures, odd spaces or other look-alike forms.");
+  if (/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(t)) add("Write the title in Latin letters. Letters from other alphabets can look like English ones.");
+  if (/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(t)) add("Remove emoji from the title. Say it in words.");
   if (!/^\p{Lu}/u.test(t)) add("Start the title with a capital letter.");
   if (/[.!:;,]$/.test(t)) add("Do not end the title with punctuation (a full stop, colon, comma or similar).");
-  if (/[`$<>{}|\\~^=_@]/.test(t)) add("Remove code symbols from the title (backticks, underscores, brackets, slashes, equals signs). Say it in words.");
+  if (/[`$<>{}|\\~^=_@*[\]]/.test(t)) add("Remove code symbols from the title (backticks, underscores, brackets, asterisks, slashes, equals signs). Say it in words.");
   if (t.includes("/")) add("Remove file paths and slashes from the title. Say what the change is for, not where it lives.");
   if (new RegExp(`\\b[\\w-]+\\.(?:${FILE_EXTENSIONS})\\b`, "i").test(t)) add("Remove file names from the title (anything ending in .ts, .json, .md and so on).");
   if (/\b(?:pnpm|npm|npx|git|sudo|node)\b/i.test(t) || /(?:^|\s)--?[a-z][\w-]*/i.test(t)) add("Remove commands and flags from the title.");
   if (/#\d+/.test(t)) add("Remove pull request and issue numbers from the title.");
-  if (/\b[A-Za-z]{1,6}-\d{1,5}\b/.test(t) || /\b[A-Z]{2,}-[A-Z]\b/.test(t)) add("Remove ticket or item ids (such as H-019, SR-070 or M-123) from the title. Put them in the description.");
+  const dashed = t.replace(/[\u2010-\u2015\u2212]/g, "-");
+  if (/\b[A-Za-z]{1,6}-\d{1,5}\b/.test(dashed) || /\b[A-Z]{2,}-[A-Z]\b/.test(dashed)) add("Remove ticket or item ids (such as H-019, SR-070 or M-123) from the title. Put them in the description.");
   if (/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/i.test(t) || /\b0x[0-9a-f]+\b/i.test(t)) add("Remove hex codes and commit ids from the title.");
   if (/^\s*(?:feat|fix|docs|chore|refactor|test|ci|build|perf|style|revert)(?:\([^)]*\))?!?:/i.test(t)) add("Do not use a conventional-commit label such as fix: or feat:.");
   else if (/^\[[^\]]*\]/.test(t) || /^[^:]{1,30}:\s/.test(t)) add('Do not start with a label and a colon (like "Pro:" or "CI:"). Write one sentence that starts with what you did.');
@@ -144,7 +152,8 @@ interface PullRequestEvent {
 
 /** What CI does with the pull request event. Returns the exit code and what to print. */
 export function judgeEvent(eventName: string | undefined, eventJson: string | undefined): { code: number; lines: string[] } {
-  if (eventName !== "pull_request") return { code: 0, lines: [`not a pull request (${eventName ?? "no event"}): no title to check`] };
+  // pull_request_target is judged too, so a later change of trigger cannot turn the check into a silent pass.
+  if (eventName !== "pull_request" && eventName !== "pull_request_target") return { code: 0, lines: [`not a pull request (${eventName ?? "no event"}): no title to check`] };
   let ev: PullRequestEvent;
   try {
     ev = JSON.parse(eventJson ?? "") as PullRequestEvent;

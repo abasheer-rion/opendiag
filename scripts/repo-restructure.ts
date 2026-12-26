@@ -91,7 +91,9 @@ export interface FileMove {
 }
 
 const TEXT_EXT = /\.(?:md|ts|tsx|mts|cts|json|yml|yaml|txt|html|css|mjs|py|toml|sh|plist|cff)$/;
-const NO_REWRITE = (p: string): boolean => p.startsWith("docs/safety/reviews/") || p === "CHANGELOG.md";
+/** The plan itself (table, test, write-up) names every old path on purpose. It is neither scanned for references nor rewritten: a move would make its own table say "new path to new path". */
+export const SELF: readonly string[] = ["scripts/repo-restructure.ts", "packages/core/test/repo-restructure.test.ts", "docs/design/repo-restructure-plan.md"];
+const NO_REWRITE = (p: string): boolean => p.startsWith("docs/safety/reviews/") || p === "CHANGELOG.md" || SELF.includes(p);
 
 export function git(root: string, args: string[]): string {
   const r = spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -393,6 +395,11 @@ export function main(argv: string[], cwd: string, now: Date = new Date()): numbe
     const p = makePlan(target, { phase, includeReferenced });
     const report = renderReport(p, target, now.toISOString().slice(0, 10));
     const out = flag("--out");
+    // The report goes outside the repository. Without this, --out could overwrite a tracked file, and a dry run must write nothing in the repository.
+    if (out && (resolve(out) === target || resolve(out).startsWith(target + "/"))) {
+      console.log("REFUSED: --out must name a file outside the repository (for example in the temp folder)");
+      return 2;
+    }
     if (out) {
       mkdirSync(dirname(resolve(out)), { recursive: true });
       writeFileSync(resolve(out), report);

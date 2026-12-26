@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkMoves, effectiveMoves, execute, expand, listFiles, main, makePlan, MOVES, rewriteText, tableHash } from "../../../scripts/repo-restructure.ts";
 
 // The restructure script is only ever run here against a throw-away repository in the temp folder. It is never run for real on this repository.
@@ -135,4 +136,38 @@ test("it does not touch review records or the changelog, and never reads the env
   assert.doesNotMatch(src, /process\.env/);
   assert.equal(main([], ""), 2, "no flag, no action");
   assert.equal(main(["--dry-run", "--phase", "9"], ""), 2);
+});
+
+test("the plan's own files do not defer the plan: the table, its test and its write-up name every old path on purpose", () => {
+  const root = fixture();
+  try {
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    writeFileSync(join(root, "scripts/repo-restructure.ts"), 'const x = "docs/plan/kpis.md";\n');
+    sh(root, "add", "-A");
+    sh(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "self");
+    const plan = makePlan(root);
+    assert.ok(plan.moves.some((m) => m.from === "docs/plan/kpis.md"), "a class B script that names the path is the plan itself, so it must not block the move");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("on this repository the dry run still finds notes to move (a plan whose own files defer everything is a plan that does nothing)", () => {
+  const here = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const p = makePlan(here, { phase: 1 });
+  assert.ok(p.moves.length > 0, "phase 1 has files that can move");
+  assert.equal(p.touched.length, 0, "phase 1 edits no class A or B file");
+});
+
+test("a dry run refuses to write its report inside the repository", () => {
+  const root = fixture();
+  try {
+    const before = sh(root, "status", "--porcelain");
+    assert.equal(main(["--dry-run", "--out", join(root, "docs/README.md")], root), 2);
+    assert.equal(main(["--dry-run", "--out", join(root, "new-report.md")], root), 2);
+    assert.equal(sh(root, "status", "--porcelain"), before);
+    assert.equal(existsSync(join(root, "new-report.md")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
