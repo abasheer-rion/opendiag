@@ -10,7 +10,7 @@ export const CAN = [
   { icon: "clock", title: "Keep the car's history", say: "Each scan, each code and the mileage the car reported, with a trend. A drop in mileage shows as a red notice." },
   { icon: "backup", title: "Make an encrypted backup file", say: "Your saved copies in one file, locked with your passphrase." },
   { icon: "gauge", title: "Log values and test limits", say: "Record chosen values, then check them against a limit you set, such as battery voltage staying above 12 V." },
-  { icon: "wrench", title: "Guide a coding job on the body module", say: "A verified backup first, a dry run on a copy, then the change, read back. If anything is unexpected the saved copy is put back by itself." },
+  { icon: "wrench", title: "Guide a coding job on the body module", say: "A verified backup first, a dry run on a copy, then the change, read back. If a step goes wrong, the app tries to put the saved copy back by itself and says so if it could not." },
   { icon: "eye", title: "Show expert read-only views", say: "Frames and coding data laid out for people who want to look closer. Looking only." },
   { icon: "flask", title: "Run without a car", say: "Practice mode runs everything against a pretend car, so you can learn the screens with nothing plugged in." },
 ] as const;
@@ -94,6 +94,6 @@ export const FAQS: readonly Faq[] = [
   { q: "Can it change my car?", a: "The web app does no coding. The Mac app (beta) can run a guarded coding job on the BMW F30 body module, and the command-line tool can clear fault codes when asked. None of it has been tried on a real car yet." },
   { q: "Is it free?", a: "Yes. Apache-2.0." },
   { q: "Does it send my VIN anywhere?", a: "Only if you register a car to an account, or use the optional online lookup." },
-  { q: "Do I need an account?", a: "No. It keeps your cars with you on other devices." },
+  { q: "Do I need an account?", a: "No. An account only keeps your cars with you on other devices." },
   { q: "I tried it on a car.", a: "Open a GitHub issue with the adapter, car and result. Leave out the VIN." },
 ];

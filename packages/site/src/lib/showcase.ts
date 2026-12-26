@@ -30,7 +30,7 @@ export const SHOWCASE: readonly ShowcaseTab[] = [
   {
     id: "coding",
     title: "Pro coding",
-    say: "A coding job runs nine fixed stages, with a saved and double-checked backup before anything is written. Writing is switched on for one module for the length of the job, and a saved copy is put back by itself if a step goes wrong.",
+    say: "A coding job runs nine fixed stages, with a saved and double-checked backup before anything is written. Writing is switched on for one module for the length of the job, and the app tries to put the saved copy back by itself if a step goes wrong.",
     points: [
       "The body module only, starting with daytime lights.",
       "The backup is saved, encrypted and read back before the first write.",

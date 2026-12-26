@@ -244,3 +244,13 @@ test("changelogs stay in step for the site refresh", () => {
   assert.ok(line, "patch note present in changelog.ts");
   assert.ok(md.includes(line!), "same words in CHANGELOG.md");
 });
+
+test("home claims: the put-back is a try that can fail, and the account answer does not read as a yes", () => {
+  const coding = CAN.find((c) => c.title.startsWith("Guide a coding job"))!.say;
+  assert.match(coding, /tries to put the saved copy back/, "the saved copy is put back as an attempt, not a promise");
+  assert.match(coding, /says so if it could not/);
+  const shows = SHOWCASE.map((t) => t.say).join(" ");
+  assert.doesNotMatch(shows, /saved copy is put back by itself/);
+  assert.match(shows, /tries to put the saved copy back/);
+  assert.match(FAQS.find((f) => f.q === "Do I need an account?")!.a, /^No\. An account only keeps/);
+});
