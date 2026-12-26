@@ -349,6 +349,11 @@
   },
   {
    "class": "B",
+   "glob": "packages/core-rs/framing/**",
+   "why": "Rust copy of the wire framing, shadow only"
+  },
+  {
+   "class": "B",
    "glob": "packages/core/src/client-clear.ts",
    "why": "clear client"
   },
