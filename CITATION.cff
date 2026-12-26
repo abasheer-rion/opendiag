@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use OpenDiag, please cite it."
+title: "OpenDiag: open-source car diagnostics"
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/abasheer-rion/opendiag"
+url: "https://opendiag.endyland.com/"
+keywords: [OBD-II, car diagnostics, ELM327, ENET, DoIP, UDS, BMW, open source]
+authors:
+  - family-names: Basheer
+    given-names: Ayan
+    website: "https://endyland.com/"

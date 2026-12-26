@@ -1,0 +1,26 @@
+# OpenDiag
+
+> OpenDiag is a free, open-source (Apache-2.0) car diagnostic app and command line tool by Ayan Basheer. It reads OBD-II fault codes and live data over ELM327, BMW ENET and DoIP adapters. BMW first, then Mercedes-Benz and Toyota / Lexus. Early release: tested against a built-in simulator, not yet on a real car. Coding (writing to a car) is not available yet.
+
+## Start here
+- [Website](https://opendiag.endyland.com/)
+- [Web demo](https://opendiag.endyland.com/coder/#demo)
+- [Blog](https://opendiag.endyland.com/blog/)
+- [Changelog](https://opendiag.endyland.com/changelog/)
+- [Source code](https://github.com/abasheer-rion/opendiag)
+
+## Learn
+- [OBD-II, UDS and DoIP protocols](https://github.com/abasheer-rion/opendiag/blob/main/docs/research/protocols.md)
+- [Adapters](https://github.com/abasheer-rion/opendiag/blob/main/docs/research/hardware-adapters.md)
+- [What was tested](https://github.com/abasheer-rion/opendiag/blob/main/docs/tested.md)
+- [Safety rules](https://github.com/abasheer-rion/opendiag/blob/main/SAFETY.md)
+- [Contributing](https://github.com/abasheer-rion/opendiag/blob/main/CONTRIBUTING.md)
+- [Repo map: what each folder is for](https://github.com/abasheer-rion/opendiag/blob/main/docs/REPO-MAP.md)
+- [Docs index, by purpose](https://github.com/abasheer-rion/opendiag/blob/main/docs/README.md)
+
+## Legal
+- OpenDiag uses no proprietary material from BMW, Mercedes-Benz, Toyota, Lexus or any other carmaker or affiliated company, and is not affiliated with or endorsed by any of them. Use at your own risk. Provided as is, without warranty. See [Terms](https://opendiag.endyland.com/terms/) and [Safety](https://github.com/abasheer-rion/opendiag/blob/main/SAFETY.md).
+
+## Author
+- [Ayan Basheer](https://endyland.com/): electrical engineering student at UT Dallas
+- [Project write-up](https://endyland.com/projects/opendiag/)

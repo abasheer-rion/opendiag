@@ -1,0 +1,10 @@
+[package]
+name = "opendiag-ceiling"
+description = "Spike: the hard ceiling (may this frame reach the car) and frame classes. No IO, no clock, no sending."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No dependencies, on purpose.
+[dependencies]
