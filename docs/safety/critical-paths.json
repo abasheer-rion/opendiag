@@ -556,6 +556,26 @@
    "class": "B",
    "glob": "packages/desktop/pro-ui/src/screens.tsx",
    "why": "shows the link security panel and the confirm for a changed adapter"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/reliability.ts",
+   "why": "failure classes and the retry rules"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core/src/pro/runner.ts",
+   "why": "protocol runner, breaker, error budget"
+  },
+  {
+   "class": "A",
+   "glob": "packages/desktop/src/pro/operations.ts",
+   "why": "list of operations the runner wraps"
+  },
+  {
+   "class": "B",
+   "glob": "packages/sim/src/chaos.ts",
+   "why": "chaos simulator and its rules"
   }
  ],
  "default_class": "C",

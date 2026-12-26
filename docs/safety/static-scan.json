@@ -208,6 +208,10 @@
   {
    "file": "packages/core/src/pro/srs-read.ts",
    "why": "airbag reader: srsLookOnly is a second wall that lets only 19 02, 19 04/06 (airbag module) and four identity reads (22 F187, F18C, F191, F195) reach the link; every other service id is refused before the link. Reviewed by independent-review-agent-2"
+  },
+  {
+   "file": "packages/sim/src/chaos.ts",
+   "why": "chaos injector in front of the simulated car, and scripted modules for the sweeps; it only forwards to the link it wraps"
   }
  ],
  "send_sites": [
@@ -280,6 +284,10 @@
     {
      "file": "packages/sim/src/check-scenarios.ts",
      "why": "scenarios on a simulated car"
+    },
+    {
+     "file": "packages/sim/src/chaos.ts",
+     "why": "sweeps send every refusal code and damaged reply through a guarded link over a scripted module"
     }
    ]
   },
@@ -400,6 +408,14 @@
   {
    "file": "scripts/safety/lib.ts",
    "why": "reads the CI event names to find the base ref and the review record name"
+  },
+  {
+   "file": "scripts/loadtest/mock-api/server.ts",
+   "why": "load-test mock reads its own test settings (rate limits, delay, injected fault rate); it cannot reach any guard or any car"
+  },
+  {
+   "file": "scripts/loadtest/run-local.ts",
+   "why": "load-test runner reads the test ports and output folder and passes the environment to k6; it cannot reach any guard or any car"
   }
  ],
  "forbidden_flag_pattern": "\\b(?:disable|skip|bypass|ignore|override|turnOff|noCheck|unsafe|relax|loosen|weaken|permissive|lenient|dangerous|insecure|backdoor|allowAll|trustAll)_?(?:ceiling|checkFrame|safeMode|safeLink|armedLink|readBack|canary|lockCheck|guard|grant|allowlist|protected|realCar|armed|verify)\\w*|\\b(?:ceiling|safeMode|safe_mode|guard|safeLink|armedLink|readBack|canary|allowlist|lockCheck|realCar)_?(?:off|disabled|bypass\\w*|skipped|relaxed|override\\w*|unsafe)\\b|\\bNO_?(?:CEILING|GUARD|READ_?BACK)\\b(?!_loosened)|OPENDIAG_\\w*(?:UNSAFE|BYPASS|DISABLE|NOCHECK|FORCE|RELAX)\\w*",
@@ -558,6 +574,18 @@
     {
      "file": "scripts/typecheck.ts",
      "why": "starts the five type checks at the same time"
+    },
+    {
+     "file": "scripts/loadtest/mock-api/server.ts",
+     "why": "load-test stand-in for the account service; listens on 127.0.0.1 only, keeps everything in memory, holds no key, and has no way to reach a car or an adapter"
+    },
+    {
+     "file": "scripts/loadtest/run-local.ts",
+     "why": "load-test runner; starts the two local test servers and k6 and refuses any target that is not 127.0.0.1"
+    },
+    {
+     "file": "scripts/loadtest/static-server.ts",
+     "why": "load-test stand-in for the website host; serves the built site on 127.0.0.1 only and accepts only GET and HEAD"
     }
    ]
   },

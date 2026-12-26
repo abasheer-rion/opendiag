@@ -26,7 +26,7 @@ import { Rng } from "./rng.ts";
 const KINDS = ["link-drop", "kill", "nrc-storm", "voltage-sag", "module-reset", "torn-write", "slow-replies", "cancel", "pending", "corrupt"] as const;
 type Kind = (typeof KINDS)[number];
 
-interface Plan {
+export interface Plan {
   /** What the module held when this run started. The first run starts from the original block, a later one may not. */
   base?: Uint8Array;
   /** A canary-only run: the module is written its own value and the change is never sent. */
@@ -113,7 +113,7 @@ function install(x: Rig, rng: Rng, total: number, value: number): Plan {
 }
 
 /** The app is closed and started again on the same folder and the same car. The cable and the module are fine again. */
-function restart(x: Rig): Rig {
+export function restart(x: Rig): Rig {
   x.s.close();
   for (const e of new Set(x.s.pc.car.ecus.values())) {
     const f = e.faults;
@@ -129,7 +129,7 @@ function restart(x: Rig): Rig {
 }
 
 /** The truth checks for one run. Returns the problems, if any. */
-function judge(x: Rig, plan: Plan, v: AssistView, frames: { n: number; target: number; sid: number; hex: string }[]): string[] {
+export function judge(x: Rig, plan: Plan, v: AssistView, frames: { n: number; target: number; sid: number; hex: string }[]): string[] {
   const out: string[] = [];
   const r = v.report as AssistReport | null;
   if (!r) return ["no report was made"];

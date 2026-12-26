@@ -331,7 +331,11 @@ const WRITE_NRCS: [number, string][] = [
   [0x93, "voltage too low"], [0x92, "voltage too high"], [0x13, "wrong length"], [0x24, "wrong sequence"], [0x10, "general reject"], [0x11, "service not supported"], [0x77, "unknown code"],
 ];
 
-/** A refused write is never sent again by a rule, whatever the code. The car ends whole and the reason is in plain words. */
+/**
+ * A refused write is never sent again blindly, whatever the code. Only a busy module (0x21) may be asked once more, and only after a read of the
+ * block, with the car's own checks passing (the guarded retry, `docs/design/pro-reliability.md`). Every other code is sent once. The car ends
+ * whole and the reason is in plain words.
+ */
 export async function writeRefusals(): Promise<ScenarioResult> {
   const r = result("negative responses: a refused write is never blindly retried");
   for (const [nrc, word] of WRITE_NRCS) {
@@ -342,15 +346,27 @@ export async function writeRefusals(): Promise<ScenarioResult> {
       // Only the first write is refused. A blind retry would then succeed, and the job would say done.
       light(x.s).faults.nrcOnWrite = nrc;
       light(x.s).faults.nrcOnWriteTimes = 1;
+      // Everything sent to the light module from here, in order: a write is "w:<bytes>", a read of a block is "r".
+      const seq: string[] = [];
+      x.link.faults = { hook: (_n, _t, d) => void (d[0] === 0x2e ? seq.push(`w:${Buffer.from(d).toString("hex")}`) : d[0] === 0x22 && seq.push("r")) };
       const done = await x.s.codingApply(plan.proposal.id, "Sim Tester");
       r.runs++;
       r.notes.push(`0x${nrc.toString(16)} ${word}: ${done.job.state}`);
-      if (done.job.state === "done") r.problems.push(`0x${nrc.toString(16)} ${word}: said done after a refusal (blind retry?)`);
       const sent = x.link.writes.filter((w) => w.sid === 0x2e);
       const first = sent[0]?.hex;
-      if (first && sent.filter((w) => w.hex === first).length > 1) r.problems.push(`0x${nrc.toString(16)} ${word}: the same write was sent twice`);
-      if (!eq(block(x.s), original())) r.problems.push(`0x${nrc.toString(16)} ${word}: the car does not hold the old value`);
-      if (!done.job.reason || /undefined|\[object/.test(done.job.reason)) r.problems.push(`0x${nrc.toString(16)} ${word}: no plain reason`);
+      // Whatever the code, a write is never sent twice in a row with no read between.
+      for (let i = 1; i < seq.length; i++) if (seq[i]!.startsWith("w:") && seq[i - 1]!.startsWith("w:") && seq[i] === seq[i - 1]) r.problems.push(`0x${nrc.toString(16)} ${word}: a write was repeated with no read between`);
+      if (nrc === 0x21) {
+        // Busy: one more try after a read is allowed. Then the job may say done, but only if the car holds the new value.
+        if (done.job.state === "done" && !eq(block(x.s), level(2))) r.problems.push(`0x${nrc.toString(16)} ${word}: said done but the car does not hold the new value`);
+        if (done.job.state !== "done" && !eq(block(x.s), original())) r.problems.push(`0x${nrc.toString(16)} ${word}: not done, and the car does not hold the old value`);
+        if (first && sent.filter((w) => w.hex === first).length > 2) r.problems.push(`0x${nrc.toString(16)} ${word}: the same write was sent more than twice`);
+      } else {
+        if (done.job.state === "done") r.problems.push(`0x${nrc.toString(16)} ${word}: said done after a refusal (blind retry?)`);
+        if (first && sent.filter((w) => w.hex === first).length > 1) r.problems.push(`0x${nrc.toString(16)} ${word}: the same write was sent twice`);
+        if (!eq(block(x.s), original())) r.problems.push(`0x${nrc.toString(16)} ${word}: the car does not hold the old value`);
+      }
+      if (done.job.state !== "done" && (!done.job.reason || /undefined|\[object/.test(done.job.reason))) r.problems.push(`0x${nrc.toString(16)} ${word}: no plain reason`);
     } finally {
       x.cleanup();
     }
