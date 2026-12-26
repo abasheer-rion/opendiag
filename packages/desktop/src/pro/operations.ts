@@ -66,6 +66,7 @@ export const OPERATIONS: Readonly<Record<keyof typeof PRO_CHANNELS, OperationSpe
   historyCompare: S("log", "Compare two scans", MIN),
   historyScan: S("scan", "Scan the car into history", 10 * MIN),
   historyPrune: S("backup", "Move old history aside", 5 * MIN),
+  historyReport: S("log", "Save the car report", 5 * MIN),
   backupList: S("backup", "List backups", MIN),
   backupNow: S("backup", "Back up the car", 10 * MIN),
   backupExport: S("backup", "Export a backup", 5 * MIN),
@@ -75,6 +76,13 @@ export const OPERATIONS: Readonly<Record<keyof typeof PRO_CHANNELS, OperationSpe
   assistView: S("log", "Show the assisted job", 2 * MIN),
   assistStop: S("settings", "Stop the assisted job", MIN),
   assistAnswer: S("coding", "Answer the assisted job", 15 * MIN),
+  logProfiles: S("log", "List logging profiles", MIN),
+  logStart: S("read", "Start a log", 2 * MIN),
+  logStop: S("settings", "Stop the log", MIN),
+  logLive: S("log", "Show the live log", MIN),
+  logList: S("log", "List recordings", MIN),
+  logOpen: S("log", "Open a recording", MIN),
+  logExport: S("log", "Save a recording as a spreadsheet", 5 * MIN),
 });
 
 const BY_CHANNEL: ReadonlyMap<string, OperationSpec> = new Map((Object.keys(PRO_CHANNELS) as (keyof typeof PRO_CHANNELS)[]).map((k) => [PRO_CHANNELS[k], OPERATIONS[k]]));
