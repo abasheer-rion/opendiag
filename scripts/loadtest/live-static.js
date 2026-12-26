@@ -1,14 +1,16 @@
-// OWNER-APPROVED LIVE TEST, static site only. Does nothing unless the owner said yes and LIVE_OK=owner-approved is set.
+// OWNER-APPROVED LIVE TEST, static site only. Does nothing unless the owner said yes and BOTH LIVE_OK=owner-approved and LIVE_CONFIRM=opendiag.endyland.com are set, and BASE_URL names that host.
 // Small on purpose: climbs to LIVE_VUS users (default 25, hard ceiling 60), about 12 minutes in all, stops itself on the first sign of trouble.
 // Never touches the account service or the release download (lib/target.js refuses both). See docs/ops/capacity.md, "Owner-approved live test".
-//   LIVE_OK=owner-approved BASE_URL=https://opendiag.endyland.com k6 run scripts/loadtest/live-static.js
+//   LIVE_OK=owner-approved LIVE_CONFIRM=opendiag.endyland.com BASE_URL=https://opendiag.endyland.com k6 run scripts/loadtest/live-static.js
 import { browseJourney } from "./lib/journeys.js";
 import { checkTargets } from "./lib/target.js";
 import { makeSummary } from "./lib/report.js";
 
 checkTargets(true, false, { live: true });
-if (!/^https:\/\/opendiag\.endyland\.com/.test(__ENV.BASE_URL || "")) throw new Error("a live test needs BASE_URL=https://opendiag.endyland.com");
-const vus = Math.min(Number(__ENV.LIVE_VUS || 25), 60);
+if (!/^https:\/\/opendiag\.endyland\.com(\/|$)/.test(__ENV.BASE_URL || "")) throw new Error("a live test needs BASE_URL=https://opendiag.endyland.com");
+const asked = Number(__ENV.LIVE_VUS || 25);
+if (!(asked >= 1)) throw new Error("LIVE_VUS must be a number of at least 1");
+const vus = Math.min(Math.floor(asked), 60);
 export const options = {
   userAgent: "opendiag-loadtest/1 (owner-approved capacity test; contact the site owner)",
   scenarios: { live: { executor: "ramping-vus", startVUs: 1, gracefulRampDown: "15s", stages: [

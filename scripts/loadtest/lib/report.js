@@ -4,7 +4,7 @@ import { OUT_DIR } from "./target.js";
 export function makeSummary(name, extra) {
   return function handleSummary(data) {
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const slim = { test: name, at: new Date().toISOString(), extra: extra || {}, metrics: {} };
+    const slim = { test: name, at: new Date().toISOString(), extra: extra || {}, metrics: {}, duration_ms: data.state ? data.state.testRunDurationMs : null };
     for (const k of Object.keys(data.metrics)) slim.metrics[k] = data.metrics[k].values;
     slim.thresholds = {};
     for (const k of Object.keys(data.metrics)) if (data.metrics[k].thresholds) slim.thresholds[k] = data.metrics[k].thresholds;

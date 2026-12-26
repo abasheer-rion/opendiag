@@ -6,6 +6,9 @@
 import http from "k6/http";
 import exec from "k6/execution";
 import { check } from "k6";
+import { Counter } from "k6/metrics";
+
+const completed = new Counter("faults_completed");
 import { API_URL, checkTargets } from "./lib/target.js";
 import { call, classify } from "./lib/resilient.js";
 import { anonKey, expectRefusals } from "./lib/journeys.js";
@@ -28,7 +31,8 @@ export const options = {
     sharedAddress: { executor: "shared-iterations", exec: "sharedAddress", vus: 10, iterations: 60, maxDuration: "1m", startTime: "5s" },
     randomFaults: { executor: "constant-vus", exec: "randomFaults", vus: 10, duration: "30s", startTime: "10s" },
   },
-  thresholds: { checks: ["rate==1"], "op_call_ok{scenario:randomFaults}": ["rate>0.9"] },
+  thresholds: { checks: ["rate==1"], faults_completed: ["count>=90"], // a dead server runs no checks, and an empty rate passes: so also count finished runs (30 matrix + 60 shared-address)
+    "op_call_ok{scenario:randomFaults}": ["rate>0.9"] },
   summaryTrendStats: ["avg", "med", "p(95)", "max"],
 };
 
@@ -57,6 +61,7 @@ export function matrix() {
   check(noKey, { "missing key is refused (401)": (x) => x.status === 401 });
   const big = http.post(`${API_URL}/auth/v1/signup`, "{not json", key());
   check(big, { "broken body is 400": (x) => x.status === 400 });
+  completed.add(1);
 }
 
 export function sharedAddress() {
@@ -65,6 +70,7 @@ export function sharedAddress() {
   p.headers["x-mock-ip"] = "203.0.113.7"; // the same address for everyone, like an office or a cafe
   const r = http.post(`${API_URL}/auth/v1/signup`, JSON.stringify({ email, password: "a-long-enough-password" }), p);
   check(r, { "signup is 200 or told to wait (429)": (x) => x.status === 200 || (x.status === 429 && classify(x, true) === "ratelimited" && Number(x.headers["Retry-After"]) > 0) });
+  completed.add(1);
 }
 
 export function randomFaults() {

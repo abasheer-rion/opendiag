@@ -11,7 +11,7 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { get } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,6 +64,15 @@ const rss = (c: ChildProcess): number => {
   return Math.round(Number(r.stdout.trim()) / 1024);
 };
 
+// A breakpoint run may stop itself, but only after it has really climbed. Dead or broken at the first second is a failure.
+const climbedFar = (name: string): boolean => {
+  const files = readdirSync(out).filter((f) => f.startsWith(`${name}-`) && f.endsWith(".json")).sort();
+  const last = files[files.length - 1];
+  if (!last) return false;
+  const j = JSON.parse(readFileSync(join(out, last), "utf8")) as { duration_ms: number | null; metrics: Record<string, { count?: number }> };
+  return (j.duration_ms ?? 0) >= 15000 && (j.metrics.http_reqs?.count ?? 0) >= 1000;
+};
+
 type Run = { name: string; script: string; env: Record<string, string> };
 const quick = !full;
 const runs: Run[] = [
@@ -94,6 +103,10 @@ for (const r of selected) {
   const res = spawnSync("k6", ["run", "--quiet", join(root, "scripts/loadtest", r.script)], { cwd: root, env: { ...env, ...r.env }, stdio: "inherit" });
   const bad = res.status !== 0;
   if (bad && !r.name.startsWith("breakpoint")) failed++; // a breakpoint run is meant to stop at its limit
+  if (r.name.startsWith("breakpoint") && !climbedFar(r.name)) {
+    failed++; // stopping at once means the server was down or broken, not that it found a limit
+    console.log(`${r.name}: FAILED, it stopped before climbing (server down or answering errors from the start)`);
+  }
   console.log(`${r.name}: ${bad ? `ended with code ${res.status} (a threshold was crossed, or the test stopped itself at its limit)` : "ok"}; static rss ${rss(web)} MB, mock rss ${rss(api)} MB`);
 }
 stopAll();

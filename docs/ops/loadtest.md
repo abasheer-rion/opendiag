@@ -24,7 +24,7 @@ k6 is the one already installed (`/opt/homebrew/bin/k6`). Nothing to install. Ru
 | `spike.js` | Quiet site, then 40 times the users in 5 seconds, held 30 s, then back | same thresholds |
 | `soak.js` | Steady load, 5 minutes by default (`SOAK=3600` for an hour) | same thresholds. Memory of both servers is printed per run |
 | `breakpoint.js` | Arrivals per second climb until answers slow or fail (`BP_TARGET=static` or `api`) | p95 over `BP_P95` (1000 ms) or errors over 5 percent. It aborts there and the summary shows how far it got |
-| `faults.js` | Every kind of failure sent on purpose: 408, 429, 500, 502, 503, 504, connection reset, a maintenance page where data was expected, an empty answer, an expired login, 400 to 405, 409, 422, 501, 505, a broken body, and 30 sign-ups from one address | any answer put in the wrong class, a transient fault not retried to success, a permanent fault retried |
+| `faults.js` | Every kind of failure sent on purpose: 408, 429, 500, 502, 503, 504, connection reset, a maintenance page where data was expected, an empty answer, an expired login, 400 to 405, 409, 422, 501, 505, a broken body, and 30 sign-ups from one address | any answer put in the wrong class, a transient fault not retried to success, a permanent fault retried, or fewer than 90 runs finished (a dead mock cannot pass) |
 | `live-static.js` | The owner-approved live test. Refuses to start without the owner's yes. See [capacity.md](capacity.md) | see there |
 
 Shared pieces are in `scripts/loadtest/lib/`: `target.js` (where a test may point), `resilient.js` (classify and retry), `journeys.js` (what a user does), `report.js` (JSON summary).
@@ -55,8 +55,8 @@ The mock reads `MOCK_RATELIMIT` (on or off), `MOCK_EMAIL_CONFIRM` (on makes sign
 
 ## Safety of the tests themselves
 
-- Every script calls `checkTargets` first. Anything that is not `127.0.0.1`, `localhost` or `[::1]` is refused. The account service is never allowed to be anything but local.
-- The one exception is `live-static.js`, for the static site only, and only with `LIVE_OK=owner-approved`. It does nothing else.
+- Every script calls `checkTargets` first. Anything that is not `127.0.0.1`, `localhost` or `[::1]` is refused. A breakpoint run that stops before it has climbed (for example because the server is down) counts as a failure. The account service is never allowed to be anything but local.
+- The one exception is `live-static.js`, for the static site only, and only with both `LIVE_OK=owner-approved` and `LIVE_CONFIRM=opendiag.endyland.com`, and a BASE_URL naming that host. It is for the owner to run by hand, for one approved run. It does nothing else.
 - Test data is `@example.test` addresses and made-up names. The mock makes a new signing secret each time it starts and accepts a fixed fake key (`mock_anon_local`). No real key is in any script.
 - The mock and the static server are on the reviewed list in `docs/safety/static-scan.json` (network import, environment reads) with reasons. They listen on 127.0.0.1 only and have no path to a car or an adapter.
 
