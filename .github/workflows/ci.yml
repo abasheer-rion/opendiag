@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Required files exist
         run: |
           for f in README.md LICENSE SAFETY.md CONTRIBUTING.md packages/site/index.html; do
@@ -145,6 +146,11 @@ jobs:
     needs: [typecheck, test-1, test-2, test-3, smoke]
     if: always()
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The runner's own node is too old to run .ts files, so the helper script gets the same node as every other job.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
       - name: Every job above passed
         env:
           NEEDS: ${{ toJSON(needs) }}
@@ -311,6 +317,11 @@ jobs:
     needs: [safety-gate, safety-golden-1, safety-golden-2, safety-golden-3, safety-mutate-1, safety-mutate-2, safety-trace-1, safety-trace-2]
     if: always()
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The runner's own node is too old to run .ts files, so the helper script gets the same node as every other job.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
       - name: Every job above passed
         env:
           NEEDS: ${{ toJSON(needs) }}

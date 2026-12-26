@@ -109,3 +109,50 @@ test("the group's last job fails closed on odd input and on names that only look
   assert.equal(judge('"x"', ["a"]).length, 1);
   assert.equal(judge(JSON.stringify({ a: { result: "success" } }), ["constructor"]).length >= 1, true, "an inherited name is not a reported job");
 });
+
+// Splits the workflow into jobs by plain text (no YAML library is a direct dependency): a job starts at two-space indent under "jobs:".
+function workflowJobs(text: string): Map<string, string[]> {
+  const jobs = new Map<string, string[]>();
+  let inJobs = false;
+  let current: string[] | undefined;
+  for (const line of text.split("\n")) {
+    if (/^jobs:\s*$/.test(line)) { inJobs = true; continue; }
+    if (!inJobs) continue;
+    const m = /^  ([A-Za-z0-9_-]+):\s*$/.exec(line);
+    if (m) { current = []; jobs.set(m[1]!, current); continue; }
+    if (/^\S/.test(line)) { inJobs = false; current = undefined; continue; }
+    current?.push(line);
+  }
+  return jobs;
+}
+
+// A bare runner has no repository, no pnpm and a node too old for .ts files. Each job must set that up before its first step that needs it.
+function jobProblems(text: string): string[] {
+  const bad: string[] = [];
+  for (const [name, lines] of workflowJobs(text)) {
+    const body = lines.filter((l) => !/^\s*#/.test(l));
+    const idx = (re: RegExp) => body.findIndex((l) => re.test(l));
+    const checkout = idx(/uses:\s*actions\/checkout@[0-9a-f]{40}\b/);
+    const firstRun = idx(/^\s*(- )?run:/);
+    if (firstRun !== -1 && (checkout === -1 || checkout > firstRun)) bad.push(`${name}: runs a step before (or without) a checkout`);
+    const node = idx(/uses:\s*actions\/setup-node@[0-9a-f]{40}\b/);
+    const needsNode = idx(/run:.*(\.ts\b|pnpm)/);
+    if (needsNode !== -1 && (node === -1 || node > needsNode)) bad.push(`${name}: runs TypeScript or pnpm before setup-node`);
+    const corepack = idx(/run:\s*corepack enable/);
+    if (idx(/cache:\s*pnpm/) !== -1 && (corepack === -1 || corepack > node)) bad.push(`${name}: pnpm cache without corepack enable before setup-node`);
+  }
+  return bad;
+}
+
+test("every CI job checks out the repository before it runs anything, and has node before it runs a script", () => {
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.ok(workflowJobs(ci).size >= 15, "the parser found the jobs");
+  assert.deepEqual(jobProblems(ci), []);
+  // It can fail: drop the checkout from "checks" (the broken version) and from an aggregate.
+  const noChecks = ci.replace(/^      - uses: actions\/checkout@[0-9a-f]{40} # v4\n(?=      - name: Required files exist)/m, "");
+  assert.notEqual(noChecks, ci);
+  assert.deepEqual(jobProblems(noChecks), ["checks: runs a step before (or without) a checkout"]);
+  const noNode = ci.replace(/      # The runner's own node[^\n]*\n      - uses: actions\/setup-node[^\n]*\n        with:\n          node-version: 24\n(?=      - name: Every job above passed)/, "");
+  assert.notEqual(noNode, ci);
+  assert.deepEqual(jobProblems(noNode), ["test: runs TypeScript or pnpm before setup-node"]);
+});

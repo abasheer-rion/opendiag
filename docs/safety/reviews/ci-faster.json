@@ -5,7 +5,7 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-7",
  "verdict": "approve",
- "critical_files_sha256": "409f048c052332d8a275236b6db503b3a30189063a6ee0fe9e58911366b4fdd8",
+ "critical_files_sha256": "a722656b225edb55ffaea9d9d5e7d2fb31b6f0b213953864b21b5c281f4a6183",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
@@ -96,6 +96,14 @@
    "status": "fixed",
    "summary": "The aggregate check threw (still exit 1) on NEEDS of null, and read inherited names as jobs. It now returns a clear failure.",
    "regression_test": "packages/core/test/ci-speed.test.ts::the group's last job fails closed on odd input and on names that only look present"
+  },
+  {
+   "id": "F-4",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "CI job missing checkout: the checks job, and the two aggregate jobs (test, safety), had no checkout step, so they could not find the repo scripts. The fail-closed aggregates caught it on the first real run. Checkout (same pinned commit as the other jobs) added to checks; checkout and setup-node 24 added to both aggregates, whose script needs a node that runs .ts files.",
+   "regression_test": "packages/core/test/ci-speed.test.ts::every CI job checks out the repository before it runs anything, and has node before it runs a script"
   }
  ]
 }
