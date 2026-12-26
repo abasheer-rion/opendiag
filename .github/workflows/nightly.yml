@@ -41,6 +41,24 @@ jobs:
           OPENDIAG_FULL_SOAK: "1"
         run: node --expose-gc --test packages/sim/test/assist-soak.test.ts
 
+  # Thousands of assisted jobs with random trouble on the wire (lost, repeated, cut and flipped replies, every refusal code, storms of
+  # "still working", unplugged adapters, a module that lies). Each run is judged by rules that must hold whatever the wire did.
+  # The quick version (60 runs) runs in the normal test job.
+  chaos-soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Chaos soak
+        env:
+          OPENDIAG_CHAOS_RUNS: "3000"
+        run: node --expose-gc --test packages/sim/test/chaos-soak.test.ts
+
   # Reads the repository's branch protection and fails when the safety check is not required, a code owner does not have to
   # approve, or the rules do not apply to admins. Needs a token that can read branch protection (secret BRANCH_AUDIT_TOKEN).
   # With no token the job fails: protection that cannot be checked is treated as missing.

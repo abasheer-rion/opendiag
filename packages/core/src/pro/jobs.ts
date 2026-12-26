@@ -5,6 +5,7 @@
  */
 
 import type { ChecklistReport } from "./checklist.ts";
+import { currentOperation } from "./runner.ts";
 
 export type StepKind = "check" | "read" | "backup" | "write" | "verify" | "report";
 
@@ -175,6 +176,7 @@ export class JobRunner {
 
   private async go(job: Job, o: RunOptions): Promise<JobReport> {
     const log = o.log ?? nullLog;
+    const rel = currentOperation();
     const now = o.now ?? Date.now;
     const limit = o.stepTimeoutMs ?? 30_000;
     const recs: StepRecord[] = job.steps.map((s) => ({ id: s.id, label: s.label, kind: s.kind, state: "waiting", ms: 0 }));
@@ -210,6 +212,8 @@ export class JobRunner {
       try {
         // Journal first. If it cannot be written, the step does not run.
         o.guard?.();
+        // The protocol runner's own stop: a tripped breaker, a spent error budget, an aborted operation. A put-back job is never stopped by it.
+        if (!o.finishOnceWriting) rel?.assertMayContinue();
         await log.append(job.id, "step_start", { step: step.id, kind: step.kind });
         if (step.kind === "write") wrote = true;
         const detail = await timed(step.run(), limit, step.label);
@@ -247,6 +251,8 @@ export class JobRunner {
     if (toUndo.length === 0 && failure.rolledBack) return end({ jobId: job.id, title: job.title, state: "rolled-back", reason: failure.reason, steps: recs });
     if (toUndo.length === 0) return end({ jobId: job.id, title: job.title, state: "changed", reason: failure.reason, steps: recs });
     let allUndone = true;
+    // Putting the saved copy back is never held up by the breaker or the error budget.
+    rel?.beginPutBack();
     for (const i of toUndo) {
       const rec = recs[i] as StepRecord;
       try {
@@ -261,6 +267,7 @@ export class JobRunner {
         await log.append(job.id, "undo_failed", { step: rec.id, reason: msg(e) });
       }
     }
+    rel?.endPutBack();
     const state: JobState = allUndone ? "rolled-back" : "rollback-failed";
     return end({ jobId: job.id, title: job.title, state, reason: failure.reason, steps: recs });
   }

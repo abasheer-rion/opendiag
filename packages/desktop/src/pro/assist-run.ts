@@ -8,7 +8,7 @@
 import { verifyBackupHash } from "../../../core/src/index.ts";
 import type { Backup } from "../../../core/src/index.ts";
 import {
-  AssistRefusal, AssistTracker, PRO_CAR_VIN, PRO_ENGINE, REPORT_TONE, STAGES, answerAssist, buildAssistReport, featureNeedsAck, featuresFor, packFor, runAssist,
+  AssistRefusal, AssistTracker, PRO_CAR_VIN, PRO_ENGINE, REPORT_TONE, STAGES, answerAssist, buildAssistReport, featureNeedsAck, featuresFor, packFor, runAssist, runProtocol,
 } from "../../../core/src/pro/index.ts";
 import type { AssistPorts, AssistRun, AssistView, CarHolds, ProFeature, ReviewResult } from "../../../core/src/pro/index.ts";
 export type { AssistView };
@@ -178,7 +178,18 @@ export class AssistService {
     this.s.note("assist_start", { feature: f.id, value: a.value, adapter: this.s.adapter.id });
     this.s.holdForAssist(true);
     try {
-      live.result = await runAssist(ports, tracker);
+      // The whole job runs inside the protocol runner: its post-flight and clean-up fire even when a stage throws,
+      // and it keeps the plain record of every error and retry that goes into the report below.
+      const d = await runProtocol({
+        kind: "coding",
+        label: "Assisted job",
+        run: () => runAssist(ports, tracker),
+        cleanups: [{ name: "writing switched off", run: () => void this.s.disarm() }],
+      });
+      if (!d.ok) throw d.error;
+      live.result = d.value as AssistRun;
+      const trouble = d.happened.errors > 0 || d.happened.retries > 0;
+      if (trouble) live.result.report.lines.push("What went wrong along the way, and what the app did about it:", ...d.happened.lines.slice(1, 9).map((l) => `- ${l}`));
     } catch (e) {
       // A bug must still end with an honest report: read the module if possible, claim nothing else.
       const holds = await ports.holds().catch((): CarHolds => "unreadable");
