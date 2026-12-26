@@ -12,7 +12,7 @@ import type { ModuleRow } from "../../../core/src/vehicles.ts";
 import {
   AlreadyRolledBack, ChangedByOther, CheckFailed, FEATURES, JobRunner, PRO_ENGINE, REAL_CAR_ACK, SIM_MODULES,
   VerifyMismatch, assertWritesEnabled, checklistStep, codingPostList, nrcPolicy, featureNeedsAck, featureRefusal, featuresFor, inList, jobChecks, nameOf, packFor, preList, protectionOf,
-  changeSpec, readChecks, restoreSpec,
+  changeSpec, currentOperation, guardedWrite, readChecks, restoreSpec,
 } from "../../../core/src/pro/index.ts";
 import type { ArmedLink, BackupMirror, CheckTile, CodingInfo, GrantSpec, JobChecks, JobEnv, JobLog, JobReport, ListBase, ProAdapter, ProFeature, RunOptions, Security, Step, Vault, WriteMode } from "../../../core/src/pro/index.ts";
 import { Journal, LabEngine, LabPlanner, LabRefusal, RecoveryRequired, RestoreStopped, RollbackFailed, intendedFor, rehearse } from "../../../lab/src/index.ts";
@@ -390,6 +390,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
   let rehearsedSha = "";
   let armed: ArmedLink | undefined;
   let engine: LabEngine | undefined;
+  let engineJournal: Journal | undefined;
   const jobId = crypto.randomUUID();
   const cc = codingChecks(d, f, proposal.to.raw, jobId, `Write: ${f.name}`);
   const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -434,7 +435,7 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
       async run() {
         if (!spec) throw new CheckFailed("No permission was prepared, so writing stays off.");
         armed = d.armer.change(spec);
-        engine = engineFor(d, address, packFor(f), armed).engine;
+        { const eng = engineFor(d, address, packFor(f), armed); engine = eng.engine; engineJournal = eng.journal; }
         return `Armed for ${Math.round(armed.status().remainingMs / 1000)} seconds`;
       },
     },
@@ -462,6 +463,68 @@ export async function applyCoding(d: CodingDeps, runner: JobRunner, proposal: Co
           // A refusal comes before any byte is sent, so there is nothing to undo.
           if (e instanceof LabRefusal) throw new AlreadyRolledBack(plainRefusal(e));
           throw e;
+        }
+        if (out.state !== "COMMITTED") {
+          // A write that did not go through is only sent again under every guard: the failure may clear by itself, a block write
+          // takes an absolute value (sending it twice leaves the same module), a read shows the module is back as it was, the
+          // car's own checks still pass, writing is still armed with time left, and it is one more try at most. Each frame of
+          // the second try goes through the same armed link, so the ceiling sees it like any other.
+          const first = out;
+          let again: typeof out | undefined;
+          let thrown: unknown;
+          const res = await guardedWrite(
+            {
+              attempt: async (n) => {
+                if (n === 1) return { t: "error", error: new Error(first.reason ?? "The module did not take it.") };
+                try {
+                  again = await engine!.apply(change, consent, canaryOnly ? { canaryOnly: true } : {});
+                } catch (e) {
+                  thrown = e;
+                  return { t: "error", error: e };
+                }
+                return again.state === "COMMITTED" ? undefined : { t: "error", error: new Error(again.reason ?? "The module did not take it.") };
+              },
+              readBack: async () => {
+                // A module that took the write and then held something that is neither the old nor the new value is not a lost
+                // write. It is not asked again: the engine's own read right after the write showed a different block.
+                const seen = (engineJournal?.forTxn(first.txn) ?? []).filter((r) => r.ev === "observed").map((r) => r.sha256 as string);
+                if (seen.length >= 2 && seen[1] !== seen[0]) return "other";
+                const cur = hex(await d.reader.readDataByIdentifier(address, did));
+                return cur === backupHex ? "unchanged" : cur === intendedHex ? "applied" : "other";
+              },
+              vehicleOk: async () => {
+                try {
+                  d.guard?.();
+                  await cc.inflight.run();
+                  return true;
+                } catch {
+                  return false;
+                }
+              },
+              putBackCapsOk: () => {
+                const st = armed?.status();
+                return !!st && st.state === "armed" && st.remainingMs > 10_000;
+              },
+              sleep: (ms) => new Promise<void>((r) => setTimeout(r, ms)),
+              // A tripped breaker or a spent error budget ends the second try. The saved copy going back is not held up by this.
+              stopped: () => {
+                const op = currentOperation();
+                return op?.breaker.open ? "read-only" : op?.budget.spent ? "abort" : undefined;
+              },
+              note: (line) => {
+                currentOperation()?.note("unknown", line, "noted");
+                void Promise.resolve(d.log?.append(jobId, "write_retry", { note: line })).catch(() => {});
+              },
+              now: () => Date.now(),
+            },
+            { idempotent: true, maxAttempts: 2 },
+          );
+          if (thrown !== undefined) {
+            if (thrown instanceof LabRefusal) throw new AlreadyRolledBack(plainRefusal(thrown));
+            throw thrown;
+          }
+          if (again && res.attempts >= 2) out = again;
+          void res;
         }
         if (out.state !== "COMMITTED") throw new AlreadyRolledBack(out.reason ? plainNrc(`The module did not take it (${out.reason}). Your saved copy was put back and checked.`) : "Nothing was written.");
         // What this window last wrote, as read back. A later put-back is only allowed while the module still holds it.

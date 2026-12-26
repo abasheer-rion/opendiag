@@ -266,6 +266,14 @@
      ]
     },
     {
+     "name": "chaos-soak",
+     "run": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile",
+      "node --expose-gc --test packages/sim/test/chaos-soak.test.ts"
+     ]
+    },
+    {
      "name": "protection",
      "run": [
       "corepack enable",

@@ -208,6 +208,10 @@
   {
    "file": "packages/core/src/pro/srs-read.ts",
    "why": "airbag reader: srsLookOnly is a second wall that lets only 19 02, 19 04/06 (airbag module) and four identity reads (22 F187, F18C, F191, F195) reach the link; every other service id is refused before the link. Reviewed by independent-review-agent-2"
+  },
+  {
+   "file": "packages/sim/src/chaos.ts",
+   "why": "chaos injector in front of the simulated car, and scripted modules for the sweeps; it only forwards to the link it wraps"
   }
  ],
  "send_sites": [
@@ -280,6 +284,10 @@
     {
      "file": "packages/sim/src/check-scenarios.ts",
      "why": "scenarios on a simulated car"
+    },
+    {
+     "file": "packages/sim/src/chaos.ts",
+     "why": "sweeps send every refusal code and damaged reply through a guarded link over a scripted module"
     }
    ]
   },

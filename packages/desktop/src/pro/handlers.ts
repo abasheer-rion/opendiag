@@ -1,4 +1,6 @@
 import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseLogExport, parseLogOpen, parseLogStart, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseBackupExport, parseBackupImport, parseBackupPreview, parseFindAdapters, parseHistoryCompare, parseHistoryPrune, parseHistoryReport, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
+import type { ProChannel } from "./contract.ts";
+import { runChannel } from "./operations.ts";
 import type { ProSession } from "./session.ts";
 import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
@@ -9,9 +11,7 @@ export interface ProDispatcher {
 
 /** Every call is checked against the fixed channel list and argument rules before the session sees it. */
 export function createProDispatcher(s: ProSession): ProDispatcher {
-  return {
-    async invoke(channel, args) {
-      if (!isProChannel(channel)) throw new IpcRejected("unknown channel");
+  const route = async (channel: ProChannel, args: unknown): Promise<unknown> => {
       switch (channel) {
         case PRO_CHANNELS.status:
           noArgs(args, "status");
@@ -185,6 +185,12 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.assistAnswer:
           return assistFor(s).answer(parseAssistAnswer(args).choice);
       }
+  };
+  return {
+    async invoke(channel, args) {
+      if (!isProChannel(channel)) throw new IpcRejected("unknown channel");
+      // Every call runs inside the protocol runner: pre-flight, watches, post-flight and clean-ups always fire.
+      return runChannel(s, channel, () => route(channel, args));
     },
   };
 }
