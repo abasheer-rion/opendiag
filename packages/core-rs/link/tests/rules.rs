@@ -271,4 +271,9 @@ fn too_deep_counts_only_brackets_that_nest() {
     assert!(too_deep(&open) && too_deep(&"{".repeat(513)) && too_deep(&format!(r#"["\\",{open}"#)));
     assert!(!too_deep(&"[".repeat(512)) && !too_deep(&"[]".repeat(600)) && !too_deep(&"{}".repeat(600)));
     assert!(!too_deep(&format!(r#""{open}""#)) && !too_deep(&format!(r#""\"{open}""#)));
+    // Brackets inside a string count for nothing, however many there are and whatever comes before them.
+    let many = "[".repeat(600);
+    assert!(!too_deep(&format!(r#""a{many}""#)) && !too_deep(&format!(r#""\n{many}""#)));
+    // And a string ends where it ends: what follows nests again.
+    assert!(too_deep(&format!(r#"["a",{many}"#)));
 }
