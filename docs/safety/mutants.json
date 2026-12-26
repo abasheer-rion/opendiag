@@ -3088,6 +3088,20 @@
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
+  },
+  {
+    "id": "M-300",
+    "tier": "quick",
+    "file": "packages/core/src/isotp.ts",
+    "find": "if (n > 4095) throw",
+    "replace": "if (n > 4096) throw",
+    "why": "the reference framing changes and the Rust is compared with a stale answer",
+    "requirements": [
+      "SR-200"
+    ],
+    "tests": [
+      "packages/core/test/rust-framing.test.ts"
+    ]
   }
  ]
 }

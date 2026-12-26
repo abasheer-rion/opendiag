@@ -65,7 +65,7 @@ async function answer(cmd: string): Promise<string> {
   }
 }
 
-test("[SR-200] every recorded answer the Rust tests are held to is still what TypeScript answers", async () => {
+test("[SR-201] every recorded answer the Rust tests are held to is still what TypeScript answers", async () => {
   const lines = read("packages/core-rs/backup/testdata/vectors.tsv").split("\n").filter(Boolean);
   assert.ok(lines.length >= 600, `only ${lines.length} vectors`);
   const seen = new Set<string>();
@@ -77,7 +77,7 @@ test("[SR-200] every recorded answer the Rust tests are held to is still what Ty
   assert.deepEqual([...seen].sort(), ["canon", "folder", "open", "pass", "peek", "recsha", "verify", "vinhash"]);
 });
 
-test("[SR-200] the app does not use the Rust port: nothing in any package's source refers to it", () => {
+test("[SR-201] the app does not use the Rust port: nothing in any package's source refers to it", () => {
   const walk = (d: string): string[] =>
     readdirSync(d).flatMap((n) => {
       const p = join(d, n);
@@ -89,7 +89,7 @@ test("[SR-200] the app does not use the Rust port: nothing in any package's sour
   for (const f of files) assert.doesNotMatch(readFileSync(f, "utf8"), /opendiag_backup|core-rs\/backup|odbk_diff/, f);
 });
 
-test("[SR-200] the Rust port pins its crypto crates exactly, forbids unsafe, and keeps the TypeScript limits", () => {
+test("[SR-201] the Rust port pins its crypto crates exactly, forbids unsafe, and keeps the TypeScript limits", () => {
   const toml = read("packages/core-rs/backup/Cargo.toml");
   const deps = toml.slice(toml.indexOf("[dependencies]"), toml.indexOf("[dev-dependencies]"));
   const lines = deps.split("\n").filter((l) => /^[\w-]+\s*=/.test(l));
@@ -108,6 +108,6 @@ test("[SR-200] the Rust port pins its crypto crates exactly, forbids unsafe, and
   assert.match(rs, /MAX_ARCHIVE_BYTES: usize = 256 \* 1024 \* 1024;/);
 });
 
-test("[SR-200] a change to the TypeScript the Rust port copies runs the Rust job", () => {
+test("[SR-201] a change to the TypeScript the Rust port copies runs the Rust job", () => {
   for (const f of ["backup-archive", "history-store", "passphrase", "log-file"]) assert.equal(rustRelated([`packages/core/src/pro/${f}.ts`]), true, f);
 });

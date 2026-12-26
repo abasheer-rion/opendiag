@@ -66,6 +66,10 @@
    "pattern": "(?:Uint8Array\\.of\\(|Uint8Array\\.from\\(\\[|new Uint8Array\\(\\[|Buffer\\.from\\(\\[)\\s*(?:0x14|SID\\.CLEAR_DTC)\\b|\\bclearDtc\\(",
    "allow": [
     {
+     "file": "scripts/rs-record-framing.ts",
+     "why": "Rust framing test recorder (not shipped): calls the TypeScript clearDtc builder to write expected bytes to a file; it imports no link or socket and sends nothing"
+    },
+    {
      "file": "packages/core/src/client-clear.ts",
      "why": "clear client: used by the clear job on the armed clear link"
     },

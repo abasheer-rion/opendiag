@@ -5,7 +5,8 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-15",
  "verdict": "approve",
- "critical_files_sha256": "32d6fbeeac8c1230409565fa5db3405b0d3092b67d8f07f389918db6ff350587",
+ "critical_files_sha256": "046a93b88a0c2bb6b33bed1a142cac47d288c74c0769a97d4c7f090d7d960404",
+ "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-framing (pull request 101) into this branch. Covered: the union of the two sets of register, code owner, critical path, scan and workspace entries; the backup hazard and requirement renumbered to H-101 and SR-201 (registers, test titles and this record); generated safety documents rebuilt. No backup code or guard rule was changed by the merge. The hash is measured against rust-core-framing as the base. This was a check of the merge, not a new review of the backup code; the earlier attack notes and numbers were not re-run except the tests and the comparison.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
@@ -23,7 +24,7 @@
   "soak": "n/a: no job, link or session logic is changed"
  },
  "attack_classes": {
-  "AC-01": "attacked: the port is not wired into any package (the SR-200 test refuses a reference; a probe file naming odbk_diff failed it). The new crate builds no frame and has no transport; no request call site is added.",
+  "AC-01": "attacked: the port is not wired into any package (the SR-201 test refuses a reference; a probe file naming odbk_diff failed it). The new crate builds no frame and has no transport; no request call site is added.",
   "AC-02": "n/a: no service id, session, routine or reset is touched; the port reads files only",
   "AC-03": "n/a: no grant or plan code is changed",
   "AC-04": "attacked: history folders with records of another car number, and backup files whose car hash or counts do not match the content: Rust and TypeScript gave the same refusal in the generated cases",
@@ -52,7 +53,7 @@
   "AC-27": "n/a: the simulator is not changed",
   "AC-28": "attacked: compared the design note with the code and with fresh runs: gzip header limit and damaged-record naming were not listed (RV-3, fixed)",
   "AC-29": "attacked: an unlisted child_process import in a core source file and in a folder called dist: both fail the gate. The three new exceptions name one unshipped script; one reason was false (RV-2, fixed). A read of the port from a folder named test or dist is not caught by the not-used test.",
-  "AC-30": "attacked: the SR-200 tests read and run production code, and fail when it is mutated (see AC-25); the source-structure tests say what they check",
+  "AC-30": "attacked: the SR-201 tests read and run production code, and fail when it is mutated (see AC-25); the source-structure tests say what they check",
   "AC-31": "attacked: the widenings are the code owners edit and three scan exceptions, all named below; reviewers.json is not edited",
   "AC-32": "attacked: the CI workflow and contract are unchanged. The Rust job's path filter skipped a change to the TypeScript the port copies (RV-1, fixed with a failing test first; it only adds triggers).",
   "AC-33": "attacked: independent-review-agent-15 is registered on main and is not an author or committer of any commit in this branch",
@@ -72,7 +73,7 @@
    "severity": "S2",
    "status": "fixed",
    "summary": "The Rust job's path filter did not include the TypeScript backup, history, passphrase and log-pointer files, so a change to only the reference skipped the comparison.",
-   "regression_test": "packages/core/test/rust-backup.test.ts::[SR-200] a change to the TypeScript the Rust port copies runs the Rust job"
+   "regression_test": "packages/core/test/rust-backup.test.ts::[SR-201] a change to the TypeScript the Rust port copies runs the Rust job"
   },
   {
    "id": "RV-2",

@@ -1,0 +1,22 @@
+[package]
+name = "opendiag-framing-diff"
+description = "Test harness only: replays recorded TypeScript framing cases against the Rust framing crate and compares. Never shipped."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "diff-framing"
+path = "src/main.rs"
+
+[dependencies]
+opendiag-framing = { path = "../framing" }
+# float_roundtrip: without it serde_json can read 0.1 or 999.9999999999999 as a neighbouring number.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }

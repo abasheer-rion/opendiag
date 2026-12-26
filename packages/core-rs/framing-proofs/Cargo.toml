@@ -1,0 +1,13 @@
+[package]
+name = "opendiag-framing-proofs"
+description = "Kani proof harnesses for the framing length and segment arithmetic. Compiled to nothing unless Kani runs it (cfg(kani)). Never shipped."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+opendiag-framing = { path = "../framing" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
