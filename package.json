@@ -28,7 +28,8 @@
     "desktop:dev": "pnpm --filter @opendiag/desktop dev",
     "desktop:build": "pnpm --filter @opendiag/desktop build",
     "site:dev": "pnpm --filter @opendiag/site dev",
-    "site:build": "pnpm --filter @opendiag/site build"
+    "site:build": "pnpm --filter @opendiag/site build",
+    "loadtest:local": "node scripts/loadtest/run-local.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
