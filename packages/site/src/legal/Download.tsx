@@ -3,6 +3,7 @@ import { CopyBlock } from "../components/CopyBlock.tsx";
 import { BLOB } from "../data/content.ts";
 import { DOWNLOAD } from "../data/download.ts";
 import { PREVIOUS } from "../data/previous-download.ts";
+import { HOST } from "../lib/newsroom.ts";
 import { ISSUES } from "./Legal.tsx";
 
 /** Decimal megabytes, the way Finder shows a file size. */
@@ -11,6 +12,7 @@ const grouped = (n: number): string => n.toString().replace(/\B(?=(\d{3})+(?!\d)
 
 export const VERIFY = `shasum -a 256 ~/Downloads/${DOWNLOAD.file}`;
 export const ALLOW = 'xattr -dr com.apple.quarantine "/Applications/OpenDiag Pro.app"';
+export const GUIDE = `${HOST}/coder/#library/guide/history-and-backup`;
 export const PROTOCOL = `${BLOB}/docs/design/pro-first-car-protocol.md`;
 
 export function Download() {
@@ -44,7 +46,7 @@ export function Download() {
       <ul>
         <li>History: each car keeps a record of its scans, codes, the mileage it reported, and when a code was cleared or came back. A drop in mileage shows as a red notice.</li>
         <li>Backup: a new Backup file page seals your saved copies into one file locked with your passphrase. A lost passphrase cannot be recovered.</li>
-        <li>A mechanic guide, History and backup, is in the app under Library, then Guides.</li>
+        <li>A mechanic guide, <a href={GUIDE}>History and backup</a>, is on the OpenDiag website, in the Library under How to. The Mac app does not contain it.</li>
       </ul>
       <p className="dl-small">Still unsigned, and still not tried on a real car.</p>
 
