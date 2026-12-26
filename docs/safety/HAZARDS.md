@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 79 hazards: 37 S1, 37 S2, 5 S3.
+- 80 hazards: 38 S1, 37 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 41
+- mitigated-unproven: 42
 - open: 7
 - accepted: 2
 
@@ -108,6 +108,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-077 | S1 | mitigated-unproven | A clean-up or post-flight step is skipped when something fails | SR-138 |
 | H-078 | S2 | mitigated-unproven | A request reaches the car outside the protocol runner | SR-138 |
 | H-079 | S2 | mitigated-unproven | The circuit breaker does not trip, so a failing job keeps going | SR-137 |
+| H-080 | S1 | mitigated-unproven | The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices | SR-139, SR-140 |
 
 ## Entries
 
@@ -791,3 +792,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-137 (see REQUIREMENTS.md).
 - Residual risk: The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.
 - Open gap: A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
+
+### H-080 The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: While the Rust ceiling runs beside the TypeScript one, it replaces or delays the answer, alters the frame, or its disagreement is lost, so a wrong port is trusted at a later phase.
+- Cause paths: the shadow's answer returned instead of the TypeScript one; a shadow error reaching the link; the second implementation changing the bytes to be sent; the shadow switched on in a product build; a difference that is counted but does not fail the run; a run that compared nothing and passed.
+- Controls: SR-139, SR-140 (see REQUIREMENTS.md).
+- Residual risk: The shadow shows the two agree on the inputs that were run, not that either is right. It runs in tests and the simulator only.
+- Open gap: Not wired into Practice mode or the command line. Needs the independent review record before merge. No real car has run it.

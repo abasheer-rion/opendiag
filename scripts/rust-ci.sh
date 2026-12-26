@@ -45,6 +45,11 @@ case "$stage" in
     lines="$(wc -l < "$out/corpus-frames.jsonl" | tr -d ' ')"
     if [ "$lines" -lt 1600000 ]; then echo "the corpus has only $lines lines (expected 1,694,000 or more): the recorder stopped early or the corpus shrank" >&2; exit 1; fi
     cargo run --release --locked -p opendiag-harness --bin diff -- "$out/corpus-frames.jsonl" harness/testdata/seed-frames-sim.jsonl
+    # Phase 1 shadow check: the WASM build beside the TypeScript checkFrame, over the same corpus, random grant builders, every simulator
+    # scenario and the assisted-job soak (10 clean, 20 with trouble here; the phase exit counts of 100 and 200 are run by hand). Any difference fails.
+    cargo build --release --locked -p opendiag-ceiling-wasm --target wasm32-unknown-unknown
+    wasm-bindgen --target nodejs --out-dir "$out/wasm" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/opendiag_ceiling_wasm.wasm"
+    (cd "$REPO" && node --expose-gc scripts/rs-shadow.ts --wasm "$out/wasm" --frames "$out/corpus-frames.jsonl" --specs 100000 --sim --soak 10 20)
     ;;
   deny)
     cargo deny --manifest-path Cargo.toml check

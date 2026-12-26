@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 126 requirements.
-- tested: 107
+- 128 requirements.
+- tested: 109
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1480,3 +1480,24 @@ The app shall: Every call from the Pro window shall run inside one protocol runn
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a watch that never answers`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a budget of zero`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] once an operation is stopped`
+
+### SR-139 (rust-shadow, tested)
+
+The app shall: While the Rust ceiling is in shadow, checkFrame shall return the TypeScript answer whatever the second implementation answers or does, shall hand it a copy of the frame, and no product code, setting or environment variable shall turn the shadow on.
+
+- Controls hazards: H-080
+- Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/ceiling-shadow.ts`
+- Tests: 
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] the shadow is off`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] whatever the second implementation`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] no product code`
+
+### SR-140 (rust-shadow, tested)
+
+The app shall: Every difference between the TypeScript and the Rust ceiling (accept or refuse, reason, sentence, or a throw) shall be counted and logged, and the shadow check shall fail on any difference and on a part that compared nothing.
+
+- Controls hazards: H-080
+- Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/ceiling-shadow.ts`, `scripts/rs-shadow.ts`, `scripts/rust-ci.sh`
+- Tests: 
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a different verdict`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-140] only ten differences`

@@ -30,3 +30,10 @@ path = "fuzz_targets/decide_vs_oracle.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "spec_builders"
+path = "fuzz_targets/spec_builders.rs"
+test = false
+doc = false
+bench = false

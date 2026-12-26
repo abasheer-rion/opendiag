@@ -18,6 +18,7 @@ CARGO_MUTANTS_VERSION="27.1.0"
 CARGO_FUZZ_VERSION="0.13.2"
 CARGO_DENY_VERSION="0.22.3"
 CARGO_AUDIT_VERSION="0.23.0"
+WASM_BINDGEN_VERSION="0.2.131"                   # must equal the wasm-bindgen pin in packages/core-rs/wasm/Cargo.toml
 KANI_VERSION="0.69.0"
 KANI_SHA256_aarch64_apple_darwin="88de8afd40f652852bf5062621d5f0d71a9f2bac3fc70e40a2372ac96ad3eaeb"
 KANI_SHA256_x86_64_unknown_linux_gnu="1e1085ea784c153027bc0160b37fc530efbebad31751158f2a8063684de23e35"
@@ -95,7 +96,7 @@ install_nightly() {
 
 install_tools() {
   local c v
-  for c in "cargo-mutants $CARGO_MUTANTS_VERSION" "cargo-fuzz $CARGO_FUZZ_VERSION" "cargo-deny $CARGO_DENY_VERSION" "cargo-audit $CARGO_AUDIT_VERSION"; do
+  for c in "cargo-mutants $CARGO_MUTANTS_VERSION" "cargo-fuzz $CARGO_FUZZ_VERSION" "cargo-deny $CARGO_DENY_VERSION" "cargo-audit $CARGO_AUDIT_VERSION" "wasm-bindgen-cli $WASM_BINDGEN_VERSION"; do
     set -- $c; c="$1"; v="$2"
     if grep -q "\"$c $v " "$TOOLS/.crates2.json" 2>/dev/null; then echo "$c $v already installed"; continue; fi
     (cd "$REPO/packages/core-rs" && cargo install --locked --version "$v" --root "$TOOLS" "$c")
@@ -103,10 +104,10 @@ install_tools() {
   install_nightly
 }
 
-# What the CI job needs: cargo-deny and cargo-audit only (the other tools are for running on a dev box).
+# What the CI job needs: cargo-deny, cargo-audit and wasm-bindgen-cli (the shadow check runs the WASM build) only (the other tools are for running on a dev box).
 install_ci_tools() {
   local c v
-  for c in "cargo-deny $CARGO_DENY_VERSION" "cargo-audit $CARGO_AUDIT_VERSION"; do
+  for c in "cargo-deny $CARGO_DENY_VERSION" "cargo-audit $CARGO_AUDIT_VERSION" "wasm-bindgen-cli $WASM_BINDGEN_VERSION"; do
     set -- $c; c="$1"; v="$2"
     if grep -q "\"$c $v " "$TOOLS/.crates2.json" 2>/dev/null; then echo "$c $v already installed"; continue; fi
     (cd "$REPO/packages/core-rs" && cargo install --locked --version "$v" --root "$TOOLS" "$c")

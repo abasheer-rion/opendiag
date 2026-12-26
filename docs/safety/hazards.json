@@ -1467,6 +1467,27 @@
    "residual_risk": "The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.",
    "status": "mitigated-unproven",
    "open_gaps": "A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried."
+  },
+  {
+   "id": "H-080",
+   "title": "The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices",
+   "severity": "S1",
+   "description": "While the Rust ceiling runs beside the TypeScript one, it replaces or delays the answer, alters the frame, or its disagreement is lost, so a wrong port is trusted at a later phase.",
+   "causes": [
+    "the shadow's answer returned instead of the TypeScript one",
+    "a shadow error reaching the link",
+    "the second implementation changing the bytes to be sent",
+    "the shadow switched on in a product build",
+    "a difference that is counted but does not fail the run",
+    "a run that compared nothing and passed"
+   ],
+   "controls": [
+    "SR-139",
+    "SR-140"
+   ],
+   "residual_risk": "The shadow shows the two agree on the inputs that were run, not that either is right. It runs in tests and the simulator only.",
+   "status": "mitigated-unproven",
+   "open_gaps": "Not wired into Practice mode or the command line. Needs the independent review record before merge. No real car has run it."
   }
  ]
 }
