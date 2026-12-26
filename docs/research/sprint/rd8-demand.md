@@ -134,7 +134,7 @@ Search metadata read with a command-line tool (no video downloaded). "Median" is
 | Daytime running lights | 17,680 | 67,450 | CODING DRL REAR LAMPS TO STAY ON |
 | OBDLink CX connect | 13,325 | 33,508 | Unlocking Hidden BMW Features with OBDLink MX+ & BimmerCode |
 
-Start-stop and video in motion each have several videos in the tens of thousands of views, but neither tops this list. The earlier sprint note (`docs/research/deep2/user-jobs-and-demand.md`) found a 279,809-view start-stop video with different query words, so the exact order here is query-dependent.
+Start-stop and video in motion each have several videos in the tens of thousands of views, but neither tops this list. The earlier sprint note (`docs/archive/research/deep2/user-jobs-and-demand.md`) found a 279,809-view start-stop video with different query words, so the exact order here is query-dependent.
 
 ### 1.6 Table E: three keyword-picked samples (cross-check only, not random)
 
@@ -269,7 +269,7 @@ If you ever add a spike, the cheapest honest one is generic OBD-II fault reading
 | YouTube public search metadata, read with a command-line tool, 6 results each, no downloads | 21 queries: start-stop, video in motion, full-screen CarPlay, ambient, DRL, mirror fold, best options, what to code, exhaust and sound, digital speedo, battery registration, fault codes, OBDLink CX connect, ENET cable, fix after coding, Toyota techstream, Toyota GR86 and Supra, Mercedes Vediamo, Mercedes start-stop, Toyota hidden features app, Mercedes hidden features app | Worked; view counts are lifetime and were read on 2026-11-24 |
 | Web search with Bimmerpost, E90Post and F30Post domain filter | 10 thread titles with one-line snippets (section 1.7) | Titles and snippets only; threads not opened |
 | Web search, general ("BimmerCode what can I code F30 ...") | A few thread titles and a shared F30 coding list mention | Used only to confirm the topics exist |
-| Earlier notes in this repo | `docs/plan/research-sprint.md` sections 1, 2, 5; `docs/plan/decisions.md`; `docs/plan/direction.md`; `docs/research/deep/EVIDENCE.md`; `deep/bmw-coding-demand-and-practice.md`; `deep2/user-jobs-and-demand.md`; `deep2/mercedes-and-toyota-reality.md` | Read to avoid repeating; this note adds counts only |
+| Earlier notes in this repo | `docs/archive/plan/research-sprint.md` sections 1, 2, 5; `docs/plan/decisions.md`; `docs/archive/plan/direction.md`; `docs/research/deep/EVIDENCE.md`; `deep/bmw-coding-demand-and-practice.md`; `deep2/user-jobs-and-demand.md`; `deep2/mercedes-and-toyota-reality.md` | Read to avoid repeating; this note adds counts only |
 
 ### Failed or not used
 

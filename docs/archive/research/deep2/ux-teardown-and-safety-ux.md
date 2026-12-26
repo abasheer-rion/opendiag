@@ -462,4 +462,4 @@ Store listings and prices change daily; URLs below are those actually fetched or
 - [S29] FDA, human factors and usability engineering for medical devices (overview only) - https://www.fda.gov/regulatory-information/search-fda-guidance-documents/applying-human-factors-and-usability-engineering-medical-devices (medium)
 
 **Existing OpenDiag docs referenced**
-- docs/research/deep/obd-app-market-and-reviews.md, bmw-coding-failures-and-recovery.md, bmw-ista-real-world-usage.md, bmw-coding-demand-and-practice.md; docs/plan/decisions.md (owner decisions 2 and 6), docs/plan/direction.md, docs/plan/kpis.md.
+- docs/research/deep/obd-app-market-and-reviews.md, bmw-coding-failures-and-recovery.md, bmw-ista-real-world-usage.md, bmw-coding-demand-and-practice.md; docs/plan/decisions.md (owner decisions 2 and 6), docs/archive/plan/direction.md, docs/archive/plan/kpis.md.

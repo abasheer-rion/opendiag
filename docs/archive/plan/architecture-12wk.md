@@ -4,7 +4,7 @@ Status: plan v0.1, written 2026-11-19, before further code. Covers weeks 1 to 12
 
 Clean-room rule (unchanged): public standards, public docs, owner captures, open-source projects only. No leaked OEM software or data. Claims marked "(unverified)" were not confirmed from a fetched source in this pass. OSS facts marked "verified" were read from the GitHub API or npm registry on 2026-11-19/20.
 
-Relationship to existing docs: `docs/design/architecture.md` stays the layer and safety model (its sections 3, 7, 8, 9 are kept). Its section 4 (Rust core, Tauri) is superseded by ADR-001 and ADR-004 below. `docs/design/roadmap.md` stays the phase list; section 8 here maps phases to calendar weeks.
+Relationship to existing docs: `docs/archive/design/architecture.md` stays the layer and safety model (its sections 3, 7, 8, 9 are kept). Its section 4 (Rust core, Tauri) is superseded by ADR-001 and ADR-004 below. `docs/archive/design/roadmap.md` stays the phase list; section 8 here maps phases to calendar weeks.
 
 ## 1. Where the code is today (baseline, read 2026-11-19)
 
@@ -105,7 +105,7 @@ Format: context, decision, consequences. Each is binding for the 12 weeks and re
 
 ### ADR-001: TypeScript core now, Rust only behind a measured trigger
 
-Context. `docs/design/architecture.md` chose a Rust core compiled to native and WASM. Reality since: 1,794 lines of working TypeScript exist, 27 tests pass, Rust is not installed, owner is solo, and the roadmap's first bottleneck is cars and captures, not CPU. In the three transports we have in 12 weeks (ELM, HSFZ/ENET, DoIP), segmentation and ISO-TP timing are done by the adapter or the gateway, not by the host. Host-side ISO-TP timing (STmin, FC wait) only matters for SocketCAN, J2534 and slcan, which are out of this window. Node 24 can run `.ts` directly; browsers, Capacitor and Electron all run the same code.
+Context. `docs/archive/design/architecture.md` chose a Rust core compiled to native and WASM. Reality since: 1,794 lines of working TypeScript exist, 27 tests pass, Rust is not installed, owner is solo, and the roadmap's first bottleneck is cars and captures, not CPU. In the three transports we have in 12 weeks (ELM, HSFZ/ENET, DoIP), segmentation and ISO-TP timing are done by the adapter or the gateway, not by the host. Host-side ISO-TP timing (STmin, FC wait) only matters for SocketCAN, J2534 and slcan, which are out of this window. Node 24 can run `.ts` directly; browsers, Capacitor and Electron all run the same code.
 
 Decision. Core, session, safety and packs are TypeScript (strict, `erasableSyntaxOnly`, no enums, no parameter properties). The Rust core is deferred, not cancelled. We keep the option cheap by:
 1. Pure seams: codecs and state machines take `Uint8Array` in and out, no I/O, no `node:` imports (enforced by the boundary check in ADR-002).
@@ -115,7 +115,7 @@ Decision. Core, session, safety and packs are TypeScript (strict, `erasableSynta
 Consequences.
 - Positive: ships sooner, larger contributor pool, one runtime for CLI, daemon, web, desktop and mobile, no toolchain install.
 - Negative: no memory-safety guarantee beyond managed runtime, so fuzzing and bounds-checked readers (`at()` already throws on out-of-range) are mandatory. Timing under GC is looser. Publishing needs a compile step because Node refuses to strip types inside `node_modules` (documented behaviour, verified from Node docs memory, treat as unverified until tested): add `tsc --rewriteRelativeImportExtensions` emit at release time only.
-- Edit required: add a banner to `docs/design/architecture.md` section 4 pointing to this ADR (week 1 task).
+- Edit required: add a banner to `docs/archive/design/architecture.md` section 4 pointing to this ADR (week 1 task).
 
 ### ADR-002: Monorepo and package layout
 
@@ -780,7 +780,7 @@ Open questions for the owner:
 
 ## 10. Sources
 
-Internal: `docs/design/architecture.md`, `docs/design/roadmap.md`, `docs/design/failsafe-coding-spec.md`, `docs/design/data-schema.md`, `docs/research/hardware-adapters.md`, `docs/research/protocols.md`, `docs/research/open-source-landscape-and-legal.md`, and the code under `packages/core/src` read on 2026-11-19.
+Internal: `docs/archive/design/architecture.md`, `docs/archive/design/roadmap.md`, `docs/design/failsafe-coding-spec.md`, `docs/design/data-schema.md`, `docs/research/hardware-adapters.md`, `docs/research/protocols.md`, `docs/research/open-source-landscape-and-legal.md`, and the code under `packages/core/src` read on 2026-11-19.
 
 External (fetched 2026-11-19/20 unless noted):
 - GitHub repository API, `https://api.github.com/repos/<owner>/<repo>` for commaai/opendbc, commaai/panda, pylessard/python-udsoncan, pylessard/python-can-isotp, mercedes-benz/odxtools, driftregion/iso14229, driftregion/isotp-c, eclipse-opensovd/opensovd, eclipse-opensovd/classic-diagnostic-adapter, Ircama/ELM327-emulator, uholeschak/ediabaslib, tauri-apps/tauri, electron/electron, capacitor-community/bluetooth-le, and `https://api.github.com/orgs/OBDb/repos`.
@@ -788,5 +788,5 @@ External (fetched 2026-11-19/20 unless noted):
 - MDN Web Serial API: https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API (secure context, user gesture; per-browser table did not load, support statements elsewhere are from `architecture.md` and unverified).
 - Tauri 2 intro: https://v2.tauri.app/start/ (mobile support not stated as stable).
 - Apple Local Network usage key: https://developer.apple.com/documentation/bundleresources/information-property-list/nslocalnetworkusagedescription (page body did not load; details unverified).
-- Cloudflare Workers limits, Supabase pricing, GitHub Actions billing: as cited in `docs/design/roadmap.md`, fetched Nov 2026, recheck.
+- Cloudflare Workers limits, Supabase pricing, GitHub Actions billing: as cited in `docs/archive/design/roadmap.md`, fetched Nov 2026, recheck.
 - Not fetched: all hardware prices, Apple/Google/Windows signing costs, counsel cost, ISO 13400 announcement timing, Node type-stripping behaviour in `node_modules`, `node:sqlite` stability, GitHub artifact attestation details, pnpm `minimumReleaseAge`.

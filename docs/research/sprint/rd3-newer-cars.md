@@ -1,6 +1,6 @@
 # RD-3 (Q7): G-series gateway behaviour, iDrive 8 and 8.5 coding limits, "gateway locked" reports, HSFZ versus DoIP by chassis
 
-Written 2026-11-24 (sprint day 2). Research only: nothing was sent to a car. Extends `docs/research/deep/bmw-newer-cars-gateway-and-secure-diag.md` and `docs/research/deep2/bmw-g-series-coding-reality.md` (deep2). Sibling notes: `rd1-hsfz.md` (framing, discovery, pin 8) and `rd2-bm3-adapters.md`. Facts those notes already hold are cited, not repeated.
+Written 2026-11-24 (sprint day 2). Research only: nothing was sent to a car. Extends `docs/research/deep/bmw-newer-cars-gateway-and-secure-diag.md` and `docs/archive/research/deep2/bmw-g-series-coding-reality.md` (deep2). Sibling notes: `rd1-hsfz.md` (framing, discovery, pin 8) and `rd2-bm3-adapters.md`. Facts those notes already hold are cited, not repeated.
 
 Status: **PARTIAL.** Bimmerpost still refuses every request, including through the browser tool (403, "Access Denied"). Reddit and Bimmerfest stayed blocked or paid-crawl. So the forum layer is again thin: 3 workshop-forum threads read in full (one German, two diag.net), and the owner-forum picture rests on search-tool summaries only. What replaced the forums: BMW's own service bulletins (7 read, 5 in full), BimmerCode's public option pages (measured today, 22 pages), two open-source READMEs and docs, and vendor pages (marked as such).
 
@@ -232,7 +232,7 @@ Read-only consequence: a reader that sends only allow-listed requests is not the
 
 ## 5. Source ledger
 
-Fetched 2026-11-24 unless stated. "Read" = opened and read. "SS" = search-tool summary only. IDs N1 to N25 are new this run; deep2 ids (S1 to S59) refer to `docs/research/deep2/bmw-g-series-coding-reality.md`.
+Fetched 2026-11-24 unless stated. "Read" = opened and read. "SS" = search-tool summary only. IDs N1 to N25 are new this run; deep2 ids (S1 to S59) refer to `docs/archive/research/deep2/bmw-g-series-coding-reality.md`.
 
 | ID | URL | Type | What it gave | Reliability |
 |---|---|---|---|---|

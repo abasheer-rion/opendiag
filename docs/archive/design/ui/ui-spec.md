@@ -1,7 +1,7 @@
 # OpenDiag UI and interaction spec
 
 Written 2026-11-20. Status: **design proposal for the owner to veto, one section PARTIAL** (see Gaps). Nothing here has been shown to a user. Not legal advice.
-Reads: `docs/design/ui/ui-library-decision.md` (UL), `docs/plan/features.md` (F-numbers), `docs/plan/architecture-v2.md` (AV2), `docs/research/deep2/ux-teardown-and-safety-ux.md` (UX, patterns D1 to D20 and X1 to X18), `docs/plan/kpis.md`, `docs/plan/decisions.md`.
+Reads: `docs/archive/design/ui/ui-library-decision.md` (UL), `docs/archive/plan/features.md` (F-numbers), `docs/plan/architecture-v2.md` (AV2), `docs/archive/research/deep2/ux-teardown-and-safety-ux.md` (UX, patterns D1 to D20 and X1 to X18), `docs/archive/plan/kpis.md`, `docs/plan/decisions.md`.
 Clean-room: no OEM screens, wording, icons or files were used. All microcopy below is written fresh for OpenDiag. Competitor behaviour is cited only from the UX teardown, which read public pages.
 
 Confidence tags: **high** = read on a primary page this run, or a binding repo decision; **medium** = one secondary source, or the repo's own research; **low** = my design judgement. Almost everything in sections 1 to 12 is **low** (design proposal) unless a row cites a source. Contrast ratios in section 10 were **computed by script this run** (high for the arithmetic, medium for the rule that sets the threshold).
@@ -1154,13 +1154,13 @@ Internal (binding or prior research; confidence per the doc's own tag):
 
 | ID | Source | Used for |
 |---|---|---|
-| I1 | `docs/design/ui/ui-library-decision.md` | Stack, tokens basis, proof-of-fit checks F0 to F17, component list, density, motion, look proposal |
-| I2 | `docs/plan/features.md` | Feature IDs F01 to F60, releases, cut ladder, Gaps |
+| I1 | `docs/archive/design/ui/ui-library-decision.md` | Stack, tokens basis, proof-of-fit checks F0 to F17, component list, density, motion, look proposal |
+| I2 | `docs/archive/plan/features.md` | Feature IDs F01 to F60, releases, cut ladder, Gaps |
 | I3 | `docs/plan/architecture-v2.md` | Hosts, safety layers L0 to L5, write sequence, journal rules, licence zones, plan weeks |
-| I4 | `docs/research/deep2/ux-teardown-and-safety-ux.md` | Patterns D1 to D20, X1 to X18, write flow, error rules, audit proposal |
-| I5 | `docs/plan/kpis.md` | G6, G8, G10 targets, milestones, quality gates |
+| I4 | `docs/archive/research/deep2/ux-teardown-and-safety-ux.md` | Patterns D1 to D20, X1 to X18, write flow, error rules, audit proposal |
+| I5 | `docs/archive/plan/kpis.md` | G6, G8, G10 targets, milestones, quality gates |
 | I6 | `docs/plan/decisions.md` | Owner decisions 1 to 7, bench-only writes |
-| I7 | `docs/plan/direction.md` (headings and segment table) | Audience S1 to S6 |
+| I7 | `docs/archive/plan/direction.md` (headings and segment table) | Audience S1 to S6 |
 
 External (fetched this run):
 

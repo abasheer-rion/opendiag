@@ -28,7 +28,7 @@ Written 2026-11-24 from a full read of the ten files in this folder. This page o
 
 ## Q1 to Q12 status
 
-Status words: answered, partly, needs capture, needs counsel. The question text is in `docs/plan/research-sprint.md` section 1.
+Status words: answered, partly, needs capture, needs counsel. The question text is in `docs/archive/plan/research-sprint.md` section 1.
 
 | Q | Status | Answer in one line | Lives in |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Source: the last section of [rd1-hsfz.md](rd1-hsfz.md), which has the exact byte
 
 ## Changes the notes imply for the capture procedure (flag only; section 4 not edited)
 
-Where each applies in `docs/plan/research-sprint.md`:
+Where each applies in `docs/archive/plan/research-sprint.md`:
 
 1. **Sniff filter, 4.3 step 5.** The plan filters on `host <dongle address> or udp port 6811`. RD-1 asks for TCP 6801 and UDP 6811 on the whole interface, so broadcast discovery and any traffic not tagged with the dongle's address are not lost. Consider adding UDP 13400 and DHCP (ports 67 and 68) for claims 4 and 7 and the DoIP check.
 2. **Discovery probe is not allowed today.** The 4.2 list has no UDP 6811 probe and the CLI has no discovery code. Claim 4 either needs a one-off probe sent by Claude from a scratch script, with your yes first, or Wireshark catching the dongle's own announcement. Decide before the session or accept "no data".

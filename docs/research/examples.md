@@ -19,7 +19,7 @@ Method: each repo was shallow-cloned into its own new empty directory, read only
 | universal-diagnostic-tool | https://github.com/AristarhUcolov/universal-diagnostic-tool | AGPL-3.0 (GitHub API) | Not cloned. Ideas only | Nothing | Copyleft |
 | beemuu | https://github.com/ohgeeceee/beemuu | GPL-3.0 (GitHub API) | Not cloned. Ideas only | Nothing | Copyleft |
 | OBDex (bookmark) | https://github.com/foerbsnavi/OBDex | Data CC0-1.0 (`LICENSE-DATA` read at commit 9ba1ffa), code MIT per its README | Per-code sources for 9,533 generic codes. Best public example of showing where each fault text came from | Evaluate later as a direct source | Nothing yet |
-| BimmerLink, BimmerCode, Carly, OBD Fusion, Torque Pro, Car Scanner | store pages, see `docs/research/deep2/competitor-feature-inventory.md` | Closed, paid | The apps people pay for. See section 4 | Feature ideas only, own words | No copying of text, icons or data |
+| BimmerLink, BimmerCode, Carly, OBD Fusion, Torque Pro, Car Scanner | store pages, see `docs/archive/research/deep2/competitor-feature-inventory.md` | Closed, paid | The apps people pay for. See section 4 | Feature ideas only, own words | No copying of text, icons or data |
 
 ## 2. What is safe to import
 
@@ -45,7 +45,7 @@ Imported since: rows 1 to 4, see section 5.
 
 ## 4. What users love most, read-only first
 
-Sources: store pages, reviews and forums read today, plus our own earlier files `docs/research/deep/obd-app-market-and-reviews.md`, `docs/research/deep2/user-jobs-and-demand.md` and `docs/research/deep2/competitor-feature-inventory.md`. Most evidence is app-store text and a few review sites. Reddit and Bimmerpost could not be read, so treat the ranking as directional.
+Sources: store pages, reviews and forums read today, plus our own earlier files `docs/research/deep/obd-app-market-and-reviews.md`, `docs/archive/research/deep2/user-jobs-and-demand.md` and `docs/archive/research/deep2/competitor-feature-inventory.md`. Most evidence is app-store text and a few review sites. Reddit and Bimmerpost could not be read, so treat the ranking as directional.
 
 ### Ranked, read-only (we can do these)
 

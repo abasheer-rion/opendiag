@@ -61,7 +61,7 @@ This list is the checklist for the quiet window. "Auto" means `scripts/repo-rest
 | Thing | How it names paths | Count today | Fixed by |
 |---|---|---|---|
 | Relative imports between packages | `from "../../core/src/index.ts"` | 345 lines in 131 files | Auto (only matters for code moves, which are not planned) |
-| Relative markdown links | `](../plan/kpis.md)` | 90 links affected by phases 1 and 2 | Auto |
+| Relative markdown links | `](../plan/README.md)` | 90 links affected by phases 1 and 2 | Auto |
 | Full paths written in text | `docs/research/...` in docs, comments and registers | 265 in phase 1 | Auto |
 | Paths split into pieces | `join(root, "docs", "safety")` | 0 for this table | Reported, by hand |
 | `.github/CODEOWNERS` | 33 lines of paths. The last match wins. | 3 lines name Pro design docs (phase 2) | Auto, then a code owner reads it |

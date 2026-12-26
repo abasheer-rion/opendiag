@@ -1,6 +1,6 @@
 # DTC coverage strategy: how far can we get, from where, under which licence
 
-Date: 2026-11-20. Status: **PARTIAL** (inherits the gaps of the five research notes; section 11). Not legal advice. Every number marked "est." is a planning guess, tagged low confidence, not a fact. Built from `docs/research/deep2/` notes: [open datasets](../research/deep2/dtc-open-generic-datasets.md), [BMW](../research/deep2/dtc-bmw-coverage.md), [Mercedes](../research/deep2/dtc-mercedes-coverage.md), [Toyota and Lexus](../research/deep2/dtc-toyota-lexus-coverage.md), [crowd model](../research/deep2/dtc-crowd-curation-model.md). It extends `data-strategy.md` and `decisions.md` (decision 1: share-alike allowed as a separate pack).
+Date: 2026-11-20. Status: **PARTIAL** (inherits the gaps of the five research notes; section 11). Not legal advice. Every number marked "est." is a planning guess, tagged low confidence, not a fact. Built from `docs/archive/research/deep2/` notes: [open datasets](../archive/research/deep2/dtc-open-generic-datasets.md), [BMW](../archive/research/deep2/dtc-bmw-coverage.md), [Mercedes](../archive/research/deep2/dtc-mercedes-coverage.md), [Toyota and Lexus](../archive/research/deep2/dtc-toyota-lexus-coverage.md), [crowd model](../archive/research/deep2/dtc-crowd-curation-model.md). It extends `data-strategy.md` and `decisions.md` (decision 1: share-alike allowed as a separate pack).
 
 ## 0. Plain-words summary for the owner
 
@@ -239,4 +239,4 @@ All pages were read by the research runs on 2026-11-20; this document did not re
 | 11 | https://en.wikipedia.org/wiki/Wikipedia:Copyright_violations , https://wiki.openstreetmap.org/wiki/Open_Database_License , https://osmfoundation.org/wiki/Licence/Contributor_Terms , https://www.ifixit.com/Info/Terms_of_Use , https://creativecommons.org/faq/ | Copy detection, takedown, 1% relicensing loss, inbound terms, CC compatibility | high / medium |
 | 12 | https://github.com/commaai/opendbc , https://docs.weblate.org/en/latest/workflows.html | Evidence-based review, support tiers, review states | high |
 | 13 | https://github.com/MechanicDB/MechanicDB-public | ODbL sample, Wal33D spine | high |
-| 14 | `docs/plan/data-strategy.md`, `docs/plan/decisions.md`, `docs/plan/kpis.md`, `docs/design/data-schema.md` | Per-entry times, owner decisions, G6 text, schema | high |
+| 14 | `docs/plan/data-strategy.md`, `docs/plan/decisions.md`, `docs/archive/plan/kpis.md`, `docs/design/data-schema.md` | Per-entry times, owner decisions, G6 text, schema | high |

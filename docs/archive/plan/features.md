@@ -1,6 +1,6 @@
 # OpenDiag feature plan (ranked, 60 features, R0 to R4)
 
-Written 2026-11-20 for the 12-week window (Mon 2026-11-23 to Fri 2027-02-12). Not legal advice. Inputs: `decisions.md`, `direction.md`, `kpis.md`, `architecture-v2.md`, `dtc-coverage-strategy.md`, `docs/research/deep/EVIDENCE.md`, and the 14 notes in `docs/research/deep2/`.
+Written 2026-11-20 for the 12-week window (Mon 2026-11-23 to Fri 2027-02-12). Not legal advice. Inputs: `decisions.md`, `direction.md`, `kpis.md`, `architecture-v2.md`, `dtc-coverage-strategy.md`, `docs/research/deep/EVIDENCE.md`, and the 14 notes in `docs/archive/research/deep2/`.
 
 **How this was made.** No new web pages were fetched. This is a synthesis of the repo's own research. Every external fact carries the confidence tag of the repo note that read it. Where I say "evidence" I mean what those notes say, with their own caveats. Effort numbers and the capacity estimate are mine (low confidence). Clean-room: nothing here needs, requests or uses leaked OEM files, keys or databases.
 
@@ -395,23 +395,23 @@ No new external pages were fetched for this document. External facts are relayed
 | ID | Source | Used for | Confidence |
 |---|---|---|---|
 | S1 | `docs/plan/decisions.md` | Owner decisions 1 to 7, hardware, bench module | high |
-| S2 | `docs/plan/kpis.md` | G1 to G12, milestones, quality gates | high |
-| S3 | `docs/plan/direction.md` | Segments, jobs, evidence grades, assumptions A1 to A10, will-not list | high for the doc; medium for its inputs |
+| S2 | `docs/archive/plan/kpis.md` | G1 to G12, milestones, quality gates | high |
+| S3 | `docs/archive/plan/direction.md` | Segments, jobs, evidence grades, assumptions A1 to A10, will-not list | high for the doc; medium for its inputs |
 | S4 | `docs/plan/architecture-v2.md` | Packages, safety layers L0 to L5, cut order, never-cut list, plan weeks | high (judge's synthesis, medium for its scores) |
 | S5 | `docs/plan/dtc-coverage-strategy.md` | Fault-text levels, hour estimates, 12-week and 1-year targets | medium (estimates are low) |
 | S6 | `docs/research/deep/EVIDENCE.md` | Corrections; summary points 1 to 10 | high |
-| S7 | `docs/research/deep2/user-jobs-and-demand.md` | Ranked jobs, view counts, comment tallies, read/write table. Primary sources it lists include public YouTube search pages (counts as seen 2026-11-20) | medium |
-| S8 | `docs/research/deep2/competitor-feature-inventory.md` | Feature matrix, gap list. URLs it lists: https://apps.apple.com/us/app/id1130787459 (BimmerCode store), https://www.bimmercode.app/adapters/ (adapters), https://www.trustpilot.com/review/obdeleven.com and https://nz.trustpilot.com/review/www.mycarly.com (review themes) | medium (affiliate and store pages) |
-| S9 | `docs/research/deep2/ux-teardown-and-safety-ux.md` | Do/do-not patterns D1 to D20, X1 to X18, write flow. Text-only sources; apps were not run | medium |
-| S10 | `docs/research/deep2/legal-safety-liability.md` | Gating matrix, deny-list, EU delegated act, DMCA, Clean Air Act | medium to high |
-| S11 | `docs/research/deep2/bmw-g-series-coding-reality.md` | Newer-car limits | medium (low for reasons) |
-| S12 | `docs/research/deep2/adapter-and-transport-constraints.md` | CX limits, browser limits, phone limits | high to medium |
-| S13 | `docs/research/deep2/mercedes-and-toyota-reality.md` | Access to Mercedes and Toyota | medium to low |
-| S14 | `docs/research/deep2/open-source-reuse-map.md` | Licence classes; no licensed BMW coding database | medium |
-| S15 | `docs/research/deep2/ui-library-landscape.md` | UI stack and uPlot facts | medium |
-| S16 | `docs/research/deep2/dtc-*.md` (executive parts) | Coverage levels and datasets (only the BMW and generic parts skimmed) | medium |
+| S7 | `docs/archive/research/deep2/user-jobs-and-demand.md` | Ranked jobs, view counts, comment tallies, read/write table. Primary sources it lists include public YouTube search pages (counts as seen 2026-11-20) | medium |
+| S8 | `docs/archive/research/deep2/competitor-feature-inventory.md` | Feature matrix, gap list. URLs it lists: https://apps.apple.com/us/app/id1130787459 (BimmerCode store), https://www.bimmercode.app/adapters/ (adapters), https://www.trustpilot.com/review/obdeleven.com and https://nz.trustpilot.com/review/www.mycarly.com (review themes) | medium (affiliate and store pages) |
+| S9 | `docs/archive/research/deep2/ux-teardown-and-safety-ux.md` | Do/do-not patterns D1 to D20, X1 to X18, write flow. Text-only sources; apps were not run | medium |
+| S10 | `docs/archive/research/deep2/legal-safety-liability.md` | Gating matrix, deny-list, EU delegated act, DMCA, Clean Air Act | medium to high |
+| S11 | `docs/archive/research/deep2/bmw-g-series-coding-reality.md` | Newer-car limits | medium (low for reasons) |
+| S12 | `docs/archive/research/deep2/adapter-and-transport-constraints.md` | CX limits, browser limits, phone limits | high to medium |
+| S13 | `docs/archive/research/deep2/mercedes-and-toyota-reality.md` | Access to Mercedes and Toyota | medium to low |
+| S14 | `docs/archive/research/deep2/open-source-reuse-map.md` | Licence classes; no licensed BMW coding database | medium |
+| S15 | `docs/archive/research/deep2/ui-library-landscape.md` | UI stack and uPlot facts | medium |
+| S16 | `docs/archive/research/deep2/dtc-*.md` (executive parts) | Coverage levels and datasets (only the BMW and generic parts skimmed) | medium |
 
-Not read for this file: `deep2/dtc-crowd-curation-model.md` body, `deep2/dtc-mercedes-coverage.md`, `deep2/dtc-toyota-lexus-coverage.md`, the three proposal files in `docs/plan/proposals/`, and the 24 older `docs/research/deep/*.md` notes beyond what EVIDENCE.md relays.
+Not read for this file: `deep2/dtc-crowd-curation-model.md` body, `deep2/dtc-mercedes-coverage.md`, `deep2/dtc-toyota-lexus-coverage.md`, the three proposal files in `docs/archive/plan/proposals/`, and the 24 older `docs/research/deep/*.md` notes beyond what EVIDENCE.md relays.
 
 ## Gaps (what could not be established)
 

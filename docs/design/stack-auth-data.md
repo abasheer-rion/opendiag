@@ -4,7 +4,7 @@ Audited 2026-12-24 from the code on `origin/main` (commit fa2bd3a), on branch `d
 
 Hard limits that this doc must not weaken (owner-approved): no flashing, programming, bootloader or security-access bypass in the product. Emissions codes are never hidden. Airbag, ABS, steering and immobiliser are read only. Every write goes through the lock, a verified backup, the checklist, the armed link and the hard ceiling. The VIN is never sent to third parties. No personal data in public content.
 
-Related: [failsafe-coding-spec.md](failsafe-coding-spec.md), [read-and-write-rules.md](read-and-write-rules.md), [fault-handling.md](fault-handling.md), [data-schema.md](data-schema.md), [architecture.md](architecture.md), [../ops/website.md](../ops/website.md), [../../supabase/README.md](../../supabase/README.md).
+Related: [failsafe-coding-spec.md](failsafe-coding-spec.md), [read-and-write-rules.md](read-and-write-rules.md), [fault-handling.md](fault-handling.md), [data-schema.md](data-schema.md), [architecture.md](../archive/design/architecture.md), [../ops/website.md](../ops/website.md), [../../supabase/README.md](../../supabase/README.md).
 
 ## 1. The stack
 
@@ -19,7 +19,7 @@ Related: [failsafe-coding-spec.md](failsafe-coding-spec.md), [read-and-write-rul
 | Package manager | pnpm workspace. Only `app`, `cli`, `desktop`, `site`, `ui` are workspace members; `core`, `lab`, `sim` are plain folders imported by relative path. | `pnpm-workspace.yaml` |
 | Native add-ons | Bluetooth and USB add-ons are off by default. | `pnpm-workspace.yaml` |
 
-Everything above is TypeScript and open tooling, but three pieces are outside services we depend on, not our own hardware: Supabase (accounts), Resend (auth email) and Cloudflare (hosting). No Rust is present in the repo today, although [architecture.md](architecture.md) still describes a Rust core (stale, see gaps).
+Everything above is TypeScript and open tooling, but three pieces are outside services we depend on, not our own hardware: Supabase (accounts), Resend (auth email) and Cloudflare (hosting). No Rust is present in the repo today, although [architecture.md](../archive/design/architecture.md) still describes a Rust core (stale, see gaps).
 
 ### Test runners and commands
 
@@ -242,6 +242,6 @@ Required for history (carried into [car-history-and-logging.md](car-history-and-
 **P2**
 9. A real-browser or screenshot UI test for site and Pro screens; confirm `pnpm typecheck` is in CI.
 10. Multi-factor sign-in and an account action log; account deletion from the same page as Erase so one path removes both.
-11. Fix stale docs: [architecture.md](architecture.md) still describes a Rust core; `docs/README.md` index lists few design docs.
+11. Fix stale docs: [architecture.md](../archive/design/architecture.md) still describes a Rust core; `docs/README.md` index lists few design docs.
 12. Advanced sensor logging by sensor type (rate, trigger, min/max, thresholds) with local storage and CSV, using the existing `core/src/sensors.ts` decoder. Read only.
 13. "Stubborn code" clearing is not flashing: it is the existing clear pipeline (snapshot, lock, armed link; permanent codes are not clearable). **Precision on "emissions never hidden":** the hard ceiling refuses the emissions-only clear group (0xFFFF33) but allows clearing "every stored code of one module" (0xFFFFFF), and the engine module is in the clear list (`ceiling.ts`, `clear.ts`). So a clear can erase stored emissions codes from the car's own memory and resets readiness. What is kept: the fault snapshot saved to the vault and the outside folder first, and the report. The history must therefore record every clear with the full pre-clear fault list. Whether the owner is happy with that reading of the rule is open question 1 in the review summary. Re-flashing a module (BMW FLM or any programming) is **out of scope by the hard limits** and stays so; the only supported route for a code that returns is to fix the cause and let the car's own tests clear it.

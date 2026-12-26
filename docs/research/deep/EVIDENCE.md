@@ -202,7 +202,7 @@ Confidence: **2+** means two or more sources that are at least partly independen
 
 ## Open questions
 
-Ranked by how much they block building. "Sprint" refers to `docs/plan/research-sprint.md`.
+Ranked by how much they block building. "Sprint" refers to `docs/archive/plan/research-sprint.md`.
 
 | Rank | Question | Why it blocks | How to answer |
 |---|---|---|---|
@@ -262,21 +262,21 @@ Web pages fetched by me: **0**. Rows below are local files I read. "Part" means 
 | 30 | docs/research/open-source-landscape-and-legal.md | Earlier research (part) | Licences, penalties, protocol statement checked | med |
 | 31 | docs/research/mercedes-xentry-das.md | Earlier research (part) | Checked, no correction | low |
 | 32 | docs/research/toyota-lexus-techstream.md | Earlier research (part) | DoIP and gateway claims checked | low |
-| 33 | docs/design/architecture.md | Design (part) | HSFZ rows and open questions | med |
-| 34 | docs/design/roadmap.md | Design (part) | Transport and risk lines | med |
-| 35 | docs/design/product-matrix.md | Design (part) | HSFZ row and questions | med |
+| 33 | docs/archive/design/architecture.md | Design (part) | HSFZ rows and open questions | med |
+| 34 | docs/archive/design/roadmap.md | Design (part) | Transport and risk lines | med |
+| 35 | docs/archive/design/product-matrix.md | Design (part) | HSFZ row and questions | med |
 | 36 | docs/design/failsafe-coding-spec.md | Design (part) | Voltage gates and T38 | med |
 | 37 | docs/design/data-schema.md | Design (part) | Transport example only | med |
 | 38 | docs/design/fault-handling.md | Design (searched only) | Voltage mentions, nothing to correct | med |
 | 39 | docs/plan/decisions.md | Plan | Owner decisions and hardware owned | high |
-| 40 | docs/plan/kpis.md | Plan | G2 and G3 wording | high |
+| 40 | docs/archive/plan/kpis.md | Plan | G2 and G3 wording | high |
 | 41 | docs/plan/README.md | Plan | Precedence rules | high |
-| 42 | docs/plan/project-plan.md | Plan (searched) | Capture tasks, adapter plan | med |
-| 43 | docs/plan/architecture-12wk.md | Plan (part) | Budget, parallel scan, WiFi ELM address | med |
+| 42 | docs/archive/plan/project-plan.md | Plan (searched) | Capture tasks, adapter plan | med |
+| 43 | docs/archive/plan/architecture-12wk.md | Plan (part) | Budget, parallel scan, WiFi ELM address | med |
 | 44 | docs/plan/oss-leverage.md | Plan (part) | Library and OBDb claims | med |
-| 45 | docs/plan/resources.md | Plan (searched) | Hardware prices | med |
-| 46 | docs/plan/research-sprint.md | Plan | Sprint question list, used for ranking | high |
-| 47 | docs/plan/direction.md | Plan (part) | Cross-check of user segments and caveats | med |
+| 45 | docs/archive/plan/resources.md | Plan (searched) | Hardware prices | med |
+| 46 | docs/archive/plan/research-sprint.md | Plan | Sprint question list, used for ranking | high |
+| 47 | docs/archive/plan/direction.md | Plan (part) | Cross-check of user segments and caveats | med |
 | 48 | docs/README.md | Index | Known gaps edited | high |
 | 49 | packages/core/src/hsfz.ts | Code | Framing assumptions | high |
 | 50 | packages/core/src/net.ts | Code | Control-word filtering, no discovery | high |

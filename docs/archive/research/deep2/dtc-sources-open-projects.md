@@ -2,7 +2,7 @@
 
 Research run: 2026-11-20. Status: **PARTIAL** (see Gaps: Kaggle pages not readable, GitHub search API limited to 10 calls per minute and 60 per hour, Mendeley licence not read, no authenticated search anywhere). Not legal advice.
 
-Extends, does not repeat: `docs/plan/dtc-coverage-strategy.md`, `docs/plan/data-strategy.md`, `docs/research/deep2/dtc-open-generic-datasets.md` (the 22-row scoreboard there is the baseline), `docs/research/deep2/dtc-crowd-curation-model.md`, and the three brand notes (`dtc-bmw-coverage.md`, `dtc-mercedes-coverage.md`, `dtc-toyota-lexus-coverage.md`). Rows that already exist in the generic-datasets note are only re-checked here if something changed or I could add a fact. New rows are marked **NEW**.
+Extends, does not repeat: `docs/plan/dtc-coverage-strategy.md`, `docs/plan/data-strategy.md`, `docs/archive/research/deep2/dtc-open-generic-datasets.md` (the 22-row scoreboard there is the baseline), `docs/archive/research/deep2/dtc-crowd-curation-model.md`, and the three brand notes (`dtc-bmw-coverage.md`, `dtc-mercedes-coverage.md`, `dtc-toyota-lexus-coverage.md`). Rows that already exist in the generic-datasets note are only re-checked here if something changed or I could add a fact. New rows are marked **NEW**.
 
 Confidence tags: **high** = read on the primary page, file or API in this run; **medium** = search snippet or secondary page; **low** = inference. Records marked "(measured)" are counts I computed from fetched files. No fault text is reproduced in this note. Fetched files were read as data in a scratch folder; no code from them was run.
 
@@ -242,7 +242,7 @@ Each line: URL, what I read there, and confidence.
 - S18. https://pypi.org/project/obd-diag and https://github.com/phprell/obd-diag : PyPI JSON metadata and README text (high).
 - S19. https://www.kaggle.com/datasets/donnetew/odb2-powertrain-codes : appeared in search; page body could not be read (low). Described there as a four-column powertrain CSV of about 242 kB (snippet).
 - S20. https://github.com/MechanicDB/MechanicDB-public and the Kaggle copy named in the HF README : search snippet and HF README (medium).
-- S21. Baseline notes in this repo: `docs/research/deep2/dtc-open-generic-datasets.md` and `docs/plan/dtc-coverage-strategy.md`.
+- S21. Baseline notes in this repo: `docs/archive/research/deep2/dtc-open-generic-datasets.md` and `docs/plan/dtc-coverage-strategy.md`.
 - S22. OpenAlex search API (works search), 10 results scanned by title (medium).
 
 ---

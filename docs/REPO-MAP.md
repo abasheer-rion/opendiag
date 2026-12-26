@@ -39,6 +39,7 @@ An arrow means "uses". In text: the source of `core` is the base and uses nothin
 |---|---|
 | `packages/` | All the code. One folder per part (below). |
 | `docs/` | All the writing. Index: [docs/README.md](README.md). |
+| `docs/archive/` | Old and replaced notes, moved here with their history. Status of each: [docs/archive/README.md](archive/README.md). Not instructions. |
 | `docs/safety/` | The safety harness: hazards, requirements, rules, review records, mutants. Class A. |
 | `scripts/` | Tools that run the checks, CI and releases. Guide: [scripts/README.md](../scripts/README.md). |
 | `.github/` | CI workflows, code owners, the pull request template. Class A. |

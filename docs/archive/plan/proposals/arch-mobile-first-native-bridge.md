@@ -2,7 +2,7 @@
 
 Angle argued: **mobile-first. One TypeScript core, a Capacitor shell on iOS and Android, a small native "link" plugin we own, and the desktop product later from the same codebase.**
 Author role: independent software architect, arguing this angle on purpose. Written 2026-11-20. Not legal advice.
-Status: PROPOSAL. Nothing here overrides `docs/plan/decisions.md`. Where it differs from `docs/plan/architecture-12wk.md` the difference is named.
+Status: PROPOSAL. Nothing here overrides `docs/plan/decisions.md`. Where it differs from `docs/archive/plan/architecture-12wk.md` the difference is named.
 
 ## Executive summary
 
@@ -19,7 +19,7 @@ Status: PROPOSAL. Nothing here overrides `docs/plan/decisions.md`. Where it diff
 
 ## 0. How this was produced, and limits
 
-- Read in full: `docs/plan/decisions.md`, `kpis.md`, `direction.md`, `architecture-12wk.md`; `docs/research/deep2/adapter-and-transport-constraints.md`, `ui-library-landscape.md`; executive summaries of the other eleven deep2 docs; `docs/design/architecture.md` section 4.3 and the section headings of `failsafe-coding-spec.md`; `docs/research/deep/EVIDENCE.md` (first 40 lines) and the CX/BLE part of `speed-and-latency-engineering.md`.
+- Read in full: `docs/plan/decisions.md`, `kpis.md`, `direction.md`, `architecture-12wk.md`; `docs/archive/research/deep2/adapter-and-transport-constraints.md`, `ui-library-landscape.md`; executive summaries of the other eleven deep2 docs; `docs/archive/design/architecture.md` section 4.3 and the section headings of `failsafe-coding-spec.md`; `docs/research/deep/EVIDENCE.md` (first 40 lines) and the CX/BLE part of `speed-and-latency-engineering.md`.
 - Code read: `packages/core/src/transport.ts`, `elm327.ts` (ByteStream), `net.ts` (HsfzTransport), `index.ts`. Layout of `packages/core` (18 files, 2,008 lines including `packages/cli`) and `packages/cli` (1 file).
 - **Not done:** no web search, no fetch, no device run, no build of Capacitor or any plugin. The website lives in `packages/site`; the app UI lives in `packages/app`.
 - Confidence tags are inherited from the cited doc unless I say "(mine)" which means my own judgement, low to medium.
@@ -66,7 +66,7 @@ Status: PROPOSAL. Nothing here overrides `docs/plan/decisions.md`. Where it diff
 
 ## 2. Constraints this design rests on (ledger)
 
-Every later section refers to these IDs. Source file names are in `docs/research/deep2/` unless a path is shown. Confidence is the source doc's own tag.
+Every later section refers to these IDs. Source file names are in `docs/archive/research/deep2/` unless a path is shown. Confidence is the source doc's own tag.
 
 | ID | Constraint | Source | Conf. | Design consequence |
 |---|---|---|---|---|
@@ -601,10 +601,10 @@ All external sources are **relayed from the repo's research docs, not re-fetched
 
 ### Local (read 2026-11-20)
 
-- `docs/plan/decisions.md`, `docs/plan/kpis.md`, `docs/plan/direction.md`, `docs/plan/architecture-12wk.md`
-- `docs/research/deep2/adapter-and-transport-constraints.md`, `ui-library-landscape.md`, `user-jobs-and-demand.md` (summary), `competitor-feature-inventory.md` (summary and platform rows), `legal-safety-liability.md` (summary and store-policy rows), `open-source-reuse-map.md` (summary and mobile rows), `ux-teardown-and-safety-ux.md` (summary and BimmerCode rows), `bmw-g-series-coding-reality.md` (summary), `mercedes-and-toyota-reality.md` (summary)
+- `docs/plan/decisions.md`, `docs/archive/plan/kpis.md`, `docs/archive/plan/direction.md`, `docs/archive/plan/architecture-12wk.md`
+- `docs/archive/research/deep2/adapter-and-transport-constraints.md`, `ui-library-landscape.md`, `user-jobs-and-demand.md` (summary), `competitor-feature-inventory.md` (summary and platform rows), `legal-safety-liability.md` (summary and store-policy rows), `open-source-reuse-map.md` (summary and mobile rows), `ux-teardown-and-safety-ux.md` (summary and BimmerCode rows), `bmw-g-series-coding-reality.md` (summary), `mercedes-and-toyota-reality.md` (summary)
 - `docs/research/deep/EVIDENCE.md` (index), `docs/research/deep/speed-and-latency-engineering.md` (BLE section, with the correction in 0.1)
-- `docs/design/architecture.md` §4.3 (superseded Rust platform table, kept for the transport tiers only), `docs/design/failsafe-coding-spec.md` (headings)
+- `docs/archive/design/architecture.md` §4.3 (superseded Rust platform table, kept for the transport tiers only), `docs/design/failsafe-coding-spec.md` (headings)
 - Code: `packages/core/src/transport.ts`, `elm327.ts`, `net.ts`, `index.ts`; root `package.json`
 
 ### External pages cited by those docs (not re-fetched here)

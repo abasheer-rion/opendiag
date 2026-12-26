@@ -1,6 +1,6 @@
 # OpenDiag: 12-week project plan
 
-Status: plan v0.1, written 2026-11-19 (before more code). **Owner decisions of 2026-11-20 in [decisions.md](decisions.md) override this file** (bench-only writes, share-alike data allowed, M2 on Jan 8, outcome KPIs in [kpis.md](kpis.md), cut as we go). Window: Mon 2026-11-23 to Fri 2027-02-12, 12 weeks. **The first 3 days (Nov 23 to 25) are a research sprint, see [research-sprint.md](research-sprint.md); coding starts Thu Nov 26.** Clean-room rule unchanged: public standards, public docs, owner captures and open-source projects only; no leaked OEM software or data. Not legal advice. Prices marked (est) are estimates; the rest come from `resources.md` (which marks its own sources).
+Status: plan v0.1, written 2026-11-19 (before more code). **Owner decisions of 2026-11-20 in [decisions.md](../../plan/decisions.md) override this file** (bench-only writes, share-alike data allowed, M2 on Jan 8, outcome KPIs in [kpis.md](kpis.md), cut as we go). Window: Mon 2026-11-23 to Fri 2027-02-12, 12 weeks. **The first 3 days (Nov 23 to 25) are a research sprint, see [research-sprint.md](research-sprint.md); coding starts Thu Nov 26.** Clean-room rule unchanged: public standards, public docs, owner captures and open-source projects only; no leaked OEM software or data. Not legal advice. Prices marked (est) are estimates; the rest come from `resources.md` (which marks its own sources).
 
 This is the master schedule. It sits on four inputs and does not repeat them:
 
@@ -8,8 +8,8 @@ This is the master schedule. It sits on four inputs and does not repeat them:
 |---|---|
 | [architecture-12wk.md](architecture-12wk.md) | Architecture, ADR-001..012, interfaces, gates G-A..G-F, performance budget. Source of the week skeleton. |
 | [resources.md](resources.md) | Hardware, services, people, cash by month. |
-| [data-strategy.md](data-strategy.md) | Data channels, extraction tools, 200 DTC / 30 DID / 20 coding-option bootstrap. |
-| [oss-leverage.md](oss-leverage.md) | What we adopt, wrap, port or only read. |
+| [data-strategy.md](../../plan/data-strategy.md) | Data channels, extraction tools, 200 DTC / 30 DID / 20 coding-option bootstrap. |
+| [oss-leverage.md](../../plan/oss-leverage.md) | What we adopt, wrap, port or only read. |
 | [../design/roadmap.md](../design/roadmap.md) | Phase list and acceptance tests that milestones here reuse. |
 
 Verified again on 2026-11-19/20 for this pass (GitHub REST API): OBDb/BMW-3-Series CC-BY-SA-4.0, pushed 2026-11-20; pylessard/python-udsoncan MIT, pushed 2026-10-26; pylessard/python-can-isotp MIT, pushed 2026-11-10; mercedes-benz/odxtools MIT, pushed 2026-11-17; stoprocent/noble MIT, pushed 2026-11-10; Wal33D/dtc-database MIT, pushed 2026-02-16 (stale, audit before use). Source: `https://api.github.com/repos/<owner>/<repo>`. Code baseline: `node --test` 27 pass on Node 26.5.0; tree clean at commit `864d2c2` (local Node 26.5.0, CI pinned to Node 24: run the suite on both in W1.6) (the in-flight work noted in architecture-12wk.md section 1 is now committed).
@@ -171,7 +171,7 @@ Thu to Fri, foundation:
 | W1.4a | Package split step 1, first half: core (pure) / adapters-node / sim; keep `core` re-exports so CLI and tests do not break (ADR-002). Second half is W1.4b, Mon Nov 30 | C | 4 | W1.2 |
 | W1.7a | `.odtrace` JSONL format (request, response, timestamps, adapter, voltage, VIN hash) and a converter for the sprint captures. Recorder and replay transport move to W1.7b (week 2) | C | 4 | RS.7 |
 | W1.8 | `SOURCES.md` template, PR and issue templates, `opendiag-packs` repo (create after owner approval), CC-BY-4.0 data licence file | C | 3 | P3 |
-| W1.9 | Banner on `docs/design/architecture.md` section 4 pointing to ADR-001 and ADR-004; link this plan from `docs/README.md` | C | 0.5 | none |
+| W1.9 | Banner on `docs/archive/design/architecture.md` section 4 pointing to ADR-001 and ADR-004; link this plan from `docs/README.md` | C | 0.5 | none |
 | W1.12 | Post 1 request for a safety reviewer and 2 bench or ENET volunteers; one line asking for a cross-check of the sprint's anonymised frames; no private data in posts | O | 2 | RS.5 |
 | W1.15 | Owner reads the anonymised `.odtrace` from the sprint and approves committing it to `docs/captures/` | O | 0.5 | W1.7a |
 
@@ -623,7 +623,7 @@ Owner (about 5 h):
 Claude (about 12 h):
 - [ ] Run `pnpm typecheck && pnpm test` and record baseline: expected 27 pass.
 - [ ] Commit `docs/plan/` after owner OK on repos1.txt (untracked; ask before deleting; if no answer move to `_to_delete`).
-- [ ] Add banner to `docs/design/architecture.md` section 4 and link plan docs from `docs/README.md`.
+- [ ] Add banner to `docs/archive/design/architecture.md` section 4 and link plan docs from `docs/README.md`.
 - [ ] Start W1.3 (`OdError`) on a branch; no package moves until W1.2 is green.
 - [ ] Draft the capture-night protocol and consent sheet (W1.10).
 - [ ] Draft the `SOURCES.md` template and PR templates (W1.8).
@@ -651,7 +651,7 @@ Done when: orders are placed, P1 to P3 are answered or defaulted, baseline tests
 
 ## 14. Sources
 
-- Inputs: [architecture-12wk.md](architecture-12wk.md), [resources.md](resources.md), [data-strategy.md](data-strategy.md), [oss-leverage.md](oss-leverage.md), [../design/roadmap.md](../design/roadmap.md), [../design/failsafe-coding-spec.md](../design/failsafe-coding-spec.md), [../design/architecture.md](../design/architecture.md).
+- Inputs: [architecture-12wk.md](architecture-12wk.md), [resources.md](resources.md), [data-strategy.md](../../plan/data-strategy.md), [oss-leverage.md](../../plan/oss-leverage.md), [../design/roadmap.md](../design/roadmap.md), [../design/failsafe-coding-spec.md](../../design/failsafe-coding-spec.md), [../design/architecture.md](../design/architecture.md).
 - GitHub REST API, fetched 2026-11-19/20: https://api.github.com/repos/OBDb/BMW-3-Series, https://api.github.com/repos/pylessard/python-udsoncan, https://api.github.com/repos/pylessard/python-can-isotp, https://api.github.com/repos/mercedes-benz/odxtools, https://api.github.com/repos/stoprocent/noble, https://api.github.com/repos/Wal33D/dtc-database. Other repo facts are as verified in oss-leverage.md section 3; re-check at the moment of adoption.
 - Prices, hardware and service limits: as sourced in resources.md Sources. Not re-fetched in this pass.
 - Unverified in this plan: GitHub build provenance attestation details (W12.4), Node `node:sqlite` stability on Node 24 (W5.1), Apple and Google fees (not re-fetched), counsel cost, owner car list.

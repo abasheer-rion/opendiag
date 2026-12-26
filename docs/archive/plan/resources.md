@@ -9,12 +9,12 @@ Price convention: `$` = USD. "(src)" = seen on a fetched or searched page on 202
 - Must-only cash need over 3 months: **$638** (hardware $510, services $128). Recommended (Must + Should): **$2,203**. Everything incl. Nice: **$3,076**.
 - Most cost is not hardware. The big variable lines are a bench ECU, a lawyer review before any write feature (Phase 4), and standards purchases (about CHF 800 if we bought all four; we recommend buying only 2 to 3).
 - Software and hosting cost $0 on free tiers. Pack-signing hardware keys ($116) are the only mandatory services spend.
-- The binding constraint is access to cars and a bench, not money or code (same conclusion as `docs/design/roadmap.md`).
+- The binding constraint is access to cars and a bench, not money or code (same conclusion as `docs/archive/design/roadmap.md`).
 - Architecture decision needed now: the repo is TypeScript, the design doc says Rust. Section 7 recommends staying on TypeScript for these 3 months.
 
 ## 1. Hardware shopping list
 
-Why each item exists is tied to a phase in `docs/design/roadmap.md`. Qualification rule from `docs/research/hardware-adapters.md`: an adapter is "supported" only after passing our qualification suite, so we buy a spread of tiers on purpose.
+Why each item exists is tied to a phase in `docs/archive/design/roadmap.md`. Qualification rule from `docs/research/hardware-adapters.md`: an adapter is "supported" only after passing our qualification suite, so we buy a spread of tiers on purpose.
 
 ### 1.1 Must (needed to finish Phases 0 to 2 against real hardware)
 
@@ -92,7 +92,7 @@ Goal by end of M3: captures from at least 2 BMW chassis (one F-series, one G-ser
 
 ### 2.2 Right-to-repair angle (for recruiting and for legal stance, not for bypassing anything)
 
-- US: the DMCA section 1201 exemption for vehicle diagnosis, repair and lawful modification is in 37 CFR 201.40. It gives no defense under EPA or DOT rules. Source: https://www.ecfr.gov/current/title-37/chapter-II/subchapter-A/part-201/section-201.40 (cited in `docs/design/roadmap.md`).
+- US: the DMCA section 1201 exemption for vehicle diagnosis, repair and lawful modification is in 37 CFR 201.40. It gives no defense under EPA or DOT rules. Source: https://www.ecfr.gov/current/title-37/chapter-II/subchapter-A/part-201/section-201.40 (cited in `docs/archive/design/roadmap.md`).
 - EU: Regulation (EU) 2018/858 requires manufacturers to give independent operators repair and maintenance information. It does not give a free tool any right to OEM software. Security functions run through a separate vetting scheme (`docs/research/open-source-landscape-and-legal.md`).
 - Use in outreach: "owner-controlled diagnostics, read-only first, no OEM files". Do not present this as legal clearance.
 
@@ -347,7 +347,7 @@ npm packages for the TypeScript core (registry data, same date):
 | Rewrite in Rust now | Matches `architecture.md`; native + WASM; safety types | 2 to 4 weeks lost (est) before parity; toolchain not installed; solo capacity; blocks Phase 1 captures |
 | Hybrid: TS now, Rust later for the write-path state machine only | Keeps speed now; limits rewrite to the part where memory safety matters | Needs language-neutral test vectors from day one |
 
-**Recommendation: stay on TypeScript through M3.** Rule: all wire-format fixtures and fault-injection scenarios go in JSON files under `packages/core/test/fixtures` so a Rust port can reuse them. Re-decide at the end of M3 if (a) an iOS app without a JS runtime is required, or (b) the write path needs a language with stronger guarantees. Update `docs/design/architecture.md` section 4 to say "TypeScript core v0, Rust port deferred" (owner to approve the edit).
+**Recommendation: stay on TypeScript through M3.** Rule: all wire-format fixtures and fault-injection scenarios go in JSON files under `packages/core/test/fixtures` so a Rust port can reuse them. Re-decide at the end of M3 if (a) an iOS app without a JS runtime is required, or (b) the write path needs a language with stronger guarantees. Update `docs/archive/design/architecture.md` section 4 to say "TypeScript core v0, Rust port deferred" (owner to approve the edit).
 
 ## 8. Decisions and open questions for the owner
 
@@ -407,4 +407,4 @@ Open source (GitHub API, npm registry, 2026-11-19)
 - https://github.com/pylessard/python-udsoncan, https://github.com/pylessard/python-can-isotp, https://github.com/hardbyte/python-can, https://github.com/mercedes-benz/odxtools, https://github.com/jacobschaer/python-doipclient, https://github.com/collin80/SavvyCAN, https://github.com/commaai/opendbc, https://github.com/commaai/panda, https://github.com/linux-can/can-utils, https://github.com/Ircama/ELM327-emulator, https://github.com/candle-usb/candleLight_fw, https://github.com/eclipse-opensovd/opensovd, https://github.com/socketcan-rs/socketcan-rs, https://github.com/rnd-ash/ecu_diagnostics, https://github.com/uholeschak/EdiabasLib, https://github.com/emdzej/ediabasx, https://github.com/secdev/scapy, https://github.com/brendan-w/python-OBD, https://github.com/jakka351/openj2534, https://github.com/richClubb/python-uds
 - npm: https://www.npmjs.com/package/serialport, https://www.npmjs.com/package/@stoprocent/noble, https://www.npmjs.com/package/@abandonware/noble, https://www.npmjs.com/package/socketcan, https://www.npmjs.com/package/@capacitor-community/bluetooth-le
 
-Internal: `docs/design/roadmap.md`, `docs/design/architecture.md`, `docs/research/*.md`.
+Internal: `docs/archive/design/roadmap.md`, `docs/archive/design/architecture.md`, `docs/research/*.md`.

@@ -2,7 +2,7 @@
 
 One command does the whole car session. It reads, saves everything to a private folder, and (only if you ask, and only at the very end) clears faults once.
 
-Read `docs/plan/research-sprint.md` section 4.1 (safety rules) first. This page is only the steps.
+Read `docs/archive/plan/research-sprint.md` section 4.1 (safety rules) first. This page is only the steps.
 
 ## Before the car
 

@@ -5,7 +5,7 @@
 - The session reads. Two owner-approved exceptions on 2026-11-24 only: a read-only backup attempt (identification data), and ONE standard clear of the stored fault codes of ONE module at the very end, after the fault list is saved. Nothing is coded or flashed.
 - Raw files stay on your laptop in a private folder. Only an anonymised version can leave it, and only after you say yes in chat.
 - You can stop at any time. A stop is never a failure.
-- Source: sections 4.1 to 4.6 of `docs/plan/research-sprint.md`. Claims table and disagreements: not applicable (a consent form). Source ledger: that file only, read fully. Open question: the voltage limits are our own cautious rule; public advice disagrees (12.6, 12.8 or 13 V) and is unproven.
+- Source: sections 4.1 to 4.6 of `docs/archive/plan/research-sprint.md`. Claims table and disagreements: not applicable (a consent form). Source ledger: that file only, read fully. Open question: the voltage limits are our own cautious rule; public advice disagrees (12.6, 12.8 or 13 V) and is unproven.
 
 ## 1. The promise: reading only
 
