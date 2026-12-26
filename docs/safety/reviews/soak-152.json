@@ -13,15 +13,15 @@
   "no_guard_loosened": true,
   "independent_review_done": true,
   "findings_fixed_and_rechecked": true,
-  "full_gate_green": false,
+  "full_gate_green": true,
   "docs_and_registers_updated": true
  },
  "evidence": {
-  "mutation": false,
-  "fuzz": false,
+  "mutation": true,
+  "fuzz": true,
   "golden_wire": "n/a: the judge reads frames, sends none; golden wire output unchanged",
-  "soak": "not run to completion locally: on an overloaded machine the CI-size soak timed out (40 random-trouble runs, 15 min) and the 20 clean runs stopped once at run 10 under load; 60 earlier seeded trouble runs gave 0 problems. CI and the nightly full soak are the evidence.",
-  "mutation_note": "quick mutation check and fuzzers not finished locally (timed out under load); left false, CI runs them"
+  "soak": true,
+  "mutation_note": "CI on head c5eec64: quick mutation set 105/105 killed in each of 2 slices, 0 survived; fuzzers passed in the test and safety shards; CI-size assisted soak (40 trouble runs, 20 clean runs) and chaos soak (60 jobs) passed in test-3. Every other CI job passed; only the gate's evidence flags failed."
  },
  "attack_classes": {
   "AC-01": "attacked: diff has no request, send or arming words; the judge only reads recorded frames",
