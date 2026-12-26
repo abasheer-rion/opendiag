@@ -31,8 +31,12 @@ export const FAULT_WORD: Record<FaultLife["state"], { word: string; tone: Tone; 
  */
 export const KIND_WORD: Record<FaultLife["kind"], { word: string; tone: Tone; icon: string }> = {
   active: { word: "Failing now", tone: "alert", icon: "alert" },
+  lamp: { word: "Warning lamp requested", tone: "alert", icon: "alert" },
+  intermittent: { word: "Failed, not failing right now", tone: "warn", icon: "info" },
   pending: { word: "Pending, not confirmed", tone: "warn", icon: "info" },
   stored: { word: "Stored, not failing now", tone: "warn", icon: "info" },
+  unchecked: { word: "Not re-checked yet", tone: "warn", icon: "info" },
+  listed: { word: "Listed, status not conclusive", tone: "warn", icon: "info" },
 };
 
 export const MARKER_WORD: Record<CodingMarker["state"], { word: string; tone: Tone; icon: string }> = {

@@ -300,3 +300,17 @@ test("guides: History and backup is a Pro-only guide with steps, a report layout
   assert.match(read("../src/coder/library/Library.tsx"), /e\.parts\?\.map/);
   assert.doesNotMatch(read("../src/coder/library/library.css"), /#[0-9a-f]{3,8}\b/i);
 });
+
+test("guides: History and backup says the app has no printed report yet, and both changelogs say the same", () => {
+  const g = GUIDES.find((x) => x.id === "history-and-backup")!;
+  const lay = g.parts!.find((p) => p.heading.startsWith("Printable report"))!;
+  assert.match(lay.lines[0]!, /does not print this report yet/);
+  assert.doesNotMatch(JSON.stringify(g), /press (the )?print|Print report button/i);
+  assert.match(g.steps.join(" "), /Warning lamp requested[^.]*serious/);
+  const root = read("../../../CHANGELOG.md");
+  const site = read("../src/legal/changelog.ts");
+  for (const t of [root, site]) {
+    assert.match(t, /does not print a report yet/);
+    assert.doesNotMatch(t, /with a printable report layout/);
+  }
+});

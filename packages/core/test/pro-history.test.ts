@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { createBackup, SimTransport, DiagClient } from "../src/index.ts";
 import {
-  ArchiveError, BundleError, HistoryError, HistoryStore, MemoryStorage, Vault, OPEN_FAILED, applyRestore, collectBundle, codingMarkers, compareScans, faultTimeline, historyView, mileageView, openArchive,
+  ArchiveError, BundleError, HistoryError, HistoryStore, MemoryStorage, Vault, OPEN_FAILED, applyRestore, collectBundle, codingMarkers, compareScans, faultTimeline, faultKindOf, historyView, mileageView, openArchive,
   passphraseCheck, peekArchive, planRestore, proCar, recordSha, sealArchive, vinHash, verifyRecords, PRO_CAR_VIN,
 } from "../src/pro/index.ts";
 import type { ArchiveMeta, HistoryBody, HistoryRecord, ScanBody, SafetyState, ModuleEntry } from "../src/pro/index.ts";
@@ -448,9 +448,30 @@ test("[SR-119] a code in memory is not called failing unless its status byte say
   assert.equal(by("B").lampRequested, false);
   assert.equal(by("A").lastStatusHex, "0x09");
   assert.equal(by("A").raw, "A", "the code bytes as the module gave them travel with the code");
-  assert.equal(by("E").kind, "stored");
+  assert.equal(by("E").kind, "listed", "a status of 0 claims nothing");
   // The latest listing wins: the same code now only stored.
   add(x.h, "scan", scan({ modules: [mod(0x12, [{ code: "A", status: 0x08 }])] }));
   assert.equal(by("A").kind, "stored");
   assert.equal(by("A").state, "present", "still listed, so still in memory");
+});
+
+test("[SR-119] property: over all 256 status bytes a failing, lamp or unfinished code is never shown as merely stored", () => {
+  for (let st = 0; st < 256; st++) {
+    const k = faultKindOf(st);
+    if (st & 0x01) assert.equal(k, "active", `0x${st.toString(16)}`);
+    else if (st & 0x80) assert.equal(k, "lamp", `0x${st.toString(16)} lamp`);
+    if (k === "stored") {
+      assert.equal(st & 0x01, 0);
+      assert.equal(st & 0x80, 0, "a lamp request is never stored");
+      assert.equal(st & 0x02, 0, "failed this cycle is never stored");
+      assert.equal(st & 0x50, 0, "an unfinished check is never stored");
+      assert.notEqual(st & 0x08, 0, "stored needs the confirmed bit");
+    }
+    if (st & 0x02 && !(st & 0x81)) assert.equal(k, "intermittent");
+    if (st === 0) assert.equal(k, "listed");
+    assert.equal(faultKindOf(st | 0x100), k, "only the low byte counts");
+  }
+  assert.equal(faultKindOf(0x08, 0x00), "listed", "a module that does not report bit 0 cannot show not failing");
+  assert.equal(faultKindOf(0x08, 0xff), "stored");
+  assert.equal(faultKindOf(0x09, 0x00), "active", "a set bit is evidence whatever the mask says");
 });

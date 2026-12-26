@@ -61,11 +61,14 @@ export function clearBeforeList(look: ScanBody, plan: readonly { address: number
 
 export type FaultState = "present" | "cleared-by-us" | "not-seen-now";
 /**
- * What the module's own status byte said the last time the code was listed (ISO 14229 status bits):
- * `active` = bit 0 testFailed, the check is failing now. `pending` = bit 2 set without bit 3: seen failing, not yet confirmed.
- * `stored` = anything else: kept in memory (confirmed, or only listed), but the check was not failing in that look.
+ * What the module's own status byte said the last time the code was listed (ISO 14229 status bits), worst first:
+ * `active` bit 0 testFailed, failing now. `lamp` bit 7 only: the module asks for a warning lamp, which is never shown as merely stored.
+ * `intermittent` bit 1 or 5 without bit 0: it failed this cycle or since the last clear and is not failing right now.
+ * `stored` bit 3 confirmed, with both "not completed" bits clear and the module reporting bit 0. `pending` bit 2 without bit 3.
+ * `unchecked` bit 3 with bit 4 or 6 set, or only those bits: the check has not finished, so nothing is known about now.
+ * `listed` anything else (no bits, or a module that does not report bit 0): listed, and nothing more is claimed.
  */
-export type FaultKind = "active" | "pending" | "stored";
+export type FaultKind = "active" | "lamp" | "intermittent" | "pending" | "stored" | "unchecked" | "listed";
 export type FaultEventKind = "first-seen" | "cleared-by-us" | "returned" | "not-seen";
 
 export interface FaultEvent {
@@ -100,8 +103,19 @@ export interface FaultLife {
   events: FaultEvent[];
 }
 
-const statusOf = (f: { status: number; statusHex?: string }): Pick<FaultLife, "kind" | "lastStatusHex" | "lampRequested"> => ({
-  kind: (f.status & 0x01) !== 0 ? "active" : (f.status & 0x04) !== 0 && (f.status & 0x08) === 0 ? "pending" : "stored",
+export function faultKindOf(status: number, availability?: number): FaultKind {
+  const s = status & 0xff;
+  if (s & 0x01) return "active";
+  if (s & 0x80) return "lamp";
+  if (s & 0x02) return "intermittent";
+  if (s & 0x08) return s & 0x50 ? "unchecked" : availability !== undefined && (availability & 0x01) === 0 ? "listed" : "stored";
+  if (s & 0x04) return "pending";
+  if (s & 0x20) return "intermittent";
+  return s & 0x50 ? "unchecked" : "listed";
+}
+
+const statusOf = (f: { status: number }, availability?: number): Pick<FaultLife, "kind" | "lastStatusHex" | "lampRequested"> => ({
+  kind: faultKindOf(f.status, availability),
   lastStatusHex: `0x${hex2(f.status & 0xff)}`,
   lampRequested: (f.status & 0x80) !== 0,
 });
@@ -124,7 +138,7 @@ export function faultTimeline(records: readonly HistoryRecord[]): FaultLife[] {
         now.add(key);
         const have = lives.get(key);
         if (!have) {
-          lives.set(key, { address: m.address, hex: `0x${hex2(m.address)}`, module: m.name, code: f.code, raw: f.raw, text: f.text, state: "present", firstSeen: { seq: r.seq, t: r.t }, lastSeen: { seq: r.seq, t: r.t }, seen: 1, returned: 0, permanent: f.permanent, ...statusOf(f), events: [{ kind: "first-seen", seq: r.seq, t: r.t }] });
+          lives.set(key, { address: m.address, hex: `0x${hex2(m.address)}`, module: m.name, code: f.code, raw: f.raw, text: f.text, state: "present", firstSeen: { seq: r.seq, t: r.t }, lastSeen: { seq: r.seq, t: r.t }, seen: 1, returned: 0, permanent: f.permanent, ...statusOf(f, m.availability), events: [{ kind: "first-seen", seq: r.seq, t: r.t }] });
           continue;
         }
         if (have.state !== "present") {
@@ -136,7 +150,7 @@ export function faultTimeline(records: readonly HistoryRecord[]): FaultLife[] {
         have.seen++;
         have.permanent ||= f.permanent;
         have.text = f.text;
-        Object.assign(have, statusOf(f));
+        Object.assign(have, statusOf(f, m.availability));
       }
       for (const [key, l] of lives) {
         if (l.address !== m.address || l.state !== "present" || now.has(key)) continue;

@@ -172,7 +172,7 @@ export const GUIDES: readonly Guide[] = [
       "Press Scan the car now before you start work, so the car's starting point is on record.",
       "Do the job. If you clear codes, the list from before the clear stays in the history.",
       "Scan again when you finish. Tick the two scans in the Scans list to see what is new, what is gone and what changed.",
-      "Read each code under Codes over time. Failing now means the check is failing in the latest scan. Pending means it was seen but not confirmed. Stored means it is in memory but was not failing in that scan.",
+      "Read each code under Codes over time. Failing now means the check is failing in the latest scan. Warning lamp requested means the module asked for a lamp, and it counts as serious. Failed, not failing right now means it failed this drive or since the last clear. Pending means it was seen but not confirmed. Stored means it is in memory and was not failing in that scan. Not re-checked yet and Listed mean the module did not say, so treat them as unknown, not as fine.",
       "Look at the mileage. Unknown means the car did not give one, and OpenDiag never fills it in. A red note means the car reported a lower number than before.",
       "Open Backup file, pick the car, choose a passphrase of at least 12 characters and type it twice. Tick Include the car history, then save. The app reads the file back and opens it again to check it.",
       "Move the file off this computer, to a USB drive or a cloud folder. Keep the passphrase somewhere else, such as a password manager or on paper.",
@@ -192,6 +192,7 @@ export const GUIDES: readonly Guide[] = [
       {
         heading: "Printable report layout, top to bottom",
         lines: [
+          "The app does not print this report yet. This is a layout to follow by hand, using what the Car history screen shows.",
           "Header: workshop name, job number, and the date and time of the scan in local time.",
           "Car: model, and the car number (VIN).",
           "Mileage: the figure the car reported and which module gave it. If the car gave none, print Not reported by this car.",
@@ -219,7 +220,7 @@ export const GUIDES: readonly Guide[] = [
           "Never keep the passphrase in the same folder as the file.",
           "A lost passphrase cannot be recovered by anyone, including us. Without it the file stays shut.",
           "If a laptop is stolen, the file is still locked, but the saved copies and history on the laptop are plain files. Turn on the Mac's disk encryption (FileVault) so they are locked too.",
-          "Name the file with the job number. The car number in the file name tells a stranger which car it is.",
+          "Name the file with the job number and leave the car number out of the name, because the name is not locked and tells a stranger which car it is.",
         ],
       },
     ],
