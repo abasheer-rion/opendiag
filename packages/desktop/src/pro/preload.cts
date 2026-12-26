@@ -70,6 +70,7 @@ const api = Object.freeze({
   historyCompare: (a: unknown) => call("pro:history-compare", a),
   historyScan: () => call("pro:history-scan"),
   historyPrune: (a: unknown) => call("pro:history-prune", a),
+  historyReport: (a: unknown) => call("pro:history-report", a),
   backupList: () => call("pro:backup-list"),
   backupNow: () => call("pro:backup-now"),
   backupExport: (a: unknown) => call("pro:backup-export", a),

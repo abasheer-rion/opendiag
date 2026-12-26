@@ -374,6 +374,12 @@
    "note": "owner picks a save place in the system dialog, a verified export is written and read back, then older history files are renamed aside in the local folder; sends no frame, arms nothing, deletes nothing"
   },
   {
+   "name": "pro:history-report",
+   "class": "file-dialog",
+   "method": "historyReport",
+   "note": "owner picks a save place in the system dialog and one printable web page of the newest finished scan is written there from the saved history, then read back; sends no frame, arms nothing, deletes nothing, never replaces a file"
+  },
+  {
    "name": "pro:backup-list",
    "class": "look-only",
    "method": "backupList",

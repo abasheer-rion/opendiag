@@ -61,6 +61,7 @@ Clean-room rule for every doc here: public sources only, original wording, no OE
 | [design/pro-expert-mode.md](design/pro-expert-mode.md) | Pro Expert mode | current |
 | [design/pro-journey-v2.md](design/pro-journey-v2.md) | From "the light is on" to "proven fixed" | current |
 | [design/pro-history-and-backup.md](design/pro-history-and-backup.md) | Car history and the encrypted backup file | current |
+| [design/car-report.md](design/car-report.md) | The printable car report from a finished scan, in Pro and the web app | current |
 | [design/car-history-and-logging.md](design/car-history-and-logging.md) | History, coding markers and sensor logging | current |
 | [design/pro-packaging-and-updates.md](design/pro-packaging-and-updates.md) | Pro as a Mac app: packaging and the manual update check | current |
 | [design/production-simulation.md](design/production-simulation.md) | The production rehearsal design | current |

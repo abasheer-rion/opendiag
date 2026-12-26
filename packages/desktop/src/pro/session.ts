@@ -1808,6 +1808,10 @@ export class ProSession {
     this.notHeldByAssist();
     return this.hist.prune(a);
   }
+  /** Writes the printable car report of the newest finished scan to a file the owner picks. Reads this computer's files only; nothing is asked of the car. */
+  historyReport(a: { notes: string }) {
+    return this.hist.carReport(a);
+  }
   backupList() {
     return this.hist.backupList();
   }

@@ -165,10 +165,10 @@ function Recordings({ api, onError, onOpen }: { api: ProApi; onError: Fail; onOp
         {l.recordings.length === 0 && <p className="pro-muted lg-pad">No recordings yet. Start a log on the Log now tab.</p>}
         {l.recordings.map((r) => (
           <div className="lg-row" key={r.file}>
-            <button type="button" className="lg-open" onClick={() => onOpen({ file: r.file })} aria-label={`Open ${r.profileName} from ${whenText(r.startedUtc)}`}>
+            <Button variant="tertiary" className="lg-open" onClick={() => onOpen({ file: r.file })} aria-label={`Open ${r.profileName} from ${whenText(r.startedUtc)}`}>
               <strong>{r.profileName}</strong>
               <span className="pro-muted">{whenText(r.startedUtc)}, {ORIGIN_WORD[r.source]}, {r.state === "complete" ? `${clockText(r.durationMs / 1000)}, ${r.rows} entries` : "no end marker"}{r.thisCar ? "" : ", another car"}</span>
-            </button>
+            </Button>
             <span className="pro-badges">
               <Badge tone={r.state === "complete" ? (r.stop ? toneOf(STOP_WORD[r.stop].tone) : "ok") : "warn"} icon={r.state === "complete" ? "check" : "alert"}>{r.state === "complete" ? (r.stop ? STOP_WORD[r.stop].word : "Complete") : "Interrupted"}</Badge>
               {r.profileStatus === "unverified" && <Badge tone="warn" icon="alert">Not read on a real car yet</Badge>}
@@ -179,10 +179,10 @@ function Recordings({ api, onError, onOpen }: { api: ProApi; onError: Fail; onOp
       <Panel title="Try it without a car" icon="flask" flush footer={<span className="pro-muted">These are made up by the app, so the screens and tests can be tried. They say nothing about any car.</span>}>
         {l.simulated.map((s) => (
           <div className="lg-row" key={s.id}>
-            <button type="button" className="lg-open" onClick={() => onOpen({ builtin: s.id })} aria-label={`Open the made-up recording ${s.name}`}>
+            <Button variant="tertiary" className="lg-open" onClick={() => onOpen({ builtin: s.id })} aria-label={`Open the made-up recording ${s.name}`}>
               <strong>{s.name}</strong>
               <span className="pro-muted">{s.about}</span>
-            </button>
+            </Button>
             <Badge tone="neutral" icon="flask">Made up</Badge>
           </div>
         ))}
