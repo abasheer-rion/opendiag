@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 56 hazards: 28 S1, 24 S2, 4 S3.
+- 63 hazards: 29 S1, 29 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 18
+- mitigated-unproven: 25
 - open: 7
 - accepted: 2
 
@@ -85,6 +85,13 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-054 | S1 | mitigated-unproven | The mileage is written, edited, hidden or filled in | SR-114, SR-119 |
 | H-055 | S3 | mitigated-unproven | History is deleted or lost without the owner knowing | SR-115 |
 | H-056 | S2 | mitigated-unproven | The backup taken when a car connects writes to the car, hides a failure, or delays the owner | SR-117 |
+| H-057 | S1 | mitigated-unproven | A logging profile smuggles in a write, a session, a routine or any other request that is not a plain read | SR-120 |
+| H-058 | S2 | mitigated-unproven | Logging floods the car's bus, starves the keep-alive, or runs while a job or an armed write holds the car | SR-121, SR-126 |
+| H-059 | S2 | mitigated-unproven | A recording is silently cut short, lost or rewritten | SR-122, SR-126 |
+| H-060 | S2 | mitigated-unproven | A wrong unit or scale is shown for a reading | SR-123 |
+| H-061 | S3 | mitigated-unproven | Readings out of time order make a chart or a test lie | SR-122 |
+| H-062 | S2 | mitigated-unproven | A replay is mistaken for a live car | SR-124 |
+| H-063 | S2 | mitigated-unproven | A threshold test claims a diagnosis or hides a broken reading | SR-125 |
 
 ## Entries
 
@@ -561,3 +568,66 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-117 (see REQUIREMENTS.md).
 - Residual risk: A car that gives no coding data yields no copy, and the message says so.
 - Open gap: Needs the independent review record before merge. The real car's mileage and coding blocks have not been read on a real car yet.
+
+### H-057 A logging profile smuggles in a write, a session, a routine or any other request that is not a plain read
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: A profile is data the owner can edit. If it could name a service, a frame or a hidden field, a text file would become a way to send a command to the car.
+- Cause paths: a field named service, frame, bytes or similar; a profile that builds a request from its numbers; a file that changes after it was loaded.
+- Controls: SR-120 (see REQUIREMENTS.md).
+- Residual risk: A profile can only name a module, one identifier to read, how to read the answer, and how often. The request is built by the app, the ceiling is asked again at run time.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-058 Logging floods the car's bus, starves the keep-alive, or runs while a job or an armed write holds the car
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: Asking too often, or asking while a job runs, could slow the car's modules or hide a job's own traffic.
+- Cause paths: a profile that asks for more than the budget; a car that answers slowly and is asked faster; a log started during a job, a scan or an armed link.
+- Controls: SR-121, SR-126 (see REQUIREMENTS.md).
+- Residual risk: Pace is fixed by the app and only ever slows. A log refuses while anything else holds the car.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-059 A recording is silently cut short, lost or rewritten
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: If a size limit, a crash or a full disk ended a recording without saying so, the owner would trust a test over data that is not all there.
+- Cause paths: a size limit that drops readings quietly; a torn last line taken for a whole one; an old recording deleted to make room.
+- Controls: SR-122, SR-126 (see REQUIREMENTS.md).
+- Residual risk: The file is append-only and chained, the end is marked, a limit stops the log with a warning, and nothing is deleted for the owner.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-060 A wrong unit or scale is shown for a reading
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A value shown in the wrong unit would mislead the owner about the car's state.
+- Cause paths: a unit typed freely in a profile; a recording whose stored value does not match its bytes.
+- Controls: SR-123 (see REQUIREMENTS.md).
+- Residual risk: Units come from a fixed list and the reader recomputes every value from its bytes.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-061 Readings out of time order make a chart or a test lie
+
+- Severity: S3. Status: mitigated-unproven.
+- What goes wrong: A clock that goes backwards would make a rate or a time-to-reach wrong.
+- Cause paths: a clock step; lines written out of order.
+- Controls: SR-122 (see REQUIREMENTS.md).
+- Residual risk: The writer refuses a step backwards and the reader flags one.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-062 A replay is mistaken for a live car
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: A recording shown like live values could lead the owner to think the car is doing that now.
+- Cause paths: the same look for live and replay; a built-in simulation shown without saying so.
+- Controls: SR-124 (see REQUIREMENTS.md).
+- Residual risk: Live and replay are different types with different banners, and simulated recordings say they are made up.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.
+
+### H-063 A threshold test claims a diagnosis or hides a broken reading
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: Words like faulty, or a pass over a missing reading, would tell the owner something the data does not show.
+- Cause paths: a result sentence that names a cause; a missing reading skipped in a pass; limits presented as facts.
+- Controls: SR-125 (see REQUIREMENTS.md).
+- Residual risk: Results are the measured numbers and the readings that broke the limit, end with a line that it is not a diagnosis, and unverified limits are marked as guesses.
+- Open gap: Needs the independent review record before merge. The built-in identifiers, layouts and limits are placeholders until read on a real car.

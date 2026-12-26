@@ -660,3 +660,17 @@ test("[SR-126] a log session is a note in the car history that points at its fil
   h.append("note", { text: "x", log: { file: "../x" } as never }, { mode: "practice", safety: SAFE });
   assert.equal(h.load().check.ok, false, "a pointer with a path in it is not a readable record");
 });
+
+test("[SR-120] a field the schema does not know is refused, at the top, in a signal, in a decode and in a check", () => {
+  const sig = (one().signals as Record<string, unknown>[])[0] as Record<string, unknown>;
+  const dec = sig.decode as Record<string, unknown>;
+  for (const bad of [
+    one({ colour: "red" }),
+    one({ signals: [{ ...sig, colour: 1 }] }),
+    one({ signals: [{ ...sig, decode: { ...dec, rounding: 2 } }] }),
+  ]) {
+    const r = checkProfile(bad);
+    assert.equal(r.ok, false);
+    assert.match(r.ok ? "" : r.why, /unknown field/);
+  }
+});

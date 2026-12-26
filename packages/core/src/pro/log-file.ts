@@ -15,8 +15,9 @@
  *    that does not match its bytes (a wrong unit or scale) is reported.
  */
 import { createHash } from "node:crypto";
-import { decodeValue } from "./log-profile.ts";
+import { LOG_LIMITS, checkProfile, decodeValue } from "./log-profile.ts";
 import type { Decode, LogProfile } from "./log-profile.ts";
+import { STOP_TEXT } from "./log-sched.ts";
 import type { Quality, RunResult, Sample, SignalPlan, StopWhy } from "./log-sched.ts";
 
 export const LOG_FORMAT = "opendiag.log/1";
@@ -180,7 +181,7 @@ export class LogWriter {
 
   /** A sample. Time never goes back: a sample that would be earlier than the last is refused as a defect. */
   add(s: Sample): "ok" | "cap" | "disk" {
-    if (!Number.isFinite(s.ms) || s.ms < this.lastMs) return "disk";
+    if (!Number.isFinite(s.ms) || Math.round(s.ms) < this.lastMs) return "disk";
     const r = this.put({ ms: Math.round(s.ms), s: s.sig, q: s.q, raw: s.raw, ...(s.v === undefined ? {} : { v: s.v }) });
     if (r === "ok") this.lastMs = Math.round(s.ms);
     return r;
@@ -234,6 +235,76 @@ export interface LogRead {
 
 export type ReadResult = { ok: true; log: LogRead } | { ok: false; why: string };
 
+const SOURCES: readonly string[] = ["car", "practice-car", "built-in-simulation"];
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isStr = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * A header read from a file is data, not a promise. Its shape is checked before anything uses it: the signals (position, address,
+ * identifier, layout and unit), the plan, and the checks and triggers, which go through the same profile check a profile file does.
+ * A file that fails is "not a recording this app can read", never a crash further on.
+ */
+export function checkHeader(h: unknown): { ok: true; header: LogHeader } | { ok: false; why: string } {
+  const no = (why: string) => ({ ok: false as const, why });
+  if (!isObj(h) || h.format !== LOG_FORMAT || h.kind !== "header") return no("not a header");
+  if (!isStr(h.session, 64) || !isStr(h.startedUtc, 40) || !isStr(h.car, 16) || !isStr(h.app, 40)) return no("header text");
+  if (!SOURCES.includes(h.source as string)) return no("header source");
+  const p = h.profile;
+  if (!isObj(p) || !isStr(p.id, 40) || !isStr(p.name, LOG_LIMITS.maxText) || !isNum(p.version) || !isStr(p.description, LOG_LIMITS.maxDescription) || !isStr(p.car, LOG_LIMITS.maxText)) return no("header profile");
+  if (p.status !== "unverified" && p.status !== "owner-verified") return no("header profile status");
+  if (!Array.isArray(h.signals) || h.signals.length < 1 || h.signals.length > LOG_LIMITS.maxSignals) return no("header signals");
+  if (!Array.isArray(h.plan) || h.plan.length !== h.signals.length) return no("header plan");
+  if (!(h.durationS === null || isNum(h.durationS))) return no("header duration");
+  if (!isObj(h.budget) || !isNum(h.budget.budgetHz) || !isNum(h.budget.minGapMs)) return no("header budget");
+  const plan: SignalPlan[] = [];
+  for (const [i, x] of h.plan.entries()) {
+    if (!isObj(x) || !isStr(x.id, 24) || !isStr(x.label, LOG_LIMITS.maxText) || !isNum(x.requestedHz) || !isNum(x.plannedHz) || (x.skipped !== undefined && !isStr(x.skipped, 300))) return no(`header plan ${i + 1}`);
+    plan.push({ id: x.id, label: x.label, requestedHz: x.requestedHz, plannedHz: x.plannedHz, ...(x.skipped !== undefined ? { skipped: x.skipped } : {}) });
+  }
+  // Signals, checks and triggers: the profile check, over what the header says the profile was.
+  const sigs: unknown[] = [];
+  for (const [i, x] of h.signals.entries()) {
+    if (!isObj(x) || x.idx !== i) return no(`header signal ${i + 1}`);
+    sigs.push({ id: x.id, label: x.label, module: x.module, did: x.did, decode: x.decode, hz: Math.min(5, Math.max(0.05, plan[i]?.requestedHz ?? 1)), basis: x.basis });
+  }
+  const r = checkProfile({ schema: 1, id: p.id, name: p.name, version: Math.min(10_000, Math.max(1, Math.round(p.version))), description: p.description, car: p.car, status: p.status, durationS: null, signals: sigs, triggers: h.triggers, checks: h.checks });
+  if (!r.ok) return no(r.why);
+  const header: LogHeader = {
+    format: LOG_FORMAT,
+    kind: "header",
+    session: h.session,
+    startedUtc: h.startedUtc,
+    car: h.car,
+    source: h.source as LogSource,
+    app: h.app,
+    profile: { id: r.profile.id, name: r.profile.name, version: r.profile.version, status: r.profile.status, description: r.profile.description, car: r.profile.car },
+    signals: r.profile.signals.map((s, idx) => ({ idx, id: s.id, label: s.label, module: s.module, did: s.did, decode: s.decode, basis: s.basis })),
+    plan,
+    budget: { budgetHz: h.budget.budgetHz, minGapMs: h.budget.minGapMs },
+    checks: r.profile.checks,
+    triggers: r.profile.triggers,
+    durationS: h.durationS,
+  };
+  return { ok: true, header };
+}
+
+/** A footer read from a file: its numbers and words are checked, and the words for the stop come from this app, not from the file. */
+function checkFooter(f: unknown): LogFooter | undefined {
+  if (!isObj(f) || f.kind !== "footer" || !isNum(f.rows) || !isStr(f.head, 32) || !isStr(f.endedUtc, 40) || !isNum(f.elapsedMs) || !isNum(f.slowedBy)) return undefined;
+  if (typeof f.stop !== "string" || !Object.hasOwn(STOP_TEXT, f.stop)) return undefined;
+  if (!Array.isArray(f.warnings) || f.warnings.length > 100 || f.warnings.some((w) => !isStr(w, 500))) return undefined;
+  if (!Array.isArray(f.stats) || f.stats.length > LOG_LIMITS.maxSignals) return undefined;
+  const stats: LogFooter["stats"] = [];
+  for (const x of f.stats) {
+    if (!isObj(x) || !isStr(x.id, 24) || !isStr(x.label, LOG_LIMITS.maxText) || !isNum(x.requestedHz) || !isNum(x.plannedHz) || !isNum(x.asked) || !isNum(x.ok) || !isNum(x.bad) || !isNum(x.achievedHz)) return undefined;
+    stats.push({ id: x.id, label: x.label, requestedHz: x.requestedHz, plannedHz: x.plannedHz, asked: x.asked, ok: x.ok, bad: x.bad, achievedHz: x.achievedHz, ...(isStr(x.skipped, 300) ? { skipped: x.skipped } : {}), ...(isStr(x.dropped, 300) ? { dropped: x.dropped } : {}) });
+  }
+  const stop = f.stop as StopWhy;
+  return { kind: "footer", rows: f.rows, head: f.head, endedUtc: f.endedUtc, stop, why: STOP_TEXT[stop], elapsedMs: f.elapsedMs, slowedBy: f.slowedBy, stats, warnings: [...(f.warnings as string[])] };
+}
+
+
 /** Reads and checks a session file. Never throws. Refuses a newer format, and a file that is too large. */
 export function readLog(text: string, o: { capBytes?: number } = {}): ReadResult {
   const cap = o.capBytes ?? LOG_CAP_BYTES;
@@ -244,9 +315,10 @@ export function readLog(text: string, o: { capBytes?: number } = {}): ReadResult
   let header: LogHeader;
   try {
     const h = JSON.parse(lines[0] as string) as Partial<LogHeader>;
-    if (typeof h.format === "string" && h.format !== LOG_FORMAT) return { ok: false, why: `This recording was made by a newer version (${String(h.format).slice(0, 40)}). Update OpenDiag Pro to open it.` };
-    if (h.format !== LOG_FORMAT || h.kind !== "header" || !Array.isArray(h.signals) || h.signals.length === 0 || typeof h.session !== "string" || !h.profile) return { ok: false, why: "That is not a recording this app can read." };
-    header = h as LogHeader;
+    if (typeof h?.format === "string" && h.format !== LOG_FORMAT) return { ok: false, why: `This recording was made by a newer version (${String(h.format).slice(0, 40)}). Update OpenDiag Pro to open it.` };
+    const c = checkHeader(h);
+    if (!c.ok) return { ok: false, why: "That is not a recording this app can read." };
+    header = c.header;
   } catch {
     return { ok: false, why: "That is not a recording this app can read." };
   }
@@ -280,7 +352,11 @@ export function readLog(text: string, o: { capBytes?: number } = {}): ReadResult
         state = "damaged";
         break;
       }
-      footer = o2 as unknown as LogFooter;
+      footer = checkFooter(o2);
+      if (!footer) {
+        problems.push("The end marker is not one this app can read. The readings above it are shown.");
+        state = "damaged";
+      }
       break;
     }
     const { h, ...rest } = o2;
@@ -345,12 +421,13 @@ export function peekLog(text: string): Peek | undefined {
   const nl = text.indexOf("\n");
   if (nl < 0) return undefined;
   try {
-    const header = JSON.parse(text.slice(0, nl)) as LogHeader;
-    if (header.format !== LOG_FORMAT || header.kind !== "header") return undefined;
+    const c = checkHeader(JSON.parse(text.slice(0, nl)));
+    if (!c.ok) return undefined;
+    const header = c.header;
     const tailStart = text.lastIndexOf("\n", text.length - 2);
     const last = text.slice(tailStart + 1).trim();
     let footer: LogFooter | undefined;
-    if (last.startsWith('{"kind":"footer"')) footer = JSON.parse(last) as LogFooter;
+    if (last.startsWith('{"kind":"footer"')) footer = checkFooter(JSON.parse(last));
     return { header, ...(footer ? { footer } : {}), bytes: Buffer.byteLength(text, "utf8") };
   } catch {
     return undefined;
@@ -361,8 +438,9 @@ export function peekLog(text: string): Peek | undefined {
 
 const csvCell = (v: string | number): string => {
   let s = String(v);
-  // A cell that starts like a formula would run in a spreadsheet. A leading quote keeps it text.
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // A cell of text that starts like a formula would run in a spreadsheet. A leading quote keeps it text.
+  // A number is not text: a reading of -12.5 stays a number, and it can never be anything but digits, a sign, a point and an exponent.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -419,7 +497,7 @@ export function pointerOf(name: string, header: LogHeader, footer: LogFooter): L
 export const isLogPointer = (v: unknown): v is LogPointer => {
   if (typeof v !== "object" || v === null) return false;
   const p = v as Record<string, unknown>;
-  return typeof p.file === "string" && /^[\w.-]+$/.test(p.file) && typeof p.head === "string" && typeof p.rows === "number" && typeof p.profile === "string" && typeof p.profileName === "string" && typeof p.durationMs === "number" && typeof p.stop === "string";
+  return typeof p.file === "string" && /^log-[\w.-]+\.odlog$/.test(p.file) && !p.file.includes("..") && typeof p.head === "string" && typeof p.rows === "number" && typeof p.profile === "string" && typeof p.profileName === "string" && typeof p.durationMs === "number" && typeof p.stop === "string";
 };
 
 /** The words for a duration, for the timeline and the screens. */

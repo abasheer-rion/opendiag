@@ -19,6 +19,8 @@ import { IpcRejected } from "./contract.ts";
 export interface FileDialogs {
   pickSave(suggestedName: string): Promise<string | undefined>;
   pickOpen(): Promise<string | undefined>;
+  /** The save dialog for a spreadsheet file of one sensor recording. */
+  pickSaveCsv?(suggestedName: string): Promise<string | undefined>;
 }
 
 export interface BlockTarget {

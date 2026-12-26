@@ -9,6 +9,7 @@ import type { CodingViewReply } from "./expert/coding-rules.ts";
 import type { Rule, RulesReply } from "./expert/rules-rules.ts";
 import type { CheckTile, ClearPlan, ClearRun, CompareReply, FaultRow, HistoryCheck, HistoryView, JobReport, ProAdapter, ProFeature, SrsHistoryItem, SrsLabel, SrsLamp, SrsReply } from "../../../core/src/pro/index.ts";
 import type { SrsCaseId } from "../../../core/src/pro/srs-sim.ts";
+import type { LogExportReply, LogListView, LogLiveView, LogProfilesView, LogReplayView } from "./log-rules.ts";
 
 export type { CompareReply, HistoryCheck, HistoryView, SrsHistoryItem, SrsReply };
 
@@ -228,6 +229,20 @@ export interface ProApi {
   backupPreview(a: { passphrase: string }): Promise<PreviewReply>;
   /** Restores the saved copies from a backup file into the vault. Never writes to a car. */
   backupImport(a: { passphrase: string; history?: boolean; confirm: true }): Promise<ImportReply>;
+  /** Look only: the built-in logging profiles and the owner's own, each checked. */
+  logProfiles(): Promise<LogProfilesView>;
+  /** Starts one profile. Each request is a read of one data identifier, and nothing else. Refused while a job, a scan or another read holds the car. */
+  logStart(a: { profile: string; durationS?: number | null }): Promise<LogLiveView>;
+  /** Ends the running log at its next request. */
+  logStop(): Promise<{ stopping: boolean }>;
+  /** Look only: the live values and chart of the log that is running or just ended. */
+  logLive(): Promise<LogLiveView>;
+  /** Look only: the recordings on this computer and the built-in simulated ones. */
+  logList(): Promise<LogListView>;
+  /** Look only: opens a recording as a replay, with its threshold tests. Limits may be edited. */
+  logOpen(a: { file?: string; builtin?: string; limits?: Record<string, Record<string, number>> }): Promise<LogReplayView>;
+  /** Saves one recording as a spreadsheet file the owner places. */
+  logExport(a: { file?: string; builtin?: string }): Promise<LogExportReply>;
 }
 
 export type UpdateReply =
@@ -248,6 +263,7 @@ const CHANNEL: Record<keyof ProApi, string> = {
   updateCheck: "pro:update-check", updateOpen: "pro:update-open",
   historyStatus: "pro:history-status", historyView: "pro:history-view", historyCompare: "pro:history-compare", historyScan: "pro:history-scan", historyPrune: "pro:history-prune",
   backupList: "pro:backup-list", backupNow: "pro:backup-now", backupExport: "pro:backup-export", backupPreview: "pro:backup-preview", backupImport: "pro:backup-import",
+  logProfiles: "pro:log-profiles", logStart: "pro:log-start", logStop: "pro:log-stop", logLive: "pro:log-live", logList: "pro:log-list", logOpen: "pro:log-open", logExport: "pro:log-export",
 };
 
 async function viaHelper(channel: string, args: unknown): Promise<unknown> {

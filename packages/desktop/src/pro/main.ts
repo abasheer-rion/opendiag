@@ -118,6 +118,12 @@ void app.whenReady().then(() => {
       const r = await (win ? dialog.showSaveDialog(win, { title: "Save the backup file", defaultPath: join(app.getPath("documents"), suggestedName), filters: [{ name: "OpenDiag backup", extensions: ["odbk"] }], properties: ["createDirectory", "showOverwriteConfirmation"] }) : dialog.showSaveDialog({ title: "Save the backup file", defaultPath: join(app.getPath("documents"), suggestedName), filters: [{ name: "OpenDiag backup", extensions: ["odbk"] }], properties: ["createDirectory", "showOverwriteConfirmation"] }));
       return r.canceled ? undefined : r.filePath;
     },
+    pickSaveCsv: async (suggestedName: string): Promise<string | undefined> => {
+      const win = BrowserWindow.getFocusedWindow() ?? undefined;
+      const o = { title: "Save the recording as a spreadsheet file", defaultPath: join(app.getPath("documents"), suggestedName), filters: [{ name: "Spreadsheet file", extensions: ["csv"] }], properties: ["createDirectory" as const, "showOverwriteConfirmation" as const] };
+      const r = await (win ? dialog.showSaveDialog(win, o) : dialog.showSaveDialog(o));
+      return r.canceled ? undefined : r.filePath;
+    },
     pickOpen: async (): Promise<string | undefined> => {
       const win = BrowserWindow.getFocusedWindow() ?? undefined;
       const o = { title: "Open a backup file", defaultPath: app.getPath("documents"), filters: [{ name: "OpenDiag backup", extensions: ["odbk"] }], properties: ["openFile" as const] };

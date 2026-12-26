@@ -195,6 +195,13 @@ export async function runLog(profile: LogProfile, deps: SchedDeps, o: SchedOptio
       await deps.sleep(Math.min(wait, SLEEP_SLICE_MS));
       continue;
     }
+    // Asked again before every request: a read-skip rule the owner saves while the log runs, or a module that is no longer allowed, takes effect now.
+    const no = deps.allow?.(s.def);
+    if (no) {
+      s.dropped = `Not asked any more: ${no}.`;
+      mark(Math.max(rel(), lastMs), `${s.def.label}: ${s.dropped}`);
+      continue;
+    }
     const startMs = Math.max(rel(), lastMs);
     lastStart = startMs;
     lastMs = startMs;

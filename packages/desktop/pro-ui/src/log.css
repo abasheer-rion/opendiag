@@ -1,0 +1,29 @@
+/* The Logging screens. Tokens only: green is ok, yellow is warn, red is alert. Nothing here moves. */
+.lg-banner { margin: 0; display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-2); }
+.lg-banner svg { flex: none; margin-top: 3px; }
+.lg-banner.live { border-color: var(--ok); color: var(--ok); }
+.lg-banner.replay { border-color: var(--info); color: var(--text); background: var(--canvas); border-style: dashed; }
+.lg-banner.warn { border-color: var(--warn); color: var(--warn); }
+.lg-banner.alert { border-color: var(--alert); color: var(--alert); }
+.lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
+.lg-value { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.lg-value.gap { border-color: var(--warn); }
+.lg-value-head { display: flex; gap: var(--space-2); align-items: center; color: var(--text-2); }
+.lg-value-big { font-size: 1.5rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.lg-value-big.none { color: var(--muted); font-size: 1rem; }
+.lg-sub { margin: 0; color: var(--muted); font-size: 0.8125rem; }
+.lg-row { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+.lg-row:first-child { border-top: 0; }
+.lg-row button.lg-open { all: unset; cursor: pointer; display: grid; gap: 2px; }
+.lg-row button.lg-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lg-form { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+.lg-check { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+.lg-check:first-child { border-top: 0; }
+.lg-check-head { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.lg-limits { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+.lg-broke { margin: 0; padding-left: var(--space-5); color: var(--text-2); }
+.lg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); color: var(--text-2); }
+.lg-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.lg-table th, .lg-table td { text-align: left; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.lg-table th { color: var(--muted); font-weight: 500; border-top: 0; }
+.lg-pad { padding: var(--space-3) var(--space-4); margin: 0; }

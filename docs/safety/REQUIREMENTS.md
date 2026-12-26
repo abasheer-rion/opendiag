@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 107 requirements.
-- tested: 88
+- 114 requirements.
+- tested: 95
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1181,3 +1181,109 @@ The app shall: The history shall show each code's first and last sighting, wheth
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: a code the clear plan listed is kept in the record even when the look just before the clear could not read that module`
   - `packages/sim/test/clear-sweep-lead.test.ts::[SR-119] review: the clear sweeps count from the clear's own first request`
   - `packages/core/test/pro-history-review.test.ts::[SR-119] review: the clear's line on the screen says which codes came from the clear plan`
+
+### SR-120 (logging, tested)
+
+The app shall: A logging profile shall be data that can name only a module, one data identifier to read, how to turn the answer into a number from a fixed list of units, and a pace. Any field that could carry a service, a frame, bytes, a routine, a write or a session is refused by name, at load and again at run, and the only request a profile leads to is a read of one identifier that the ceiling accepts.
+
+- Controls hazards: H-057
+- Code: `packages/core/src/pro/log-profile.ts`, `packages/core/src/pro/log-builtin.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-120] every built-in profile is valid, marked unverified, and its guesses say so`
+  - `packages/core/test/pro-logging.test.ts::[SR-120] a profile cannot name a write, a routine, a session or any service: each is refused by name`
+  - `packages/core/test/pro-logging.test.ts::[SR-120] the only request a profile leads to is a 0x22 read, and the ceiling is asked again at run time`
+  - `packages/core/test/pro-logging.test.ts::[SR-120] schema fuzz: random garbage is refused or accepted whole, never half, and never throws`
+  - `packages/core/test/pro-logging.test.ts::[SR-120] a profile file: size cap, bad JSON, prototype keys, the my- prefix, built-in ids and duplicates`
+  - `packages/core/test/pro-logging.test.ts::[SR-120] a profile that reaches the scheduler is checked again, and one that names a bad frame is not asked`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-120] the owner's own profile file is checked: a good one runs, one that tries to name a write is refused with the reason`
+  - `packages/core/test/pro-logging.test.ts::[SR-120] a field the schema does not know is refused, at the top, in a signal, in a decode and in a check`
+
+### SR-121 (logging, tested)
+
+The app shall: The logging scheduler shall keep one request in flight, never ask faster than the budget or the minimum gap, only ever slow down, stop after repeated silence, refusal or busy answers, say the rate it really got, refuse while a job, scan, other read or armed link holds the car, and skip a signal the session would not read.
+
+- Controls hazards: H-058
+- Code: `packages/core/src/pro/log-sched.ts`, `packages/desktop/src/pro/logging.ts`, `packages/desktop/src/pro/session.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-121] the plan: a profile asking for more than the budget is slowed to fit, and a skipped signal is said`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] budget property: over many random profiles and answer patterns, one request at a time, never closer than the gap, never over the budget`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] real rate: the report gives the rate that was got, which is below the plan when the car is slow`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] three silent requests in a row stop it, two slow it, and nothing is made up`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] a signal refused three times in a row is dropped with a marker, and all refused stops the log`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] it yields: a job, the owner or a full file stops it between two requests, and a link that throws ends it`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] a trigger writes a marker once per crossing and sends nothing`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] a signal the session refuses (protected module on a real car) is not asked`
+  - `packages/core/test/pro-logging.test.ts::[SR-121] replies that get slower and slower slow the whole log down, and it never speeds up again`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-121] the logging pace is never below the data browser's own minimum gap`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-121] the owner's stop ends a log at its next request and the recording says it was stopped by the owner`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-121] a real car refuses the brake computer: the wheel speed profile asks for nothing and says why`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-121] a log is refused while a job, a scan, a read or an armed link holds the car, and a job that starts ends it`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-121] a car that goes silent ends the log in three requests, shows no old value as new, and the owner is told`
+
+### SR-122 (logging, tested)
+
+The app shall: A recording shall be append-only and chained, end with a footer, be read back with a torn tail marked interrupted, stop with a written warning at its size limit, refuse new sessions when the folder is full and delete nothing, refuse time going backwards, export as a spreadsheet only where the owner picks, and never contain the car's number.
+
+- Controls hazards: H-059, H-061
+- Code: `packages/core/src/pro/log-file.ts`, `packages/desktop/src/pro/log-disk.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-122] a session round-trips: header, readings, markers and footer, and the hash chain checks`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] crash mid-write: a torn last line is ignored and says so; a file with no footer is interrupted, not damaged`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] changed, dropped, reordered or edited lines break the chain from that line on`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] timestamps going backwards are refused by the writer and flagged by the reader`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] size limit: at the cap it stops, says so in the footer, and keeps everything it wrote`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] a disk that fails ends the write with a reason and a file that still reads; an unwritable folder says so`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] a newer format is refused, and an empty or foreign file says it is not a recording`
+  - `packages/core/test/pro-logging.test.ts::[SR-122] CSV: one row per reading, the unit and quality in columns, no value for a missing answer, formulas defanged`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-122] a recording saved as a spreadsheet file goes where the owner picks, never inside the app's folders, and never over a file`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-122] the size limit stops a log with a warning in the recording and the history, and the file is never cut short silently`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-122] a full recordings folder refuses a new log with a message, deletes nothing, and releases the car`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-122] a disk that fails mid-log ends it with a reason, and the car is released`
+
+### SR-123 (logging, tested)
+
+The app shall: Every reading shall carry the unit from the profile's fixed list, and the reader shall recompute each value from its raw bytes so a wrong scale or unit is reported as damage.
+
+- Controls hazards: H-060
+- Code: `packages/core/src/pro/log-profile.ts`, `packages/core/src/pro/log-file.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-123] decode: scale, offset, signedness and byte order, with the unit from the profile`
+  - `packages/core/test/pro-logging.test.ts::[SR-123] a value that does not match its bytes (a wrong scale or unit) is caught when the file is read`
+
+### SR-124 (logging, tested)
+
+The app shall: A replay shall be labelled as a replay and never as live in every view, a built-in simulated recording shall say it was made up by the app, and a live view shall never carry the replay label.
+
+- Controls hazards: H-062
+- Code: `packages/core/src/pro/log-sim.ts`, `packages/desktop/src/pro/logging.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-124] built-in simulated recordings are read through the real reader, say what they are, and drive the checks as intended`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-124] on the practice car a log runs, sends only reads, saves a recording, and files it in the car history`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-124] a replay says it is a replay everywhere, and a live view never says so; built-in recordings are labelled as made up`
+
+### SR-125 (logging, tested)
+
+The app shall: A threshold test shall give pass, warn, fail or no-data with the exact numbers and the readings that broke it, never claim a diagnosis, mark default limits as guesses for an unverified profile, fail on a broken reading, and take edited limits only as bounded numbers for checks that exist.
+
+- Controls hazards: H-063
+- Code: `packages/core/src/pro/log-checks.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-125] within: pass, warn near the limit, fail with the exact numbers and which readings broke it`
+  - `packages/core/test/pro-logging.test.ts::[SR-125] within edge cases: exactly at the limit passes, too little time is no-data (but a broken reading still fails), the condition is honoured`
+  - `packages/core/test/pro-logging.test.ts::[SR-125] a checked profile marks guesses; an owner-verified profile does not`
+  - `packages/core/test/pro-logging.test.ts::[SR-125] reaches: pass with the time, fail when late, fail when never, no-data when the recording is too short`
+  - `packages/core/test/pro-logging.test.ts::[SR-125] spread: the readings differ by at most N, with the pair that broke it named`
+  - `packages/core/test/pro-logging.test.ts::[SR-125] edited limits are numbers, in range, and only for checks the recording has`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-125] edited limits in the screen are numbers or a plain refusal, and an empty field is not an edit`
+
+### SR-126 (logging, tested)
+
+The app shall: A log session shall be filed in the car history as a note with a pointer to its file and not its readings, old apps shall still read it as a note, and the logging channels shall be look-only or read, listed, named plainly and unable to arm anything.
+
+- Controls hazards: H-058, H-059
+- Code: `packages/core/src/pro/history-store.ts`, `packages/core/src/pro/history-view.ts`, `packages/desktop/src/pro/contract.ts`, `packages/desktop/src/pro/handlers.ts`
+- Tests: 
+  - `packages/core/test/pro-logging.test.ts::[SR-126] a log session is a note in the car history that points at its file, and shows as its own kind of event`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-126] the logging channels are on the fixed list, named plainly, and take only what they should`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-126] a log folder on disk is private, only appended to, and a half-made file never has the final name`
+  - `packages/desktop/test/pro-logging.test.ts::[SR-126] the car history keeps a pointer to the file, not the readings`

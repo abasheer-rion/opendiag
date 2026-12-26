@@ -90,6 +90,14 @@ const holds = (c: Condition | undefined, all: Map<string, Pt[]>, ms: number): bo
   return (c.min === undefined || p.v >= c.min) && (c.max === undefined || p.v <= c.max);
 };
 
+/** How many readings of these signals were marked outside the usual range. They are left out of every check, so a "pass" has to say so. */
+function oddCount(log: LogRead, ids: readonly string[]): number {
+  let n = 0;
+  for (const s of log.samples) if (s.q === "implausible" && ids.includes(log.header.signals[s.sig]?.id ?? "")) n++;
+  return n;
+}
+const oddNote = (n: number): string => `${n} reading${n === 1 ? "" : "s"} outside the usual range ${n === 1 ? "was" : "were"} left out of this check, so look at them before trusting it.`;
+
 const unitOf = (log: LogRead, id: string): string => log.header.signals.find((s) => s.id === id)?.decode.unit ?? "";
 const labelOf = (log: LogRead, id: string): string => log.header.signals.find((s) => s.id === id)?.label ?? id;
 
@@ -149,11 +157,13 @@ function within(log: LogRead, c: Extract<CheckDef, { kind: "within" }>, all: Map
   if (inS < forS) {
     return { ...base, verdict: "no-data", measured: `Only ${fmt(inS)} s of the condition was recorded (${pts.length} readings), and the check needs ${forS} s. Nothing was outside the limit in what was recorded. ${NOTE}` };
   }
+  const odd = oddCount(log, [c.signal]);
   const margin = c.warnMargin ?? 0;
   const near = margin > 0 && ((min !== undefined && (st.low as number) < min + margin) || (max !== undefined && (st.high as number) > max - margin));
   if (near) {
     return { ...base, verdict: "warn", measured: `${label} stayed ${limitText(min, max, unit)} over ${fmt(inS)} s, but came within ${fmt(margin)} ${unit} of the limit (lowest ${fmt(st.low as number)}, highest ${fmt(st.high as number)} ${unit}). ${NOTE}` };
   }
+  if (odd > 0) return { ...base, verdict: "warn", measured: `${label} stayed ${limitText(min, max, unit)} over ${fmt(inS)} s in the readings that were used (lowest ${fmt(st.low as number)}, highest ${fmt(st.high as number)} ${unit}). ${oddNote(odd)} ${NOTE}` };
   return { ...base, verdict: "pass", measured: `${label} stayed ${limitText(min, max, unit)} over ${fmt(inS)} s (lowest ${fmt(st.low as number)}, highest ${fmt(st.high as number)} ${unit}, ${pts.length} readings). ${NOTE}` };
 }
 
@@ -203,7 +213,8 @@ function spread(log: LogRead, c: Extract<CheckDef, { kind: "spread" }>, all: Map
   }
   const spans = rows.map((r) => r.spread);
   const inS = rows.length > 1 ? ((rows[rows.length - 1] as { ms: number }).ms - (rows[0] as { ms: number }).ms) / 1000 : 0;
-  const numbers = { ...(spans.length ? { low: Math.min(...spans), high: Math.max(...spans), mean: Math.round((spans.reduce((a, b) => a + b, 0) / spans.length) * 1000) / 1000 } : {}), samples: rows.length, seconds: Math.round(inS * 10) / 10, unit };
+  // Plain loops, not Math.min(...spans): a long recording has more comparisons than a function call can take as arguments.
+  const numbers = { ...(spans.length ? { low: spans.reduce((a, b) => (b < a ? b : a), Infinity), high: spans.reduce((a, b) => (b > a ? b : a), -Infinity), mean: Math.round((spans.reduce((a, b) => a + b, 0) / spans.length) * 1000) / 1000 } : {}), samples: rows.length, seconds: Math.round(inS * 10) / 10, unit };
   const broken = rows.filter((r) => r.spread > maxSpread);
   const base = { id: c.id, name: c.name, limit, numbers, broke: broken.slice(0, BROKE_SHOWN).map((r) => ({ t: Math.round(r.ms / 100) / 10, value: Math.round(r.spread * 1000) / 1000, note: r.note })), brokeCount: broken.length, limitsAreGuesses: guess };
   if (broken.length > 0) {
@@ -211,7 +222,9 @@ function spread(log: LogRead, c: Extract<CheckDef, { kind: "spread" }>, all: Map
     return { ...base, verdict: "fail", measured: `The readings differed by up to ${fmt(worst.spread)} ${unit} (limit ${fmt(maxSpread)} ${unit}) at ${clock(worst.ms / 1000)}: ${worst.note}. ${broken.length} of ${rows.length} comparisons were over the limit. ${NOTE}` };
   }
   if (rows.length === 0) return { ...base, verdict: "no-data", measured: `There were no moments when every one of the readings was fresh${c.when ? " and the condition held" : ""}, so nothing could be compared. ${NOTE}` };
-  const worst = Math.max(...spans);
+  const worst = spans.reduce((a, b) => (b > a ? b : a), -Infinity);
+  const odd = oddCount(log, c.signals);
+  if (odd > 0) return { ...base, verdict: "warn", measured: `The readings differed by at most ${fmt(worst)} ${unit} (limit ${fmt(maxSpread)} ${unit}) over ${rows.length} comparisons. ${oddNote(odd)} ${NOTE}` };
   if (worst > maxSpread * 0.8) return { ...base, verdict: "warn", measured: `The readings differed by at most ${fmt(worst)} ${unit}, close to the limit of ${fmt(maxSpread)} ${unit}, over ${rows.length} comparisons. ${NOTE}` };
   return { ...base, verdict: "pass", measured: `The readings differed by at most ${fmt(worst)} ${unit} (limit ${fmt(maxSpread)} ${unit}) over ${rows.length} comparisons. ${NOTE}` };
 }

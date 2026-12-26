@@ -25,6 +25,8 @@ export const LOG_LIMITS = Object.freeze({
   maxDurationS: 3600,
   maxByte: 15,
   maxDepth: 6,
+  /** Smallest scale (either sign). Readings are kept to 6 decimals, so anything smaller would silently read as 0. */
+  minScale: 1e-5,
 });
 
 /** The most requests per second one log may make, in all. A start value: a real car has not measured it. */
@@ -161,6 +163,8 @@ function parseDecode(v: unknown, at: string): { d: Decode } | { why: string } {
   const e2 = num(v.scale, `${at}: scale`, -1e9, 1e9);
   if (e2) return { why: e2 };
   if (v.scale === 0) return { why: `${at}: scale cannot be zero` };
+  // Values are kept to 6 decimals. A scale smaller than that would turn every reading into 0 without saying so.
+  if (Math.abs(v.scale as number) < LOG_LIMITS.minScale) return { why: `${at}: scale must be at least ${LOG_LIMITS.minScale} either way, or every reading would round to 0` };
   const e3 = num(v.offset, `${at}: offset`, -1e9, 1e9);
   if (e3) return { why: e3 };
   if (!(LOG_UNITS as readonly unknown[]).includes(v.unit)) return { why: `${at}: unit must be one of ${LOG_UNITS.join(" ")}` };

@@ -38,6 +38,8 @@ const HEALTHY = (sig: string, t: number, n: () => number): number => {
     case "trim-long": return 1.5 + n() * 0.4;
     case "lambda": return 1 + n() * 0.02;
     case "throttle": return 4 + n() * 0.5;
+    case "boost": return 101 + n() * 0.6;
+    case "rail": return 48 + n() * 1.2;
     default: return 0;
   }
 };
@@ -149,4 +151,31 @@ export function simRecording(id: string): LogRead | undefined {
     cache.set(id, r);
   }
   return r;
+}
+
+/**
+ * What the practice car answers when a built-in profile asks it. Every identifier of every built-in profile gets a steady idle
+ * value with a little movement that depends on the clock, so a log of the practice car draws a living chart. Made up.
+ * The answers are getters, so the value is worked out at the moment of the request.
+ */
+export function simLogDids(clock: () => number): Map<number, PropertyDescriptorMap> {
+  const out = new Map<number, PropertyDescriptorMap>();
+  for (const p of BUILTIN_PROFILES) {
+    for (const s of p.signals) {
+      const table = out.get(s.module) ?? {};
+      if (table[s.did]) continue;
+      table[s.did] = {
+        enumerable: true,
+        configurable: true,
+        get: () => {
+          const t = clock() / 1000;
+          // A small steady wobble from the time, never from a random source, so a test can predict it.
+          const n = () => Math.sin(t * 1.7 + s.did) * 0.5;
+          return encode(s.decode, HEALTHY(s.id, t, n));
+        },
+      };
+      out.set(s.module, table);
+    }
+  }
+  return out;
 }
