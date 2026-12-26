@@ -5,6 +5,7 @@
  * checks the frame against that list, and the hard ceiling under the link refuses everything that could change a car. Every argument is checked here.
  * No electron import, so the tests run on plain Node.
  */
+import { MAX_REPORT_NOTES, cleanNotes } from "../../../core/src/car-report.ts";
 import { FEATURES, packFor } from "../../../core/src/pro/features.ts";
 import { SRS_LABELS } from "../../../core/src/pro/srs.ts";
 import type { SrsLabel, SrsLamp } from "../../../core/src/pro/srs.ts";
@@ -93,6 +94,8 @@ export const PRO_CHANNELS = {
   historyScan: "pro:history-scan",
   /** File dialog: exports the history to a file the owner picks, reads it back, then moves the older history aside. Deletes nothing. No frame to the car. */
   historyPrune: "pro:history-prune",
+  /** File dialog: writes the printable car report of the newest finished scan, as one web page, to a place the owner picks. Reads this computer's files only. No frame to the car. */
+  historyReport: "pro:history-report",
   /** Look only: which cars have saved copies here. Reads this computer's files only. */
   backupList: "pro:backup-list",
   /** Reads the coding blocks of the car with the read-only link, twice, and saves a verified copy. Frames are reads only. */
@@ -496,6 +499,15 @@ export function parseBackupImport(v: unknown): { passphrase: string; history: bo
   if (o.confirm !== true) throw new IpcRejected("backup-import: needs an explicit yes");
   if (o.history !== undefined && typeof o.history !== "boolean") throw new IpcRejected("backup-import: history must be true or false");
   return { passphrase: pass(o.passphrase, "passphrase"), history: o.history === true };
+}
+
+/** The owner's own notes for the printed report. Plain text, capped. They are never read from the car and never sent anywhere. */
+export function parseHistoryReport(v: unknown): { notes: string } {
+  const o = plain(v, "history-report");
+  only(o, ["notes"], "history-report");
+  if (o.notes === undefined) return { notes: "" };
+  if (typeof o.notes !== "string" || o.notes.length > MAX_REPORT_NOTES) throw new IpcRejected(`history-report: the notes must be text, at most ${MAX_REPORT_NOTES} characters`);
+  return { notes: cleanNotes(o.notes) };
 }
 
 export function parseHistoryPrune(v: unknown): { keepLast: number; passphrase: string; again: string } {

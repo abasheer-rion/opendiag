@@ -1,4 +1,4 @@
-import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseBackupExport, parseBackupImport, parseBackupPreview, parseFindAdapters, parseHistoryCompare, parseHistoryPrune, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
+import { PRO_CHANNELS, IpcRejected, isProChannel, noArgs, parseAssistAnswer, parseAssistStart, parseClearPlan, parseClearRun, parseCodingApply, parseCodingPlan, parseCodingUndo, parseCodingView, parseConnect, parseFaultRecord, parseFaultsArgs, parseBackupExport, parseBackupImport, parseBackupPreview, parseFindAdapters, parseHistoryCompare, parseHistoryPrune, parseHistoryReport, parseLeaveStopped, parseLogRead, parseLookFrame, parseProfile, parseProfileDrop, parseRealCar, parseRulesSave, parseSim, parseSrsRead, parseValueProbe, parseValueRead } from "./contract.ts";
 import type { ProSession } from "./session.ts";
 import { assistFor } from "./assist-run.ts";
 import { STAGE_MESSAGE, WritesNotEnabled } from "../../../core/src/pro/index.ts";
@@ -138,6 +138,8 @@ export function createProDispatcher(s: ProSession): ProDispatcher {
         case PRO_CHANNELS.historyScan:
           noArgs(args, "history-scan");
           return s.historyScan();
+        case PRO_CHANNELS.historyReport:
+          return s.historyReport(parseHistoryReport(args));
         case PRO_CHANNELS.historyPrune:
           return s.historyPrune(parseHistoryPrune(args));
         case PRO_CHANNELS.backupList:

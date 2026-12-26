@@ -2,6 +2,9 @@
 export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
+  { date: "26 December 2026", notes: [
+    "A printable car report. After a finished scan, press Save the car report (in Pro under Car history, and on the website on a finished scan) to save one web page you can print or save as a PDF. It shows the car and its VIN, the date of the scan, the modules that answered, every code worst first with emissions codes included, and the mileage only if the car gave one, with where it came from. It says it is a read-only scan, leaves a box for your own notes, and makes no request to anything. Not yet tried on a real car.",
+  ] },
   { date: "25 December 2026", notes: [
     "Download OpenDiag Pro 0.1.0-beta.2 for Apple silicon. It adds History (a record of each car's scans, codes and reported mileage) and Backup (one file of your saved copies, locked with your passphrase), plus a mechanic guide on the website, in the Library under How to (it is not inside the Mac app). Still an unsigned beta that has not been tried on a real car. beta.1 stays on the download page as the previous version.",
     "Pro keeps a history of each car: every scan with its codes and the mileage the car reported, when a code was cleared and when it came back, and who last coded each module. A drop in mileage shows as a red notice. A new Backup file page seals your saved copies into one file locked with your passphrase. A real car gets a read-only backup when it connects. Not yet tried on a real car.",

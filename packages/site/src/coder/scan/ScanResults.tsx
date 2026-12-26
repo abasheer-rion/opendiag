@@ -1,9 +1,12 @@
 // One scan, shown in full. Every value is what the car sent; what it did not send says so.
+import { useState } from "react";
 import { Badge, Button, Panel, toast, Bubble } from "@opendiag/ui";
+import { MAX_REPORT_NOTES, carReportFileName } from "../../../../core/src/car-report.ts";
 import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
 import type { FaultRecords, ModuleFault, ModuleRead, ScanRecord } from "../car/scan.ts";
 import { download } from "../../lib/download.ts";
 import { usePrefs } from "../settings/prefs.ts";
+import { canReport, carReportPage } from "../report/car-report.ts";
 import {
   count, engineText, exactCode, faultText, meaning, moduleCodes, moduleText, MODULES_NOTE, NO_HELP, NOT_REPORTED,
   odometerText, OUTCOME, readingText, scanDate, scanText, type CodeText,
@@ -153,6 +156,11 @@ export function ScanResults({ record }: { record: ScanRecord }) {
   const { units } = usePrefs();
   const table = useCodeText();
   const name = `${record.simulated ? "simulated-" : ""}scan-${record.started.slice(0, 10)}`;
+  const [notes, setNotes] = useState("");
+  const saveReport = () => {
+    const made = new Date().toISOString();
+    download(carReportFileName(made), carReportPage(record, table, { made, notes }), "text/html");
+  };
   return (
     <div className="coder-stack">
       <Panel title={`Scan of ${scanDate(record)}`} actions={record.simulated ? <SimulatedBadge /> : undefined}>
@@ -172,6 +180,20 @@ export function ScanResults({ record }: { record: ScanRecord }) {
           <Button size="sm" icon="download" onClick={() => download(`${name}.json`, JSON.stringify(record, null, 2), "application/json")}>Data (JSON)</Button>
         </div>
       </Panel>
+      {canReport(record) ? (
+        <Panel title="Car report">
+          <p>One printable page of this scan: the car, date, modules found, codes worst first and the mileage if the car gave it. It is a read-only record and lists only what this scan read. Open the file in your browser and print it, or choose Save as PDF.</p>
+          <label className="coder-notes">
+            <span className="ui-label">Notes for the report. You type these. They are not read from the car.</span>
+            <textarea className="ui-input" rows={4} maxLength={MAX_REPORT_NOTES} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
+          <div className="coder-links">
+            <Button size="sm" icon="download" onClick={saveReport}>Save the car report</Button>
+          </div>
+        </Panel>
+      ) : (
+        <Panel title="Car report"><p>This scan did not finish, so there is no report for it. Scan again to make one.</p></Panel>
+      )}
       <div className="coder-list">
         <Engine record={record} table={table} />
         {record.modules.list.map((m) => <Module key={m.address} m={m} table={table} />)}

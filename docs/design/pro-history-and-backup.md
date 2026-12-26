@@ -109,7 +109,7 @@ Ten new channels, all in `docs/safety/channels.json`:
 
 - read: `pro:history-scan`, `pro:backup-now` (read-only link, look gate)
 - look-only: `pro:history-status`, `pro:history-view`, `pro:history-compare`, `pro:backup-list`
-- file-dialog: `pro:history-prune`, `pro:backup-export`, `pro:backup-preview`
+- file-dialog: `pro:history-prune`, `pro:backup-export`, `pro:backup-preview`, and later `pro:history-report` ([car report](car-report.md))
 - write-local: `pro:backup-import`
 
 None takes a path, a frame or a mileage. The safety gate checks that none of their session methods reaches arming code.
@@ -134,7 +134,7 @@ Not protected, and said plainly:
 
 ## Open items
 
-Listed with severity in `docs/research/history-backup-domain-review.md`: the mileage source for an F30, a label on the backup file, a printable report in the app, and the strength of the key settings.
+Listed with severity in `docs/research/history-backup-domain-review.md`: the mileage source for an F30, a label on the backup file, and the strength of the key settings. The printable report is done: [car report](car-report.md).
 
 ## Tests and checks
 

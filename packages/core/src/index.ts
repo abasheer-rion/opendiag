@@ -43,6 +43,7 @@ export * from "./module-names.ts";
 export * from "./vehicle-order.ts";
 export * from "./ble.ts";
 export * from "./report.ts";
+export * from "./car-report.ts";
 export * from "./recording.ts";
 export * from "./sensors.ts";
 export * from "./battery.ts";

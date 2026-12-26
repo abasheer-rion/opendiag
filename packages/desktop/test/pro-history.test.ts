@@ -295,7 +295,7 @@ test("[SR-113] a history file changed on disk is reported, the screen says so, a
 });
 
 test("[SR-118] the new channels are on the fixed list, none takes a raw request, and every one is in the reviewed channel file", () => {
-  const names = ["history-status", "history-view", "history-compare", "history-scan", "history-prune", "backup-list", "backup-now", "backup-export", "backup-preview", "backup-import"].map((n) => `pro:${n}`);
+  const names = ["history-status", "history-view", "history-compare", "history-scan", "history-prune", "history-report", "backup-list", "backup-now", "backup-export", "backup-preview", "backup-import"].map((n) => `pro:${n}`);
   const reviewed = JSON.parse(readFileSync(join(here, "..", "..", "..", "docs", "safety", "channels.json"), "utf8")).channels as { name: string; class: string }[];
   for (const n of names) {
     assert.ok(PRO_ALLOWED.includes(n), n);

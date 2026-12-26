@@ -5,6 +5,7 @@ import type { Backup, DiagClient } from "../../../core/src/index.ts";
 import { ArchiveError, BundleError, HistoryError, HistoryStore, applyRestore, collectBundle, compareScans, historyView, openArchive, passphraseCheck, peekArchive, planRestore, sealArchive, sha256Text, vinHash } from "../../../core/src/pro/index.ts";
 import type { ArchiveMeta, BackupBody, BackupMirror, ClearBody, CodingBody, CompareReply, HistoryBody, HistoryCheck, HistoryKind, HistoryRecord, HistoryView, SafetyState, ScanBody, ScanTrigger, Vault } from "../../../core/src/pro/index.ts";
 import { DiskHistoryStorage, readCapped, refusedPlace, writeNewFile } from "./history-disk.ts";
+import { MAX_REPORT_NOTES, buildCarReport, carReportFileName, carReportFromScan, carReportHtml } from "../../../core/src/car-report.ts";
 import { readScan, sha256Bytes } from "./history-scan.ts";
 import { IpcRejected } from "./contract.ts";
 
@@ -214,6 +215,40 @@ export class HistoryService {
     if (!VIN_RE.test(vin)) return { vin: "", connected: false, mode };
     const l = this.store(vin).load();
     return { vin, connected: true, check: l.check, view: historyView(l.records), mode };
+  }
+
+  /**
+   * The printable car report: the newest finished whole-car scan in this car's history, as one web page, saved where the owner picks.
+   * It reads this car's saved history and writes one file. It sends nothing to the car and nothing to the network. A history that
+   * fails its own check, or a scan that did not finish, makes no report.
+   */
+  async carReport(a: { notes: string }): Promise<{ ok: boolean; cancelled?: boolean; message: string; path?: string; bytes?: number; scanned?: string }> {
+    const vin = this.d.vin();
+    if (!VIN_RE.test(vin)) throw new IpcRejected("Connect a car first.");
+    if (a.notes.length > MAX_REPORT_NOTES) throw new IpcRejected(`The notes are longer than ${MAX_REPORT_NOTES} characters.`);
+    const files = this.dialogs();
+    const l = this.store(vin).load();
+    if (!l.check.ok) throw new IpcRejected(`The history for this car did not pass its own check, so no report is made. ${l.check.problem ?? ""}`.trim());
+    const scans = l.records.filter((r): r is HistoryRecord<ScanBody> => r.kind === "scan" && ["connect", "scan", "manual"].includes((r.body as ScanBody).trigger));
+    const last = scans[scans.length - 1];
+    if (!last) throw new IpcRejected("There is no whole-car scan of this car yet. Run a scan first, then make the report.");
+    const done = [...scans].reverse().find((r) => r.body.complete);
+    if (!done) throw new IpcRejected("The scans of this car did not finish, so there is nothing complete to report. Run the scan again.");
+    const made = this.d.now().toISOString();
+    const html = carReportHtml(buildCarReport(carReportFromScan(done, { made, notes: a.notes })));
+    const target = await files.pickSave(carReportFileName(made));
+    if (!target) return { ok: false, cancelled: true, message: "Cancelled. Nothing was written." };
+    const refusal = refusedPlace(target, this.d.protectedDirs());
+    if (refusal) throw new IpcRejected(refusal);
+    const bytes = Buffer.from(html, "utf8");
+    try {
+      writeNewFile(target, bytes);
+      if (!readCapped(target).equals(bytes)) throw new Error("The file was written but does not read back the same. Do not rely on it.");
+    } catch (e) {
+      throw new IpcRejected(`The report was not saved: ${plain(e)}`);
+    }
+    const note = done === last ? "" : " A newer scan did not finish, so this is the newest one that did.";
+    return { ok: true, message: `Saved the report of the scan from ${done.t.slice(0, 16).replace("T", " ")} UTC. Open the file in a browser and print it, or choose Save as PDF.${note} It lists only what that scan read.`, path: target, bytes: bytes.length, scanned: done.t };
   }
 
   compare(a: number, b: number): CompareReply {
