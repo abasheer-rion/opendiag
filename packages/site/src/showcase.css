@@ -59,19 +59,16 @@
 .mf-neutral { color: var(--text-2); }
 .mf-tile { display: grid; place-items: center; width: 2em; height: 2em; flex: none; border-radius: .6em; background: color-mix(in srgb, currentColor 16%, transparent); }
 
-.mf-cols-log { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
-.mf-list { display: grid; gap: .4em; margin: 0; padding: 0; list-style: none; }
-.mf-list li { display: grid; gap: 0; padding: .4em .7em; background: var(--surface); border: 1px solid var(--border); border-radius: .8em; }
-.mf-list .mf-num { font-size: 1.2em; }
-.mf-rec { display: inline-flex; align-items: center; gap: .4em; color: var(--text); }
-.mf-chart { display: block; width: 100%; height: 6.2em; overflow: visible; }
-.mf-chart path { fill: none; vector-effect: non-scaling-stroke; }
-.mf-grid { stroke: var(--grid); stroke-width: 1; }
-.mf-limit { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 3; }
-.mf-trace { stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
-.mf-result { display: flex; align-items: center; gap: .7em; padding: .55em .8em; background: color-mix(in srgb, currentColor 10%, transparent); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .8em; }
-.mf-result > span:first-of-type { color: var(--text); }
-.mf-result .mf-dim { margin-left: auto; }
+.mf-cols-log { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.mf-profiles, .mf-results { display: grid; gap: .45em; margin: 0; padding: 0; list-style: none; }
+.mf-profiles li { display: flex; align-items: center; gap: .6em; padding: .3em .45em; border-radius: .6em; }
+.mf-profiles li > span:last-child { display: grid; min-width: 0; line-height: 1.25; }
+.mf-profiles .mf-pick { background: var(--hover); box-shadow: inset 0 0 0 1px var(--border-2); }
+.mf-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6em; line-height: 1.25; }
+.mf-results li > span:first-child { color: var(--text); }
+.mf-results .mf-dim { grid-column: 1; }
+.mf-results .mf-state { grid-column: 2; grid-row: 1; }
+.mf-save { padding-inline: .2em; }
 
 .mf-cols-job { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); }
 .mf-stages { display: grid; gap: .15em; margin: 0; padding: 0; list-style: none; }

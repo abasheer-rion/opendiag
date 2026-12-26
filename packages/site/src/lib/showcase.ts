@@ -25,7 +25,7 @@ export const SHOWCASE: readonly ShowcaseTab[] = [
       "Profiles are saved with the log, so a test can be repeated later.",
       "Timing limits are guesses until it has run on a real car.",
     ],
-    alt: "The logging screen: live values on the left, a trace of battery voltage with a limit line, and a result line saying the test passed. Demo values.",
+    alt: "The logging screen: a list of saved log profiles on the left and, on the right, the results of the last run as a list of tests, each marked passed, close or no data. Demo values.",
   },
   {
     id: "coding",
@@ -95,12 +95,19 @@ export const limitY = (): number => y(TRACE_LIMIT);
 /** Whether the trace stays at or above the limit. The frame's result line is drawn from this, not typed in. */
 export const tracePassed = (values: readonly number[] = TRACE): boolean => values.every((v) => v >= TRACE_LIMIT);
 
-export const LIVE_VALUES = [
-  { label: "Engine speed", value: "1 850", unit: "rpm" },
-  { label: "Coolant", value: "88", unit: "°C" },
-  { label: "Battery", value: "12.6", unit: "V" },
-  { label: "Intake air", value: "24", unit: "°C" },
-] as const;
+export const PROFILES: readonly { name: string; what: string; icon: string }[] = [
+  { name: "Idle check", what: "Speed, coolant, battery, fuel trim", icon: "gauge" },
+  { name: "Warm-up", what: "Coolant and intake air, ten minutes", icon: "clock" },
+  { name: "Charging test", what: "Battery and charging voltage", icon: "backup" },
+  { name: "Cold start", what: "First ten seconds after a start", icon: "record" },
+];
+
+export const RESULTS: readonly { test: string; tone: Tone; word: string; note: string }[] = [
+  { test: "Coolant stays below 105 °C", tone: "ok", word: "Passed", note: "Highest 91 °C" },
+  { test: "Idle speed between 650 and 900 rpm", tone: "ok", word: "Passed", note: "Range 742 to 861" },
+  { test: "Fuel trim within 10 %", tone: "warn", word: "Close", note: "Peak 7.4 %" },
+  { test: "Intake air below 60 °C", tone: "neutral", word: "No data", note: "Not in profile" },
+];
 
 export type Tone = "ok" | "warn" | "alert" | "neutral";
 

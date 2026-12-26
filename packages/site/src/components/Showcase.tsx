@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import {
-  ADVANCE_MS, FAULTS, GUARDS, HISTORY, LIVE_VALUES, MODULES, SHOWCASE, STAGE_ROWS, TRACE, TRACE_H, TRACE_W,
-  advanceDelay, limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath, type ShowcaseId, type Tone,
+  ADVANCE_MS, FAULTS, GUARDS, HISTORY, MODULES, PROFILES, RESULTS, SHOWCASE, STAGE_ROWS, TRACE,
+  advanceDelay, nextFrame, shouldAdvance, tabForKey, tracePassed, type ShowcaseId, type Tone,
 } from "../lib/showcase.ts";
 
 const reducedNow = (): boolean =>
@@ -19,29 +19,38 @@ function Logging() {
   const pass = tracePassed();
   return (
     <div className="mf">
-      <div className="mf-head"><span className="mf-title">Logging</span><span className="mf-badge">Demo values</span></div>
+      <div className="mf-head"><span className="mf-title">Profiles and tests</span><span className="mf-badge">Demo values</span></div>
       <div className="mf-cols mf-cols-log">
-        <ul className="mf-list">
-          {LIVE_VALUES.map((v) => (
-            <li key={v.label}><span className="mf-dim">{v.label}</span><span className="mf-num">{v.value}<small>{v.unit}</small></span></li>
-          ))}
-        </ul>
         <div className="mf-card">
-          <div className="mf-row"><span className="mf-dim">Battery, volts</span><span className="mf-rec"><Icon name="record" size={10} />Recording</span></div>
-          <svg className="mf-chart" viewBox={`0 0 ${TRACE_W} ${TRACE_H}`} preserveAspectRatio="none" focusable="false">
-            {[0.25, 0.5, 0.75].map((f) => <path key={f} className="mf-grid" d={`M0 ${TRACE_H * f}H${TRACE_W}`} />)}
-            <path className="mf-limit" d={`M0 ${limitY()}H${TRACE_W}`} />
-            <path className="mf-trace" d={tracePath()} />
-          </svg>
-          <div className="mf-row"><span className="mf-dim">Limit 12.0 V</span><span className="mf-dim">Last minute</span></div>
+          <span className="mf-dim">Log profile</span>
+          <ul className="mf-profiles">
+            {PROFILES.map((p, i) => (
+              <li key={p.name} className={i === 0 ? "mf-pick" : undefined}>
+                <span className="mf-tile mf-neutral"><Icon name={p.icon} size={12} /></span>
+                <span><span className="mf-val">{p.name}</span><span className="mf-dim">{p.what}</span></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mf-card">
+          <span className="mf-dim">Results of the last run</span>
+          <ul className="mf-results">
+            <li>
+              <span>Battery stays above 12.0 V</span>
+              <State tone={pass ? "ok" : "alert"} word={pass ? "Passed" : "Failed"} icon={pass ? "checkCircle" : "alert"} />
+              <span className="mf-dim">Lowest {lowest.toFixed(1)} V</span>
+            </li>
+            {RESULTS.map((r) => (
+              <li key={r.test}>
+                <span>{r.test}</span>
+                <State tone={r.tone} word={r.word} icon={r.tone === "ok" ? "checkCircle" : r.tone === "neutral" ? "clock" : "alert"} />
+                <span className="mf-dim">{r.note}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-      <div className={`mf-result mf-${pass ? "ok" : "alert"}`}>
-        <Icon name={pass ? "checkCircle" : "alert"} size={14} />
-        <span>Battery stays above 12.0 V</span>
-        <strong>{pass ? "Passed" : "Failed"}</strong>
-        <span className="mf-dim">Lowest {lowest.toFixed(1)} V</span>
-      </div>
+      <div className="mf-row mf-save"><span className="mf-dim">Saved with the log, so the test can be repeated</span><span className="mf-num">idle-check.json</span></div>
     </div>
   );
 }
@@ -128,7 +137,8 @@ export function Showcase() {
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
   const [justPicked, setJustPicked] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  // Read once, before the first draw: the page is drawn on the client, and a later read would remove the Pause row after paint and move everything below it.
+  const [reduced, setReduced] = useState(reducedNow);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const n = SHOWCASE.length;
 

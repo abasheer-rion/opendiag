@@ -339,6 +339,10 @@ button { font: inherit; color: inherit; }
 .ui-site-links { display: flex; gap: var(--space-1); }
 .ui-site-links a, .ui-site-drawer a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: var(--radius-md); color: var(--text-2); font-size: var(--fs-nav); font-weight: var(--fw-button); }
 .ui-site-links a:hover, .ui-site-drawer a:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+/* Measured against the reference header at 1280 and 390: links and actions 34px tall, 14px sides, 9px corners, weight 500. */
+.ui-site-head .ui-org-button { height: 34px; padding-block: 0; border-radius: 9px; }
+.ui-site-links a, .ui-site-drawer a, .ui-site-actions .ui-btn { border-radius: 9px; font-weight: 500; }
+.ui-site-actions .ui-btn { height: 34px; padding-inline: 14px; }
 .ui-site-gap { width: 1px; height: 18px; margin: 0 var(--space-1); background: var(--border-2); }
 .ui-site-actions, .ui-site-end { display: flex; gap: var(--space-1); align-items: center; }
 .ui-site-menu { display: none; }

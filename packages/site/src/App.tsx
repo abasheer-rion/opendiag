@@ -3,7 +3,7 @@ import { Button, Icon } from "@opendiag/ui";
 import { followHash } from "./lib/focus.ts";
 import { BLOB, BRANDS, CANNOT, CAN, HELP, HOW, REPO, WHY } from "./data/content.ts";
 import { Showcase } from "./components/Showcase.tsx";
-import { SignalLines } from "./components/SignalLines.tsx";
+import { HeroDash } from "./components/HeroDash.tsx";
 import { Faq } from "./components/Faq.tsx";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
@@ -18,8 +18,7 @@ export function App() {
       <SiteTop />
       <main id="main" className="home" tabIndex={-1}>
         <section className="home-hero" aria-labelledby="hero-h">
-          <SignalLines />
-          <div className="wrap">
+          <div className="wrap home-hero-grid">
             <div className="home-hero-copy">
               <h1 id="hero-h">Read and code your own car. Free, and in the open.</h1>
               <p>OpenDiag reads fault codes and live data, and guards every coding change, starting with the BMW F30. It is open source, with a web app and a Mac beta.</p>
@@ -29,6 +28,7 @@ export function App() {
               </div>
               <p className="home-note">Free and open source. The Mac app is an unsigned beta and has not been tried on a real car yet.</p>
             </div>
+            <div className="hd-edge"><HeroDash /></div>
           </div>
         </section>
 

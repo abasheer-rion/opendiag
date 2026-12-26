@@ -17,7 +17,7 @@ No text, logo, picture or code is copied. Only measured sizes, spacing and behav
 | Groups turn into frosted pills after the page moves, slide up and fade while reading down, return on the first scroll up, and stay shown while focus is inside | Same behaviour, opacity and transform only (the frost is a layer that fades in) |
 | On a phone the wide links and the divider go | They go into a menu panel with 44px rows; the filled button stays in the bar |
 | Buttons: 10px corners, weight 550, 1px edge, 46px large, scale .985 on press, arrow nudges 3px on hover, 44px on phones | One `Button` in `packages/ui`: sizes xs 28 (dense Pro tools), sm 34, md 40, lg 46; variants primary, secondary, tertiary, link, danger (old names cta, ghost, outline, quiet stay as aliases) |
-| Hero: huge tight left-aligned headline, muted paragraph, filled button plus quiet one, small honest line, calm line picture | Same, with our own words and a line picture made from sine waves (`lib/signal.ts`) |
+| Hero: huge tight left-aligned headline, muted paragraph, filled button plus quiet one, small honest line, a large framed product picture | Same, with our own words. Owner direction: the picture is a drawn OpenDiag dashboard in practice mode (`components/HeroDash.tsx`, `lib/dash.ts`, `dash.css`), laid out like a product-demo hero: text left, window right, cropped a little by the page edge, caption "Product demo · sample data" |
 | Motion tokens (.1 to .35s, one easing) | Reuse our tokens. Nothing but transform, opacity and clip-path moves, 300ms at most |
 
 ## Skipped, with reasons
@@ -33,7 +33,7 @@ Brand amber `#f5a00a`, hover `#ffb52e`, press `#e08f00`, ink `#1a1300` (tokens `
 
 ## Home layout
 
-1. Hero: headline, paragraph, two buttons, honest line, line picture. Nothing else.
+1. Hero: headline, paragraph, two buttons, honest line, and the dashboard picture (beside the text from 1024px, under it and full width below that; fixed 16:11 shape so nothing shifts). Six value tiles, a data-log trace and a battery test result update from a seeded simulation once a second and the trace slides by transform. It stops off screen, in a hidden tab and under reduced motion (still picture). Labelled "Sample data, practice mode". The Logging frame in the showcase shows profiles and a results list instead, so it does not repeat the hero.
 2. What it looks like: two columns of the same height (the window has a fixed 7:5 shape and the text column stretches to it; descriptions are stacked so nothing changes the height). Both cross-fade together every 6 seconds. Tabs and arrow keys jump; the loop starts again 9 seconds later. It holds while the pointer or focus is inside, after Pause, and never moves under reduced motion. Automatic changes are not announced.
 3. What it can and cannot do. 4. Why we are building this. 5. How it works, cars, help, questions.
 
@@ -44,3 +44,38 @@ Raw `<button>` and hand-made button classes (`lk-btn`, `ex-btn`, `au-btn`, and s
 ## Checked
 
 Pro screens (Car, Assisted job, Expert) compared before and after in a browser: layout holds, status colours unchanged, selected choices and the Start button now amber. History, Backup and the Expert panes use the same Button and were covered by the Pro UI tests.
+
+## Reading pages (blog, guides, legal, Mac app)
+
+Read on the live reference site (its blog index and a post, computed styles): 1120px wide frame, 720px article column, 18px text on a 1.7 line, 26px section headings, a 16:9 picture with a 12-14px corner and a faint edge, grey meta line (label, author, date, minutes), underlined links, a thin progress bar under the top edge, quiet breadcrumbs, small footer links. It has no scroll-driven reveals: pages show text at once.
+
+| Reference | OpenDiag |
+|---|---|
+| Breadcrumbs Home / Blog / Title | Same on posts, the blog list, legal pages and the Mac app page (`Crumbs`, 44px links) |
+| 720px column, 18px/1.7, h2 26px, h3 22px | One shared rule for blog bodies and legal pages (`src/reading.css`); 17px and 22px h2 on phones |
+| Inline code, code blocks, tables | Chip for inline code, bordered scrolling blocks and tables, muted table heads; focusable when they scroll |
+| Tidy header: plain title, dek, label, byline | Balanced title up to 48px, dek 22px, label and byline 15px |
+| Index cards: picture, title, one line, meta; underline on hover | Same; the picture also zooms 3% over 300ms (transform only, off under reduced motion) |
+| Reading progress bar | Already there; kept (transform only) |
+| (none) | Newer and older post links under each post |
+| Footer small links | Footer links use the header link type, same 1120px column |
+| Guides cards | Library cards lift 2px on hover and underline the title; entry text 18px on a 1.7 line, 68ch |
+
+Reveals: headings, paragraphs and cards already fade up once as they enter (opacity and 8px rise, 250ms, off under reduced motion). The newer/older links and Related posts join them. The hero picture does not wait for a reveal.
+
+Left as is on purpose: our filters stay rounded rectangles (the reference uses pills), links use the amber family, and the mobile bar keeps 44px touch targets (the reference uses 34px).
+
+## Top bar and button comparison (1280 and 390)
+
+Measured both: logo block 46px tall here and 44px there (fixed: 34px button), links and actions 34px tall with 14px sides (action padding was 12px, fixed), corners 9px (were 8 and 10, fixed), weight 500 (was 550, fixed). Hero buttons already matched (46px large, 44px on phones, 10px corners, 550). The mobile hero now starts 40px under the bar instead of 32px.
+
+## First paint (CPU 4x, Slow 4G, reloads with cache off)
+
+- Layout shift: 0.000 over 6 seconds. First paint 1.6-2.3s, and the headline is the largest paint.
+- Found and fixed: text below the fold moved 44px about 20ms after the first frame, because the Pause row was removed after mount when the computer asks for reduced motion. The state is now read before the first draw. Re-measured: one layout from the first frame to the end.
+- Found and fixed: the page text could reflow when Inter arrived (about 1.9s here). A local stand-in sized like Inter (`Inter Fallback`, reads Arial, downloads nothing) now sits behind Inter.
+- Showcase weight: no pictures. CSS 10.2 KB (2.6 KB gzipped), markup about 17 KB in the page, its code is part of the 17.7 KB home script (5.4 KB gzipped). Whole home page: about 196 KB on the wire, 81 KB of it the two fonts.
+
+## Pro window with the shared buttons
+
+Served with `node scripts/pro.ts --web` and read in a browser, Simple and Expert: Car, Faults, Airbag, Assisted job, Coding, Backups, History, Backup file, Settings; Expert panes Faults, Live values, Coding, Raw frames, Scan, Link, Rules, plus Commands and Keys. No clipped labels on any button. Every disabled button has its reason beside it (read only, name needed, passphrase length). Status colours unchanged. No fixes were needed.
