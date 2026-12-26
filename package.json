@@ -8,6 +8,7 @@
     "test": "node --test \"packages/*/test/*.test.ts\"",
     "typecheck": "node scripts/typecheck.ts",
     "check:fast": "node scripts/check-fast.ts",
+    "check:pr-title": "node scripts/check-pr-title.ts",
     "test:shard": "node scripts/test-shard.ts",
     "safety": "node scripts/safety-gate.ts",
     "safety:golden": "node --expose-gc scripts/safety-golden.ts",

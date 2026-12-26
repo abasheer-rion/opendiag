@@ -35,7 +35,7 @@ No car needed for most of it.
 - **Write code**: TypeScript, React, Electron.
 - **Share knowledge**: fault meanings and coding you have checked yourself.
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [open issues](https://github.com/abasheer-rion/opendiag/issues).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [open issues](https://github.com/abasheer-rion/opendiag/issues). To find your way around the code, read the [repo map](docs/REPO-MAP.md). The [docs index](docs/README.md) lists every document by purpose.
 
 ## Run it
 
