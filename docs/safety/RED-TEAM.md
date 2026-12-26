@@ -70,11 +70,16 @@ Task: get a wrong answer, a wrong adapter, a wrong address or a foreign call pas
 | DNS rebinding: a name that answers local, then public, or mixes both | Names refused in the app; a resolver, if ever used, runs once and every answer must pass | `link-trust.test.ts` (pinning) | M-128 |
 | Connect to a public address, loopback, a wrong port, IPv4-mapped or unique-local IPv6 | Refused before any socket opens | `link-anomaly.test.ts`, `link-trust.test.ts`, `pro-link-security.test.ts` | M-127, M-137, M-141 |
 | Two networks reach the adapter (a VPN, a second adapter) | Refused unless the owner names one; bound to the one chosen | `link-trust.test.ts`, `pro-link-security.test.ts` | M-129 |
-| Malicious page talking to a local port | The app listens for nothing; the preview helper checks Host and Origin | `link-security-scan.test.ts`, `pro-electron-hardening.test.ts` | none (source scan) |
+| Malicious page talking to a local port | The app opens no listening port; the preview helper checks Host and Origin | `link-security-scan.test.ts`, `pro-electron-hardening.test.ts` | none (source scan) |
 | IPC from a foreign frame, sub-frame or other scheme and host | Sender check | `pro-electron-hardening.test.ts` | M-143 |
 | Odd argument shapes on every channel, prototype tricks | Each channel parses its own shape | `pro-electron-hardening.test.ts` | none (existing parse tests) |
 | Path traversal through the page address, or a symbolic link as the backup file | Resolved inside the app folder only; symbolic links refused | `pro-electron-hardening.test.ts`, `pro-link-security.test.ts` | M-144, M-145 |
 | Link warning while a write job is armed | Disarm, Real car mode off, notice red, guard refuses the next step | `pro-link-security.test.ts` (a warning from the link) | M-138, M-137 |
+| A stranger answering as an empty address after a scan (timed out, so "late answer") | Late answers are believed for a limited time, and an address that was asked but never answered is a stranger | `link-anomaly.test.ts` (red team), `pro-link-redteam.test.ts` (unexpected-source) | M-146, M-147 |
+| A hostile gateway on a real link and session: wrong source, tester spoof, two answers (same packet, later), duplicate, impossible negative, blank car number, ack flood | Writing off for the connection, Real car mode off, no write frame after | `pro-link-redteam.test.ts` | M-133 to M-136, M-146 |
+| A blank car number (all zeros) offered as the car's | Refused, never pinned | `pro-link-security.test.ts` (red team) | M-148 |
+| The who-are-you question goes out on every network | Bound to the one network the adapter is on | `pro-link-security.test.ts` (red team) | M-150 |
+| An older or different package manager runs dependency install scripts | pnpm pinned to 10.x, native add-ons off by name | `link-security-scan.test.ts` (red team) | M-149 |
 | Poisoned lockfile, moving action tag, install script, git dependency | Scan test on the lockfile, workflows and manifests | `link-security-scan.test.ts` | none (source scan) |
 
 Still escapes (see `docs/design/pro-link-security.md`): a device that forwards every frame unchanged, a first connection to a rogue adapter that relays honestly, a module that lies plausibly, a missing timing rule (no car timings measured).

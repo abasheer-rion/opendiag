@@ -29,6 +29,8 @@ export const PENDING_WAIT_MS = 5000;
 export const REQUEST_DEADLINE_MS = 30_000;
 export const RECONNECT_BACKOFF_MS: readonly number[] = [250, 500, 1000, 2000, 4000];
 const TESTER_PRESENT_MS = 2000;
+/** A late answer to a request that timed out is believed this long, then not (real modules answer within seconds, if at all). */
+export const TAINT_TTL_MS = 10_000;
 /** Requests in a row with no byte at all, to a module that answered before, that mean the link is dead. */
 const SILENT_LIMIT = 2;
 /** Services that are safe to send twice. */
@@ -101,6 +103,12 @@ export interface EnetLinkOptions {
    * anything it said meanwhile is thrown away. Default DRAIN_MS (a guess, not measured). 0 turns it off.
    */
   drainMs?: number;
+  /**
+   * How long after a timeout a reply from that module still counts as its own late answer. Past this, a reply nothing waits on
+   * is treated like any other stranger. Without it a scan leaves every empty address "timed out" for the whole connection and a
+   * device answering as one of them was never noticed. Default TAINT_TTL_MS (a guess, not measured).
+   */
+  taintTtlMs?: number;
   /** How long to wait after a "response pending" answer (P2*). Default PENDING_WAIT_MS. */
   pendingWaitMs?: number;
   /** Most "response pending" answers one request accepts. Default MAX_PENDING_FRAMES. */
@@ -334,16 +342,18 @@ export class EnetLink implements DiagTransport {
     } else if (f.control === HSFZ_CTRL.DIAG) {
       if (f.payload.length < 3) return;
       const { source: from, uds } = parseDiagPayload(f.payload);
-      const t = this.tainted.get(from);
+      const taint = this.tainted.get(from);
+      const t = taint && performance.now() - taint.at <= (this.opts.taintTtlMs ?? Math.max(TAINT_TTL_MS, (this.opts.drainMs ?? DRAIN_MS) * 3)) ? taint : undefined;
       if (from === this.tester) {
         this.flag(makeAnomaly("spoofed-tester", `a reply claiming to be from 0x${from.toString(16)}`, false));
         return;
       }
-      if (!this.contacted.has(from)) {
+      const flight = this.inflight.get(from);
+      // Never asked, or asked in a scan but never once answered, and nothing is waiting on it now: a scan asks every address, so "asked" alone proves little.
+      if (!this.contacted.has(from) || (!flight && !t && !this.answered.has(from))) {
         this.flag(makeAnomaly("unexpected-source", `a reply from 0x${from.toString(16)}, never asked`, false));
         return;
       }
-      const flight = this.inflight.get(from);
       const done = this.lastDone.get(from);
       if (flight && !t && !isResponsePending(uds) && answers(flight.req, uds)) {
         if (flight.final) {

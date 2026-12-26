@@ -394,13 +394,13 @@ export function securityStatus(i: SecurityInput): SecurityStatus {
   const kind = guessLinkKind(i.host);
   if (i.stage === "none") items.push({ id: "link", label: "Link", light: "green", text: "Not connected." });
   else if (!car) items.push({ id: "link", label: "Link", light: "green", text: "Pretend car. Nothing leaves this computer." });
-  else if (kind === "cable") items.push({ id: "link", label: "Link", light: "green", text: "Direct cable address, the best way to connect. Bluetooth is not used." });
+  else if (kind === "cable") items.push({ id: "link", label: "Link", light: "green", text: "Direct cable address, the least exposed way to connect. Bluetooth is not used." });
   else items.push({ id: "link", label: "Link", light: "yellow", text: WIFI_WARNING });
   items.push({
     id: "address",
     label: "Adapter address",
     light: i.policyOk === false ? "red" : "green",
-    text: i.policyOk === false ? "The address was refused: it is not an adapter on your local network. Nothing was sent." : !car ? "Not used." : `On your local network only${i.boundTo ? `, through ${i.boundTo}` : ""}. Nothing is sent to the internet.`,
+    text: i.policyOk === false ? "The address was refused: it is not an adapter on your local network. Nothing was sent." : !car ? "Not used." : `On your local network only${i.boundTo ? `, through ${i.boundTo}` : ""}. Car traffic goes to the adapter only.`,
   });
   items.push({
     id: "identity",
@@ -413,7 +413,7 @@ export function securityStatus(i: SecurityInput): SecurityStatus {
       : i.identity === "new" ? "First time on this address. Remembered now. Check this is your adapter."
       : "The adapter did not say who it is, so only the car's own number was checked.",
   });
-  items.push({ id: "listeners", label: "Open doors", light: i.listeners === 0 ? "green" : "red", text: i.listeners === 0 ? "This app listens for nothing. Nobody can connect to it." : `${i.listeners} listening sockets are open.` });
+  items.push({ id: "listeners", label: "Open doors", light: i.listeners === 0 ? "green" : "red", text: i.listeners === 0 ? "No listening port is open in this app. It only calls out, to the adapter." : `${i.listeners} listening sockets are open.` });
   items.push({ id: "writing", label: "Writing", light: i.armed ? "yellow" : "green", text: i.armed ? "Armed for one job. It ends by itself." : "Read-only. Nothing can be written." });
   items.push({ id: "anomaly", label: "Last warning", light: i.anomaly ? "red" : "green", text: i.anomaly ? i.anomaly.plain : "None." });
   return { overall: items.reduce<Light>((w, it) => worst(w, it.light), "green"), items };

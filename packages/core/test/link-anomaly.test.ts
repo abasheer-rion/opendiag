@@ -180,3 +180,53 @@ test("[SR-121] the identify question goes to one address, only that address is h
   assert.equal(await identifyAdapter("8.8.8.8", { waitMs: 50 }), undefined, "never asks a public address");
   assert.equal(await identifyAdapter("127.0.0.1", { port: 9, waitMs: 80 }), undefined, "silence is not an identity");
 });
+
+/* ------------------------------------------------------------------ red team: a stranger hiding behind a timed-out address */
+
+test("[SR-122] red team: a reply from an address that was asked, never answered and is not waited on is a stranger", async () => {
+  // A scan asks every address, so "asked" proves little. 0x30 never answers; later something answers as 0x30.
+  let n = 0;
+  await withLink((w, s, t, u) => {
+    n++;
+    if (t === 0x30) return; // silent module
+    w(diagFrame(t, s, VIN_REPLY(GOOD)));
+    if (u[0] === 0x22 && n >= 2) setTimeout(() => w(diagFrame(0x30, s, VIN_REPLY("WBA99999999999999"))), 20);
+  }, async (l, _g, found) => {
+    await assert.rejects(l.request(0x30, READ_VIN, 40));
+    await l.request(0x12, READ_VIN);
+    await new Promise((r) => setTimeout(r, 120));
+    assert.deepEqual(found.map((a) => a.kind), ["unexpected-source"]);
+    assert.equal(found[0]?.abort, false);
+  });
+});
+
+test("[SR-122] red team: a late answer from a module that answered before is just a late answer, not a stranger", async () => {
+  let n = 0;
+  await withLink((w, s, t) => {
+    n++;
+    if (n === 1) return w(diagFrame(t, s, VIN_REPLY(GOOD)));
+    setTimeout(() => w(diagFrame(t, s, VIN_REPLY(GOOD))), 150);
+  }, async (l, _g, found) => {
+    await l.request(0x12, READ_VIN);
+    await assert.rejects(l.request(0x12, READ_VIN, 30));
+    await new Promise((r) => setTimeout(r, 250));
+    assert.equal(found.some((a) => a.kind === "unexpected-source"), false, "it answered before, so it is not a stranger");
+  });
+});
+
+test("[SR-122] red team: a timed-out address is believed only for a short while; later a reply from it is a stranger", async () => {
+  const run = async (ttl: number): Promise<string[]> => {
+    let got: string[] = [];
+    await withLink((w, s, t) => {
+      if (t === 0x30) return setTimeout(() => w(diagFrame(0x30, s, VIN_REPLY("WBA99999999999999"))), 150);
+      w(diagFrame(t, s, VIN_REPLY(GOOD)));
+    }, async (l, _g, found) => {
+      await assert.rejects(l.request(0x30, READ_VIN, 30));
+      await new Promise((r) => setTimeout(r, 300));
+      got = found.map((a) => a.kind);
+    }, { drainMs: 5, taintTtlMs: ttl });
+    return got;
+  };
+  assert.deepEqual(await run(5000), [], "inside the window it is a late answer");
+  assert.deepEqual(await run(60), ["unexpected-source"], "after the window it is a stranger");
+});

@@ -183,3 +183,20 @@ test("[SR-124] a saved file that is a symbolic link is refused, for reading and 
   assert.equal(refusedPlace(join(d, "new.odbk"), []), undefined);
   assert.match(refusedPlace(join(d, "..", "..", "nonexistent-folder-xyz", "a.odbk"), []) ?? "", /does not exist/);
 });
+
+test("[SR-121] red team: a blank car number (one repeated character) is refused, never pinned", async () => {
+  for (const vin of ["00000000000000000", "11111111111111111", "AAAAAAAAAAAAAAAAA"]) {
+    const dir = tmp();
+    const s = new ProSession(dir, { openCar: () => new SimTransport(carWith(vin).car) });
+    await assert.rejects(s.connect("enet", "169.254.1.1"), /did not give the car's number/, vin);
+    assert.equal(s.status().stage, "simulator");
+  }
+});
+
+test("[SR-120] red team: the question to the adapter 'who are you' goes out on the one network the adapter is on, not on every network", async () => {
+  const asked: { host: string; local?: string }[] = [];
+  const en5 = { name: "en5", address: "169.254.10.2", netmask: "255.255.0.0" };
+  const s = new ProSession(tmp(), { security: { policy: STRICT_POLICY, interfaces: () => [en5], identify: async (host, local) => (asked.push({ host, ...(local === undefined ? {} : { local }) }), undefined) }, openCar: () => new SimTransport(carWith().car) });
+  await s.connect("enet", "169.254.1.1");
+  assert.deepEqual(asked, [{ host: "169.254.1.1", local: "169.254.10.2" }]);
+});

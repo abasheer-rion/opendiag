@@ -207,7 +207,7 @@ export class ProSession {
   /** Which adapter addresses and ports may be connected to. The shipped app turns loopback off; tests and the simulator server keep it. */
   private readonly policy: AddressPolicy;
   private readonly ifacesFn: () => readonly Iface[];
-  private readonly identifyFn: (host: string) => Promise<CarIdentity | undefined>;
+  private readonly identifyFn: (host: string, localAddress?: string) => Promise<CarIdentity | undefined>;
   private readonly listenersFn: () => number;
   private readonly pins: PinBook;
   /** Set by anything that cannot be right on the link. Writing stays off for the whole connection, until the next connect. */
@@ -216,7 +216,7 @@ export class ProSession {
   private secBound: string | undefined;
   private secRefused = false;
 
-  constructor(dir: string, opts: { security?: { policy?: AddressPolicy; interfaces?: () => readonly Iface[]; identify?: (host: string) => Promise<CarIdentity | undefined>; listeners?: () => number }; adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string; files?: FileDialogs; history?: { capBytes?: number; backupFreshMs?: number; archive?: { logN?: number; minLogN?: number } }; update?: { version?: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> } } = {}) {
+  constructor(dir: string, opts: { security?: { policy?: AddressPolicy; interfaces?: () => readonly Iface[]; identify?: (host: string, localAddress?: string) => Promise<CarIdentity | undefined>; listeners?: () => number }; adapter?: ProAdapter; now?: () => Date; openCar?: OpenCar; leases?: LeaseStorage; pid?: number; pidAlive?: (pid: number) => boolean; boot?: number; lockNow?: () => number; lockTtlMs?: number; arm?: Partial<ArmOptions>; twinTweak?: (ecu: SimEcu) => void; discover?: (host?: string) => Promise<FoundAdapter[]>; look?: { sleep?: (ms: number) => Promise<void>; clock?: () => number }; mirrorDir?: string; files?: FileDialogs; history?: { capBytes?: number; backupFreshMs?: number; archive?: { logN?: number; minLogN?: number } }; update?: { version?: string; publicKey?: string; fetchText?: UpdateDeps["fetchText"]; openExternal?: (url: string) => Promise<void> } } = {}) {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.dir = dir;
     this.now = opts.now ?? (() => new Date());
@@ -228,7 +228,7 @@ export class ProSession {
     this.profilesPath = join(dir, "profiles.json");
     this.policy = opts.security?.policy ?? LAX_POLICY;
     this.ifacesFn = opts.security?.interfaces ?? (() => localInterfaces());
-    this.identifyFn = opts.security?.identify ?? (this.policy.bindInterface ? (host) => identifyAdapter(host) : async () => undefined);
+    this.identifyFn = opts.security?.identify ?? (this.policy.bindInterface ? (host, local) => identifyAdapter(host, local === undefined ? {} : { localAddress: local }) : async () => undefined);
     this.listenersFn = opts.security?.listeners ?? countListeners;
     const pinFile = join(dir, "link-pins.json");
     this.pins = new PinBook({
@@ -1294,8 +1294,9 @@ export class ProSession {
       const link = raw instanceof EnetLink ? raw.noReconnect() : raw;
       const reader = new DiagClient(new SafeLink(link));
       const vin = await reader.readVinUds(PRO_ENGINE).catch(() => "");
-      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) throw new IpcRejected("Connected, but the engine computer did not give the car's number. Is the ignition on?");
-      const announced = classifyAddress(host) === "loopback" ? undefined : await this.identifyFn(host).catch(() => undefined);
+      // A car number of one repeated character (all zeros, all ones) is a blank or a made-up one, never a real car: not worth pinning, not worth trusting.
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin) || /^(.)\1{16}$/.test(vin)) throw new IpcRejected("Connected, but the engine computer did not give the car's number. Is the ignition on?");
+      const announced = classifyAddress(host) === "loopback" ? undefined : await this.identifyFn(host, pick.local).catch(() => undefined);
       const said = identityMismatch(announced, vin);
       if (said !== undefined) {
         this.secIdentity = "changed";

@@ -86,7 +86,7 @@ export function mayAnswer(from: string, asked?: string): boolean {
  * gateway address, hardware id and car number if it gives them. Used only to remember and compare, never shown or stored in the
  * clear. Undefined when it says nothing in time. Sends to no module.
  */
-export async function identifyAdapter(host: string, opts: { port?: number; waitMs?: number } = {}): Promise<CarIdentity | undefined> {
+export async function identifyAdapter(host: string, opts: { port?: number; waitMs?: number; localAddress?: string } = {}): Promise<CarIdentity | undefined> {
   if (!mayAnswer(host)) return undefined;
   const s = dgram.createSocket("udp4");
   try {
@@ -107,7 +107,8 @@ export async function identifyAdapter(host: string, opts: { port?: number; waitM
           /* a bad datagram is ignored */
         }
       });
-      s.bind({ port: 0 }, () => s.send(discoveryRequest(), opts.port ?? HSFZ_DISCOVERY_PORT, host, () => undefined));
+      // Bound to the one network the adapter is on when it is known, so the short-lived socket is not open on every network of this computer.
+      s.bind({ port: 0, ...(opts.localAddress === undefined ? {} : { address: opts.localAddress }) }, () => s.send(discoveryRequest(), opts.port ?? HSFZ_DISCOVERY_PORT, host, () => undefined));
     });
   } finally {
     s.close();

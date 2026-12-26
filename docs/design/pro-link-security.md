@@ -49,7 +49,7 @@ Nothing here makes a link "secure" in the sense of encrypted or authenticated. T
 | Malicious website talking to a local port | No listening sockets; preview helper binds 127.0.0.1 and checks Host and Origin | The app opens no port for a page to reach. The preview helper (dev only) refuses other origins | A page attacking some other app's port |
 | Malicious local app on the Mac | Loopback refused in the shipped app; sender checks; no listeners | A local fake adapter on 127.0.0.1; a local app calling the app's IPC | An app running as the owner with full file access (it can edit anything the owner can) |
 | Tampered download | Checksum on the download page, ad-hoc signed app, asar integrity fuse, manual update check with a signed manifest | A changed archive that no longer matches its hash; a manifest that is not signed | An owner who skips the checksum |
-| Poisoned dependency | Lockfile with sha512 for every package, pinned workflow actions, no install scripts, no git or tarball sources, audit policy | A swapped package at the same version; a moving action tag | A malicious release of a package we choose to update to. Review upgrades |
+| Poisoned dependency | Lockfile with sha512 for every package, pinned workflow actions, pinned pnpm 10 (which does not run dependency install scripts), the four native add-ons switched off by name, no install scripts of our own, no git or tarball sources, audit policy | A swapped package at the same version; a moving action tag | A malicious release of a package we choose to update to. Review upgrades |
 | A malicious module on the bus | Reply checks; writes only through the armed link with the ceiling | A module that answers for another; impossible values | A real module that lies in a plausible way. Not detectable from the diagnostic side |
 | Page content in the Pro window | CSP, no remote content, navigation and windows blocked, webview off, permissions denied, sandbox, context isolation | Script from outside; a page that opens a new window or navigates away | A bug in Electron itself. Keep Electron updated |
 | IPC from a foreign frame | Sender frame check (top frame, our own scheme and host), channel list, argument shapes | Calls from a sub-frame or another page | None known |
@@ -75,7 +75,15 @@ Nothing here makes a link "secure" in the sense of encrypted or authenticated. T
 - Identify answers and DoIP announcement layouts come from public sources and have not been checked on a real car. A real adapter that does not announce itself is shown as yellow: only the car's own number is checked.
 - Timing: no rule that a reply is "too fast" was added. No car timings have been measured. The existing silence and late-reply handling is unchanged.
 - The "unexpected source" and "unsolicited acknowledgement" rules may fire on a real gateway that sends frames we do not expect. They fail toward read-only. If that happens on a real car, widen them on evidence, not on a guess.
-- The listener count is read from the runtime. It shows a number the runtime reports, not a proof about every library.
+- The listener count is read from the runtime. It counts listening TCP sockets only. It shows a number the runtime reports, not a proof about every library.
+- UDP sockets are open for a moment while the app looks for adapters or asks one who it is. The one-adapter question is bound to the network the adapter is on. The broadcast search still has one socket open on all networks for about a second; anything it hears is dropped unless the address is local and parses as an adapter answer. A source address on a local network can be faked.
+- A reply from an address that timed out is believed as a late answer for 18 seconds (a guess, not measured), then treated as a stranger. A device that answers as an empty address inside that window is not noticed. It is never given to a request either way.
+- A replayed or raced answer that matches the question is not detectable on this wire. The second, different answer is, if it arrives within the duplicate window (3 seconds) or while the question is open.
+- The older Mac app window (not Pro) still allows loopback addresses and any port, with the address checked at the window's edge only. It is read-only and has no pins or reply checks. Pro is the app these checks were built for.
+- An IPv6 link-local address is accepted without tying the connection to a network. Pro asks for number addresses such as 169.254.x.x; nothing in the app offers IPv6.
+- A car number that is one repeated character (all zeros) is refused. Any other well-formed number is trusted on first sight, then pinned.
+- Pinning and the pin file are same-user data. A process running as the owner can delete the pin file and the next connection is a first connection.
+- The pnpm pin and the ignored native add-ons keep install scripts off for people who build with pnpm 10 or later. Anyone who installs with another tool or an older pnpm gets none of that. Four packages in the lockfile closure (the Bluetooth and serial add-ons under the command line tool) carry install scripts and are held back by that setting.
 
 ## Owner guidance (plain)
 

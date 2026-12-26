@@ -100,6 +100,18 @@ test("[SR-126] package manifests: no install-time scripts, no dependency from a 
   }
 });
 
+test("[SR-126] red team: the package manager is pinned to one that skips dependency install scripts, and the native add-ons stay switched off", () => {
+  const pm = (JSON.parse(read("package.json")) as { packageManager?: string }).packageManager ?? "";
+  const m = pm.match(/^pnpm@(\d+)\.\d+\.\d+$/);
+  assert.ok(m, `package.json must pin pnpm exactly (got "${pm}"): an unpinned or older pnpm runs install scripts of dependencies`);
+  assert.ok(Number(m[1]) >= 10, "pnpm 10 or later does not run dependency install scripts unless allowed");
+  const ws = read("pnpm-workspace.yaml");
+  for (const name of ["@serialport/bindings-cpp", "@stoprocent/bluetooth-hci-socket", "@stoprocent/noble", "usb"]) {
+    assert.match(ws, new RegExp(`ignoredBuiltDependencies:[\\s\\S]*${name.replace(/[/@]/g, (c) => `\\${c}`)}`), `${name} must stay in the ignored list`);
+    assert.match(ws, new RegExp(`"?${name.replace(/[/@]/g, (c) => `\\${c}`)}"?: false`), `${name} must stay switched off in allowBuilds`);
+  }
+});
+
 test("[SR-126] every GitHub Action is pinned to a full commit, none runs on pull_request_target, and the token can only read", () => {
   for (const f of readdirSync(join(root, ".github", "workflows"))) {
     const t = read(`.github/workflows/${f}`);

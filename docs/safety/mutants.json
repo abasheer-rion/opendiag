@@ -1946,7 +1946,7 @@
    "id": "M-133",
    "tier": "quick",
    "file": "packages/core/src/link.ts",
-   "find": "if (!this.contacted.has(from)) {",
+   "find": "if (!this.contacted.has(from) || (!flight && !t && !this.answered.has(from))) {",
    "replace": "if (false) {",
    "why": "a reply from a module never asked is not noticed",
    "requirements": [
@@ -2119,6 +2119,77 @@
    "why": "a backup file that is a symbolic link is followed on open",
    "requirements": [
     "SR-124"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-146",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": "(this.opts.taintTtlMs ?? Math.max(TAINT_TTL_MS, (this.opts.drainMs ?? DRAIN_MS) * 3))",
+   "replace": "Infinity",
+   "why": "a reply from a timed-out address is believed for ever, so a stranger answering as an empty address is never noticed",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts",
+    "packages/desktop/test/pro-link-redteam.test.ts"
+   ]
+  },
+  {
+   "id": "M-147",
+   "tier": "quick",
+   "file": "packages/core/src/link.ts",
+   "find": " || (!flight && !t && !this.answered.has(from))",
+   "replace": "",
+   "why": "a reply from an address that was asked in a scan but never answered, and is not waited on, is taken as normal",
+   "requirements": [
+    "SR-122"
+   ],
+   "tests": [
+    "packages/core/test/link-anomaly.test.ts"
+   ]
+  },
+  {
+   "id": "M-148",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": " || /^(.)\\1{16}$/.test(vin)",
+   "replace": "",
+   "why": "a car number of one repeated character (all zeros) is accepted and pinned",
+   "requirements": [
+    "SR-121"
+   ],
+   "tests": [
+    "packages/desktop/test/pro-link-security.test.ts"
+   ]
+  },
+  {
+   "id": "M-149",
+   "tier": "quick",
+   "file": "package.json",
+   "find": "  \"packageManager\": \"pnpm@10.28.0\",\n",
+   "replace": "",
+   "why": "the package manager is no longer pinned, so an older one may run dependency install scripts",
+   "requirements": [
+    "SR-126"
+   ],
+   "tests": [
+    "packages/core/test/link-security-scan.test.ts"
+   ]
+  },
+  {
+   "id": "M-150",
+   "tier": "quick",
+   "file": "packages/desktop/src/pro/session.ts",
+   "find": "await this.identifyFn(host, pick.local)",
+   "replace": "await this.identifyFn(host)",
+   "why": "the question to the adapter goes out on every network, not the one it is on",
+   "requirements": [
+    "SR-120"
    ],
    "tests": [
     "packages/desktop/test/pro-link-security.test.ts"
