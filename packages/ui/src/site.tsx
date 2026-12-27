@@ -8,11 +8,10 @@ import type { NavNode } from "./nav";
 import type { Brand } from "./shell";
 
 /** The top bar is two floating groups (Parity's layout): the brand at the left, the links and actions at the right.
- *  Both turn into frosted pills once the page has moved, slide away while reading down and come back on the first scroll up. */
+ *  Both stay in view and turn into frosted pills once the page has moved. */
 export function SiteHeader({ brand, links, actions, end, onNavigate }: { brand: Brand; links: readonly NavNode[]; actions?: ReactNode; /** Stays in the bar on narrow screens too. */ end?: ReactNode; onNavigate?: (n: NavNode) => void }) {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
-  const [away, setAway] = useState(false);
   const drawer = useRef<HTMLElement>(null);
   useLeave(open, drawer);
   useEffect(() => {
@@ -22,16 +21,8 @@ export function SiteHeader({ brand, links, actions, end, onNavigate }: { brand: 
     return () => document.removeEventListener("keydown", k);
   }, [open]);
   useEffect(() => {
-    let last = window.scrollY, raf = 0;
-    const read = () => {
-      raf = 0;
-      const y = window.scrollY;
-      setSolid(y > 8);
-      // Down past the first screen hides it; any move up (or being near the top) shows it again.
-      if (y < 120 || y < last - 4) setAway(false);
-      else if (y > last + 4) setAway(true);
-      last = y;
-    };
+    let raf = 0;
+    const read = () => { raf = 0; setSolid(window.scrollY > 8); };
     const on = () => { if (!raf) raf = requestAnimationFrame(read); };
     read();
     window.addEventListener("scroll", on, { passive: true });
@@ -41,8 +32,7 @@ export function SiteHeader({ brand, links, actions, end, onNavigate }: { brand: 
     setOpen(false);
     if (onNavigate && e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); onNavigate(n); }
   };
-  const hide = away && !open;
-  const cls = (...c: string[]) => `ui-corner ${c.join(" ")} ${solid || open ? "solid" : ""} ${hide ? "away" : ""}`.replace(/\s+/g, " ").trim();
+  const cls = (...c: string[]) => `ui-corner ${c.join(" ")} ${solid || open ? "solid" : ""}`.replace(/\s+/g, " ").trim();
   return (
     <header className={`ui-site-head ${open ? "open" : ""}`.trim()}>
       <div className={cls("ui-corner-logo")}>
