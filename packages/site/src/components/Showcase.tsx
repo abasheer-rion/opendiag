@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import {
-  ADVANCE_MS, FAULTS, GUARDS, HISTORY, MODULES, PROFILES, RESULTS, SHOWCASE, STAGE_ROWS, TRACE,
-  advanceDelay, nextFrame, shouldAdvance, tabForKey, tracePassed, type ShowcaseId, type Tone,
+  FAULTS, HISTORY, MODULES, PROFILES, RESULTS, SEQUENCE_MS, SHOWCASE, STEP_MS, TRACE,
+  codingAt, loggingAt, overviewAt, stepShowcase, tabForKey, tracePassed, type ShowcaseId, type Tone,
 } from "../lib/showcase.ts";
+import { shouldRunLoop } from "../lib/motion.ts";
+import { useInView, useVisible } from "../lib/hooks.ts";
 
 const reducedNow = (): boolean =>
   typeof document !== "undefined" &&
@@ -14,88 +16,108 @@ function State({ tone, word, icon }: { tone: Tone; word: string; icon: string })
   return <span className={`mf-state mf-${tone}`}><Icon name={icon} size={12} />{word}</span>;
 }
 
-function Logging() {
+/** Keeps its place while hidden, then fades in. */
+const shown = (on: boolean): string => `mf-fill${on ? " in" : ""}`;
+
+/** A form field whose value is typed in. The box keeps its size while empty. */
+function Field({ label, value }: { label: string; value: string }) {
+  return <span className="mf-field"><span className="mf-dim">{label}</span><span className="mf-val">{value || "\u00a0"}</span></span>;
+}
+
+function Logging({ ms }: { ms: number }) {
+  const s = loggingAt(ms);
   const lowest = Math.min(...TRACE);
   const pass = tracePassed();
+  const rows = [{ test: "Battery stays above 12.0 V", tone: (pass ? "ok" : "alert") as Tone, word: pass ? "Passed" : "Failed", note: `Lowest ${lowest.toFixed(1)} V` }, ...RESULTS];
   return (
     <div className="mf">
-      <div className="mf-head"><span className="mf-title">Profiles and tests</span><span className="mf-badge">Demo values</span></div>
+      <div className="mf-head"><span className="mf-title">Profiles and tests</span><span className="mf-badge">{s.recording ? "Recording" : "Demo values"}</span></div>
       <div className="mf-cols mf-cols-log">
         <div className="mf-card">
           <span className="mf-dim">Log profile</span>
           <ul className="mf-profiles">
             {PROFILES.map((p, i) => (
-              <li key={p.name} className={i === 0 ? "mf-pick" : undefined}>
-                <span className="mf-tile mf-neutral"><Icon name={p.icon} size={12} /></span>
+              <li key={p.name} className={i === 0 && s.picked ? "mf-pick" : undefined}>
+                <span className="mf-tile mf-neutral"><Icon name={i === 0 && s.picked ? "checkCircle" : p.icon} size={12} /></span>
                 <span><span className="mf-val">{p.name}</span><span className="mf-dim">{p.what}</span></span>
               </li>
             ))}
           </ul>
         </div>
         <div className="mf-card">
-          <span className="mf-dim">Results of the last run</span>
+          <Field label="Limit to test" value={s.limit} />
+          <div className="mf-live">
+            <Field label="Volts" value={s.volts} />
+            <Field label="rpm" value={s.rpm} />
+            <Field label="Water °C" value={s.coolant} />
+          </div>
           <ul className="mf-results">
-            <li>
-              <span>Battery stays above 12.0 V</span>
-              <State tone={pass ? "ok" : "alert"} word={pass ? "Passed" : "Failed"} icon={pass ? "checkCircle" : "alert"} />
-              <span className="mf-dim">Lowest {lowest.toFixed(1)} V</span>
-            </li>
-            {RESULTS.map((r) => (
-              <li key={r.test}>
+            {rows.map((r, i) => (
+              <li key={r.test} className={shown(i < s.results)}>
                 <span>{r.test}</span>
-                <State tone={r.tone} word={r.word} icon={r.tone === "ok" ? "checkCircle" : r.tone === "neutral" ? "clock" : "alert"} />
+                <State tone={r.tone} word={r.word} icon={r.tone === "ok" ? "checkCircle" : "alert"} />
                 <span className="mf-dim">{r.note}</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
-      <div className="mf-row mf-save"><span className="mf-dim">Saved with the log, so the test can be repeated</span><span className="mf-num">idle-check.json</span></div>
+      <div className="mf-row mf-save"><span className="mf-dim">{s.recorded} samples recorded</span><span className="mf-num">{s.saved || "\u00a0"}</span></div>
     </div>
   );
 }
 
-function Coding() {
+function Coding({ ms }: { ms: number }) {
+  const s = codingAt(ms);
   return (
     <div className="mf">
       <div className="mf-head"><span className="mf-title">Assisted job</span><span className="mf-badge">Practice mode</span></div>
+      <div className="mf-live">
+        <Field label="Module" value={s.module} />
+        <Field label="Setting" value={s.change} />
+        <Field label="Change" value={s.value} />
+      </div>
       <div className="mf-cols mf-cols-job">
         <ol className="mf-stages">
-          {STAGE_ROWS.map((s) => (
-            <li key={s.n} className={s.tone === "neutral" && s.word === "Working" ? "mf-now" : undefined}>
-              <span className="mf-n">{s.n}</span>
-              <span className="mf-st">{s.title}</span>
-              <State tone={s.tone} word={s.word} icon={s.icon} />
+          {s.rows.map((r) => (
+            <li key={r.n} className={r.word === "Working" ? "mf-now" : undefined}>
+              <span className="mf-n">{r.n}</span>
+              <span className="mf-st">{r.title}</span>
+              <State tone={r.tone} word={r.word} icon={r.icon} />
             </li>
           ))}
         </ol>
         <div className="mf-card mf-guards">
           <span className="mf-dim">Guards</span>
           <ul>
-            {GUARDS.map((g) => (
+            {s.guards.map((g) => (
               <li key={g.label}>
                 <span className={`mf-tile mf-${g.tone}`}><Icon name={g.icon} size={12} /></span>
                 <span><span className="mf-dim">{g.label}</span><span className="mf-val">{g.value}</span></span>
               </li>
             ))}
           </ul>
-          <span className="mf-stop"><Icon name="stop" size={11} />Stop</span>
+          <span className="mf-stop"><Icon name={s.done ? "checkCircle" : "stop"} size={11} />{s.done ? "Finished" : "Stop"}</span>
         </div>
       </div>
     </div>
   );
 }
 
-function Overview() {
+function Overview({ ms }: { ms: number }) {
+  const s = overviewAt(ms);
   return (
     <div className="mf">
       <div className="mf-head"><span className="mf-title">Whole-car scan</span><span className="mf-badge">Demo values</span></div>
+      <div className="mf-row"><Field label="Car" value={s.car} /><span className="mf-num">{s.answered} of {MODULES.length} answered</span></div>
       <ul className="mf-mods">
-        {MODULES.map((m) => (
-          <li key={m.name}>
+        {MODULES.map((m, i) => (
+          <li key={m.name} className={i === s.asking ? "mf-now" : undefined}>
             <span className="mf-mname">{m.name}</span>
             <span className="mf-dim">{m.what}</span>
-            <State tone={m.tone} word={m.word} icon={m.tone === "ok" ? "checkCircle" : "alert"} />
+            {i < s.answered
+              ? <State tone={m.tone} word={m.word} icon={m.tone === "ok" ? "checkCircle" : "alert"} />
+              : <State tone="neutral" word={i === s.asking ? "Asking" : "Waiting"} icon={i === s.asking ? "refresh" : "clock"} />}
           </li>
         ))}
       </ul>
@@ -103,16 +125,16 @@ function Overview() {
         <div className="mf-card">
           <span className="mf-dim">Faults</span>
           <ul className="mf-faults">
-            {FAULTS.map((f) => (
-              <li key={f.code}><span className="mf-code">{f.code}</span><span>{f.text}</span><State tone={f.tone} word={f.word} icon="alert" /></li>
+            {FAULTS.map((f, i) => (
+              <li key={f.code} className={shown(i < s.faults)}><span className="mf-code">{f.code}</span><span>{f.text}</span><State tone={f.tone} word={f.word} icon="alert" /></li>
             ))}
           </ul>
         </div>
         <div className="mf-card">
           <span className="mf-dim">History</span>
           <ol className="mf-time">
-            {HISTORY.map((h) => (
-              <li key={h.when}><span className="mf-dot" /><span className="mf-dim">{h.when}</span><span>{h.what}</span><span className="mf-num">{h.km}</span></li>
+            {HISTORY.map((h, i) => (
+              <li key={h.when} className={shown(i < s.history)}><span className="mf-dot" /><span className="mf-dim">{h.when}</span><span>{h.what}</span><span className="mf-num">{h.km}</span></li>
             ))}
           </ol>
         </div>
@@ -121,37 +143,39 @@ function Overview() {
   );
 }
 
-const ADVANCE_S = ADVANCE_MS / 1000;
-const FRAMES: Record<ShowcaseId, () => React.JSX.Element> = { logging: Logging, coding: Coding, overview: Overview };
+const FRAMES: Record<ShowcaseId, (p: { ms: number }) => React.JSX.Element> = { logging: Logging, coding: Coding, overview: Overview };
 const RAIL: Record<ShowcaseId, string> = { logging: "gauge", coding: "wrench", overview: "car" };
 
 /**
  * The home page showcase. Two columns of the same height: the description on the left, a small framed window on the right.
- * Both change together by themselves, every few seconds, and cross-fade over each other (opacity and a small rise only), so there is never an empty frame.
- * It holds while the pointer or the keyboard is inside and after Pause. Picking a screen by hand jumps there and the loop starts again a few seconds later.
- * With reduced motion it stays on the first screen, and the tabs still work.
+ * The window is used in front of you: fields are typed, steps complete and results land (lib/showcase.ts), then both columns
+ * cross-fade to the next screen by themselves, and round again. It stops when it is off screen, the tab is hidden or Pause is pressed.
+ * Picking a screen starts its sequence over. With reduced motion every screen is shown finished and still, and the tabs still work.
  */
 export function Showcase() {
   const uid = useId();
-  const [active, setActive] = useState(0);
+  const [{ active, ms }, setState] = useState({ active: 0, ms: 0 });
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [justPicked, setJustPicked] = useState(false);
   // Read once, before the first draw: the page is drawn on the client, and a later read would remove the Pause row after paint and move everything below it.
   const [reduced, setReduced] = useState(reducedNow);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+  const visible = useVisible();
+  const inView = useInView(box, { once: false, rootMargin: "0px", threshold: 0.25 });
+  const run = !paused && shouldRunLoop({ reduced, visible, inView });
   const n = SHOWCASE.length;
 
   useEffect(() => setReduced(reducedNow()), []);
   useEffect(() => {
-    if (!shouldAdvance({ held, paused, reduced })) return;
-    const t = setTimeout(() => { setJustPicked(false); setActive((a) => nextFrame(a, n)); }, advanceDelay(justPicked));
-    return () => clearTimeout(t);
-  }, [active, held, paused, reduced, justPicked, n]);
+    if (!run) return;
+    const t = setInterval(() => setState((s) => stepShowcase(s, STEP_MS, held)), STEP_MS);
+    return () => clearInterval(t);
+  }, [run, held]);
 
   const pick = (i: number, focus = false) => {
-    setJustPicked(true);
-    setActive(i);
+    // While paused nothing can play, so a picked screen is shown finished.
+    setState({ active: i, ms: paused ? SEQUENCE_MS[SHOWCASE[i]!.id] : 0 });
     if (focus) tabs.current[i]?.focus();
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -160,7 +184,7 @@ export function Showcase() {
     e.preventDefault();
     pick(to, true);
   };
-  const hold = { onMouseEnter: () => setHeld(true), onMouseLeave: () => setHeld(false), onFocus: () => setHeld(true), onBlur: () => setHeld(false) };
+  const hold = { onFocus: (e: FocusEvent) => setHeld(e.target.matches(":focus-visible")), onBlur: () => setHeld(false) };
 
   return (
     <div className="sc" {...hold}>
@@ -199,11 +223,10 @@ export function Showcase() {
         {!reduced && (
           <div className="sc-ctl">
             <Button variant="tertiary" size="xs" icon={paused ? "play" : "pause"} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</Button>
-            <span className="sc-hint">Changes every {ADVANCE_S} seconds.</span>
-          </div>
+                      </div>
         )}
       </div>
-      <div className="mw">
+      <div ref={box} className="mw">
         <div className="mw-bar" aria-hidden="true">
           <span className="mw-mark"><Icon name="obd" size={11} /></span>
           <span className="mw-name">OpenDiag</span>
@@ -218,7 +241,7 @@ export function Showcase() {
               const on = i === active;
               return (
                 <div key={t.id} className={`mw-panel${on ? " on" : ""}`} aria-hidden={on ? undefined : true} inert={on ? undefined : true}>
-                  <div role="img" aria-label={t.alt}><div aria-hidden="true"><Frame /></div></div>
+                  <div role="img" aria-label={t.alt}><div aria-hidden="true"><Frame ms={on && !reduced ? ms : SEQUENCE_MS[t.id]} /></div></div>
                 </div>
               );
             })}

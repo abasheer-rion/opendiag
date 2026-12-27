@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
-import { ADVANCE_MS, RESUME_MS, SHOWCASE, advanceDelay, TRACE, TRACE_H, TRACE_MAX, TRACE_MIN, TRACE_W, limitY, nextFrame, shouldAdvance, tabForKey, tracePassed, tracePath } from "../src/lib/showcase.ts";
+import { HOLD_MS, LIMIT_TEXT, SEQUENCE_MS, SHOWCASE, STAGES, STEP_MS, TRACE, codingAt, loggingAt, nextFrame, overviewAt, screenMs, stepShowcase, tabForKey, tracePassed } from "../src/lib/showcase.ts";
 import { BLOB, CAN, CANNOT, FAQS, HOW, WHY } from "../src/data/content.ts";
 
 const rel = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -97,14 +97,14 @@ test("showcase: a labelled tab list, three description panels that match, a pict
     assert.ok(html.includes(`>${t.title}</h3>`) && html.includes(t.say.replace(/&/g, "&amp;")), `${t.id}: heading and description`);
     assert.ok(html.includes(`aria-label="${t.alt}"`), `${t.id}: the picture has a text description`);
     assert.ok(t.say.split(/(?<=\.)\s/).length >= 2 && t.say.split(/(?<=\.)\s/).length <= 3, `${t.id}: two or three sentences`);
-    assert.equal(t.points.length, 4, `${t.id}: four technical lines`);
+    assert.ok(t.points.length >= 2 && t.points.length <= 3, `${t.id}: two or three short lines`);
     for (const p of t.points) assert.ok(html.includes(p.replace(/&/g, "&amp;")));
   }
   assert.doesNotMatch(html, /\sstyle=/);
   assert.doesNotMatch(html, /<img|<script|href=/, "pure markup: no images, no scripts, nothing to tab into inside the picture");
   assert.doesNotMatch(html, /NaN|undefined|Infinity/);
   assert.match(html, />Pause</, "a visible Pause button");
-  for (const ok of ["Passed", "Writing", "Backup", "Put-back", "Working", "1 fault", "1 note", "No faults"]) assert.ok(html.includes(ok), ok);
+  for (const ok of ["Passed", "Writing", "Backup", "Put-back", "Finished", "1 fault", "1 note", "No faults"]) assert.ok(html.includes(ok), ok);
 });
 test("showcase: arrow keys, Home and End move between tabs and wrap round; other keys are left alone", () => {
   assert.equal(tabForKey("ArrowDown", 0, 3), 1);
@@ -118,31 +118,44 @@ test("showcase: arrow keys, Home and End move between tabs and wrap round; other
   assert.equal(nextFrame(0, 3), 1);
 });
 
-test("showcase: it moves on every six seconds, holds while the pointer or keyboard is inside, after Pause and under reduced motion, and starts again after a hand pick", () => {
-  assert.equal(ADVANCE_MS, 6000);
-  assert.ok(RESUME_MS > ADVANCE_MS && RESUME_MS < 20000, "the loop resumes after a few seconds, never stops for good");
-  assert.equal(advanceDelay(false), ADVANCE_MS);
-  assert.equal(advanceDelay(true), RESUME_MS);
-  assert.equal(shouldAdvance({ held: false, paused: false, reduced: false }), true);
-  assert.equal(shouldAdvance({ held: true, paused: false, reduced: false }), false, "pointer or keyboard inside");
-  assert.equal(shouldAdvance({ held: false, paused: true, reduced: false }), false, "Pause was pressed");
-  assert.equal(shouldAdvance({ held: false, paused: false, reduced: true }), false, "reduced motion keeps the first frame");
+test("showcase: each screen plays, holds, then the next starts from nothing, and round again", () => {
+  let s = { active: 0, ms: 0 };
+  const seen: number[] = [0];
+  for (let t = 0; t < screenMs("logging") + screenMs("coding") + screenMs("overview"); t += STEP_MS) {
+    s = stepShowcase(s, STEP_MS);
+    if (s.active !== seen.at(-1)) { seen.push(s.active); assert.equal(s.ms, 0); }
+  }
+  assert.deepEqual(seen, [0, 1, 2, 0]);
+  assert.equal(screenMs("coding"), SEQUENCE_MS.coding + HOLD_MS);
+  assert.deepEqual(stepShowcase({ active: 0, ms: screenMs("logging") - STEP_MS }, STEP_MS, true), { active: 0, ms: 0 }, "keyboard inside: the same screen starts over");
   const src = read("../src/components/Showcase.tsx");
-  assert.match(src, /if \(!shouldAdvance\(\{ held, paused, reduced \}\)\) return;/);
-  assert.doesNotMatch(src, /picked/, "a hand pick never stops the loop for good");
-  assert.match(src, /useState\(0\)/, "it always starts on the first frame");
+  assert.match(src, /!paused && shouldRunLoop\(\{ reduced, visible, inView \}\)/, "stops after Pause, when reduced, hidden or off screen");
+  assert.match(src, /useState\(\{ active: 0, ms: 0 \}\)/, "it always starts at the beginning");
   assert.match(src, /data-motion"\) === "reduce" \|\| window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/);
+  assert.match(src, /on && !reduced \? ms : SEQUENCE_MS\[t\.id\]/, "reduced motion shows every screen finished");
   assert.match(src, /\{!reduced && \(/, "no Pause button when nothing moves");
 });
 
-test("showcase trace: fixed numbers, inside the frame, and the result line is worked out from them", () => {
-  assert.equal(tracePath(), tracePath());
-  assert.doesNotMatch(tracePath(), /NaN|Infinity/);
-  const nums = [...tracePath().matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
-  assert.equal(nums.length, TRACE.length);
-  assert.ok(nums.every(([x, y]) => x >= 0 && x <= TRACE_W && y >= 0 && y <= TRACE_H));
-  assert.ok(TRACE.every((v) => v >= TRACE_MIN && v <= TRACE_MAX));
-  assert.ok(limitY() > 0 && limitY() < TRACE_H);
+test("showcase: fields are typed, steps complete and results land, ending in a finished screen", () => {
+  const log0 = loggingAt(0), log = loggingAt(SEQUENCE_MS.logging);
+  assert.deepEqual([log0.picked, log0.limit, log0.recorded, log0.results, log0.saved], [false, "", 0, 0, ""]);
+  assert.deepEqual([log.picked, log.limit, log.recorded, log.results, log.saved, log.recording], [true, LIMIT_TEXT, TRACE.length, 4, "idle-check.json", false]);
+  assert.ok(loggingAt(1100).limit.length > 0 && loggingAt(1100).limit.length < LIMIT_TEXT.length, "typed letter by letter");
+  const job0 = codingAt(0), job = codingAt(SEQUENCE_MS.coding);
+  assert.ok(job0.rows.every((r) => r.word === "Waiting") && job.rows.length === STAGES.length && job.rows.every((r) => r.word === "Done"));
+  assert.equal(job.done, true);
+  assert.equal(job.guards[0]!.value, "Off", "writing is off at the end");
+  for (let ms = 0; ms <= SEQUENCE_MS.coding; ms += STEP_MS) {
+    const j = codingAt(ms);
+    assert.ok(j.rows.filter((r) => r.word === "Working").length <= 1);
+    if (j.guards[0]!.value !== "Off") assert.equal(j.guards[1]!.value, "Saved and checked", "never writing without the backup");
+  }
+  assert.equal(overviewAt(0).answered, 0);
+  const scan = overviewAt(SEQUENCE_MS.overview);
+  assert.deepEqual([scan.car, scan.answered, scan.faults, scan.history, scan.asking], ["2017 BMW F30", 8, 2, 3, -1]);
+});
+
+test("showcase result line is worked out from the recording", () => {
   assert.equal(tracePassed(), true);
   assert.equal(tracePassed([12.5, 11.9]), false);
 });
@@ -164,8 +177,8 @@ test("showcase css: tokens only, a fixed shape, opacity and transform only, 300m
   assert.match(css, /\.mw-panel \{ position: absolute; inset: 0; opacity: 0;/);
   assert.match(css, /\.sc-say \{ grid-area: 1 \/ 1;[^}]*opacity: 0;/, "descriptions share one grid cell, so they cross-fade and the column is as tall as the longest, never clipped");
   assert.match(css, /\.sc \{[^}]*align-items: stretch;/, "both columns are the same height");
-  assert.match(css, /prefers-reduced-motion: reduce\) \{ :is\(\.mw-panel, \.sc-say, \.sc-tab\) \{ transition: none; \} \}/);
-  assert.match(css, /:root\[data-motion="reduce"\] :is\(\.mw-panel, \.sc-say, \.sc-tab\) \{ transition: none; \}/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ :is\(\.mw-panel, \.sc-say, \.sc-tab, \.mf-fill\) \{ transition: none; \} \}/);
+  assert.match(css, /:root\[data-motion="reduce"\] :is\(\.mw-panel, \.sc-say, \.sc-tab, \.mf-fill\) \{ transition: none; \}/);
   assert.match(css, /\.mw \{[^}]*max-width: 580px;/);
   assert.match(css, /@media \(max-width: 900px\) \{\s*\.sc \{ grid-template-columns: minmax\(0, 1fr\); \}/, "stacked on a phone, never wider than the page");
   assert.doesNotMatch(css, /\.sc-say \{[^}]*overflow: hidden/, "descriptions are never clipped");
