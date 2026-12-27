@@ -327,11 +327,9 @@ button { font: inherit; color: inherit; }
 /* Site: top navigation, hero, footer */
 /* Top bar: two floating groups, as on Parity. The header only reserves the space; the groups are fixed. */
 .ui-site-head { position: relative; z-index: 50; height: var(--site-head-h); }
-.ui-corner { position: fixed; top: var(--space-4); z-index: 50; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border: 1px solid transparent; border-radius: var(--radius-xl); transition: transform var(--dur-enter) var(--ease-spring), opacity var(--dur-enter) var(--ease-out); }
+.ui-corner { position: fixed; top: var(--space-4); z-index: 50; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border: 1px solid transparent; border-radius: var(--radius-xl); }
 .ui-corner::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; border: 1px solid var(--border); background: var(--bar-glass); -webkit-backdrop-filter: blur(var(--bar-blur)); backdrop-filter: blur(var(--bar-blur)); opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
 .ui-corner.solid::before { opacity: 1; }
-.ui-corner.away { opacity: 0; pointer-events: none; transform: translateY(-8px); }
-.ui-corner:focus-within { opacity: 1; pointer-events: auto; transform: none; }
 .ui-corner-logo { left: var(--space-4); }
 .ui-corner-nav { right: var(--space-4); }
 .ui-site-head .ui-org-button { width: auto; gap: 10px; padding: 6px 10px 6px 8px; border-radius: var(--radius-md); }
@@ -345,6 +343,7 @@ button { font: inherit; color: inherit; }
 .ui-site-actions .ui-btn { height: 34px; padding-inline: 14px; }
 .ui-site-gap { width: 1px; height: 18px; margin: 0 var(--space-1); background: var(--border-2); }
 .ui-site-actions, .ui-site-end { display: flex; gap: var(--space-1); align-items: center; }
+.ui-site-end { margin-left: var(--space-3); }
 .ui-site-menu { display: none; }
 .ui-site-drawer { display: none; }
 .ui-hero { max-width: 1120px; margin: 0 auto; padding: 72px var(--space-6) var(--space-10); display: grid; gap: var(--space-8); }

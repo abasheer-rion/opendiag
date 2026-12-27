@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "27 December 2026", notes: [
+    "The top bar now stays in view while you scroll, and the signed-in circle has more room.",
     "Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.",
   ] },
   { date: "26 December 2026", notes: [

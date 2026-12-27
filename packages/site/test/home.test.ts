@@ -189,7 +189,8 @@ test("header: logo mark, spaced wordmark, three links, a quiet Sign in and one f
   assert.match(html, /ui-corner ui-corner-nav/);
   const ui = read("../../ui/src/ui.css");
   assert.match(ui, /\.ui-site-head \.ui-org-name \{[^}]*letter-spacing: \.16em; text-transform: uppercase/);
-  assert.match(ui, /\.ui-corner\.away \{ opacity: 0; pointer-events: none; transform: translateY\(-8px\); \}/);
+  assert.doesNotMatch(ui, /\.ui-corner\.away/, "the top bar stays in view while scrolling");
+  assert.match(ui, /\.ui-site-end \{ margin-left: var\(--space-3\); \}/);
 });
 
 test("buttons: every state clears AA (4.5:1 for text, 3:1 for outlines and the focus ring)", () => {
