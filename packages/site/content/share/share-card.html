@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- The picture shown when a link to the site is shared. Drawn for the OpenDiag website. Apache-2.0, like the rest of the project.
+     The mark is OpenDiag's own (packages/ui/src/logo.tsx), in Inter (OFL, packages/ui/src/fonts). Remake from the repo root (macOS, with Chrome):
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files
+       --window-size=1200,630 --virtual-time-budget=3000 --screenshot="$PWD/packages/site/public/opendiag-share-card.png" "file://$PWD/packages/site/content/share/share-card.html"
+     Everything sits inside the middle 630px, so a square crop keeps it. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../ui/src/fonts.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--bg); }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Inter, sans-serif; text-align: center; }
+  svg { width: 184px; height: 184px; }
+  .tile { fill: var(--brand-accent); }
+  .mark { fill: none; stroke: var(--brand-accent-ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  h1 { margin: 30px 0 24px; font-size: 112px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; color: var(--text); }
+  p { margin: 0; font-size: 48px; line-height: 1.22; font-weight: 500; color: var(--brand-accent-hover); }
+</style>
+<svg viewBox="0 0 32 32" aria-hidden="true">
+  <rect class="tile" width="32" height="32" rx="8"/>
+  <g class="mark" transform="translate(4 4) scale(.75)">
+    <path d="M26.4 10A12 12 0 1 0 26.4 22"/>
+    <path d="M8 16h5l2.5-5 4 10 2.5-5h8"/>
+  </g>
+</svg>
+<h1>OpenDiag</h1>
+<p>Open-source car<br>diagnostic tool</p>

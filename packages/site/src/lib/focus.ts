@@ -11,7 +11,7 @@ export function followHash(): () => void {
   const go = () => {
     const target = document.getElementById(window.location.hash.slice(1));
     const heading = target?.matches("h1, h2") ? target : target?.querySelector<HTMLElement>("h1, h2");
-    document.title = heading && target?.tagName === "ARTICLE" ? `${heading.textContent} - OpenDiag` : home;
+    document.title = heading && target?.tagName === "ARTICLE" ? `${heading.textContent} — OpenDiag` : home;
     if (!target) return;
     target.scrollIntoView();
     focusOn(heading ?? target);
