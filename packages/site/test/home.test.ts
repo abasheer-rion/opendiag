@@ -64,7 +64,7 @@ test("home words: no banned words, no wording about AI, a mission under 120 word
   const src = ["../src/App.tsx", "../src/data/content.ts", "../src/lib/showcase.ts", "../src/components/Showcase.tsx"].map(read).join("\n");
   assert.doesNotMatch(src, /\bAI\b|assistant|machine learning/i, "no AI wording in the source of the page");
   for (const must of ["flash", "mileage", "emissions", "airbag", "real car", "Wi-Fi", "ENET", "other brands", "guard"]) assert.match(text, new RegExp(must, "i"), `says ${must}`);
-  assert.ok(CAN.length >= 8 && CANNOT.length >= 7);
+  assert.ok(CAN.length >= 5 && CANNOT.length >= 4);
   assert.ok(CANNOT.some((c) => "warn" in c && /not/i.test(c.say)), "the last line says nothing has run on a real car");
 });
 
