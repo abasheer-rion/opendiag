@@ -41,6 +41,12 @@ test("own car service: distance counts from the newest reading, and without one 
   assert.deepEqual(ownService(car, 1, [entry("a", "Brakes", "2026-01-01")], [], TODAY), [{ key: "a", name: "Brakes", note: "2026-01-01" }]);
 });
 
+test("own car service: an old mileage never turns a distance item green", () => {
+  assert.deepEqual(ownService(car, 1, [entry("a", "Brakes", "2020-01-01", 10_000)], [], TODAY), [{ key: "a", name: "Brakes", note: "2020-01-01" }]);
+  assert.equal(ownService(car, 1, [entry("a", "Brakes", "2026-12-01", 10_000)], [], TODAY)[0]!.level, "ok");
+  assert.equal(ownService(car, 1, [entry("a", "Brakes", "2020-01-01", 10_000), entry("b", "Tyres", "2021-01-01", 61_000)], [], TODAY)[0]!.level, "overdue");
+});
+
 test("faults: only codes the scan read, at most seven, none without a scan", () => {
   const d = (code: string, module = "Engine") => ({ code, module, rawHex: "" });
   const scan = (stored: unknown, faults: unknown) => ({ engine: { stored }, modules: { list: [{ faults }] } }) as unknown as ScanRecord;

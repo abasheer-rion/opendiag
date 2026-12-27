@@ -2,7 +2,7 @@
 import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
 import type { ScanRecord } from "../car/scan.ts";
 import { exactCode, meaning, type CodeText } from "../scan/results.ts";
-import { readingsFor } from "../service/estimate.ts";
+import { readingsFor, RECENT_DAYS } from "../service/estimate.ts";
 import { sortLog, type LogEntry } from "../service/log.ts";
 import { addMonths, dayNumber, serviceItem, serviceLevel, serviceState, SERVICE_ITEMS, todayDay, urgency, type ServiceLevel } from "../service/service.ts";
 
@@ -31,15 +31,18 @@ const USUAL: Readonly<Record<string, string>> = { "Oil change": "svc-oil", Brake
 /** The owner's car: only what they logged, the latest of each kind, judged against the usual interval. */
 export function ownService(car: { id: string; vin?: string }, cars: number, entries: readonly LogEntry[], scans: readonly ScanRecord[], today = todayDay()): ServiceRow[] {
   const mine = sortLog(entries.filter((e) => (e.car === undefined ? cars <= 1 : e.car === car.id)));
-  const known = readingsFor(car, cars, entries, scans).map((r) => r.km);
-  const now = known.length ? Math.max(...known) : undefined;
+  const known = readingsFor(car, cars, entries, scans);
+  const now = known.length ? Math.max(...known.map((r) => r.km)) : undefined;
+  // An old mileage can show that work is due, never that it is not: the car has been driven since.
+  const fresh = known.some((r) => dayNumber(r.date) >= today - RECENT_DAYS);
   const seen = new Set<string>();
   const rows: (ServiceRow & { rank: number })[] = [];
   for (const e of mine) {
     if (seen.has(e.what)) continue;
     seen.add(e.what);
     const item = serviceItem(USUAL[e.what] ?? "");
-    const kmLeft = item?.km === undefined || e.km === undefined || e.kmGuess || now === undefined ? undefined : e.km + item.km - now;
+    const left = item?.km === undefined || e.km === undefined || e.kmGuess || now === undefined ? undefined : e.km + item.km - now;
+    const kmLeft = left !== undefined && !fresh && serviceLevel(left, undefined) === "ok" ? undefined : left;
     const daysLeft = item?.months === undefined ? undefined : addMonths(dayNumber(e.date), item.months) - today;
     const judged = kmLeft !== undefined || daysLeft !== undefined;
     rows.push({ key: e.id, name: e.what, rank: judged ? urgency(kmLeft, daysLeft) : Infinity, ...(judged ? { level: serviceLevel(kmLeft, daysLeft) } : { note: e.date }) });
