@@ -69,13 +69,14 @@ const NETWORK_AREA: Record<string, string> = {
 };
 const KIND: Record<string, string> = { P: "powertrain", C: "chassis", B: "body", U: "network" };
 
-/** What can be said with no line for the code: only what its shape says, as in core/src/dtc-text.ts. */
+/** What can be said with no line for the code: only what its shape says, much as core/src/dtc-text.ts does. */
 export function noLine(d: DtcDetail): string {
   // A module's three bytes are its own numbering, so their shape says nothing.
   if (d.udsHex !== undefined) return NO_HELP;
   if (!isGeneric(d.code)) return `${NO_HELP} It is not in the standard set, and we do not guess what it means.`;
   const letter = d.code.charAt(0);
-  const area = letter === "P" ? AREA[d.code.charAt(2)] : letter === "U" ? NETWORK_AREA[d.code.charAt(2)] : undefined;
+  // P2 codes are not grouped by this digit the way P0 codes are (P2Axx is an oxygen sensor, not hybrid drive).
+  const area = letter === "P" ? (d.code.charAt(1) === "0" ? AREA[d.code.charAt(2)] : undefined) : letter === "U" ? NETWORK_AREA[d.code.charAt(2)] : undefined;
   return `${NO_HELP} It is a standard ${KIND[letter]} code${area ? ` in this area: ${area}` : ""}.`;
 }
 

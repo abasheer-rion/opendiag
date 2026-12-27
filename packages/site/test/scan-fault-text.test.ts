@@ -41,13 +41,16 @@ test("the page's table holds the BMW notes under the keys the page asks for", ()
 });
 
 test("with no line, only the shape of a standard code is described", () => {
-  for (const code of ["P0099", "P0399", "P0A99", "U0199", "C0099", "B0099", "P2F99"]) {
+  for (const code of ["P0099", "P0399", "P0A99", "U0199", "C0099", "B0099"]) {
     const hi = ("PCBU".indexOf(code[0]!) << 6) | (Number(code[1]) << 4) | parseInt(code[2]!, 16);
     const said = noLine(detailFromObd(hi, parseInt(code.slice(3), 16), "stored", "0x7E0"));
     const area = /Area: ([^.]+)\./.exec(structuralMeaning(code).text)?.[1];
     assert.equal(/in this area: ([^.]+)\./.exec(said)?.[1], area, code);
     assert.ok(said.startsWith(NO_HELP));
   }
+  // P2Axx is an oxygen sensor family, so no P2 code gets an area from its third character.
+  for (const [hi, lo] of [[0x2a, 0x99], [0x2f, 0x99]] as const) assert.doesNotMatch(noLine(detailFromObd(hi, lo, "stored", "0x7E0")), /in this area/);
+  assert.match(noLine(detailFromObd(0x0a, 0x99, "stored", "0x7E0")), /hybrid drive/);
   assert.match(noLine(detailFromObd(0x14, 0x97, "stored", "0x7E0")), /we do not guess/);
   assert.equal(noLine(uds("030100", "12")), NO_HELP);
 });

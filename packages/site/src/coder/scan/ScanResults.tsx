@@ -44,7 +44,7 @@ export function Fault({ d, table, vin }: { d: DtcDetail | ModuleFault; table: Co
   const maker = makerLine(d, table, vin);
   return (
     <details className="coder-fault">
-      <summary><Bubble icon="alert" size="sm" /><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? (maker ? `BMW note: ${maker.title}` : "No description")}</span></summary>
+      <summary><Bubble icon="alert" size="sm" /><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? (maker ? `BMW note (unreviewed): ${maker.title}` : "No description")}</span></summary>
       <div className="coder-scan-block">
         <p>{text ?? maker?.text ?? noLine(d)}</p>
         {maker?.ref && <p className="ui-label"><a href={maker.ref} target="_blank" rel="noreferrer">Public bulletin it comes from</a></p>}
