@@ -29,7 +29,8 @@ An opinion piece also says in its first line that it is one.
 - Only facts you can point to in this repository or a linked source. Say what is untested. No real car or adapter has been tried.
 - Real names only. Authors are listed in `packages/site/src/lib/newsroom.ts`.
 - No long dashes, curly quotes or ellipsis characters.
-- Pictures are our own or free-licensed, with alt text and a credit. Put them in `packages/site/public/`.
+- Every published post has a picture: our own screenshot or drawing, with alt text and a credit. Put it in `packages/site/public/`. Drawing sources are in `content/blog/art/`.
+- The type and label are not shown as badges. An opinion piece says so in its own words.
 
 ## Text
 

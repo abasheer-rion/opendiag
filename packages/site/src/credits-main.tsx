@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "@opendiag/ui/styles.css";
 import "./site.css";
+import { SiteBottom } from "./components/SiteBottom.tsx";
 import { Crash } from "./components/Crash.tsx";
 import { PICTURES } from "./components/CarImage.tsx";
 
@@ -27,6 +28,7 @@ flushSync(() => app.render(
             ))}
         </ul>
       </main>
+      <SiteBottom />
     </Crash>
   </StrictMode>,
 ));
