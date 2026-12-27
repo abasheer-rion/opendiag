@@ -12,7 +12,9 @@ pnpm --filter @opendiag/desktop pro:package            # arm64, ad-hoc signed, i
 pnpm --filter @opendiag/desktop pro:smoke              # must print SMOKE OK
 ```
 
-Intel: `pnpm --filter @opendiag/desktop pro:package -- --arch x64` (downloads Electron's x64 build; ship a separate DMG).
+Intel: `pnpm --filter @opendiag/desktop pro:package -- --arch x64` (downloads Electron's x64 build; ship a separate DMG). Check it with `pro:smoke -- --app "packages/desktop/release-pro/OpenDiag Pro-darwin-x64/OpenDiag Pro.app"` (runs under Rosetta on Apple silicon).
+
+Windows: run the `OpenDiag Pro on Windows` workflow and download its artifact. It is unsigned and has no installer. These owner steps cover the Mac only.
 
 Bump the version first in `packages/desktop/package.json` (three plain numbers, for example `0.2.0`, or a beta such as `0.1.0-beta.1`). Release files in `pro-latest.json` carry plain numbers only; a beta app counts as older than the plain release with the same numbers.
 
