@@ -69,7 +69,7 @@
    "class": "AC-28",
    "severity": "S3",
    "status": "fixed",
-   "regression_test": "[SR-109] the Intel launch check written in the release steps names the app from the folder pnpm runs it in"
+   "regression_test": "packages/desktop/test/pro-update.test.ts::[SR-109] the Intel launch check written in the release steps names the app from the folder pnpm runs it in"
   },
   {
    "id": "F-2",
@@ -83,7 +83,7 @@
    "class": "AC-32",
    "severity": "S2",
    "status": "fixed",
-   "regression_test": "[SR-109] the window's build settings give real folder paths, not the path part of a URL",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::[SR-109] the window's build settings give real folder paths, not the path part of a URL",
    "note": "The first Windows run could not build the window: the build settings used a URL's path. The reviewer wrote this fix and the F-1 fix, so those lines have had no second reader."
   }
  ]
