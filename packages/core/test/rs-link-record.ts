@@ -464,7 +464,8 @@ export function trustScenario(seed: number): unknown {
 export function jsScenario(seed: number): unknown {
   const r = rng(seed);
   const fixed = [...WEIRD, 1e-7, 1e-6, 0.000001234, -1e-7, 100, 1e20, 123e19, 1.5e21, 5e-324, 1.7976931348623157e308, 12.25, 12.35, 0.05, 0.95, 9.95, -0.04, -12.25, 99.96, 1e21 - 65536, 255.5, 1234.5678];
-  const numbers = Array.from({ length: 40 }, () => (r.chance(0.5) ? r.pick(fixed) : r.chance(0.5) ? r.int(70_000) / r.pick([1, 10, 100, 1000]) : (r() - 0.5) * 10 ** (r.int(50) - 25)));
+  // A power of ten is read from text, which every Node on every machine rounds the same. `10 ** n` differs in the last digit between them.
+  const numbers = Array.from({ length: 40 }, () => (r.chance(0.5) ? r.pick(fixed) : r.chance(0.5) ? r.int(70_000) / r.pick([1, 10, 100, 1000]) : (r() - 0.5) * Number(`1e${r.int(50) - 25}`)));
   const bits = ["", " ", "\t", "\u00a0", "\ufeff", "\u2003", "0x", "0X1f", "0o17", "0b101", "0xg", "Infinity", "+Infinity", "-Infinity", "inf", "nan", "+", "-", ".", "5.", ".5", "1e", "1e+", "1e-3", "1E2", "e3", "12", "-7.25", "+3", "1_0", "1,2", "1.2.3", "0012", "--1", "5x", "１"];
   const texts = Array.from({ length: 40 }, () => Array.from({ length: 1 + r.int(3) }, () => r.pick(bits)).join(""));
   const atoms = ["null", "true", "false", "0", "-0", "1.5", "-2e3", "1e400", "01", "1.", ".1", "1e", "-", '""', '"a b"', '"\\""', '"\\\\"', '"\\/"', '"\\b\\f\\n\\r\\t"', '"\\u0041\\u00e9"', '"\\ud83d\\ude97"', '"\\u12"', '"\\q"', '"\u0001"', '"é🚗"', '"\\u001f\\u007f"', '"open', "tru", "{}", "[]"];
