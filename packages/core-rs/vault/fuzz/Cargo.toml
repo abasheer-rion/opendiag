@@ -1,0 +1,20 @@
+[package]
+name = "opendiag-vault-fuzz"
+description = "cargo-fuzz target for the vault reader and writer. Built on the pinned nightly only; never shipped."
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+[package.metadata]
+cargo-fuzz = true
+[dependencies]
+libfuzzer-sys = "0.4"
+opendiag-vault = { path = ".." }
+# Its own workspace: the fuzz crate needs the nightly and is not part of the stable build.
+[workspace]
+[[bin]]
+name = "vault_files"
+path = "fuzz_targets/vault_files.rs"
+test = false
+doc = false
+bench = false

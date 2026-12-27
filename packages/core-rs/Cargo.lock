@@ -365,6 +365,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "opendiag-vault"
+version = "0.0.0"
+dependencies = [
+ "opendiag-link",
+ "proptest",
+ "sha2",
+]
+
+[[package]]
 name = "pbkdf2"
 version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 134 requirements.
-- tested: 115
+- 136 requirements.
+- tested: 117
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1563,3 +1563,22 @@ The app shall: The Rust job crate shall have no outside dependency, unsafe code,
 - Code: `packages/core-rs/job/src/lib.rs`
 - Tests: 
   - `packages/core/test/rust-job.test.ts::[SR-311] the Rust job crate`
+
+### SR-320 (vault-shadow, tested)
+
+The app shall: The Rust vault and backup checksum shall give the TypeScript's answers, and write the same bytes, on the recorded scenarios, and the TypeScript shall stay authoritative; a change to the TypeScript vault or checksum shall fail until the scenarios and the Rust follow.
+
+- Controls hazards: H-220
+- Code: `packages/core-rs/vault/src/lib.rs`, `packages/core-rs/vault/src/vault.rs`, `packages/core-rs/vault/src/js.rs`, `packages/core-rs/vault/src/checksum.rs`, `packages/core/test/rs-vault-record.ts`
+- Tests: 
+  - `packages/core/test/rust-vault.test.ts::[SR-320] the scenarios the Rust vault`
+  - `packages/core/test/rust-vault.test.ts::[SR-320] the committed vault scenarios reach`
+
+### SR-321 (vault-shadow, tested)
+
+The app shall: The Rust vault crate shall have no dependency beyond the number text crate and SHA-256, no unsafe code, clock or file access, and not be used by any product source.
+
+- Controls hazards: H-220
+- Code: `packages/core-rs/vault/src/lib.rs`
+- Tests: 
+  - `packages/core/test/rust-vault.test.ts::[SR-321] the Rust vault crate`
