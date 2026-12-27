@@ -53,3 +53,16 @@ test("[SR-300] a lease nested past what the Rust parser reads keeps its live hol
   // No toolchain here: the Rust behaviour is run by link/tests/rules.rs; this holds its one condition in place.
   assert.match(read("packages/core-rs/link/src/lock.rs"), /if age >= self\.ttl_ms && !too_deep\(text\) \{/);
 });
+
+test("the Rust CI script dependency-checks every Cargo lockfile in core-rs", () => {
+  const locks = readdirSync(join(root, "packages/core-rs"), { recursive: true, encoding: "utf8" })
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => /(^|\/)Cargo\.lock$/.test(f) && !/(^|\/)target\//.test(f));
+  assert.ok(locks.length >= 4, "found the lockfiles");
+  const script = read("scripts/rust-ci.sh");
+  for (const lock of locks) {
+    const manifest = lock.replace(/lock$/, "toml");
+    assert.ok(script.includes(`cargo deny --manifest-path ${manifest} `), `${manifest} is not checked by cargo deny`);
+    assert.ok(script.includes(`--deny warnings --file ${lock}\n`), `${lock} is not checked by cargo audit`);
+  }
+});
