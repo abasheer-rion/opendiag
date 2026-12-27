@@ -32,6 +32,7 @@ export function ScanFaults({ group, record }: { group: GroupId; record: ScanReco
         <>
           <Panel>{NOT_REPORTED}. The car does not say which codes are information entries.</Panel>
           <h2 className="coder-scan-title">Codes from other computers</h2>
+          {record.modules.list.length > 0 && <p className="ui-label">Computer names come from public lists and are not verified on a car.</p>}
           {record.modules.list.length === 0 && <p className="ui-label">{NOT_REPORTED}</p>}
           {codesFirst(record.modules.list).filter((m) => m.faults?.length !== 0).map((m) => (
             <section key={m.address} className="coder-stack">

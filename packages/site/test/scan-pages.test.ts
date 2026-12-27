@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { explainCode } from "../../core/src/dtc-text.ts";
 import { detailFromObd, detailFromUds } from "../../core/src/dtc-detail.ts";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
 import { createCarLink, createScanStore } from "../src/coder/car/index.ts";
 import { createSource } from "../src/coder/scan/car-ui.ts";
 import { FEATURES, GROUPS } from "../src/coder/coding/catalogue.ts";
@@ -164,4 +168,22 @@ test("scan pages: computers say what they look after, codes come first, and the 
   assert.match(text, /Engine warning light: (On|Off)/);
   assert.match(text, /Looks after: Engine computer/);
   assert.ok(text.indexOf("Looks after: Engine computer") < text.indexOf("Looks after: Crash"));
+});
+
+test("scan pages: the other computers' page says the names are unverified and groups the ones with no codes", async () => {
+  const rows = JSON.parse(readFileSync(new URL("../../core/data/vehicles/bmw-modules.json", import.meta.url), "utf8"));
+  const car = make();
+  await car.connectSimulated();
+  const record = (await car.scan({ addresses: [0x01, 0x12, 0x29], rows, family: "F" }))!;
+  await car.disconnect();
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const server = await createServer({ root, configFile: `${root}vite.config.ts`, logLevel: "silent", server: { middlewareMode: true }, appType: "custom", ssr: { external: ["react", "react-dom"] } });
+  try {
+    const { ScanFaults } = await server.ssrLoadModule("/src/coder/scan/FromScan.tsx");
+    const html = renderToStaticMarkup(createElement(ScanFaults, { group: "info", record }));
+    assert.match(html, /names come from public lists and are not verified on a car/);
+    assert.match(html, /No codes in: (<!-- -->)?Crash sensing[^<]*\(ACSM\)/);
+  } finally {
+    await server.close();
+  }
 });
