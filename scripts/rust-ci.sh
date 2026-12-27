@@ -26,6 +26,7 @@ case "$stage" in
     rustfmt --edition 2021 --config-path . --check backup-fuzz/fuzz_targets/*.rs
     rustfmt --edition 2021 --config-path . --check link/fuzz/fuzz_targets/*.rs
     rustfmt --edition 2021 --config-path . --check job/fuzz/fuzz_targets/*.rs
+    rustfmt --edition 2021 --config-path . --check vault/fuzz/fuzz_targets/*.rs
     ;;
   clippy)
     cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -63,6 +64,7 @@ case "$stage" in
     cargo deny --manifest-path backup-fuzz/Cargo.toml --config deny.toml check
     cargo deny --manifest-path link/fuzz/Cargo.toml --config deny.toml check
     cargo deny --manifest-path job/fuzz/Cargo.toml --config deny.toml check
+    cargo deny --manifest-path vault/fuzz/Cargo.toml --config deny.toml check
     ;;
   audit)
     cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file Cargo.lock
@@ -70,6 +72,7 @@ case "$stage" in
     cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file backup-fuzz/Cargo.lock
     cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file link/fuzz/Cargo.lock
     cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file job/fuzz/Cargo.lock
+    cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file vault/fuzz/Cargo.lock
     ;;
   *)
     echo "usage: $0 setup|fmt|clippy|test|differential|deny|audit" >&2

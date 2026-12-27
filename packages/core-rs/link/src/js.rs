@@ -104,6 +104,30 @@ fn is_js_space(c: char) -> bool {
     )
 }
 
+/// Hex, octal or binary digits, rounded once to the nearest number (ties to even), as JavaScript does. Adding up in `f64` would round at
+/// every digit and can end one step away. `radix` is 2, 8 or 16.
+fn radix_number(digits: &str, radix: u32) -> f64 {
+    let bits = radix.trailing_zeros();
+    // The first digits, exactly; then how many binary places follow them, and whether any of those was not zero.
+    let (mut top, mut dropped, mut sticky) = (0u64, 0usize, false);
+    for c in digits.chars() {
+        let Some(d) = c.to_digit(radix) else { return f64::NAN };
+        if top >> (64 - bits) == 0 {
+            top = (top << bits) | u64::from(d);
+        } else {
+            dropped = dropped.saturating_add(bits as usize);
+            sticky |= d != 0;
+        }
+    }
+    // Once a digit is dropped `top` has at least 61 bits, so its lowest bit is below the rounding place and can stand for the rest.
+    let mut v = (top | u64::from(sticky)) as f64;
+    // Doubling is exact until it overflows to infinity, which 1100 doublings of anything but zero do.
+    for _ in 0..dropped.min(1100) {
+        v *= 2.0;
+    }
+    v
+}
+
 /// `Number(text)`: the string-to-number rules (trim, empty is 0, hex, octal, binary, Infinity, decimal; anything else NaN).
 pub fn string_to_number(s: &str) -> f64 {
     let t = s.trim_matches(is_js_space);
@@ -123,14 +147,7 @@ pub fn string_to_number(s: &str) -> f64 {
     };
     if t.len() > 2 {
         if let Some(r) = t.get(..2).and_then(radix_of) {
-            let mut v = 0.0f64;
-            for c in t[2..].chars() {
-                match c.to_digit(r) {
-                    Some(d) => v = v * r as f64 + d as f64,
-                    None => return f64::NAN,
-                }
-            }
-            return v;
+            return radix_number(&t[2..], r);
         }
     }
     // StrDecimalLiteral. Over these characters Rust's parser accepts exactly what JavaScript does; the check keeps out "inf" and "nan".
