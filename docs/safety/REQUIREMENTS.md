@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 127 requirements.
-- tested: 108
+- 128 requirements.
+- tested: 109
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1491,3 +1491,15 @@ The app shall: The Rust framing shall give the same result, error class and mess
 - Tests: 
   - `packages/core/test/rust-framing.test.ts::[SR-200] the committed framing cases`
   - `packages/core/test/rust-framing.test.ts::[SR-200] the Rust framing is shadow only`
+
+### SR-201 (history-backup, tested)
+
+The app shall: The Rust port of the encrypted backup file and the history chain check shall give the TypeScript's verdict on the same input, shall refuse whatever TypeScript refuses, and shall not be used by the app until authority is moved by a later reviewed change.
+
+- Controls hazards: H-101
+- Code: `packages/core-rs/backup/src/archive.rs`, `packages/core-rs/backup/src/history.rs`, `packages/core-rs/backup/src/json.rs`, `packages/core-rs/backup/src/layout.rs`, `packages/core-rs/backup/src/passphrase.rs`, `scripts/rs-backup-diff.ts`
+- Tests: 
+  - `packages/core/test/rust-backup.test.ts::[SR-201] every recorded answer`
+  - `packages/core/test/rust-backup.test.ts::[SR-201] the app does not use the Rust port`
+  - `packages/core/test/rust-backup.test.ts::[SR-201] the Rust port pins its crypto crates`
+  - `packages/core/test/rust-backup.test.ts::[SR-201] a change to the TypeScript the Rust port copies`

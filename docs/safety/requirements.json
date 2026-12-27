@@ -2389,6 +2389,29 @@
       "packages/core/test/rust-framing.test.ts::[SR-200] the Rust framing is shadow only"
     ],
     "status": "tested"
+  },
+  {
+   "id": "SR-201",
+   "group": "history-backup",
+   "text": "The Rust port of the encrypted backup file and the history chain check shall give the TypeScript's verdict on the same input, shall refuse whatever TypeScript refuses, and shall not be used by the app until authority is moved by a later reviewed change.",
+   "hazards": [
+    "H-101"
+   ],
+   "code": [
+    "packages/core-rs/backup/src/archive.rs",
+    "packages/core-rs/backup/src/history.rs",
+    "packages/core-rs/backup/src/json.rs",
+    "packages/core-rs/backup/src/layout.rs",
+    "packages/core-rs/backup/src/passphrase.rs",
+    "scripts/rs-backup-diff.ts"
+   ],
+   "tests": [
+    "packages/core/test/rust-backup.test.ts::[SR-201] every recorded answer",
+    "packages/core/test/rust-backup.test.ts::[SR-201] the app does not use the Rust port",
+    "packages/core/test/rust-backup.test.ts::[SR-201] the Rust port pins its crypto crates",
+    "packages/core/test/rust-backup.test.ts::[SR-201] a change to the TypeScript the Rust port copies"
+   ],
+   "status": "tested"
   }
  ]
 }

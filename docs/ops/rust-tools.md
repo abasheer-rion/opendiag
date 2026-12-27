@@ -67,3 +67,34 @@ Install times on this Mac under load: cargo-mutants 26 s, cargo-fuzz 11 s, cargo
 ## Side effect on `pnpm safety` here
 
 The safety gate walks every file in the folder, gitignored ones included. With `.local-rust` (about 62,000 files) and `packages/core-rs/target` present, `pnpm safety` took 47 s instead of the usual few seconds, and each red-team attack about 37 s (load average 9 to 10 as well). Nothing is wrong with the result. CI is not affected: the gate job has no `.local-rust`. Teaching the gate to skip those two folders would be a change to `scripts/safety/lib.ts` (class A) and is not made here.
+
+## Backup crate (`packages/core-rs/backup`)
+
+Shadow only. Design, differences from TypeScript and results: `docs/design/rust-core-backup.md`.
+
+### Dependencies, and why each is there
+
+Versions are pinned exactly (`=x.y.z`) and locked. cargo-deny and cargo-audit: clean, no ignores. No crypto is written here.
+
+| Crate | Version | Why | Audit status, said plainly |
+|---|---|---|---|
+| `aes-gcm` | 0.10.3 | AES-256-GCM, the file's cipher. RustCrypto. | Audited by NCC Group (2020, an earlier release). This version is not itself audited. |
+| `scrypt` | 0.11.0 | The file's key method. RustCrypto, pure Rust. | No third-party audit that we know of. Checked here against Node's OpenSSL scrypt by the differential test. |
+| `sha2` | 0.10.9 | SHA-256 for the history chain and the car-number hash. RustCrypto. | No dedicated third-party audit that we know of. Checked against Node. |
+| `subtle` | 2.6.1 | Constant-time comparison (`sameHex` in TypeScript). BSD-3-Clause: one licence exception in `deny.toml`. | No dedicated audit that we know of. |
+| `zeroize` | 1.8.2 | Wipes the passphrase bytes, key and decrypted body, as the TypeScript fills them with zero. | Same. |
+| `flate2` | 1.1.9, `rust_backend` only | The content is gzip. Uses `miniz_oxide` (Rust, no C). Not crypto. | Widely used, not audited. |
+| `unicode-normalization` | 0.1.25 | The TypeScript normalises the passphrase (NFKC) before deriving the key. Without it a passphrase typed two ways would open in one and not the other. | Widely used, not audited. |
+
+`proptest` is a test-only dependency. There is no `serde`: the history hash is of the exact text JavaScript prints, so the crate has its own small JSON reader and canonical writer (`src/json.rs`), fuzzed and compared with Node. "Audited" in section 6.2 of the design is therefore only partly met; only `aes-gcm` has a published audit we can name. The owner should know that.
+
+### Run its tools
+
+From `packages/core-rs`:
+
+| Tool | Command |
+|---|---|
+| differential | `cargo build --release -p opendiag-backup`, then `node ../../scripts/rs-backup-diff.ts target/release/odbk_diff` (a second argument rewrites `backup/testdata/vectors.tsv`) |
+| cargo-mutants | `cargo mutants -d . --package opendiag-backup --exclude '**/bin/**' --exclude '**/proofs.rs' --output ../../.local-rust/mut-backup -j 3` |
+| cargo-fuzz | `RUSTUP_TOOLCHAIN=nightly-2026-12-20 cargo fuzz run --fuzz-dir backup-fuzz archive -- -max_total_time=75` (and `history`) |
+| Kani | `cargo kani -p opendiag-backup` |
