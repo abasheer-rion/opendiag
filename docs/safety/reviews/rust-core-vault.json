@@ -5,7 +5,8 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-rust-vault",
  "verdict": "approve",
- "critical_files_sha256": "274fab178d6826bc97e6e570828be868dcaf5afde1636a02aa5345d769c9f01f",
+ "critical_files_sha256": "bc12edf3b47c8e5969378635a695c62a538491b83e942216d76d5213da8e5957",
+ "hash_refresh": "Hash refreshed 2026-12-27 after merging main (pull requests 116 and 117, the site motion and the Windows build) into this branch, by a separate agent run that built neither. The one conflict was the reviewer list: both entries are kept and no id repeats. For every file that differs from main, the added and removed lines are the same as the branch showed before the merge, except the reviewer list, where the Windows entry is now part of main. No file the branch changed, other than that list, differs from the branch before the merge, so the loosenings named here are unchanged. Re-run on the merged tree (arm64, Node 26): typecheck, the gate, the trace (787 tests) and the ordinary tests (2179 passed, none skipped). Not re-run: cargo tests, fuzz, mutation, the hand mutants, rust-ci.sh, the simulator, CI and Node 24; cargo is not installed in this worktree. This is a check of the merge, not a new review of the vault code.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
