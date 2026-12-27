@@ -45,7 +45,7 @@ test("download: the page renders and shows the link, the checksum, the size and 
   assert.ok(html.includes("xattr -dr com.apple.quarantine"), "fallback named, as the reader's own choice");
   assert.match(ALLOW, /\/Applications\/OpenDiag Pro\.app/);
   assert.ok(html.includes(PROTOCOL) && PROTOCOL.endsWith("/docs/design/pro-first-car-protocol.md"), "first-car protocol link");
-  for (const must of ["Mac (Apple silicon) beta", "Unsigned", "Open Anyway", "Real car mode", "Intel Macs: not available yet", "ENET", "has not been tried on a real car", "Check for updates", "does not flash", "emissions"]) assert.ok(html.includes(must), must);
+  for (const must of ["Apple silicon", "Unsigned beta", "Open Anyway", "Real car mode", "Not ready yet", "ENET", "has not been tried on a real car", "Check for updates", "does not flash", "emissions"]) assert.ok(html.includes(must), must);
   assert.doesNotMatch(html, /\sstyle=/);
 });
 
@@ -58,7 +58,7 @@ test("download: the page never says updates work while the app's release key is 
 });
 
 test("download: copy passes the site's banned words and says nothing about real-car testing that did not happen", () => {
-  const text = [read("../src/legal/Download.tsx"), read("../src/data/download.ts"), read("../download/index.html")].join("\n");
+  const text = ["../src/legal/Download.tsx", "../src/data/download.ts", "../src/data/platforms.ts", "../src/data/app-notes.ts", "../download/index.html"].map(read).join("\n");
   assert.doesNotMatch(text, /\bsafe(ly)?\b|brick|guarantee/i);
   assert.doesNotMatch(text, /burgertuning|bimmerworld|garagediag|bimmercode|bimmerlink|obdeleven|carista/i);
   assert.doesNotMatch(text, /\bnotarized\b|\bverified by apple\b/i, "never says the app is signed or checked by Apple");
@@ -75,11 +75,40 @@ test("download: the page is built, listed, linked, and has no inline style or sc
   assert.match(read("../src/legal/Legal.tsx"), /download: Download/);
 });
 
-test("download: its styles use tokens only, no hex colours and no animation", () => {
-  const css = read("../src/site.css");
-  const block = css.slice(css.indexOf("/* The download page. */"), css.indexOf("/* Shown when a page cannot be drawn"));
-  assert.ok(block.length > 100);
-  assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|animation|transition|linear/i);
+test("download: its styles use tokens only, move only transform and opacity in short steps, and stop for reduced motion", () => {
+  const css = read("../src/download.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\blinear\b(?!-gradient)|transition:\s*all/i);
+  for (const m of css.matchAll(/transition:\s*([^;}]+)/g)) for (const part of m[1]!.split(/,(?![^(]*\))/)) assert.match(part.trim(), /^(transform|opacity|none)\b/, m[0]);
+  for (const m of css.matchAll(/@keyframes[^{]+\{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)) assert.doesNotMatch(m[1]!, /\b(width|height|top|left|margin|padding|background)\s*:/);
+  // The band of light is the only long animation: it moves in its first 8% and rests for the rest, a fixed number of times.
+  const glint = /animation: dl-glint (\d+)ms [^;]* (\d+);/.exec(css);
+  assert.ok(glint && Number(glint[1]) * 0.08 <= 300 && /8%, to \{/.test(css), "the light moves for 300ms or less, then stops repeating");
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.dl-slot, \.dl-glint \{ animation: none; \}/);
+  assert.match(css, /data-motion="reduce"\] :is\(\.dl-slot, \.dl-glint\) \{ animation: none; \}/);
+});
+
+test("download: only a build that exists gets a link, a size or a checksum", async () => {
+  const { PLATFORMS } = await import("../src/data/platforms.ts");
+  assert.deepEqual(PLATFORMS.map((p) => [p.id, p.available]), [["mac-silicon", true], ["mac-intel", false], ["windows", false]]);
+  const { html } = await drawn();
+  for (const p of PLATFORMS) {
+    const card = html.slice(html.indexOf(`data-platform="${p.id}"`), html.indexOf("</article>", html.indexOf(`data-platform="${p.id}"`)));
+    if (p.available) assert.ok(card.includes(`href="${p.build.url}"`) && card.includes(p.build.sha256));
+    else {
+      assert.ok(card.includes("Not ready yet") && !("build" in p), p.id);
+      assert.doesNotMatch(card, /href=|\bMB\b|[0-9a-f]{64}|Checksum/, p.id);
+    }
+  }
+});
+
+test("download: the system is read from the browser, and a Mac's chip is never guessed", async () => {
+  const { detectOs } = await import("../src/lib/platform.ts");
+  assert.equal(detectOs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), "mac");
+  assert.equal(detectOs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5), null, "an iPad asking for the desktop site");
+  assert.equal(detectOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "windows");
+  assert.equal(detectOs("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"), null);
+  assert.equal(detectOs("Mozilla/5.0 (X11; Linux x86_64)"), null);
+  assert.doesNotMatch(read("../src/lib/platform.ts"), /fetch|XMLHttpRequest|sendBeacon/);
 });
 
 test("download: beta.2 stays reachable as the previous version, and the page lists what is new", async () => {
@@ -88,7 +117,7 @@ test("download: beta.2 stays reachable as the previous version, and the page lis
   assert.notEqual(PREVIOUS.version, DOWNLOAD.version);
   assert.equal(PREVIOUS.url, `https://github.com/abasheer-rion/opendiag/releases/download/${PREVIOUS.tag}/${PREVIOUS.file}`);
   assert.ok(html.includes(`href="${PREVIOUS.url}"`) && html.includes(PREVIOUS.sha256), "previous version link and checksum");
-  for (const must of ["Previous version", "Sensor recording", "secured car link", "printable car report", "Still unsigned"]) assert.ok(html.includes(must), must);
+  for (const must of ["Previous version", "Sensor recording", "secured car link", "printable car report"]) assert.ok(html.includes(must), must);
 });
 
 test("download: the mechanic guide is said to live on the website (it is not inside the Mac app) and links to the real entry", async () => {

@@ -27,7 +27,7 @@ function Missing() {
   );
 }
 
-export const TITLES: Record<string, string> = { privacy: "Privacy policy", terms: "Terms", accessibility: "Accessibility", changelog: "Patch notes", support: "Support", download: "Mac app" };
+export const TITLES: Record<string, string> = { privacy: "Privacy policy", terms: "Terms", accessibility: "Accessibility", changelog: "Patch notes", support: "Support", download: "Download" };
 
 const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support, download: Download };
 
@@ -38,7 +38,7 @@ export function Legal({ page }: { page: string | undefined }) {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <SiteTop />
-      <main id="main" tabIndex={-1} className="wrap narrow legal">
+      <main id="main" tabIndex={-1} className={page === "download" ? "wrap dl-page" : "wrap narrow legal"}>
         <Crumbs trail={[{ label: "Home", href: "/" }, { label: TITLES[page ?? ""] ?? "Page not found" }]} />
         <Body />
       </main>

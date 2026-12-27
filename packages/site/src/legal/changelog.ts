@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "27 December 2026", notes: [
+    "The download page is redone: full width, one card each for Mac with Apple silicon, Mac with Intel and Windows, your own system marked, shorter opening steps and patch notes beside them, with a little motion (off with reduced motion). Only the Apple silicon build exists; Intel and Windows say Not ready yet.",
     "The top bar now stays in view while you scroll, and the signed-in circle has more room.",
     "Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.",
   ] },
