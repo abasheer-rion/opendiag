@@ -208,7 +208,7 @@ test("structural meaning for generic codes without a line", () => {
 });
 
 // P2Axx is an oxygen sensor family: the third character groups P0 codes only.
-test("a P2 code gets no area from its third character", () => {
+test("[SR-330] a P2 code gets no area from its third character", () => {
   for (const c of ["P2099", "P2399", "P2A99", "P2B99", "P2C99"]) {
     const m = structuralMeaning(c);
     assert.equal(m.scope, "generic", c);

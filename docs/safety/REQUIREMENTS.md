@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 134 requirements.
-- tested: 115
+- 135 requirements.
+- tested: 116
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1563,3 +1563,12 @@ The app shall: The Rust job crate shall have no outside dependency, unsafe code,
 - Code: `packages/core-rs/job/src/lib.rs`
 - Tests: 
   - `packages/core/test/rust-job.test.ts::[SR-311] the Rust job crate`
+
+### SR-330 (fault-text, tested)
+
+The app shall: A standard code with no description of its own shall be given no area from its third character unless it is a P0 code, so a P2 code is never called hybrid drive.
+
+- Controls hazards: H-230
+- Code: `packages/core/src/dtc-text.ts`
+- Tests: 
+  - `packages/core/test/dtc-detail.test.ts::[SR-330] a P2 code gets no area`

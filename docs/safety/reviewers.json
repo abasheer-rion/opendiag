@@ -172,6 +172,14 @@
     "independent-review-agent-rust-job",
     "independent review agent rust job"
    ]
+  },
+  {
+   "id": "independent-review-agent-p2-wording",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-p2-wording",
+    "independent review agent p2 wording"
+   ]
   }
  ]
 }
