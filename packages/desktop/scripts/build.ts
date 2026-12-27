@@ -1,7 +1,7 @@
 /**
- * Build the Mac app.
+ * Build the desktop app for the machine it runs on: a .app on a Mac, a folder with OpenDiag.exe on Windows.
  *
- *   node scripts/build.ts                 compile everything, then make an UNSIGNED .app in release/
+ *   node scripts/build.ts                 compile everything, then make an UNSIGNED app in release/
  *   node scripts/build.ts --compile-only  compile only (no Electron download, runs anywhere)
  *   node scripts/build.ts --run           compile, then open the app in Electron
  *
@@ -42,13 +42,15 @@ function compile(): void {
 }
 
 async function pack(): Promise<void> {
+  const windows = process.platform === "win32";
   const { packager } = await import("@electron/packager");
   const out = await packager({
     dir: desktop,
     out: join(desktop, "release"),
     name: "OpenDiag",
-    platform: "darwin",
-    icon: join(desktop, "icon.icns"), // made from icon.svg with rsvg-convert + iconutil
+    platform: windows ? "win32" : "darwin",
+    // icon.icns is made from icon.svg with rsvg-convert + iconutil. There is no .ico yet, so Windows gets Electron's default icon.
+    ...(windows ? {} : { icon: join(desktop, "icon.icns") }),
     overwrite: true,
     prune: false,
     // Ship only package.json and dist/. No sources, tests, node_modules or config.

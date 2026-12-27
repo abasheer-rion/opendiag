@@ -1,0 +1,36 @@
+# Builds the unsigned desktop app on Windows and checks that it starts and reads the simulator.
+# Not a required check, and not part of the "CI" workflow: it runs only when the desktop package changes, or by hand.
+# Nothing is published or uploaded. Run it by hand after changes to packages/app or packages/core that could affect Windows.
+name: Desktop on Windows
+
+on:
+  pull_request:
+    paths:
+      - "packages/desktop/**"
+      - ".github/workflows/desktop-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-app:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      # Keep line endings as committed, so the Windows build is made from the same bytes as the others.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Build the unsigned app (downloads Electron for Windows)
+        run: pnpm desktop:build
+      - name: The app starts and reads the simulator
+        run: node packages/desktop/scripts/app-smoke.ts
