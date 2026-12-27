@@ -164,6 +164,14 @@
     "independent-review-agent-18",
     "independent review agent 18"
    ]
+  },
+  {
+   "id": "independent-review-agent-rust-job",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-rust-job",
+    "independent review agent rust job"
+   ]
   }
  ]
 }

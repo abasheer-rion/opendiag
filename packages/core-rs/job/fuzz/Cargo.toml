@@ -1,0 +1,20 @@
+[package]
+name = "opendiag-job-fuzz"
+description = "cargo-fuzz target for the job engine and assisted job machines. Built on the pinned nightly only; never shipped."
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+[package.metadata]
+cargo-fuzz = true
+[dependencies]
+libfuzzer-sys = "0.4"
+opendiag-job = { path = ".." }
+# Its own workspace: the fuzz crate needs the nightly and is not part of the stable build.
+[workspace]
+[[bin]]
+name = "job_machine"
+path = "fuzz_targets/job_machine.rs"
+test = false
+doc = false
+bench = false

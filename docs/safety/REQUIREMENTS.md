@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 132 requirements.
-- tested: 113
+- 134 requirements.
+- tested: 115
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1544,3 +1544,22 @@ The app shall: The Rust link shall ask the hard ceiling before the one place tha
 - Code: `packages/core-rs/link/src/armed.rs`, `packages/core-rs/link/src/lib.rs`
 - Tests: 
   - `packages/core/test/rust-link.test.ts::[SR-301] the Rust link has one place`
+
+### SR-310 (job-shadow, tested)
+
+The app shall: The Rust job engine and assisted job shall give the TypeScript's answers on the recorded scenarios, and the TypeScript shall stay authoritative; a change to the TypeScript engine or assisted job shall fail until the scenarios and the Rust follow.
+
+- Controls hazards: H-210
+- Code: `packages/core-rs/job/src/lib.rs`, `packages/core-rs/job/src/engine.rs`, `packages/core-rs/job/src/tracker.rs`, `packages/core-rs/job/src/report.rs`, `packages/core-rs/job/src/run.rs`, `packages/core/test/rs-job-record.ts`
+- Tests: 
+  - `packages/core/test/rust-job.test.ts::[SR-310] the scenarios the Rust job`
+  - `packages/core/test/rust-job.test.ts::[SR-310] the committed scenarios reach the rare paths`
+
+### SR-311 (job-shadow, tested)
+
+The app shall: The Rust job crate shall have no outside dependency, unsafe code, clock or file access, and not be used by any product source.
+
+- Controls hazards: H-210
+- Code: `packages/core-rs/job/src/lib.rs`
+- Tests: 
+  - `packages/core/test/rust-job.test.ts::[SR-311] the Rust job crate`

@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 83 hazards: 38 S1, 40 S2, 5 S3.
+- 84 hazards: 38 S1, 41 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 45
+- mitigated-unproven: 46
 - open: 7
 - accepted: 2
 
@@ -112,6 +112,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-101 | S2 | mitigated-unproven | The Rust reading of a saved backup or history differs from the TypeScript one | SR-201 |
 | H-080 | S1 | mitigated-unproven | The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices | SR-139, SR-140 |
 | H-200 | S2 | mitigated-unproven | The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted | SR-300, SR-301 |
+| H-210 | S2 | mitigated-unproven | The Rust copy of the job engine or assisted job answers differently from the TypeScript and is later trusted | SR-310, SR-311 |
 
 ## Entries
 
@@ -831,3 +832,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-300, SR-301 (see REQUIREMENTS.md).
 - Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
 - Open gap: Needs the independent review record before merge. Proofs cover the decision pieces, not the whole state machines. Rust tests are not yet cited by the trace check.
+
+### H-210 The Rust copy of the job engine or assisted job answers differently from the TypeScript and is later trusted
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The shadow runs a step after a failure, skips a put-back, or reports a change or an untouched car that no read showed.
+- Cause paths: a rule ported wrongly; the TypeScript changed and the Rust did not; the shadow crate wired into the product before it is proven.
+- Controls: SR-310, SR-311 (see REQUIREMENTS.md).
+- Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
+- Open gap: Shadow only. Needs the independent review record before merge. See docs/ops/rust-tools.md.

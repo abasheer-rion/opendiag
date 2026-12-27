@@ -1,0 +1,18 @@
+[package]
+name = "opendiag-job"
+description = "The job engine and the assisted job: stage order, stepper and truthful report. Sans-IO: no car, no clock, no timers, no files. Shadow only; the TypeScript stays authoritative."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Only for the text JavaScript prints for a number.
+opendiag-link = { path = "../link" }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

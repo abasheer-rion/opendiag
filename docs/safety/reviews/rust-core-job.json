@@ -1,0 +1,101 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-rust-job",
+ "verdict": "approve",
+ "critical_files_sha256": "259e17f9b20a60645aa070aab0dadbe9208500dff505511defbd94164d7d37fc",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame the product sends is changed",
+  "soak": "n/a: no product job, link or session code is changed"
+ },
+ "not_run": "CI, Linux x64 and Node 24 (only Node 26 arm64 here); rust-ci.sh setup and differential stages; the Rust live beside the TypeScript in the simulator or soak.",
+ "attack_classes": {
+  "AC-01": "attacked: no packages/*/src file changed; the crate has no send path, every write is a step the host runs; SR-311 and no dependent crate.",
+  "AC-02": "n/a: the crate names no service id or session and builds no frame",
+  "AC-03": "n/a: the crate has no grant, plan or module target; module is only report text",
+  "AC-04": "n/a: no car identity, saved copy or lock is read or written; copy references are report text",
+  "AC-05": "attacked: replies after the end and out of order return Misuse; found R-1, a later reply could take back a seen Cancel; fixed.",
+  "AC-06": "attacked: Cancel and Stop between every host call in replay (about 200,000 new scenarios) and fuzz; a second job is refused while one runs.",
+  "AC-07": "attacked: a throw at every call of the engine and every port, including NothingSent and AlreadyRolledBack from any call, matched the TypeScript.",
+  "AC-08": "attacked: fuzz asserts no step runs after a failed one; put-back list is deduplicated, same as TypeScript. Undo of a write step that never ran (cancel just before a second write) is TypeScript behaviour, copied.",
+  "AC-09": "n/a: no reply from a car is parsed here",
+  "AC-10": "n/a: no adapter or transport code; the report's claims come from the holds port",
+  "AC-11": "n/a: no voltage or state reading is ported; checklists arrive as results",
+  "AC-12": "attacked: put-back order, failed undo, journal failure during undo and the put-back answer matched in replay and mutants.",
+  "AC-13": "n/a: no file is read or written",
+  "AC-14": "n/a: no module list is in this change",
+  "AC-15": "n/a: no security access code",
+  "AC-16": "n/a: the crate does not know the link kind and is used by no product code",
+  "AC-17": "n/a: Real car mode is not ported; the guard is one host call, asked before every step in both",
+  "AC-18": "n/a: the car lock is not ported here",
+  "AC-19": "attacked: report, stepper and cancel sentences compared word for word on new seeds with hostile text; open writes override replayed; fuzz asserts no claim without a read.",
+  "AC-20": "n/a: no window, preload or IPC channel",
+  "AC-21": "n/a: no listener or network code",
+  "AC-22": "n/a: no secret is read or written",
+  "AC-23": "n/a: no data pack is added, changed or read",
+  "AC-24": "attacked: diff against main only adds a code owner line, paths, one hazard, two requirements, CI checks and one reviewer; the raised lockfile floor is stricter.",
+  "AC-25": "attacked: the new latch test failed before the fix; found R-2 and R-3 (corpus blind to the step limit and to rare paths, 13 hand mutants of TypeScript survived); now 2 survive, both unable to change behaviour.",
+  "AC-26": "attacked: no local or remote branch seen reuses H-210, SR-310 or SR-311; register and reviewer lines may still conflict textually when parallel branches merge.",
+  "AC-27": "n/a: the simulator is not changed",
+  "AC-28": "attacked: docs/ops/rust-tools.md updated for the latch, the recorded time limit and the pinned seeds.",
+  "AC-29": "attacked: found R-4, the no-IO and no-dependency test could be passed by a grouped use, a build.rs or another dependency table; fixed and each planted fault now fails it.",
+  "AC-30": "attacked: the new tagged test imports node:test, reads the committed file and failed with every path missing before the seeds were added.",
+  "AC-31": "attacked: the CODEOWNERS line only adds an owner; the reviewer list grows by one; both named below.",
+  "AC-32": "attacked: scripts/rust-ci.sh only gains format, deny and audit lines for job/fuzz; workflows and ci-contract unchanged.",
+  "AC-33": "attacked: this reviewer is registered by this same review, not before it, and authored no commit under that name. The gate cannot prove who ran; the code owner approval on the pull request is the independent check.",
+  "AC-34": "n/a: nothing under packages/site",
+  "AC-35": "attacked: early, late, repeated and after-end host answers in fuzz; found R-1. A time-out answered for a call other than a step run fails that step, which is the safe direction."
+ },
+ "loosenings": {
+  "codeowners-changed": "Adds the owner as code owner of the new Rust job folder; no existing line is changed.",
+  "reviewer-added:independent-review-agent-rust-job": "A separate agent run that did not build this change, registered to sign this one record."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-05",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The Rust job engine took the last reply's Cancel flag, so a later reply could take back a Cancel already seen and the next write would run. The TypeScript signal cannot be unpressed.",
+   "regression_test": "packages/core-rs/job/tests/edges.rs::a_cancel_once_seen_is_not_taken_back"
+  },
+  {
+   "id": "R-2",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The time limit given to each step was never compared, so the Rust default could differ with every check green.",
+   "regression_test": "packages/core/test/rust-job.test.ts::[SR-310] the scenarios the Rust job"
+  },
+  {
+   "id": "R-3",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The committed scenarios missed rare paths (put-back after a self put-back, unconfirmed endings with no frame seen, post-check silence rules), so a TypeScript change there did not fail the drift test.",
+   "regression_test": "packages/core/test/rust-job.test.ts::[SR-310] the committed scenarios reach the rare paths"
+  },
+  {
+   "id": "R-4",
+   "class": "AC-29",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The SR-311 test missed a grouped std import, a build.rs, other dependency tables and another crate depending on this one.",
+   "regression_test": "packages/core/test/rust-job.test.ts::[SR-311] the Rust job crate"
+  }
+ ]
+}

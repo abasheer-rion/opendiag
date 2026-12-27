@@ -622,7 +622,11 @@
    "class": "B",
    "glob": "packages/core/test/rs-link-record.ts",
    "why": "writes what the Rust link is held to"
-  }
+  },
+  {"class":"A","glob":"packages/core-rs/job/src/**","why":"Rust shadow of the job engine and the assisted job"},
+  {"class":"B","glob":"packages/core-rs/job/tests/**","why":"proves the Rust job: replay, properties"},
+  {"class":"B","glob":"packages/core/test/rust-job.test.ts","why":"holds the Rust job to the TypeScript"},
+  {"class":"B","glob":"packages/core/test/rs-job-record.ts","why":"writes what the Rust job is held to"}
  ],
  "default_class": "C",
  "unknown_rule": "A path that cannot be matched, or a change that deletes or renames a class A or B file, is class A."

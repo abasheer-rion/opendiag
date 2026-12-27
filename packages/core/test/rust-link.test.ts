@@ -58,7 +58,7 @@ test("the Rust CI script dependency-checks every Cargo lockfile in core-rs", () 
   const locks = readdirSync(join(root, "packages/core-rs"), { recursive: true, encoding: "utf8" })
     .map((f) => f.replaceAll("\\", "/"))
     .filter((f) => /(^|\/)Cargo\.lock$/.test(f) && !/(^|\/)target\//.test(f));
-  assert.ok(locks.length >= 4, "found the lockfiles");
+  assert.ok(locks.length >= 5, "found the lockfiles");
   const lines = read("scripts/rust-ci.sh").split("\n").map((l) => l.trim());
   for (const lock of locks) {
     const manifest = lock.replace(/lock$/, "toml");

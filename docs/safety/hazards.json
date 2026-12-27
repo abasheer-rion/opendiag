@@ -1540,6 +1540,24 @@
    "residual_risk": "Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.",
    "status": "mitigated-unproven",
    "open_gaps": "Needs the independent review record before merge. Proofs cover the decision pieces, not the whole state machines. Rust tests are not yet cited by the trace check."
+  },
+  {
+    "id": "H-210",
+    "title": "The Rust copy of the job engine or assisted job answers differently from the TypeScript and is later trusted",
+    "severity": "S2",
+    "description": "The shadow runs a step after a failure, skips a put-back, or reports a change or an untouched car that no read showed.",
+    "causes": [
+      "a rule ported wrongly",
+      "the TypeScript changed and the Rust did not",
+      "the shadow crate wired into the product before it is proven"
+    ],
+    "controls": [
+      "SR-310",
+      "SR-311"
+    ],
+    "residual_risk": "Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.",
+    "status": "mitigated-unproven",
+    "open_gaps": "Shadow only. Needs the independent review record before merge. See docs/ops/rust-tools.md."
   }
  ]
 }
