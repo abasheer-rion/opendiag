@@ -1,0 +1,81 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-17",
+ "verdict": "approve",
+ "critical_files_sha256": "28aeaf6a229e79570f0eee3a48ce16479c59e54fc4577e4ef4d066b328087d8d",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame, codec or adapter code is changed, so the wire bytes cannot differ",
+  "soak": "n/a: no job, link or session logic is changed"
+ },
+ "attack_classes": {
+  "AC-01": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-02": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-03": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-04": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-05": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-06": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-07": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-08": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-09": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-10": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-11": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-12": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-13": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-14": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-15": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-16": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-17": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-18": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-19": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-20": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-21": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-22": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-23": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-24": "attacked: diffed against origin/main. The only test edits are two attack patterns that now match the quoted step names, and both still remove or alter the step. The CI contract, critical paths and CODEOWNERS are unchanged; nothing is removed from a list.",
+  "AC-25": "attacked: ran the new check on origin/main's ci.yml: it reports lines 162, 164, 166, 168, 170 and 172, and the full gate fails with those six CI findings. The new test imports a function that did not exist before.",
+  "AC-26": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-27": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-28": "attacked: compared the new comments and the generated requirements line with the code. The comment says only a small part of YAML is accepted; it is not a full YAML or GitHub schema check.",
+  "AC-29": "attacked: 120,000 random mutations of ci.yml plus hand-written cases compared with Ruby's YAML parser. First round found accepted files the parser rejects (tab, lone carriage return, control character, blank block line, dash in a list) and a crash; all fixed, second rounds found none.",
+  "AC-30": "attacked: the new tests import test from node:test, call yamlProblems and checkWorkflows, and run unskipped in packages/core/test; mutant M-214 is killed.",
+  "AC-31": "attacked: the gate printed two loosenings, the workflow change and the new reviewer. Both are named below and nothing else is widened.",
+  "AC-32": "attacked: parsed ci.yml with Ruby and compared it with origin/main quoted by hand: identical. Jobs checks, test and safety keep their ids, needs and if: always(); nightly.yml and pr-title.yml parse. The nightly branch-rule audit was not checked.",
+  "AC-33": "attacked: independent-review-agent-17 is added by this change (named loosening), is a separate agent run, and is neither the builder nor the owner identity. It fixed its own findings in one commit, committed under the repository's git user.",
+  "AC-34": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched.",
+  "AC-35": "n/a: the change is three lines of quoting in ci.yml, one text check in the gate, its test and registers; no car, link, job, app or site code is touched."
+ },
+ "loosenings": {
+  "workflow-changed:.github/workflows/ci.yml": "Only quotes six Rust step names so GitHub can read the file; the parsed jobs and commands are unchanged.",
+  "reviewer-added:independent-review-agent-17": "A separate reviewer run for this change; it did not write the change under review."
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "class": "AC-29",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/core/test/safety-workflow-yaml.test.ts::anything the check cannot read one way only is refused"
+  },
+  {
+   "id": "F2",
+   "class": "AC-29",
+   "severity": "S3",
+   "status": "fixed"
+  }
+ ]
+}

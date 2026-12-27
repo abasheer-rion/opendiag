@@ -3088,6 +3088,20 @@
    "tests": [
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
+  },
+  {
+   "id": "M-214",
+   "tier": "quick",
+   "file": "scripts/safety/hardening.ts",
+   "find": "if (/:(?: |$)/.test(plain)) return",
+   "replace": "if (false) return",
+   "why": "a workflow file GitHub cannot read passes the gate, and CI silently runs nothing",
+   "requirements": [
+    "SR-099"
+   ],
+   "tests": [
+    "packages/core/test/safety-workflow-yaml.test.ts"
+   ]
   }
  ]
 }

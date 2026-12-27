@@ -5,7 +5,7 @@
  *
  *   testQuality     a test that carries [SR-nnn] must run, must assert something about a guard, and must not be skippable
  *   loosening       nothing may get weaker unnamed: a removed test, a lowered status, a new waiver, a wider list
- *   workflows       the CI files, the test script and the config files that decide what runs
+ *   workflows       the CI files (readable as YAML), the test script and the config files that decide what runs
  *   arming          who may call the code that arms a link
  *   reviewer        who may review: a registered identity that did not author a commit
  */
@@ -665,6 +665,104 @@ export function checkReviewer(ctx: Ctx, builder: string, reviewer: string, bad: 
   if (identityKeys(builder).some((k) => keys.has(k))) bad(`the builder "${builder}" and the reviewer ${found.id} are the same identity`);
 }
 
+// ---------- workflow files must be readable ----------
+
+/** A value on one line that YAML reads one way only. Undefined when it is fine, else what is wrong with it. */
+function badValue(v: string): string | undefined {
+  if (v.startsWith('"')) return /^"(?:[^"\\]|\\["\\ntr/])*"(?: +#.*)?$/.test(v) ? undefined : "the double-quoted value is not closed, has text after it or has an unusual escape";
+  if (v.startsWith("'")) return /^'(?:[^']|'')*'(?: +#.*)?$/.test(v) ? undefined : "the single-quoted value is not closed or has text after it";
+  if (v.startsWith("[")) return /^\[ *(?:\w[\w./-]*(?: *, *\w[\w./-]*)*)? *\](?: +#.*)?$/.test(v) ? undefined : "only a one-line list of plain words may be written in [ ]";
+  const plain = v.replace(/(?:^| +)#.*$/, "");
+  if (/^(?:[`@&*!%,[\]{}|>]|[-?:](?: |$))/.test(plain)) return "the value starts with a character YAML reserves. Put it in quotes";
+  if (/:(?: |$)/.test(plain)) return 'the value holds ": ", which YAML reads as a second key. Put the whole value in quotes';
+  return undefined;
+}
+
+/**
+ * Is a workflow file one GitHub can read? There is no YAML library here (no new dependency), so this accepts only the small part of
+ * YAML the workflows are written in (block maps and lists, one-line values, | and > blocks, comments) and refuses everything else.
+ * A file GitHub cannot read runs no job at all, so it cannot report on itself: this has to fail before the push.
+ */
+export function yamlProblems(text: string): { line: number; message: string }[] {
+  const out: { line: number; message: string }[] = [];
+  const levels: { at: number; list: boolean; keys: Set<string> }[] = [];
+  let opens = true; // the line before may have something nested under it
+  let block: { parent: number; at?: number; blank: number } | undefined;
+  const lines = text.split(/\r\n|\r|\n/); // a lone carriage return ends a line in YAML too
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n] as string;
+    const bad = (message: string): void => void out.push({ line: n + 1, message });
+    const indent = line.length - line.replace(/^ +/, "").length;
+    let rest = line.slice(indent);
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ufffe\uffff]/.test(line)) bad("a control character or an unusual line break");
+    if (block) {
+      if (rest === "") {
+        if (block.at === undefined) block.blank = Math.max(block.blank, indent);
+        continue;
+      }
+      if (indent > block.parent) {
+        if (block.at === undefined && indent < block.blank) bad("a blank line at the top of a | or > block is indented more than its first line");
+        block.at ??= indent;
+        if (indent < block.at) bad("this line of a | or > block is indented less than the block's first line");
+        continue;
+      }
+      block = undefined;
+    }
+    if (rest === "" || rest.startsWith("#")) continue;
+    if (rest.includes("\t")) {
+      bad("a tab outside a comment or a | or > block");
+      continue;
+    }
+    /** Moves to the map or list that starts at this column. */
+    const enter = (at: number, list: boolean): Set<string> => {
+      const top = levels.at(-1);
+      if (!top || at > top.at) {
+        if (!opens) bad("indented under a line that already has a value");
+        levels.push({ at, list, keys: new Set() });
+      } else {
+        while ((levels.at(-1)?.at ?? -1) > at) levels.pop();
+        const here = levels.at(-1);
+        if (here?.at !== at) bad("the indentation matches no line above");
+        else if (here.list !== list) bad("list items and keys are mixed at one indentation");
+      }
+      return levels.at(-1)?.keys ?? new Set(); // nothing left when a line is indented less than the first one
+    };
+    let at = indent;
+    const item = /^-(?: |$)/.test(rest);
+    if (item) {
+      enter(at, true);
+      rest = rest.slice(2);
+      at += 2;
+      opens = true;
+      if (rest === "") continue;
+      if (/^[ \t-]/.test(rest)) {
+        bad("write one list dash, one space, then the value");
+        continue;
+      }
+    }
+    const entry = /^([A-Za-z_][\w.-]*|"[^"\\]*"|'[^']*'):(?: +(.*))?$/.exec(rest);
+    let value: string;
+    if (entry) {
+      const keys = enter(at, false);
+      const key = (entry[1] as string).replace(/^["']|["']$/g, "");
+      if (keys.has(key)) bad(`the key "${key}" is written twice`);
+      keys.add(key);
+      value = (entry[2] ?? "").trim();
+    } else if (item) value = rest.trim();
+    else {
+      bad('not a "key: value" line or a list item (a value may not run onto a second line)');
+      continue;
+    }
+    opens = entry !== null && (value === "" || value.startsWith("#"));
+    if (/^[|>][+-]?(?: +#.*)?$/.test(value)) block = { parent: at, blank: 0 };
+    else if (value !== "") {
+      const why = badValue(value);
+      if (why) bad(why);
+    }
+  }
+  return out;
+}
+
 // ---------- workflows and build config ----------
 
 interface JobContract { name: string; run: string[]; env?: Record<string, string>; needs?: string[]; aggregate?: boolean }
@@ -691,6 +789,8 @@ function jobText(text: string, name: string): string | undefined {
 /** (v-c) The files that decide what runs: workflows, scripts, test discovery and type settings. */
 export function checkWorkflows(ctx: Ctx): Finding[] {
   const out: Finding[] = [];
+  for (const p of ctx.files.filter((x) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(x)))
+    for (const x of yamlProblems(ctx.read(p))) out.push(f("CI", `${p}:${x.line}: GitHub may not be able to read this file, and then no job runs: ${x.message}`));
   const c = parseJson<CiContract>(ctx, HARDENING.ciContract, out, "CI");
   if (!c) return out;
   const pkg = parseJson<{ scripts?: Record<string, string> }>(ctx, "package.json", out, "CI");
