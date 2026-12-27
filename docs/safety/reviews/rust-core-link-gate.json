@@ -1,0 +1,89 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-16",
+ "verdict": "approve",
+ "critical_files_sha256": "0be8611b9b7883f97c30a5de077c48b7e1391ac140d1bb757aab3df1c591f886",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame the product sends is changed",
+  "soak": "n/a: no product job, link or session code is changed"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: no packages/*/src file changed; SR-301 holds one Send site behind the ceiling; no product source uses the crate and it has no wasm export.",
+  "AC-02": "attacked: differential on 10 new seeds (90,000 link and 3,000 read-only scenarios) matched the TypeScript refusals; fuzz asserts only listed services are sent.",
+  "AC-03": "attacked: fuzz drive asserts writes go only to the granted module, listed block and mask bits.",
+  "AC-04": "attacked: lease file name is built from the car number in both; 70,000 lock scenarios with odd car strings were equal.",
+  "AC-05": "attacked: disarm, end, expiry edges, NaN and backwards clock in replay and fuzz; a link never re-armed. A backwards clock before expiry is seen extends both languages alike, so a host must pass a monotonic clock.",
+  "AC-06": "attacked: calls out of order return Misuse; ticks beside a frame in flight; create races and takeover guard replayed. The host must queue requests.",
+  "AC-07": "attacked: lost and mismatched replies replayed; a write or clear is counted before the send in both.",
+  "AC-08": "attacked: fuzz asserts a module is never cleared twice; write without read-back refused as in TypeScript.",
+  "AC-09": "attacked: truncated, wrong-echo and negative replies in replay and rules tests.",
+  "AC-10": "n/a: no adapter or transport code is changed; the crate does no IO",
+  "AC-11": "attacked: unreadable, low and sagging battery readings replayed and fuzzed.",
+  "AC-12": "attacked: fuzz asserts that after a disarm only the saved bytes can be written, within the put-back time.",
+  "AC-13": "attacked: damaged, huge and deeply nested lease files: found R-1 (deep file moved aside under a live holder) and R-2 (long string hangs the parser); both fixed.",
+  "AC-14": "n/a: protected module lists live in the ceiling, which this change does not touch",
+  "AC-15": "attacked: fuzz asserts a key is sent only on a simulator transport; arming sim-key on a real one is refused.",
+  "AC-16": "n/a: the host passes the link kind; no product code calls the crate, so no real link reaches it",
+  "AC-17": "n/a: Real car mode and its gate are neither ported nor changed",
+  "AC-18": "attacked: second window, damaged file, clock jumps, reused pid and lost lease: 70,000 replayed scenarios, fuzz and Kani; R-1 found and fixed.",
+  "AC-19": "attacked: report numbers checked against new runs and updated.",
+  "AC-20": "n/a: no window, preload or IPC channel is added or changed",
+  "AC-21": "attacked: 20 extra rounds of 100 odd hosts, ports and netmasks per seed, two seeds, gave identical address answers; no listener added.",
+  "AC-22": "attacked: no secret is read or written by any new file.",
+  "AC-23": "n/a: no data pack is added or changed",
+  "AC-24": "attacked: diff against main: only an added owner line, added paths, hazard, requirements and mutants; nothing loosened.",
+  "AC-25": "attacked: the two new Rust tests failed before the fix; the new TypeScript test fails on the old lock.rs; full mutation run rerun.",
+  "AC-26": "attacked: only one added workspace member and lockfile entry are shared with the other Rust branches; the lead must merge those lines.",
+  "AC-27": "n/a: the simulator is not changed",
+  "AC-28": "attacked: the report's known-differences line was corrected for the new waiting behaviour.",
+  "AC-29": "attacked: safety scans pass with no new allowance.",
+  "AC-30": "attacked: the new tagged test imports node:test, runs the production CarLock and can fail.",
+  "AC-31": "attacked: the CODEOWNERS change only adds an owner and is named below.",
+  "AC-32": "n/a: no workflow, ci-contract, package script or tsconfig is changed",
+  "AC-33": "attacked: independent-review-agent-16 is registered on main and authored none of the commits.",
+  "AC-34": "n/a: nothing under packages/site changed",
+  "AC-35": "attacked: early, late, twice and out-of-order host calls in fuzz and replay; no new difference."
+ },
+ "loosenings": {
+  "codeowners-changed": "Adds the owner as code owner of the new Rust link folder; no existing line is changed."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-18",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "A lease nested past 512 levels read as damaged in Rust and was moved aside after the time limit, even with a live holder. The TypeScript never takes it.",
+   "regression_test": "packages/core/test/rust-link.test.ts::[SR-300] a lease nested past what the Rust parser reads"
+  },
+  {
+   "id": "R-2",
+   "class": "AC-13",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The Rust JSON reader rechecked the whole rest of the file for every character, so a large lease file would hang it."
+  },
+  {
+   "id": "R-3",
+   "class": "AC-32",
+   "severity": "S3",
+   "status": "open",
+   "summary": "CI runs cargo-deny and cargo-audit without the new link/fuzz lockfile. Both were run by hand in this review and are clean."
+  }
+ ]
+}
