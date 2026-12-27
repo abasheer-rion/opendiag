@@ -1,0 +1,31 @@
+[package]
+name = "opendiag-backup-fuzz"
+description = "cargo-fuzz targets for the backup file and history readers. Built on the pinned nightly only; never shipped."
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+opendiag-backup = { path = "../backup" }
+
+# Its own workspace: the fuzz crate needs the nightly and is not part of the stable build.
+[workspace]
+
+[[bin]]
+name = "archive"
+path = "fuzz_targets/archive.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "history"
+path = "fuzz_targets/history.rs"
+test = false
+doc = false
+bench = false

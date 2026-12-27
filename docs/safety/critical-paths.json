@@ -364,6 +364,11 @@
   },
   {
    "class": "B",
+   "glob": "packages/core-rs/framing/**",
+   "why": "Rust copy of the wire framing, shadow only"
+  },
+  {
+   "class": "B",
    "glob": "packages/core/src/client-clear.ts",
    "why": "clear client"
   },
@@ -536,6 +541,16 @@
    "class": "B",
    "glob": "packages/desktop/scripts/pro-smoke.ts",
    "why": "launch check of the packaged app: switches, sockets, window"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core-rs/backup/**",
+   "why": "Rust port of the backup file and history chain checks (shadow only)"
+  },
+  {
+   "class": "B",
+   "glob": "scripts/rs-backup-diff.ts",
+   "why": "proves the Rust port equal to TypeScript"
   },
   {
    "class": "A",

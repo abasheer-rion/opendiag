@@ -23,6 +23,7 @@ case "$stage" in
     cargo fmt --all -- --check
     # The fuzz sources are outside the workspace (they build on the nightly only): format-check them on their own.
     rustfmt --edition 2021 --config-path . --check fuzz/fuzz_targets/*.rs fuzz/src_shared.rs
+    rustfmt --edition 2021 --config-path . --check backup-fuzz/fuzz_targets/*.rs
     ;;
   clippy)
     cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -45,6 +46,9 @@ case "$stage" in
     lines="$(wc -l < "$out/corpus-frames.jsonl" | tr -d ' ')"
     if [ "$lines" -lt 1600000 ]; then echo "the corpus has only $lines lines (expected 1,694,000 or more): the recorder stopped early or the corpus shrank" >&2; exit 1; fi
     cargo run --release --locked -p opendiag-harness --bin diff -- "$out/corpus-frames.jsonl" harness/testdata/seed-frames-sim.jsonl
+    # Backup file and history chain: the TypeScript and the Rust port answer the same generated and tampered cases (no file is written).
+    cargo build --release --locked -p opendiag-backup
+    (cd "$REPO" && node scripts/rs-backup-diff.ts "$REPO/packages/core-rs/target/release/odbk_diff")
     # Phase 1 shadow check: the WASM build beside the TypeScript checkFrame, over the same corpus, random grant builders, every simulator
     # scenario and the assisted-job soak (10 clean, 20 with trouble here; the phase exit counts of 100 and 200 are run by hand). Any difference fails.
     cargo build --release --locked -p opendiag-ceiling-wasm --target wasm32-unknown-unknown
@@ -54,10 +58,12 @@ case "$stage" in
   deny)
     cargo deny --manifest-path Cargo.toml check
     cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check
+    cargo deny --manifest-path backup-fuzz/Cargo.toml --config deny.toml check
     ;;
   audit)
     cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file Cargo.lock
     cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file fuzz/Cargo.lock
+    cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file backup-fuzz/Cargo.lock
     ;;
   *)
     echo "usage: $0 setup|fmt|clippy|test|differential|deny|audit" >&2

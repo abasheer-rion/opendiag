@@ -1491,6 +1491,7 @@
     "scripts/safety/hardening.ts"
    ],
    "tests": [
+    "packages/core/test/safety-workflow-yaml.test.ts::the step name that switched CI off",
     "packages/core/test/safety-redteam.test.ts::[SR-099] the CI contract rejects a deleted job, a skipped step, a moving action tag and a narrowed test script"
    ],
    "status": "tested"
@@ -2366,6 +2367,49 @@
     "packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a watch that never answers",
     "packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a budget of zero",
     "packages/core/test/pro-reliability-redteam.test.ts::[SR-138] once an operation is stopped"
+   ],
+   "status": "tested"
+  },
+  {
+    "id": "SR-200",
+    "group": "harness",
+    "text": "The Rust framing shall give the same result, error class and message as the TypeScript on the committed cases, which shall be what the TypeScript answers today, and no product code shall load it while it is in shadow.",
+    "hazards": [
+      "H-100"
+    ],
+    "code": [
+      "packages/core-rs/framing/src/isotp.rs",
+      "packages/core-rs/framing/src/hsfz.rs",
+      "packages/core-rs/framing/src/doip.rs",
+      "packages/core-rs/framing/src/uds.rs",
+      "scripts/rs-record-framing.ts"
+    ],
+    "tests": [
+      "packages/core/test/rust-framing.test.ts::[SR-200] the committed framing cases",
+      "packages/core/test/rust-framing.test.ts::[SR-200] the Rust framing is shadow only"
+    ],
+    "status": "tested"
+  },
+  {
+   "id": "SR-201",
+   "group": "history-backup",
+   "text": "The Rust port of the encrypted backup file and the history chain check shall give the TypeScript's verdict on the same input, shall refuse whatever TypeScript refuses, and shall not be used by the app until authority is moved by a later reviewed change.",
+   "hazards": [
+    "H-101"
+   ],
+   "code": [
+    "packages/core-rs/backup/src/archive.rs",
+    "packages/core-rs/backup/src/history.rs",
+    "packages/core-rs/backup/src/json.rs",
+    "packages/core-rs/backup/src/layout.rs",
+    "packages/core-rs/backup/src/passphrase.rs",
+    "scripts/rs-backup-diff.ts"
+   ],
+   "tests": [
+    "packages/core/test/rust-backup.test.ts::[SR-201] every recorded answer",
+    "packages/core/test/rust-backup.test.ts::[SR-201] the app does not use the Rust port",
+    "packages/core/test/rust-backup.test.ts::[SR-201] the Rust port pins its crypto crates",
+    "packages/core/test/rust-backup.test.ts::[SR-201] a change to the TypeScript the Rust port copies"
    ],
    "status": "tested"
   },

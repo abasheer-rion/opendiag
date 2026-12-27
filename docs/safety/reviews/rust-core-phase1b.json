@@ -5,7 +5,8 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-3",
  "verdict": "approve",
- "critical_files_sha256": "44abb40584526f2a89f4c86dfbf4693fd8709a76ba25d52bd8a23e0a1802802d",
+ "critical_files_sha256": "0eb6b872253769835e813193dfb8264afe59124300439c1b244ba493748a30d2",
+ "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-backup (which carries pull requests 101 and 102) into this branch. Covered: both sides of the code owner, register, scan exception, fuzz target list and Rust CI script entries are kept; this branch's mutant M-214 is renumbered M-218 because main uses M-214. No shadow code or guard rule changed. This covers the merge only, not a new review.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
@@ -47,7 +48,7 @@
   "AC-22": "attacked: the difference log prints target, at most 64 frame bytes, clock and verdicts. The switch is on only in test scripts with invented frames; a security key frame could appear there only from the simulator.",
   "AC-23": "n/a: no data pack is added or changed.",
   "AC-24": "attacked: diffed guard files and registers against main: only additions. The widenings are one CODEOWNERS entry and two scan allowances for rs-shadow.ts, each named below.",
-  "AC-25": "attacked: the two new tests failed on the builder's code (2 of 7) and pass now; mutants M-214 to M-217 are killed. rs-shadow compares nothing and fails when no part is named (R-3, checked by running it).",
+  "AC-25": "attacked: the two new tests failed on the builder's code (2 of 7) and pass now; mutants M-214 (renumbered M-218 at the merge) to M-217 are killed. rs-shadow compares nothing and fails when no part is named (R-3, checked by running it).",
   "AC-26": "attacked: origin/main has no commit the branch lacks, so H-080, SR-139/140 and M-214 to M-217 do not clash today. Other open rust branches may need renumbering at merge.",
   "AC-27": "n/a: the simulated car is not changed; its scenarios are only read through the recorder.",
   "AC-28": "attacked: doc claims checked against this review's own runs; the ceiling.ts comment was corrected.",

@@ -18,6 +18,7 @@
 /packages/*/tsconfig*.json                      @abasheer-rion
 /SAFETY.md                                      @abasheer-rion
 /packages/core/src/                             @abasheer-rion
+/packages/core-rs/framing/                      @abasheer-rion
 /packages/core/README.md                        @abasheer-rion
 /packages/lab/README.md                         @abasheer-rion
 /packages/sim/README.md                         @abasheer-rion
@@ -40,3 +41,5 @@
 
 # The Rust ceiling: guard code.
 /packages/core-rs/                             @abasheer-rion
+/packages/core-rs/backup/                        @abasheer-rion
+/scripts/rs-backup-diff.ts                       @abasheer-rion

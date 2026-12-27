@@ -3089,7 +3089,35 @@
     "packages/core/test/pro-reliability-redteam.test.ts"
    ]
   },
-  {"id": "M-214", "tier": "quick", "file": "packages/core/src/pro/ceiling.ts", "find": "  runShadow(target, data, grant, now, v);\n", "replace": "", "why": "the shadow is never asked, so a wrong port is never noticed", "requirements": ["SR-140"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
+  {
+   "id": "M-214",
+   "tier": "quick",
+   "file": "scripts/safety/hardening.ts",
+   "find": "if (/:(?: |$)/.test(plain)) return",
+   "replace": "if (false) return",
+   "why": "a workflow file GitHub cannot read passes the gate, and CI silently runs nothing",
+   "requirements": [
+    "SR-099"
+   ],
+   "tests": [
+    "packages/core/test/safety-workflow-yaml.test.ts"
+   ]
+  },
+  {
+    "id": "M-300",
+    "tier": "quick",
+    "file": "packages/core/src/isotp.ts",
+    "find": "if (n > 4095) throw",
+    "replace": "if (n > 4096) throw",
+    "why": "the reference framing changes and the Rust is compared with a stale answer",
+    "requirements": [
+      "SR-200"
+    ],
+    "tests": [
+      "packages/core/test/rust-framing.test.ts"
+    ]
+  },
+  {"id": "M-218", "tier": "quick", "file": "packages/core/src/pro/ceiling.ts", "find": "  runShadow(target, data, grant, now, v);\n", "replace": "", "why": "the shadow is never asked, so a wrong port is never noticed", "requirements": ["SR-140"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
   {"id": "M-215", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "      const o = s.check(target, Uint8Array.from(data), structuredClone(grant), now);", "replace": "      const o = s.check(target, data, structuredClone(grant), now);", "why": "the second implementation can change the bytes about to be sent", "requirements": ["SR-139"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
   {"id": "M-216", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "    s.different++;\n", "replace": "", "why": "a difference is logged but not counted, so the run passes", "requirements": ["SR-140"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
   {"id": "M-217", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "Uint8Array.from(data), structuredClone(grant), now);", "replace": "Uint8Array.from(data), grant, now);", "why": "the second implementation can change the permission a later frame is judged by", "requirements": ["SR-139"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]}
