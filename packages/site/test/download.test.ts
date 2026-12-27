@@ -101,6 +101,13 @@ test("download: only a build that exists gets a link, a size or a checksum", asy
   }
 });
 
+test("download: the open patch note is for the file being offered", async () => {
+  const { APP_NOTES } = await import("../src/data/app-notes.ts");
+  assert.equal(APP_NOTES[0]?.version, DOWNLOAD.version, "add the new version to src/data/app-notes.ts");
+  assert.equal(APP_NOTES[0]?.released, DOWNLOAD.released);
+  assert.match((await drawn()).html, /Leave your VIN out/);
+});
+
 test("download: the system is read from the browser, and a Mac's chip is never guessed", async () => {
   const { detectOs } = await import("../src/lib/platform.ts");
   assert.equal(detectOs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), "mac");

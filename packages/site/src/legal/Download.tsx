@@ -130,6 +130,7 @@ export function Download() {
               <li>Check for updates is switched off in this beta and sends nothing.</li>
             </ul>
             <p className="dl-links"><a href={PROTOCOL}>First-car protocol</a><a href={ISSUES}>Report a problem</a><a href="/support/">Support</a></p>
+            <p className="dl-small">Leave your VIN out of a problem report.</p>
           </section>
           <section id="previous">
             <h2>Previous version</h2>
