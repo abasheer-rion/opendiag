@@ -1,0 +1,90 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-18",
+ "verdict": "approve",
+ "critical_files_sha256": "f10cd0b3c7a578d9881b77014d1fb984c713f6d04f60b950cd9b5715c30e022d",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job, link or session code is changed"
+ },
+ "attack_classes": {
+  "AC-01": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-02": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-03": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-04": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-05": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-06": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-07": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-08": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-09": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-10": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-11": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-12": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-13": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-14": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-15": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-16": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-17": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-18": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-19": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-20": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-21": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-22": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-23": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-24": "attacked: compared the gate before and after. Hash, registration, independence and naming rules are unchanged; pull request runs never split; event variables are set by the workflow, and a workflow edit is class A.",
+  "AC-25": "attacked: the three new tests failed on the builder's commit before the fix. M-402 to M-411 were each applied by hand and caught by the push tests alone, not only by the find-string check.",
+  "AC-26": "attacked: a merge resolved to the branch copy over newer main passed on the branch's record (fixed), and so could an octopus merge. Replayed 22 merges on main: only #97 fails, correctly.",
+  "AC-27": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-28": "attacked: PROTOCOLS.md Part 1b item 6 compared with the code; two limits (forced push, two separately reviewed changes) written into LIMITS.md.",
+  "AC-29": "attacked: deleted or overwritten record brought back (passed, fixed), escaped hash key (records are now read as JSON), untracked file, merged-in old main, hand-edited merge. Forced push is a written limit.",
+  "AC-30": "attacked: the tests use real git repositories and assert the finding text. 150 random push histories (97 bad, 29 good with a guard change) failed exactly when a bad step was in them.",
+  "AC-31": "attacked: only widening in the diff is this reviewer's registration, named below. Mutants are only added.",
+  "AC-32": "attacked: ci.yml, ci-contract.json and package scripts are unchanged; full history is fetched in the gate job, which the split needs. Not run on GitHub; the nightly branch audit was not checked.",
+  "AC-33": "attacked: reviewer is new in this change (as earlier records did) and is not an author or committer. Independence per merge includes the merge committer; an octopus is refused. A squash keeps only the squash commit's identities, a limit for pushes to main; the pull request run sees all branch commits.",
+  "AC-34": "n/a: the change is the merge-gate script, its test and registers; no car, link, job, app, site or pack code is touched.",
+  "AC-35": "attacked: record added earlier or later than its change, old record re-added after removal, several merges on one file, rewound main. Each step is judged against its own parent."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-18": "A separate agent run that did not write the change; registered to review it."
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "class": "AC-26",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "On a push, a merge commit edited by hand could undo a newer change on main and still match the branch's own record. Git's merge is now compared, and more than two parents is refused. The fixes were written by this reviewer.",
+   "regression_test": "packages/core/test/safety-gate.test.ts::a merge that was edited by hand to undo what main had gained"
+  },
+  {
+   "id": "F2",
+   "class": "AC-29",
+   "severity": "S2",
+   "status": "fixed",
+   "summary": "Only records present at the parent counted as used, so a deleted or overwritten record could be brought back to cover the same content. All versions in history now count.",
+   "regression_test": "packages/core/test/safety-gate.test.ts::an old review cannot be brought back after it was deleted or overwritten"
+  },
+  {
+   "id": "F3",
+   "class": "AC-29",
+   "severity": "S3",
+   "status": "accepted",
+   "summary": "A forced push that rewinds main shows no change and passes if the old head can be fetched. Present before this change; written into LIMITS.md, branch protection is the control."
+  }
+ ]
+}
