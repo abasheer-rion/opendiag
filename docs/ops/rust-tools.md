@@ -98,3 +98,18 @@ From `packages/core-rs`:
 | cargo-mutants | `cargo mutants -d . --package opendiag-backup --exclude '**/bin/**' --exclude '**/proofs.rs' --output ../../.local-rust/mut-backup -j 3` |
 | cargo-fuzz | `RUSTUP_TOOLCHAIN=nightly-2026-12-20 cargo fuzz run --fuzz-dir backup-fuzz archive -- -max_total_time=75` (and `history`) |
 | Kani | `cargo kani -p opendiag-backup` |
+
+## Job crate (`packages/core-rs/job`)
+
+Shadow only: the job engine (`jobs.ts`) and the assisted job (`assist.ts`: stage order, stepper, report, the owner's answer). The TypeScript stays authoritative and nothing ships the Rust. Design section 3.2 keeps `assist.ts` in TypeScript in waves 1 and 2, so this copy is checked against it and used by nothing.
+
+`packages/core/test/rs-job-record.ts` writes every host call the TypeScript made and every answer it got; `job/tests/differential.rs` replays them. `rust-job.test.ts` fails if the TypeScript drifts from the committed file. A larger run: `node packages/core/test/rs-job-record.ts --seed 2 --job 20000 --run 5000 --report 2000 --tracker 1000 --out FILE` (outside the repo, about 240 MB), then `OPENDIAG_JOB_SCENARIOS=FILE cargo test --release -p opendiag-job --test differential`.
+
+| Tool | Command, from `packages/core-rs` |
+|---|---|
+| cargo-mutants | `cargo mutants -d . --package opendiag-job --exclude '**/proofs.rs' --output DIR -j 2` |
+| cargo-fuzz | `RUSTUP_TOOLCHAIN=nightly-2026-12-20 cargo fuzz run --fuzz-dir job/fuzz job_machine CORPUS_DIR -- -max_total_time=75` |
+| Kani | `cargo kani -p opendiag-job` (two small decisions only, not the machines) |
+
+Known differences: the host must report a step that ran out of time (`TimedOut`); `toLowerCase` follows Rust's Unicode version; the report's window shape (`AssistView`) and the desktop wiring are not ported.
+
