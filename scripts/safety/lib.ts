@@ -45,6 +45,17 @@ export interface Ctx {
   baseFiles: readonly string[];
   /** Every file git tracks, node_modules included (the walk skips those folders). Falls back to `files` when absent. */
   tracked?: readonly string[];
+  /** Set only for a push to main: the pushed range as one view per first-parent commit, oldest first. Empty when the range cannot be split that way. */
+  pushSteps?(): PushStep[];
+}
+
+/** One first-parent commit of a push to main (usually one merged pull request), seen against its first parent. */
+export interface PushStep {
+  commit: string;
+  /** reviewNames are the review records this commit added or changed. */
+  ctx: Ctx;
+  /** The critical_files_sha256 of every review record that already existed before this commit. */
+  usedHashes: readonly string[];
 }
 
 export const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -272,13 +283,17 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
   const pr = /^refs\/pull\/(\d+)\//.exec(env.GITHUB_REF ?? "");
   if (pr) add(`pr-${pr[1]}`);
   add(branch);
+  // A push to main carries merged pull requests, whose records are named after their branches, not after main.
+  const pushed = !diffError && env.GITHUB_EVENT_NAME === "push" && env.GITHUB_REF === "refs/heads/main" && /^[0-9a-f]{40}$/.test(base);
+  const today = opts.today ?? env.SAFETY_TODAY ?? new Date().toISOString().slice(0, 10);
   return {
+    ...(pushed ? { pushSteps: (): PushStep[] => pushSteps(root, base, env, today) } : {}),
     files,
     read: (p) => readFileSync(join(root, p), "utf8"),
     exists: (p) => existsSync(join(root, p)),
     changed,
     env,
-    today: opts.today ?? env.SAFETY_TODAY ?? new Date().toISOString().slice(0, 10),
+    today,
     reviewNames,
     authors,
     tracked: ((): string[] | undefined => {
@@ -293,6 +308,61 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
     baseFiles,
     ...(diffError ? { diffError } : {}),
   };
+}
+
+/**
+ * The pushed range `before..HEAD` split into its first-parent commits, everything read from git objects. Gives nothing, so no step
+ * can pass, unless the working tree is clean and the first-parent line of HEAD goes back exactly to `before` (not after a forced push,
+ * and not when the old main was merged in as a second parent).
+ */
+function pushSteps(root: string, before: string, env: Readonly<Record<string, string | undefined>>, today: string): PushStep[] {
+  const z = (args: string[]): string[] => git(root, args).split("\0").filter((x) => x.length > 0);
+  if (git(root, ["status", "--porcelain"]).trim()) return [];
+  const chain = git(root, ["rev-list", "--first-parent", "--reverse", "--parents", `${before}..HEAD`]).split("\n").filter((x) => x).map((l) => l.split(" "));
+  if (chain.length === 0 || chain[0]?.[1] !== before || chain.some((c, i) => i > 0 && c[1] !== chain[i - 1]?.[0])) return [];
+  const cache = new Map<string, string>();
+  const show = (sha: string, p: string): string => {
+    const key = `${sha}:${p}`;
+    let v = cache.get(key);
+    if (v === undefined) cache.set(key, (v = git(root, ["show", key])));
+    return v;
+  };
+  const list = (sha: string): string[] => z(["ls-tree", "-r", "-z", "--name-only", sha]);
+  const isRecord = (p: string): boolean => p.startsWith(REVIEW_DIR) && /^[A-Za-z0-9._-]+\.json$/.test(p.slice(REVIEW_DIR.length)) && p !== `${REVIEW_DIR}_template.json`;
+  return chain.map(([commit, parent]) => {
+    const sha = commit as string;
+    const up = parent as string;
+    const files = list(sha);
+    const baseFiles = list(up);
+    const present = new Set(files);
+    const atBase = new Set(baseFiles);
+    const changed: Changed[] = [];
+    const parts = z(["diff", "--name-status", "-z", "-M", up, sha]);
+    for (let i = 0; i < parts.length; ) {
+      const st = (parts[i++] as string)[0];
+      const a = parts[i++] as string;
+      if (st === "R") changed.push({ status: "R", path: parts[i++] as string, oldPath: a });
+      else changed.push({ status: st === "D" || st === "A" ? st : "M", path: a });
+    }
+    const usedHashes = baseFiles.filter(isRecord).map((p) => /"critical_files_sha256"\s*:\s*"([0-9a-f]{64})"/.exec(show(up, p))?.[1] ?? "");
+    const ctx: Ctx = {
+      files,
+      read: (p) => {
+        if (!present.has(p)) throw new Error(`no such file in ${sha}: ${p}`);
+        return show(sha, p);
+      },
+      exists: (p) => present.has(p),
+      changed,
+      env,
+      today,
+      reviewNames: changed.filter((c) => c.status !== "D" && isRecord(c.path)).map((c) => c.path.slice(REVIEW_DIR.length, -".json".length)),
+      authors: git(root, ["log", "--format=%an%n%ae%n%cn%n%ce", `${up}..${sha}`]).split("\n").map((a) => a.trim()).filter((a) => a),
+      hasBase: true,
+      readBase: (p) => (atBase.has(p) ? show(up, p) : undefined),
+      baseFiles,
+    };
+    return { commit: sha, ctx, usedHashes };
+  });
 }
 
 /** A base repository for the tests of the gate: what main looked like. With it, the ratchet checks run. */

@@ -3148,6 +3148,13 @@
    "tests": [
     "packages/core/test/rust-link.test.ts"
    ]
-  }
+  },
+  {"id": "M-402", "tier": "quick", "file": "scripts/safety/checks.ts", "find": "if (steps.length === 0) return whole;", "replace": "if (steps.length === 0) return [];", "why": "a push that cannot be split into commits passes with no record", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]},
+  {"id": "M-403", "tier": "quick", "file": "scripts/safety/checks.ts", "find": "return steps.flatMap((s) => judgeStep(s)", "replace": "return steps.slice(-1).flatMap((s) => judgeStep(s)", "why": "only the last merge of a push is judged, so an unreviewed earlier one goes through", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]},
+  {"id": "M-404", "tier": "quick", "file": "scripts/safety/checks.ts", "find": "usedHashes.includes(criticalHash(ctx, reg.crit)))", "replace": "usedHashes.includes(\"\"))", "why": "an old review record can be used again by touching or copying it", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]},
+  {"id": "M-405", "tier": "quick", "file": "scripts/safety/lib.ts", "find": "env.GITHUB_REF === \"refs/heads/main\" && ", "replace": "", "why": "a push to any branch is judged commit by commit", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]},
+  {"id": "M-406", "tier": "quick", "file": "scripts/safety/lib.ts", "find": "chain[0]?.[1] !== before || ", "replace": "", "why": "commits that do not lead back to the old main are accepted, leaving part of the push unjudged", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]},
+  {"id": "M-407", "tier": "quick", "file": "scripts/safety/lib.ts", "find": "if (git(root, [\"status\", \"--porcelain\"]).trim()) return [];", "replace": "", "why": "uncommitted files are not judged at all on a push", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]},
+  {"id": "M-408", "tier": "quick", "file": "scripts/safety/lib.ts", "find": "reviewNames: changed.filter((c) => c.status !== \"D\" && isRecord(c.path))", "replace": "reviewNames: files.filter((p) => isRecord(p)).map((path) => ({ path }))", "why": "any record already in the repository can cover a merge", "requirements": ["SR-070"], "tests": ["packages/core/test/safety-gate.test.ts"]}
  ]
 }
