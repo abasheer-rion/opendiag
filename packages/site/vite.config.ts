@@ -34,7 +34,8 @@ const vehicleData = {
   },
 };
 
-// Plain-words lines for standard codes only (core/data/dtc), in a file of their own that loads when codes are shown.
+// Plain-words lines for standard codes (core/data/dtc) and BMW bulletin notes (core/data/dtc-maker), in a file of their
+// own that loads when codes are shown.
 const DTC = "virtual:opendiag-dtc";
 const codeText = {
   name: "opendiag-dtc-text",
@@ -43,13 +44,16 @@ const codeText = {
   },
   load(this: { addWatchFile(f: string): void }, id: string) {
     if (id !== `\0${DTC}`) return null;
-    const table: Record<string, [string, string]> = {};
+    const table: Record<string, string[]> = {};
     const dir = new URL("../core/data/dtc/", import.meta.url);
     for (const name of readdirSync(dir).filter((n) => n.endsWith(".json")).sort()) {
       const file = new URL(name, dir);
       this.addWatchFile(file.pathname);
       for (const e of JSON.parse(readFileSync(file, "utf8")) as { code: string; text: string; confidence: string }[]) if (isGeneric(e.code)) table[e.code] = [e.text, e.confidence];
     }
+    const bmw = new URL("../core/data/dtc-maker/bmw.json", import.meta.url);
+    this.addWatchFile(bmw.pathname);
+    for (const n of JSON.parse(readFileSync(bmw, "utf8")) as { code: string; address: string; text: string; note?: string; ref: string[]; confidence: string }[]) table[`${n.address}:${n.code}`] = [n.text, n.confidence, n.note ?? "", n.ref[0]!];
     return `export default JSON.parse(${JSON.stringify(JSON.stringify(table))});\n`;
   },
 };

@@ -2,6 +2,12 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 27 December 2026
+
+- After a scan of a BMW, a code from one of its other computers now shows a short note when a public service bulletin names that exact code in that computer (171 such notes, unreviewed, and a bulletin may be for another BMW model). A standard engine code with no description now says which area it belongs to. Anything else still says there is no help. Not yet tried on a real car.
+- The top bar now stays in view while you scroll, and the signed-in circle has more room.
+- Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.
+
 ## 26 December 2026
 
 - Download OpenDiag Pro 0.1.0-beta.3 for Apple silicon. It adds sensor recording with replay and threshold tests, a secured car link (the app remembers your adapter and car and refuses strangers), retries and clear error messages when a request fails (tried with simulated failures), and a printable car report. Still an unsigned beta that has not been tried on a real car. beta.2 stays on the download page as the previous version.
