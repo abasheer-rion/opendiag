@@ -92,3 +92,24 @@ fn a_recovery_that_threw_keeps_its_words_and_nothing_happens_after_the_end() {
     assert_eq!(run.report.lines, ["no answer"]);
     assert!(matches!(a.resume(threw("late"), &mut t), PortStep::Misuse));
 }
+
+/// `AbortSignal` latches: once Cancel was seen it stays pressed, whatever a later reply says.
+#[test]
+fn a_cancel_once_seen_is_not_taken_back() {
+    let step = |id: &str| StepSpec { id: id.into(), label: id.into(), kind: Kind::Write, has_undo: false };
+    let mut runner = JobRunner::new();
+    let mut next = runner.start(JobSpec { id: "j".into(), title: "t".into(), steps: vec![step("a"), step("b")] }, Options::default()).unwrap();
+    for _ in 0..40 {
+        match next {
+            Step::Call(call) => {
+                // Cancel is seen on the reply to the first write only.
+                let aborted = matches!(call, Call::Run { index: 0, .. });
+                assert!(!matches!(call, Call::Run { index: 1, .. }), "wrote after Cancel");
+                next = runner.resume(Reply { answer: Answer::Ok { detail: None }, now: 0.0, aborted });
+            }
+            Step::Finished(report) => return assert!(report.cancelled && report.state == JobState::Changed),
+            other => panic!("{other:?}"),
+        }
+    }
+    panic!("the job did not end");
+}

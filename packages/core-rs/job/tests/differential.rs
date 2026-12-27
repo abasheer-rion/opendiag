@@ -63,7 +63,7 @@ fn call_json(call: &Call, records: &[StepRecord]) -> Value {
         Call::Emit(i) => json!(["emit", i, records.iter().map(record).collect::<Vec<_>>()]),
         Call::Guard => json!(["guard"]),
         Call::MayContinue => json!(["mayContinue"]),
-        Call::Run { index, .. } => json!(["run", index]),
+        Call::Run { index, limit_ms } => json!(["run", index, num(*limit_ms)]),
         Call::Undo(i) => json!(["undo", i]),
         Call::BeginPutBack => json!(["beginPutBack"]),
         Call::EndPutBack => json!(["endPutBack"]),

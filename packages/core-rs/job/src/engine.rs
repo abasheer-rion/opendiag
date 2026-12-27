@@ -424,7 +424,8 @@ impl Machine {
 
     fn resume(&mut self, reply: Reply) -> Step {
         let Reply { answer, now, aborted } = reply;
-        self.aborted = aborted;
+        // `AbortSignal` latches: a Cancel once seen is never taken back by a later reply.
+        self.aborted |= aborted;
         let (detail, thrown) = match answer {
             Answer::Ok { detail } => (detail, None),
             Answer::Threw(t) => (None, Some(t)),

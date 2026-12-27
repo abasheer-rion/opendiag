@@ -1553,6 +1553,7 @@ The app shall: The Rust job engine and assisted job shall give the TypeScript's 
 - Code: `packages/core-rs/job/src/lib.rs`, `packages/core-rs/job/src/engine.rs`, `packages/core-rs/job/src/tracker.rs`, `packages/core-rs/job/src/report.rs`, `packages/core-rs/job/src/run.rs`, `packages/core/test/rs-job-record.ts`
 - Tests: 
   - `packages/core/test/rust-job.test.ts::[SR-310] the scenarios the Rust job`
+  - `packages/core/test/rust-job.test.ts::[SR-310] the committed scenarios reach the rare paths`
 
 ### SR-311 (job-shadow, tested)
 

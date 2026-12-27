@@ -17,6 +17,12 @@ import { OperationScope, withOperation } from "../src/pro/runner.ts";
 /** Sizes of the committed corpus (job/testdata/scenarios.jsonl). The TypeScript test regenerates it with these. */
 export const COMMITTED = { seed: 1, job: 150, run: 100, report: 40, tracker: 10 };
 
+/**
+ * Scenarios added to every recording because chance alone does not reach their path in a corpus this small. `rust-job.test.ts` names the
+ * paths and fails when one is no longer reached: after changing a generator, find new seeds for them.
+ */
+const PINNED = { job: [1000171, 1000179], run: [1000104, 1000119, 1000123, 1000263, 1000399, 1000404, 1000702] };
+
 type Rng = { (): number; int(n: number): number; pick<T>(a: readonly T[]): T; chance(p: number): boolean };
 function rng(seed: number): Rng {
   let s = seed >>> 0;
@@ -47,7 +53,10 @@ export async function jobScenario(seed: number): Promise<unknown> {
   const env = { now: r.pick([0, 1000, 1.7e12]), aborted: r.chance(0.03) };
   const ops: unknown[] = [];
   /** Records one call with the answer the host gave, and throws if the answer is a throw. */
+  /** The last step run, waiting for the limit the engine gives it. */
+  let running: unknown[] | undefined;
   const host = (call: unknown[], canThrow = true, run = false): { detail: string | null; threw?: Error; hang?: boolean } => {
+    if (run) running = call;
     env.now += r.int(50);
     if (r.chance(cancel)) env.aborted = true;
     let detail: string | null = null;
@@ -109,9 +118,13 @@ export async function jobScenario(seed: number): Promise<unknown> {
     onStep: (rec, all) => sync(["emit", all.indexOf(rec), all.map(recordJson)]),
     now: () => env.now,
   };
-  // A step that never answers ends by the engine's own timer: fire it at once, whatever its length.
+  // A step that never answers ends by the engine's own timer: fire it at once, whatever its length. The length is recorded.
   const real = globalThis.setTimeout;
-  globalThis.setTimeout = ((fn: () => void) => real(fn, 0)) as typeof setTimeout;
+  globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+    running?.push(ms);
+    running = undefined;
+    return real(fn, 0);
+  }) as typeof setTimeout;
   let end: unknown;
   try {
     end = { report: reportJson(await withOperation(scope, () => new JobRunner().run(job, opts))) };
@@ -394,6 +407,8 @@ export async function record(n: { seed: number; job: number; run: number; report
   for (let i = 0; i < n.run; i++) out.push(JSON.stringify(await runScenario(base + i)));
   for (let i = 0; i < n.report; i++) out.push(JSON.stringify(reportScenario(base + i)));
   for (let i = 0; i < n.tracker; i++) out.push(JSON.stringify(trackerScenario(base + i)));
+  for (const seed of PINNED.job) out.push(JSON.stringify(await jobScenario(seed)));
+  for (const seed of PINNED.run) out.push(JSON.stringify(await runScenario(seed)));
   return out.join("\n") + "\n";
 }
 
