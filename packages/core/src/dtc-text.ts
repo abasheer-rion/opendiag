@@ -90,7 +90,8 @@ export function structuralMeaning(code: string): DtcMeaning {
   if (scope === "reserved") {
     return { ...base, known: false, confidence: "medium", text: `${code} is in a range the standard keeps in reserve. Its meaning is not known. Raw code: ${code}.` };
   }
-  const group = code.charAt(0) === "P" ? POWERTRAIN_GROUP[code.charAt(2)] : code.charAt(0) === "U" ? networkGroup(code) : undefined;
+  // P2 codes are not grouped by the third character the way P0 codes are (P2Axx is an oxygen sensor).
+  const group = code.charAt(0) === "P" ? (code.charAt(1) === "0" ? POWERTRAIN_GROUP[code.charAt(2)] : undefined) : code.charAt(0) === "U" ? networkGroup(code) : undefined;
   const where = group ? ` Area: ${group}.` : "";
   return {
     ...base,
