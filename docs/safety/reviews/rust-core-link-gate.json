@@ -5,9 +5,10 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-16",
  "verdict": "approve",
- "critical_files_sha256": "482f858041a1e37d124300390599d18d3cb1b136aa6e0ce6c01226a388302414",
+ "critical_files_sha256": "20b4c5e40fd41ef72c1fb69432fa4267ee2c1c6b0057dbdebbdc8f87234f12e2",
  "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-phase1b (which carries the framing and backup branches and pull request 102) into this branch. Covered: both sides of the code owner, register and workspace member entries are kept; no ids clashed. No link code or guard rule changed. This covers the merge only, not a new review.",
  "later_review": "2026-12-26: a second independent reviewer, not the author of a16de12, reviewed that commit (link/fuzz added to the fmt, deny and audit stages, and a test). The three stages passed on a copy of the tree; planted formatting, banned-crate, licence and advisory faults in link/fuzz each failed them. No deny rule, licence, source, ignore or workflow line changed. It found R-4 and fixed it.",
+ "test_fix_review": "2026-12-26: a further independent review, not the author of 81d96cf, of the test recorder change (packages/core/test/rs-link-record.ts) made after CI failed at scenario 556. The one operation in the recorder whose last digit the language leaves to the engine, a power with a runtime exponent, is now read from text. The comparison, the test and the committed scenarios are unchanged. Old recorder: differs on Node 22.20 arm64 and x64, matches on Node 24.24 and 26.5 arm64. New recorder: matches the committed file on all of these, and a larger seed gave identical output on Node 22, 24 and 26; the Rust replayed it with no difference. No TypeScript or Rust link code changed. Linux x64 was not run here; CI is the check.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
