@@ -452,6 +452,12 @@ test("[SR-109] the Electron switches: read, set, and refused when the block is m
   assert.equal(WANTED.OnlyLoadAppFromAsar, true);
 });
 
+test("[SR-109] the Intel launch check written in the release steps names the app from the folder pnpm runs it in", () => {
+  // `pnpm --filter @opendiag/desktop` runs in packages/desktop, so a path from the repo root finds nothing there.
+  const doc = readFileSync(join(here, "..", "..", "..", "docs", "ops", "pro-release.md"), "utf8");
+  assert.equal(/pro:smoke -- --app "([^"]+)"/.exec(doc)?.[1], "release-pro/OpenDiag Pro-darwin-x64/OpenDiag Pro.app");
+});
+
 test("[SR-109] the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary", () => {
   const sh = readFileSync(join(here, "..", "scripts", "pro-sign-notarize.sh"), "utf8");
   const code = sh.replace(/^\s*#.*$/gm, "");

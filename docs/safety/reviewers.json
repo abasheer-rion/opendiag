@@ -172,6 +172,14 @@
     "independent-review-agent-rust-job",
     "independent review agent rust job"
    ]
+  },
+  {
+   "id": "independent-review-agent-platforms",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-platforms",
+    "independent review agent platforms"
+   ]
   }
  ]
 }
