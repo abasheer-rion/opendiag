@@ -12,3 +12,37 @@
 .coder-fault summary { gap: var(--space-3); min-height: 48px; padding: var(--space-1) var(--space-3) var(--space-1) 10px; }
 .coder-fault summary .coder-code { margin-right: 0; }
 .coder-module > summary { min-height: 52px; padding-left: 10px; }
+
+/* Overview list tiles: service by colour, faults climbing. Both hold three rows, so they stand the same height. */
+.coder-bento .ui-tile.coder-list-tile { justify-content: flex-start; align-items: stretch; gap: var(--space-2); min-height: 136px; height: 100%; padding: var(--space-4) var(--space-4) var(--space-3); }
+.coder-list-tile > .ui-tile-label { padding-left: 34px; line-height: 22px; }
+.coder-ladder-hold { display: grid; grid-column: 1 / -1; min-width: 0; }
+@container (min-width: 820px) { .coder-ladder-hold { grid-column: span 2; } }
+.coder-glance { display: block; min-width: 0; font-size: var(--fs-sm); }
+.coder-glance-row { display: flex; align-items: center; gap: var(--space-3); height: 26px; min-width: 0; }
+.coder-glance-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.coder-glance-code { flex: none; min-width: 3.9em; font-family: var(--font-mono); color: var(--warn); }
+.coder-due { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.coder-due.ok { color: var(--ok); }
+.coder-due.soon { color: var(--soon); }
+.coder-due.overdue { color: var(--alert); }
+.coder-ladder { height: 78px; overflow: hidden; }
+.coder-ladder-track { display: block; }
+/* The first row waits above the window; each step the list climbs one row. */
+.coder-ladder-track.loop { transform: translateY(-26px); }
+.coder-ladder-track.climb { animation: coder-climb var(--dur-4) var(--ease-in-out); }
+@keyframes coder-climb { from { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .coder-ladder-track.climb { animation: none; } }
+
+/* The car stands on a low round stand: the drawing shares the photo's box, so shadows sit under the tyres. */
+.coder-over .car-stage.grounded { padding-bottom: 8%; overflow: visible; }
+.coder-over .car-stage.grounded .car-float::before, .coder-over .car-stage.grounded .car-float::after { content: none; }
+.coder-over .car-stage.grounded::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 22%; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .14), transparent); }
+.car-float > svg.car-floor { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: coder-floor var(--dur-enter) var(--ease-out) backwards; }
+.car-floor-light { stop-color: var(--text); }
+.car-floor-base { fill: var(--surface-solid); }
+.car-floor-side { fill: var(--bg); stroke: var(--border-2); stroke-width: 0.6; }
+.car-floor-shade { fill: rgb(0 0 0 / .72); }
+.car-floor-contact { fill: rgb(0 0 0 / .95); }
+@keyframes coder-floor { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .car-float > svg.car-floor { animation: none; } }
