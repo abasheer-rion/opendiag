@@ -242,7 +242,7 @@ export function route(pathname: string): Route {
 
 export interface Page { path: string; title: string; description: string; post?: BuiltPost }
 
-const LEDE = "Explainers, project updates and opinion about OpenDiag. Every post carries a label: fact-based reporting, analysis or opinion.";
+const LEDE = "Explainers, project updates and opinion about OpenDiag.";
 export const BLOG_LEDE = LEDE;
 
 /** Every address the blog answers, for the built pages and the sitemap. */

@@ -75,8 +75,8 @@ test("reading: a post links to the newer and older post, and only to posts that 
 });
 
 test("reading: the footer uses the header's link type and the same column", () => {
-  const css = read("src/reading.css");
-  assert.match(css, /\.ui-site-foot \{ max-width: 1120px; \}/);
+  const css = read("src/site.css");
+  assert.match(css, /\.ui-site-foot \{ max-width: 1120px;/);
   assert.match(css, /\.foot-links a \{[^}]*font-size: var\(--fs-nav\); font-weight: var\(--fw-button\)/);
 });
 
