@@ -27,7 +27,7 @@ const vehicleData = {
       code: c.code, brand: c.brand, models: c.models, years: c.years, engineFamilies: c.engineFamilies, transport: c.transport, confidence: c.confidence,
     }));
     const modules = (JSON.parse(readFileSync(FILES.modules, "utf8")) as Record<string, unknown>[]).map((m) => ({
-      address: m.address, short: m.short, safety: m.safety, confidence: m.confidence, families: m.families,
+      address: m.address, short: m.short, function: m.function, safety: m.safety, confidence: m.confidence, families: m.families,
     }));
     for (const f of Object.values(FILES)) this.addWatchFile(f.pathname);
     return `export const chassis = ${JSON.stringify(chassis)};\nexport const modules = ${JSON.stringify(modules)};\n`;
