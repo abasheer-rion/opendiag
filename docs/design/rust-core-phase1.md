@@ -1,6 +1,6 @@
 # Rust core, phase 1: the ceiling in shadow
 
-Status: built on branch `rust-core-phase1b`, not merged. Needs an independent review record. Plan: [rust-core.md](rust-core.md) section 9.
+Status: built on branch `rust-core-phase1b`, not merged. Reviewed: docs/safety/reviews/rust-core-phase1b.json. Plan: [rust-core.md](rust-core.md) section 9.
 
 ## In plain words
 
@@ -32,7 +32,7 @@ A second copy of the "may this go to the car" check, written in Rust, now answer
 | Kani | 8 of 8 proved, none vacuous. No new proof for the builders |
 | cargo-audit, cargo-deny | clean |
 | pnpm typecheck | passed |
-| pnpm test | 2,123 passed, 0 failed |
+| pnpm test | 2,125 passed, 0 failed (after review) |
 | golden wire, safety trace | passed (740 cited tests) |
 | TypeScript quick mutants | 213 of 213 caught, the three new ones included |
 | pnpm safety | fails only on the missing review record and its three named loosenings |

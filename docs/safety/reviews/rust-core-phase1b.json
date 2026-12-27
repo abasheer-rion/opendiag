@@ -1,0 +1,99 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-26",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-3",
+ "verdict": "approve",
+ "critical_files_sha256": "44abb40584526f2a89f4c86dfbf4693fd8709a76ba25d52bd8a23e0a1802802d",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": true
+ },
+ "attack_classes": {
+  "AC-01": "attacked: diffed checkFrame: the TypeScript body is unchanged under a new name and its value is returned; runShadow returns nothing and runs only after start. The wasm exports decide and build grants only; no transport, request call site or socket is added.",
+  "AC-02": "attacked: 1,694,184 corpus frames recorded with new seeds (987654321) and 1,694,184 with the committed seeds, 0 differences natively and through wasm; 37 of 37 refusal-to-accept mutants killed.",
+  "AC-03": "attacked: 250,882 built and 149,118 refused grants with a new seed, plus 835,096 hostile-number cases (targets NaN, -0, 1.5, 0x10012, 2^32+18, 2^64) against the wasm wrapper: 0 verdict differences; unbuildable numbers throw and are counted as a difference.",
+  "AC-04": "n/a: no car identity, saved-copy store, plan or lock is touched; the ceiling has no notion of car.",
+  "AC-05": "attacked: expiry and clock values one step around the limit, NaN, +/-infinity and -0 in the hostile run. Found R-1: the second implementation was handed the live permission and could have changed a later TypeScript answer; fixed.",
+  "AC-06": "n/a: the switch is synchronous and single per process; no timer, await or second window is added. A second start throws (tested).",
+  "AC-07": "n/a: no write step, link, vault or put-back code is changed; checkFrame returns the same value as before.",
+  "AC-08": "n/a: no send, retry or replay is added; the shadow has nothing that sends.",
+  "AC-09": "n/a: no reply handling is changed.",
+  "AC-10": "n/a: no adapter or transport code is changed.",
+  "AC-11": "n/a: battery, ignition and speed checks are unchanged.",
+  "AC-12": "attacked: restoreSpec compared against the wasm restored() for every built grant with a new seed: 0 differences; no restore path in the product changes.",
+  "AC-13": "n/a: no vault or disk code in the product changes; rs-shadow only reads recorded frame files.",
+  "AC-14": "attacked: clearSpec with bad and blocked addresses compared under a new seed, and clear frames in the new corpus: 0 differences. Protected lists are not ported or edited.",
+  "AC-15": "attacked: security levels none, seed and sim-key in the hostile run, with the wrapper refusing any other number: 0 differences. No key reaches a transport.",
+  "AC-16": "n/a: link kind decisions are not touched.",
+  "AC-17": "n/a: Real car mode and its gate are not touched.",
+  "AC-18": "n/a: no lock code is touched.",
+  "AC-19": "attacked: read the phase 1 note against the reruns: counts match. It states Practice mode and the CLI are not wired and no car has run it. The ceiling.ts comment claimed the shadow cannot delay, which is false for a synchronous call; corrected.",
+  "AC-20": "n/a: no window, preload or IPC channel is changed; startCeilingShadow is not exported from the package index.",
+  "AC-21": "n/a: no listener or network code is added.",
+  "AC-22": "attacked: the difference log prints target, at most 64 frame bytes, clock and verdicts. The switch is on only in test scripts with invented frames; a security key frame could appear there only from the simulator.",
+  "AC-23": "n/a: no data pack is added or changed.",
+  "AC-24": "attacked: diffed guard files and registers against main: only additions. The widenings are one CODEOWNERS entry and two scan allowances for rs-shadow.ts, each named below.",
+  "AC-25": "attacked: the two new tests failed on the builder's code (2 of 7) and pass now; mutants M-214 to M-217 are killed. rs-shadow compares nothing and fails when no part is named (R-3, checked by running it).",
+  "AC-26": "attacked: origin/main has no commit the branch lacks, so H-080, SR-139/140 and M-214 to M-217 do not clash today. Other open rust branches may need renumbering at merge.",
+  "AC-27": "n/a: the simulated car is not changed; its scenarios are only read through the recorder.",
+  "AC-28": "attacked: doc claims checked against this review's own runs; the ceiling.ts comment was corrected.",
+  "AC-29": "attacked: looked for a way to switch the shadow on from product code: no environment variable, setting or flag; the test that greps packages for the switch name is textual, so a computed name would evade it. That would need a reviewed change to a product file.",
+  "AC-30": "attacked: the tagged tests import test from node:test, call the production checkFrame and can fail (shown by four mutants).",
+  "AC-31": "attacked: the gate names exactly three loosenings; all are listed below and no others exist in the diff.",
+  "AC-32": "attacked: ci.yml is unchanged; the rust job's differential stage runs the shadow check under set -e and was run here end to end (exit 0). rust-tools-install.sh adds the pinned wasm-bindgen-cli. Its CI run on Linux has not been seen.",
+  "AC-33": "attacked: independent-review-agent-3 is already registered and is not an author or committer of any commit in this change; reviewers.json is not edited.",
+  "AC-34": "n/a: nothing under packages/site changes.",
+  "AC-35": "attacked: start twice, stop twice, a check before start and after stop, a throwing check, a throwing log and a changed frame or permission: all covered by tests. A trap inside wasm is an exception and is counted."
+ },
+ "loosenings": {
+  "codeowners-changed": "Adds an owner for packages/core-rs, the Rust guard code. It adds a required reviewer and removes none.",
+  "scan-allow-added:capability_rules:C-BYTES-FROM-TEXT:scripts/rs-shadow.ts": "Test tool only, not shipped: turns recorded hex back into bytes to hand to the two ceilings; it has no link and sends nothing.",
+  "scan-allow-added:capability_rules:C-DYNAMIC-CODE:scripts/rs-shadow.ts": "Test tool only, not shipped: loads the generated wasm wrapper from a folder named on the command line; it has no link."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-05",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The second implementation was handed the live permission and could change it, altering later TypeScript answers. The Rust adapter does not, so no run was affected.",
+   "regression_test": "packages/core/test/ceiling-shadow.test.ts::[SR-139] a second implementation that changes the permission"
+  },
+  {
+   "id": "R-2",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A thrown value with no text form was swallowed and not counted as a difference, so the run could pass.",
+   "regression_test": "packages/core/test/ceiling-shadow.test.ts::[SR-140] a throw of something"
+  },
+  {
+   "id": "R-3",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "rs-shadow asked for no part (mistyped options) passed having compared nothing."
+  },
+  {
+   "id": "R-4",
+   "class": "AC-32",
+   "severity": "S3",
+   "status": "open",
+   "summary": "Dev box only, not from this branch: with .local-rust inside the repository, safety-redteam and safety-mutate copy it, taking about 50 minutes or running out of disk. Run them with the folder moved out."
+  }
+ ]
+}

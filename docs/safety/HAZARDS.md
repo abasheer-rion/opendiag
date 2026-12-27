@@ -800,4 +800,4 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Cause paths: the shadow's answer returned instead of the TypeScript one; a shadow error reaching the link; the second implementation changing the bytes to be sent; the shadow switched on in a product build; a difference that is counted but does not fail the run; a run that compared nothing and passed.
 - Controls: SR-139, SR-140 (see REQUIREMENTS.md).
 - Residual risk: The shadow shows the two agree on the inputs that were run, not that either is right. It runs in tests and the simulator only.
-- Open gap: Not wired into Practice mode or the command line. Needs the independent review record before merge. No real car has run it.
+- Open gap: Not wired into Practice mode or the command line. No real car has run it.

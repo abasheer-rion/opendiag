@@ -1487,7 +1487,7 @@
    ],
    "residual_risk": "The shadow shows the two agree on the inputs that were run, not that either is right. It runs in tests and the simulator only.",
    "status": "mitigated-unproven",
-   "open_gaps": "Not wired into Practice mode or the command line. Needs the independent review record before merge. No real car has run it."
+   "open_gaps": "Not wired into Practice mode or the command line. No real car has run it."
   }
  ]
 }
