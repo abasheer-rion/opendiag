@@ -5,8 +5,9 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-16",
  "verdict": "approve",
- "critical_files_sha256": "46a80bc8204de80797c72a79846a6887d395b637400f4ba90f3e42db9f5254b1",
+ "critical_files_sha256": "482f858041a1e37d124300390599d18d3cb1b136aa6e0ce6c01226a388302414",
  "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-phase1b (which carries the framing and backup branches and pull request 102) into this branch. Covered: both sides of the code owner, register and workspace member entries are kept; no ids clashed. No link code or guard rule changed. This covers the merge only, not a new review.",
+ "later_review": "2026-12-26: a second independent reviewer, not the author of a16de12, reviewed that commit (link/fuzz added to the fmt, deny and audit stages, and a test). The three stages passed on a copy of the tree; planted formatting, banned-crate, licence and advisory faults in link/fuzz each failed them. No deny rule, licence, source, ignore or workflow line changed. It found R-4 and fixed it.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
@@ -48,14 +49,14 @@
   "AC-22": "attacked: no secret is read or written by any new file.",
   "AC-23": "n/a: no data pack is added or changed",
   "AC-24": "attacked: diff against main: only an added owner line, added paths, hazard, requirements and mutants; nothing loosened.",
-  "AC-25": "attacked: the two new Rust tests failed before the fix; the new TypeScript test fails on the old lock.rs; full mutation run rerun.",
+  "AC-25": "attacked: the two new Rust tests failed before the fix; the new TypeScript test fails on the old lock.rs; full mutation run rerun. The CI script test passed with a check line commented out until R-4 was fixed.",
   "AC-26": "attacked: only one added workspace member and lockfile entry are shared with the other Rust branches; the lead must merge those lines.",
   "AC-27": "n/a: the simulator is not changed",
   "AC-28": "attacked: the report's known-differences line was corrected for the new waiting behaviour.",
   "AC-29": "attacked: safety scans pass with no new allowance.",
   "AC-30": "attacked: the new tagged test imports node:test, runs the production CarLock and can fail.",
   "AC-31": "attacked: the CODEOWNERS change only adds an owner and is named below.",
-  "AC-32": "n/a: no workflow, ci-contract, package script or tsconfig is changed",
+  "AC-32": "attacked: scripts/rust-ci.sh only gains three lines for link/fuzz; planted faults there fail the stages. No workflow, ci-contract, package script or tsconfig is changed.",
   "AC-33": "attacked: independent-review-agent-16 is registered on main and authored none of the commits.",
   "AC-34": "n/a: nothing under packages/site changed",
   "AC-35": "attacked: early, late, twice and out-of-order host calls in fuzz and replay; no new difference."
@@ -83,8 +84,17 @@
    "id": "R-3",
    "class": "AC-32",
    "severity": "S3",
-   "status": "open",
-   "summary": "CI runs cargo-deny and cargo-audit without the new link/fuzz lockfile. Both were run by hand in this review and are clean."
+   "status": "fixed",
+   "summary": "CI ran cargo-deny and cargo-audit without the new link/fuzz lockfile. Fixed in a16de12.",
+   "regression_test": "packages/core/test/rust-link.test.ts::the Rust CI script dependency-checks every Cargo lockfile"
+  },
+  {
+   "id": "R-4",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The test for R-3 matched part of a line, so a commented-out check, or one followed by || true, still passed. It now requires the whole command line.",
+   "regression_test": "packages/core/test/rust-link.test.ts::the Rust CI script dependency-checks every Cargo lockfile"
   }
  ]
 }

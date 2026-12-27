@@ -59,10 +59,12 @@ test("the Rust CI script dependency-checks every Cargo lockfile in core-rs", () 
     .map((f) => f.replaceAll("\\", "/"))
     .filter((f) => /(^|\/)Cargo\.lock$/.test(f) && !/(^|\/)target\//.test(f));
   assert.ok(locks.length >= 4, "found the lockfiles");
-  const script = read("scripts/rust-ci.sh");
+  const lines = read("scripts/rust-ci.sh").split("\n").map((l) => l.trim());
   for (const lock of locks) {
     const manifest = lock.replace(/lock$/, "toml");
-    assert.ok(script.includes(`cargo deny --manifest-path ${manifest} `), `${manifest} is not checked by cargo deny`);
-    assert.ok(script.includes(`--deny warnings --file ${lock}\n`), `${lock} is not checked by cargo audit`);
+    // Whole lines: a commented-out command, or one followed by "|| true", is not a check.
+    const config = manifest === "Cargo.toml" ? "" : " --config deny.toml";
+    assert.ok(lines.includes(`cargo deny --manifest-path ${manifest}${config} check`), `${manifest} is not checked by cargo deny`);
+    assert.ok(lines.includes(`cargo audit --db "$LOCAL/advisory-db" --no-fetch --deny warnings --file ${lock}`), `${lock} is not checked by cargo audit`);
   }
 });
