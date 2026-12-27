@@ -1491,6 +1491,7 @@
     "scripts/safety/hardening.ts"
    ],
    "tests": [
+    "packages/core/test/safety-workflow-yaml.test.ts::the step name that switched CI off",
     "packages/core/test/safety-redteam.test.ts::[SR-099] the CI contract rejects a deleted job, a skipped step, a moving action tag and a narrowed test script"
    ],
    "status": "tested"

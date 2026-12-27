@@ -5,8 +5,8 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-15",
  "verdict": "approve",
- "critical_files_sha256": "046a93b88a0c2bb6b33bed1a142cac47d288c74c0769a97d4c7f090d7d960404",
- "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-framing (pull request 101) into this branch. Covered: the union of the two sets of register, code owner, critical path, scan and workspace entries; the backup hazard and requirement renumbered to H-101 and SR-201 (registers, test titles and this record); generated safety documents rebuilt. No backup code or guard rule was changed by the merge. The hash is measured against rust-core-framing as the base. This was a check of the merge, not a new review of the backup code; the earlier attack notes and numbers were not re-run except the tests and the comparison.",
+ "critical_files_sha256": "a85b72dddd3a2fca802350f86db0c606010f10d324c68d1a2408a5986c438682",
+ "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-framing (pull request 101) into this branch. Covered: the union of the two sets of register, code owner, critical path, scan and workspace entries; the backup hazard and requirement renumbered to H-101 and SR-201 (registers, test titles and this record); generated safety documents rebuilt. No backup code or guard rule was changed by the merge. The hash is measured against rust-core-framing as the base. This was a check of the merge, not a new review of the backup code; the earlier attack notes and numbers were not re-run except the tests and the comparison. Then: Merged the updated rust-core-framing branch (which now includes pull request 102, the CI file fix) with no conflicts; no backup code or guard rule changed. This covers the merge only, not a new review.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,

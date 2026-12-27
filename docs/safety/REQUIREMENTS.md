@@ -925,6 +925,7 @@ The app shall: A change to the pipeline, package scripts or build settings shall
 - Controls hazards: H-046
 - Code: `docs/safety/ci-contract.json`, `scripts/safety/hardening.ts`
 - Tests: 
+  - `packages/core/test/safety-workflow-yaml.test.ts::the step name that switched CI off`
   - `packages/core/test/safety-redteam.test.ts::[SR-099] the CI contract rejects a deleted job, a skipped step, a moving action tag and a narrowed test script`
 
 ### SR-100 (harness, tested)
