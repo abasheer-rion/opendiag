@@ -5,25 +5,20 @@ export const BLOB = `${REPO}/blob/main`;
 
 /** What it does today. Each line names a thing a person can do now, not a plan. */
 export const CAN = [
-  { icon: "engine", title: "Read faults and live values", say: "On a BMW F30 over an ENET cable. Fault codes in plain words, and the values you choose to watch." },
-  { icon: "module", title: "Scan the whole car", say: "Asks every module who it is and what it has stored, then lists the answers together." },
-  { icon: "clock", title: "Keep the car's history", say: "Each scan, each code and the mileage the car reported, with a trend. A drop in mileage shows as a red notice." },
-  { icon: "backup", title: "Make an encrypted backup file", say: "Your saved copies in one file, locked with your passphrase." },
-  { icon: "gauge", title: "Log values and test limits", say: "Record chosen values, then check them against a limit you set, such as battery voltage staying above 12 V." },
-  { icon: "wrench", title: "Guide a coding job on the body module", say: "A verified backup first, a dry run on a copy, then the change, read back. If a step goes wrong, the app tries to put the saved copy back by itself and says so if it could not." },
-  { icon: "eye", title: "Show expert read-only views", say: "Frames and coding data laid out for people who want to look closer. Looking only." },
-  { icon: "flask", title: "Run without a car", say: "Practice mode runs everything against a pretend car, so you can learn the screens with nothing plugged in." },
+  { icon: "engine", title: "Read faults and live values", say: "Fault codes in plain words, on a BMW F30 over an ENET cable." },
+  { icon: "module", title: "Scan the whole car", say: "Every module, in one list." },
+  { icon: "clock", title: "Keep the car's history", say: "Codes and mileage over time, with an encrypted backup file." },
+  { icon: "gauge", title: "Log live values", say: "Record them and check them against your own limits." },
+  { icon: "wrench", title: "Guide a coding job on the body module", say: "Backup first. If a step fails, the app tries to put the saved copy back and says so if it could not." },
+  { icon: "flask", title: "Practice without a car", say: "Every screen works with nothing plugged in." },
 ] as const;
 
 /** What it does not do, and what is still unknown. The last line is the one that matters most. */
 export const CANNOT = [
-  { icon: "chip", title: "Flash or reprogram control units, or unlock them", say: "Not built and not planned." },
-  { icon: "lock", title: "Attack security keys", say: "Nothing here gets around a protection the car has on purpose." },
-  { icon: "road", title: "Change mileage", say: "We show the mileage the car reports and flag a drop. We never write it." },
-  { icon: "shield", title: "Hide emissions or airbag codes", say: "Faults show as the car reports them. There is no setting that hides airbag or emissions ones." },
-  { icon: "car", title: "Work on other brands yet", say: "BMW F30 first. Other makes get generic engine codes and live data, nothing more, for now." },
-  { icon: "wifiOff", title: "Code over Wi-Fi or Bluetooth", say: "Reading can use some USB and Bluetooth adapters in the web app. Coding is built around a wired ENET cable, because a link that drops mid-job is the case we worry about most." },
-  { icon: "alert", title: "Claim it has run on a real car", say: "It has not. Every timing limit is a guess until it has.", warn: true },
+  { icon: "chip", title: "Flash or unlock control units", say: "Not built and not planned." },
+  { icon: "road", title: "Change mileage or hide faults", say: "Mileage is only read. Airbag and emissions codes always show." },
+  { icon: "car", title: "Do much on other brands yet", say: "Generic engine codes and live data only. Coding needs a wired cable, not Wi-Fi or Bluetooth adapters." },
+  { icon: "alert", title: "Claim it has run on a real car", say: "It has not yet.", warn: true },
 ] as const;
 
 /** Why we are building it. Under 120 words in all. */
