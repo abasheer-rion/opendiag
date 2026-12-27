@@ -35,7 +35,7 @@ export function App() {
 
         <section id="look" className="home-sec wrap" aria-labelledby="look-h">
           <h2 id="look-h">What it looks like</h2>
-          <p className="home-lead">Redrawn from the Pro window and the web app. Every number is a demo value, not a reading from a car.</p>
+          <p className="home-lead">Redrawn from the Pro window and the web app. It is demo data, and it has not been tried on a real car.</p>
           <Showcase />
         </section>
 
