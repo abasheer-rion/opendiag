@@ -42,3 +42,9 @@ allow-git = []
 [[licenses.exceptions]]
 crate = "libfuzzer-sys"
 allow = ["NCSA"]
+
+# subtle (constant-time comparison, part of RustCrypto's dependency tree and used by the backup crate) is BSD-3-Clause, permissive and
+# compatible with Apache-2.0. Allowed for that one crate only.
+[[licenses.exceptions]]
+crate = "subtle"
+allow = ["BSD-3-Clause"]

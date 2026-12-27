@@ -1,4 +1,5 @@
 import type { Bytes } from "../util.ts";
+import { runShadow } from "./ceiling-shadow.ts";
 
 /**
  * The hard ceiling. One pure function that every frame leaving the app for a car goes through, at the
@@ -131,8 +132,20 @@ const hexOf = (n: number): string => "0x" + n.toString(16).padStart(2, "0");
 /**
  * Is this one frame allowed out? `grant` is undefined in safe mode, and then nothing that changes the
  * car can pass. `now` is on the same clock as `grant.expiresAt`.
+ *
+ * The answer is always the TypeScript one. When a shadow check is switched on (only by a test or the
+ * simulator check, never by a setting or the environment), the Rust ceiling answers the same question
+ * afterwards and any difference is written down. The shadow cannot change or replace this answer: it runs
+ * after it, sees only copies, its failures are caught, and the value returned is the one computed above it.
+ * It does run before the frame goes out, so a slow one would slow a test run; it is never on in the product.
  */
 export function checkFrame(target: number, data: Bytes, grant: Grant | undefined, now: number): FrameVerdict {
+  const v = checkFrameTs(target, data, grant, now);
+  runShadow(target, data, grant, now, v);
+  return v;
+}
+
+function checkFrameTs(target: number, data: Bytes, grant: Grant | undefined, now: number): FrameVerdict {
   if (!Number.isInteger(target) || target < 0 || target > 0xffff) return refuse("bad-target", "The request named a module address that does not exist.");
   const sid = data[0];
   if (sid === undefined) return refuse("empty", "An empty request was refused.");

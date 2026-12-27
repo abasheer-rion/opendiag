@@ -148,6 +148,14 @@
     "independent-review-agent-15",
     "independent review agent 15"
    ]
+  },
+  {
+   "id": "independent-review-agent-17",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-17",
+    "independent review agent 17"
+   ]
   }
  ]
 }

@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 80 hazards: 37 S1, 38 S2, 5 S3.
+- 83 hazards: 38 S1, 40 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 42
+- mitigated-unproven: 45
 - open: 7
 - accepted: 2
 
@@ -108,6 +108,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-077 | S1 | mitigated-unproven | A clean-up or post-flight step is skipped when something fails | SR-138 |
 | H-078 | S2 | mitigated-unproven | A request reaches the car outside the protocol runner | SR-138 |
 | H-079 | S2 | mitigated-unproven | The circuit breaker does not trip, so a failing job keeps going | SR-137 |
+| H-100 | S2 | mitigated-unproven | The Rust framing reads the wire differently from the TypeScript | SR-200 |
+| H-101 | S2 | mitigated-unproven | The Rust reading of a saved backup or history differs from the TypeScript one | SR-201 |
+| H-080 | S1 | mitigated-unproven | The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices | SR-139, SR-140 |
 | H-200 | S2 | mitigated-unproven | The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted | SR-300, SR-301 |
 
 ## Entries
@@ -792,6 +795,33 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-137 (see REQUIREMENTS.md).
 - Residual risk: The breaker stops retries and stops a job before its next step. Frames inside one step are limited by the step's own rules.
 - Open gap: A trip takes effect at the next step. Within one write step the engine's own checks apply. Needs the independent review record before merge. Every timing and count is a guess until a real car has been tried.
+
+### H-100 The Rust framing reads the wire differently from the TypeScript
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: Once the Rust framing is used, a frame is cut, joined or checked differently, so a reply is taken for the wrong request or a request reaches the car altered.
+- Cause paths: a porting mistake; a TypeScript framing change not carried to the Rust; an input shape nobody compared.
+- Controls: SR-200 (see REQUIREMENTS.md).
+- Residual risk: Shadow only: nothing loads the Rust. Equality is shown for the recorded and generated inputs, not for every input.
+- Open gap: No runtime shadow yet. The layouts themselves (HSFZ above all) are not verified on a real car.
+
+### H-101 The Rust reading of a saved backup or history differs from the TypeScript one
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: If the port were trusted, a changed or damaged file could be shown as whole, or a good one refused.
+- Cause paths: canonical text built differently from JavaScript; a size or header check ported wrongly; the reference changes and the port does not follow.
+- Controls: SR-201 (see REQUIREMENTS.md).
+- Residual risk: The app does not run the port. Equality is shown on generated and tampered inputs only.
+- Open gap: Shadow only. Known differences are listed in docs/design/rust-core-backup.md. Needs the independent review record before merge.
+
+### H-080 The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices
+
+- Severity: S1. Status: mitigated-unproven.
+- What goes wrong: While the Rust ceiling runs beside the TypeScript one, it replaces or delays the answer, alters the frame, or its disagreement is lost, so a wrong port is trusted at a later phase.
+- Cause paths: the shadow's answer returned instead of the TypeScript one; a shadow error reaching the link; the second implementation changing the bytes to be sent; the shadow switched on in a product build; a difference that is counted but does not fail the run; a run that compared nothing and passed.
+- Controls: SR-139, SR-140 (see REQUIREMENTS.md).
+- Residual risk: The shadow shows the two agree on the inputs that were run, not that either is right. It runs in tests and the simulator only.
+- Open gap: Not wired into Practice mode or the command line. No real car has run it.
 
 ### H-200 The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted
 

@@ -13,6 +13,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 opendiag-ceiling = { path = "../core" }
 opendiag-oracle = { path = "../oracle" }
+opendiag-framing = { path = "../framing" }
 
 # Its own workspace: the fuzz crate needs the nightly and is not part of the stable build.
 [workspace]
@@ -27,6 +28,27 @@ bench = false
 [[bin]]
 name = "decide_vs_oracle"
 path = "fuzz_targets/decide_vs_oracle.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "framing_isotp"
+path = "fuzz_targets/framing_isotp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "framing_streams"
+path = "fuzz_targets/framing_streams.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "spec_builders"
+path = "fuzz_targets/spec_builders.rs"
 test = false
 doc = false
 bench = false

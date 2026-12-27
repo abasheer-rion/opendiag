@@ -5,7 +5,8 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-16",
  "verdict": "approve",
- "critical_files_sha256": "0be8611b9b7883f97c30a5de077c48b7e1391ac140d1bb757aab3df1c591f886",
+ "critical_files_sha256": "46a80bc8204de80797c72a79846a6887d395b637400f4ba90f3e42db9f5254b1",
+ "hash_refresh": "Hash refreshed 2026-12-26 after merging rust-core-phase1b (which carries the framing and backup branches and pull request 102) into this branch. Covered: both sides of the code owner, register and workspace member entries are kept; no ids clashed. No link code or guard rule changed. This covers the merge only, not a new review.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,

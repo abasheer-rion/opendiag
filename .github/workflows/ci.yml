@@ -159,17 +159,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Rust toolchain from rust-toolchain.toml (rustup downloaded and its sha256 checked) and the two audit tools
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh setup
-      - name: Rust: formatting
+      - name: "Rust: formatting"
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh fmt
-      - name: Rust: clippy, warnings are errors
+      - name: "Rust: clippy, warnings are errors"
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh clippy
-      - name: Rust: unit, property, exhaustive, oracle and committed-seed tests
+      - name: "Rust: unit, property, exhaustive, oracle and committed-seed tests"
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh test
-      - name: Rust: the full fixed-seed hostile corpus, regenerated from the TypeScript ceiling, replayed against the Rust ceiling
+      - name: "Rust: the full fixed-seed hostile corpus, regenerated from the TypeScript ceiling, replayed against the Rust ceiling"
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh differential
-      - name: Rust: licences, bans, sources (cargo deny)
+      - name: "Rust: licences, bans, sources (cargo deny)"
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh deny
-      - name: Rust: known advisories (cargo audit)
+      - name: "Rust: known advisories (cargo audit)"
         run: node scripts/ci-run.ts --only-if-rust bash scripts/rust-ci.sh audit
 
   # Required check "test". Succeeds only when every job it waits for succeeded (a failed or skipped one fails it).

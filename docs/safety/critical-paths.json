@@ -14,6 +14,21 @@
   },
   {
    "class": "A",
+   "glob": "packages/core/src/pro/ceiling-shadow.ts",
+   "why": "the switch that runs the Rust ceiling beside the hard ceiling"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core-rs/**",
+   "why": "the Rust ceiling and its wrapper (docs/design/rust-core.md section 8)"
+  },
+  {
+   "class": "A",
+   "glob": "scripts/rs-shadow.ts",
+   "why": "the check that fails on any difference between the two ceilings"
+  },
+  {
+   "class": "A",
    "glob": "packages/core/src/pro/safe-link.ts",
    "why": "read-only link, armed link, link kind"
   },
@@ -349,6 +364,11 @@
   },
   {
    "class": "B",
+   "glob": "packages/core-rs/framing/**",
+   "why": "Rust copy of the wire framing, shadow only"
+  },
+  {
+   "class": "B",
    "glob": "packages/core/src/client-clear.ts",
    "why": "clear client"
   },
@@ -521,6 +541,16 @@
    "class": "B",
    "glob": "packages/desktop/scripts/pro-smoke.ts",
    "why": "launch check of the packaged app: switches, sockets, window"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core-rs/backup/**",
+   "why": "Rust port of the backup file and history chain checks (shadow only)"
+  },
+  {
+   "class": "B",
+   "glob": "scripts/rs-backup-diff.ts",
+   "why": "proves the Rust port equal to TypeScript"
   },
   {
    "class": "A",

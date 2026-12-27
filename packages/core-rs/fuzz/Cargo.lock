@@ -79,8 +79,13 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "opendiag-ceiling",
+ "opendiag-framing",
  "opendiag-oracle",
 ]
+
+[[package]]
+name = "opendiag-framing"
+version = "0.0.0"
 
 [[package]]
 name = "opendiag-oracle"
