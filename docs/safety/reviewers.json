@@ -172,6 +172,14 @@
     "independent-review-agent-rust-job",
     "independent review agent rust job"
    ]
+  },
+  {
+   "id": "independent-review-agent-rust-vault",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-rust-vault",
+    "independent review agent rust vault"
+   ]
   }
  ]
 }

@@ -17,6 +17,7 @@ Not ported: `createBackup` (it talks to a car), storage and its probe (room, wri
 
 - JSON nested deeper than 512 is unreadable to the Rust. The TypeScript reads further.
 - Where the TypeScript throws a `TypeError`, only the kind is compared, not the engine's wording.
+- `verifyBackupHash` on a backup whose `dids` is not an array is a `TypeError` to the Rust. The TypeScript walks a text as characters, so `""` hashes as no DIDs. `assertBackupShape` refuses both first.
 - The host's strings are UTF-8, as a disk gives them. Only labels and car numbers to be saved are UTF-16.
 
 ## Copied as is, not fixed
@@ -24,3 +25,4 @@ Not ported: `createBackup` (it talks to a car), storage and its probe (room, wri
 - A zero-length DID makes `assertBackupShape` throw a `RangeError`.
 - `canonicalBytes` takes the length from `len` without comparing it to the bytes in `hex`.
 - After 999999 files, `save` writes a file the vault does not read, then reports it has no such backup.
+- The same happens after a hand-made entry whose `seq` is not a whole number (the name is `000NaN-...` or the like). The fuzz target found this.

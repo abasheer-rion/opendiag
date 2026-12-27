@@ -26,8 +26,10 @@ fuzz_target!(|data: &[u8]| {
     assert!(!taken, "a file is never overwritten");
     files.push(File { name: p.name.clone(), text: Some(p.text.clone()) });
     files.sort_by(|a, b| a.name.cmp(&b.name));
-    // Past 999999 the number no longer fits the name the folder is read by, and another file may hold the same id.
-    if p.name.len() == "000000-note.json".len() && !all.contains("fuzz") {
+    // Past 999999, or after a hand-made entry whose number is not a whole one (the name is then "000NaN-note.json" or the like, as the
+    // TypeScript writes it), the folder is not read by that name. And another file may hold the same id.
+    let read_again = p.name.len() == "000000-note.json".len() && p.name.bytes().take(6).all(|b| b.is_ascii_digit());
+    if read_again && !all.contains("fuzz") {
         check_saved(&files, &p).expect("what was planned passes");
     }
 });

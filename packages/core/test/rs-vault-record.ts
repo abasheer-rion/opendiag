@@ -241,7 +241,7 @@ async function edgeFolders(): Promise<[string, string][][]> {
     }
   }
   // Which number comes next, and a file that reads as nothing much.
-  for (const [seq, name] of [["0", "000005"], ["9", "000002"], ['"7"', "000001"], ['"z"', "000001"], ["null", "000003"], ["999998", "000001"]] as const) out.push([[`${name}-note.json`, await sealed({ ...GOOD, seq })]]);
+  for (const [seq, name] of [["0", "000005"], ["9", "000002"], ['"7"', "000001"], ['"z"', "000001"], ["null", "000003"], ["999998", "000001"], ['"0x200000000000011"', "000001"], ['"0b1' + "0".repeat(52) + '10001"', "000001"]] as const) out.push([[`${name}-note.json`, await sealed({ ...GOOD, seq })]]);
   for (const t of ["0", "5", '""', '"s"', "false", "true"]) out.push([["000001-note.json", t]]);
   return out;
 }
