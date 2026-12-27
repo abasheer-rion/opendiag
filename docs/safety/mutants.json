@@ -3120,6 +3120,34 @@
   {"id": "M-218", "tier": "quick", "file": "packages/core/src/pro/ceiling.ts", "find": "  runShadow(target, data, grant, now, v);\n", "replace": "", "why": "the shadow is never asked, so a wrong port is never noticed", "requirements": ["SR-140"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
   {"id": "M-215", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "      const o = s.check(target, Uint8Array.from(data), structuredClone(grant), now);", "replace": "      const o = s.check(target, data, structuredClone(grant), now);", "why": "the second implementation can change the bytes about to be sent", "requirements": ["SR-139"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
   {"id": "M-216", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "    s.different++;\n", "replace": "", "why": "a difference is logged but not counted, so the run passes", "requirements": ["SR-140"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
-  {"id": "M-217", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "Uint8Array.from(data), structuredClone(grant), now);", "replace": "Uint8Array.from(data), grant, now);", "why": "the second implementation can change the permission a later frame is judged by", "requirements": ["SR-139"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]}
+  {"id": "M-217", "tier": "quick", "file": "packages/core/src/pro/ceiling-shadow.ts", "find": "Uint8Array.from(data), structuredClone(grant), now);", "replace": "Uint8Array.from(data), grant, now);", "why": "the second implementation can change the permission a later frame is judged by", "requirements": ["SR-139"], "tests": ["packages/core/test/ceiling-shadow.test.ts"]},
+  {
+   "id": "M-400",
+   "tier": "quick",
+   "file": "packages/core/src/pro/safe-link.ts",
+   "find": "if (!(this.clock() < this.grant.expiresAt)) return this.disarm(\"expired\");",
+   "replace": "if (this.clock() > this.grant.expiresAt) return this.disarm(\"expired\");",
+   "why": "the armed link drifts from what the Rust shadow is held to",
+   "requirements": [
+    "SR-300"
+   ],
+   "tests": [
+    "packages/core/test/rust-link.test.ts"
+   ]
+  },
+  {
+   "id": "M-401",
+   "tier": "full",
+   "file": "packages/core/src/pro/lock.ts",
+   "find": "if (!earlierBoot && this.o.pidAlive(lease.pid))",
+   "replace": "if (this.o.pidAlive(lease.pid))",
+   "why": "the lease lock drifts from what the Rust shadow is held to",
+   "requirements": [
+    "SR-300"
+   ],
+   "tests": [
+    "packages/core/test/rust-link.test.ts"
+   ]
+  }
  ]
 }

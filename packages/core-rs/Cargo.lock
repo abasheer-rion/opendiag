@@ -333,6 +333,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "opendiag-link"
+version = "0.0.0"
+dependencies = [
+ "opendiag-ceiling",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
 name = "opendiag-oracle"
 version = "0.0.0"
 dependencies = [

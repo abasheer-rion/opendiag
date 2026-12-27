@@ -43,3 +43,4 @@
 /packages/core-rs/                             @abasheer-rion
 /packages/core-rs/backup/                        @abasheer-rion
 /scripts/rs-backup-diff.ts                       @abasheer-rion
+/packages/core-rs/link/                         @abasheer-rion

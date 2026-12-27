@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 130 requirements.
-- tested: 111
+- 132 requirements.
+- tested: 113
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1526,3 +1526,21 @@ The app shall: Every difference between the TypeScript and the Rust ceiling (acc
   - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a different verdict`
   - `packages/core/test/ceiling-shadow.test.ts::[SR-140] only ten differences`
   - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a throw of something`
+
+### SR-300 (armed-link, tested)
+
+The app shall: The Rust link gate and lease lock shall give the TypeScript's answers on the recorded scenarios, and the TypeScript shall stay authoritative; a change to the TypeScript link or lock shall fail until the scenarios and the Rust follow.
+
+- Controls hazards: H-200
+- Code: `packages/core-rs/link/src/lib.rs`, `packages/core-rs/link/src/armed.rs`, `packages/core-rs/link/src/lock.rs`, `packages/core-rs/link/src/trust.rs`, `packages/core-rs/link/src/js.rs`, `packages/core-rs/link/src/json.rs`, `packages/core/test/rs-link-record.ts`
+- Tests: 
+  - `packages/core/test/rust-link.test.ts::[SR-300] the scenarios the Rust link`
+
+### SR-301 (armed-link, tested)
+
+The app shall: The Rust link shall ask the hard ceiling before the one place that asks the host to send a job's frame, have no outside dependency or unsafe code, and not be used by any product source.
+
+- Controls hazards: H-200
+- Code: `packages/core-rs/link/src/armed.rs`, `packages/core-rs/link/src/lib.rs`
+- Tests: 
+  - `packages/core/test/rust-link.test.ts::[SR-301] the Rust link has one place`

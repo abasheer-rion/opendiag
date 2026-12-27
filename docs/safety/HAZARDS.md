@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 82 hazards: 38 S1, 39 S2, 5 S3.
+- 83 hazards: 38 S1, 40 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 44
+- mitigated-unproven: 45
 - open: 7
 - accepted: 2
 
@@ -111,6 +111,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-100 | S2 | mitigated-unproven | The Rust framing reads the wire differently from the TypeScript | SR-200 |
 | H-101 | S2 | mitigated-unproven | The Rust reading of a saved backup or history differs from the TypeScript one | SR-201 |
 | H-080 | S1 | mitigated-unproven | The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices | SR-139, SR-140 |
+| H-200 | S2 | mitigated-unproven | The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted | SR-300, SR-301 |
 
 ## Entries
 
@@ -821,3 +822,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-139, SR-140 (see REQUIREMENTS.md).
 - Residual risk: The shadow shows the two agree on the inputs that were run, not that either is right. It runs in tests and the simulator only.
 - Open gap: Not wired into Practice mode or the command line. No real car has run it.
+
+### H-200 The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The shadow link lets a frame out, stays armed, or gives a second window the car where the TypeScript would not.
+- Cause paths: a rule ported wrongly; the TypeScript changed and the Rust did not; the shadow crate wired into the product before it is proven.
+- Controls: SR-300, SR-301 (see REQUIREMENTS.md).
+- Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
+- Open gap: Needs the independent review record before merge. Proofs cover the decision pieces, not the whole state machines. Rust tests are not yet cited by the trace check.
