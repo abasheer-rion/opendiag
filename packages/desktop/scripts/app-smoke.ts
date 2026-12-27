@@ -6,13 +6,14 @@
  *
  * The app is started as shipped, with a throw-away data folder and Chromium's debug port on 127.0.0.1, which this script uses to
  * look inside the window. It passes only if the page drew, the demo car connected, named its VIN and answered a scan, and the
- * window logged no errors. It touches no car and no adapter.
+ * window logged no errors (smoke-verdict.ts). It touches no car and no adapter.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { smokeProblems } from "./smoke-verdict.ts";
 
 const release = join(dirname(fileURLToPath(import.meta.url)), "..", "release", `OpenDiag-${process.platform}-${process.arch}`);
 const exe = process.platform === "win32" ? join(release, "OpenDiag.exe") : join(release, "OpenDiag.app", "Contents", "MacOS", "OpenDiag");
@@ -82,10 +83,9 @@ async function check(): Promise<void> {
   const r = await send("Runtime.evaluate", { expression: PROBE, awaitPromise: true, returnByValue: true });
   ws.close();
   if (r.exceptionDetails) throw new Error(`the window could not read the demo car: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
-  const seen = JSON.stringify(r.result.value);
-  console.log(`seen: ${seen.slice(0, 1500)}`);
-  if (!/"vin":"[A-HJ-NPR-Z0-9]{17}"/.test(seen)) throw new Error("the demo car did not give a VIN");
-  if (errors.length) throw new Error(`the window logged errors:\n  ${errors.join("\n  ")}`);
+  console.log(`seen: ${JSON.stringify(r.result.value)?.slice(0, 1500)}`);
+  const problems = smokeProblems(r.result.value, errors);
+  if (problems.length) throw new Error(problems.join("\n"));
 }
 
 try {
@@ -96,6 +96,8 @@ try {
   process.exitCode = 1;
 } finally {
   child.kill();
+  // On Windows the app's helper processes can outlive it for a moment and hold this pipe open, which would keep this script running.
+  child.stderr.destroy();
   await sleep(1000);
   try {
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
