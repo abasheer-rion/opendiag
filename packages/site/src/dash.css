@@ -75,5 +75,5 @@
   .hd-edge .hd-cap { padding-right: var(--space-10); }
 }
 /* On a phone the picture is taller and its text larger, so it can still be read. */
-@container (max-width: 480px) { .hd-in { font-size: 2.7cqw; } .hd-rail, .hd-legend, .hd-sample, .hd-badge, .hd-steps { display: none; } .hd-main { grid-template-columns: minmax(0, 1fr); } .hd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hd-foot { grid-template-columns: minmax(0, 1fr); } .hd-say > * { white-space: normal; } .hd-faults { grid-auto-flow: column; justify-content: start; gap: .8em; } .hd-rec { margin-left: auto; } }
+@container (max-width: 480px) { .hd-in { font-size: 2.7cqw; } .hd-rail, .hd-sample, .hd-badge, .hd-steps { display: none; } .hd-main { grid-template-columns: minmax(0, 1fr); } .hd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hd-foot { grid-template-columns: minmax(0, 1fr); } .hd-say > * { white-space: normal; } .hd-chart .hd-row { flex-wrap: wrap; gap: .2em .8em; } .hd-faults { grid-auto-flow: column; justify-content: start; gap: .8em; } .hd-rec { margin-left: auto; } }
 @media (max-width: 560px) { .hd { aspect-ratio: 4 / 5; } }

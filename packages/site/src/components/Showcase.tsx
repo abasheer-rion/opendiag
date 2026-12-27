@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { Button, Icon } from "@opendiag/ui";
 import {
-  FAULTS, HISTORY, MODULES, PROFILES, RESULTS, SEQUENCE_MS, SHOWCASE, STEP_MS, TRACE,
+  FAULTS, HISTORY, LIMIT_TEXT, MODULES, PROFILES, RESULTS, SEQUENCE_MS, SHOWCASE, STEP_MS, TRACE,
   codingAt, loggingAt, overviewAt, stepShowcase, tabForKey, tracePassed, type ShowcaseId, type Tone,
 } from "../lib/showcase.ts";
 import { shouldRunLoop } from "../lib/motion.ts";
@@ -20,8 +20,9 @@ function State({ tone, word, icon }: { tone: Tone; word: string; icon: string })
 const shown = (on: boolean): string => `mf-fill${on ? " in" : ""}`;
 
 /** A form field whose value is typed in. The box keeps its size while empty. */
-function Field({ label, value }: { label: string; value: string }) {
-  return <span className="mf-field"><span className="mf-dim">{label}</span><span className="mf-val">{value || "\u00a0"}</span></span>;
+function Field({ label, value, full }: { label: string; value: string; full?: string }) {
+  const typing = full !== undefined && value !== "" && value !== full;
+  return <span className={`mf-field${typing ? " typing" : ""}`}><span className="mf-dim">{label}</span><span className="mf-val">{value || "\u00a0"}</span></span>;
 }
 
 function Logging({ ms }: { ms: number }) {
@@ -45,7 +46,7 @@ function Logging({ ms }: { ms: number }) {
           </ul>
         </div>
         <div className="mf-card">
-          <Field label="Limit to test" value={s.limit} />
+          <Field label="Limit to test" value={s.limit} full={LIMIT_TEXT} />
           <div className="mf-live">
             <Field label="Volts" value={s.volts} />
             <Field label="rpm" value={s.rpm} />
@@ -73,8 +74,8 @@ function Coding({ ms }: { ms: number }) {
     <div className="mf">
       <div className="mf-head"><span className="mf-title">Assisted job</span><span className="mf-badge">Practice mode</span></div>
       <div className="mf-live">
-        <Field label="Module" value={s.module} />
-        <Field label="Setting" value={s.change} />
+        <Field label="Module" value={s.module} full="Body module" />
+        <Field label="Setting" value={s.change} full="Daytime lights" />
         <Field label="Change" value={s.value} />
       </div>
       <div className="mf-cols mf-cols-job">
@@ -109,7 +110,7 @@ function Overview({ ms }: { ms: number }) {
   return (
     <div className="mf">
       <div className="mf-head"><span className="mf-title">Whole-car scan</span><span className="mf-badge">Demo values</span></div>
-      <div className="mf-row"><Field label="Car" value={s.car} /><span className="mf-num">{s.answered} of {MODULES.length} answered</span></div>
+      <div className="mf-row"><Field label="Car" value={s.car} full="2017 BMW F30" /><span className="mf-num">{s.answered} of {MODULES.length} answered</span></div>
       <ul className="mf-mods">
         {MODULES.map((m, i) => (
           <li key={m.name} className={i === s.asking ? "mf-now" : undefined}>
@@ -205,6 +206,8 @@ export function Showcase() {
               onKeyDown={onKey}
             >
               <span className="sc-n" aria-hidden="true">{i + 1}</span>{t.title}
+              {/* How far this screen has got. An SVG width, so no inline style is needed. */}
+              {!reduced && i === active && <svg className="sc-bar" aria-hidden="true" focusable="false"><rect width={`${Math.min(100, Math.round((ms / SEQUENCE_MS[t.id]) * 100))}%`} height="100%" /></svg>}
             </button>
           ))}
         </div>
@@ -222,8 +225,8 @@ export function Showcase() {
         </div>
         {!reduced && (
           <div className="sc-ctl">
-            <Button variant="tertiary" size="xs" icon={paused ? "play" : "pause"} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</Button>
-                      </div>
+            <Button variant="tertiary" size="xs" icon={paused ? "play" : "pause"} onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</Button>
+          </div>
         )}
       </div>
       <div ref={box} className="mw">

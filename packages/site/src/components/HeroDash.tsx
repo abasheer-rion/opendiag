@@ -98,7 +98,7 @@ export function HeroDash() {
       </div>
       <figcaption className="hd-cap">
         <span>Product demo · sample data</span>
-        {!reduced && <Button variant="tertiary" size="xs" icon={paused ? "play" : "pause"} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</Button>}
+        {!reduced && <Button variant="tertiary" size="xs" icon={paused ? "play" : "pause"} onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</Button>}
       </figcaption>
     </figure>
   );
