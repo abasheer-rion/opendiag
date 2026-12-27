@@ -1,4 +1,4 @@
-// What the home page's mini window shows. Fixed content: nothing here is random, and no number comes from a car.
+// What the home page's mini window shows, and how each screen fills in over time. Nothing here is random, and no number comes from a car.
 // Every figure is a made-up demo value, and the page says so.
 
 export type ShowcaseId = "logging" | "coding" | "overview";
@@ -18,45 +18,101 @@ export const SHOWCASE: readonly ShowcaseTab[] = [
   {
     id: "logging",
     title: "Logging",
-    say: "Pick the values you care about and record them as the car runs. Set a limit, such as battery voltage staying above 12 volts, and the log tells you if it held.",
-    points: [
-      "Reads live values over an ENET cable on a BMW F30.",
-      "A threshold test ends in a pass or fail line, with the lowest value it saw.",
-      "Profiles are saved with the log, so a test can be repeated later.",
-      "Timing limits are guesses until it has run on a real car.",
-    ],
-    alt: "The logging screen: a list of saved log profiles on the left and, on the right, the results of the last run as a list of tests, each marked passed, close or no data. Demo values.",
+    say: "Pick what to watch and record it while the car runs. Set a limit, such as the battery staying above 12 volts, and the log tells you if it held.",
+    points: ["Live values over an ENET cable on a BMW F30.", "A plain pass or fail, with the lowest value it saw."],
+    alt: "The logging screen filling in: a log profile is picked, a limit is typed, values are recorded and the test results appear one by one. Demo values.",
   },
   {
     id: "coding",
     title: "Pro coding",
-    say: "A coding job runs nine fixed stages, with a saved and double-checked backup before anything is written. Writing is switched on for one module for the length of the job, and the app tries to put the saved copy back by itself if a step goes wrong.",
-    points: [
-      "The body module only, starting with daytime lights.",
-      "The backup is saved, encrypted and read back before the first write.",
-      "A canary write comes before the real one, and a Stop button stays on screen.",
-      "Every other module stays read only. There is no flashing and no key work.",
-    ],
-    alt: "The assisted coding job: nine stages with five done and one working, beside the guard states for writing, the backup and the put-back. Practice mode.",
+    say: "Choose a setting and the app saves a copy of the module before it changes anything, then works in fixed steps. If a step goes wrong, it tries to put the saved copy back by itself.",
+    points: ["Starts with daytime lights, on the body module only.", "A Stop button stays on screen.", "No flashing and no key work."],
+    alt: "A coding job in practice mode: the setting is chosen, then nine steps complete one by one while the guards show the backup saved and writing switched off at the end.",
   },
   {
     id: "overview",
     title: "Overview",
-    say: "One scan asks every module who it is and what it has stored. You get a tile per module, one list of faults, and a history of earlier scans with the mileage the car reported.",
-    points: [
-      "A scan only reads. It sends no writes.",
-      "Airbag and emissions codes are shown, never hidden.",
-      "History is kept on your computer, and the backup file is encrypted.",
-      "Runs without a car in practice mode, so you can try every screen first.",
-    ],
-    alt: "The overview screen: eight module tiles, a short fault list and a timeline of earlier scans. Demo values.",
+    say: "One scan asks every module what it has stored. You get one list of faults and a history of earlier scans with the mileage the car reported.",
+    points: ["A scan only reads. It changes nothing.", "Airbag and emissions codes are always shown.", "Try every screen in practice mode, with no car."],
+    alt: "A whole-car scan in progress: the car is entered, modules answer one by one, then faults and the scan history appear. Demo values.",
   },
 ] as const;
 
-/** How long a screen stays before the next one fades in. */
-export const ADVANCE_MS = 6000;
-/** After someone picks a screen by hand, the automatic loop starts again after this long. It never stops for good. */
-export const RESUME_MS = 9000;
+/** How long each screen's sequence takes, and how long the finished screen stays before the next one. */
+export const SEQUENCE_MS: Record<ShowcaseId, number> = { logging: 7000, coding: 8600, overview: 7000 };
+export const HOLD_MS = 2000;
+/** The sequence is stepped this often. */
+export const STEP_MS = 100;
+
+export interface ShowcaseState {
+  active: number;
+  /** Time into the active screen's sequence. */
+  ms: number;
+}
+
+/**
+ * The state `dt` later. When a screen is done and has been held, the next one starts from nothing.
+ * While `held` (keyboard focus is inside) the same screen starts over, so the tab under the keyboard does not move.
+ */
+export function stepShowcase(s: ShowcaseState, dt: number, held = false): ShowcaseState {
+  const id = SHOWCASE[s.active]!.id;
+  const ms = s.ms + dt;
+  if (ms < SEQUENCE_MS[id] + HOLD_MS) return { active: s.active, ms };
+  return { active: held ? s.active : nextFrame(s.active, SHOWCASE.length), ms: 0 };
+}
+
+/** The part of `text` typed by `ms`, typing from `from` at 45ms a letter. */
+export const typed = (text: string, ms: number, from: number): string => text.slice(0, Math.max(0, Math.floor((ms - from) / 45)));
+
+export function loggingAt(ms: number) {
+  const recorded = Math.min(TRACE.length, Math.max(0, Math.floor((ms - 2000) / 120) + 1));
+  const i = Math.max(0, recorded - 1);
+  return {
+    picked: ms >= 500,
+    limit: typed(LIMIT_TEXT, ms, 800),
+    recording: ms >= 2000 && recorded < TRACE.length,
+    recorded,
+    volts: recorded ? TRACE[i]!.toFixed(1) : "",
+    rpm: recorded ? String(742 + ((i * 37) % 120)) : "",
+    coolant: recorded ? String(86 + Math.floor(i / 4)) : "",
+    /** How many result lines have landed: the battery line first, then RESULTS. */
+    results: Math.max(0, Math.min(RESULTS.length + 1, Math.floor((ms - 4600) / 450) + 1)),
+    saved: typed("idle-check.json", ms, 6200),
+  };
+}
+
+export function codingAt(ms: number) {
+  const done = Math.max(0, Math.min(STAGES.length, Math.floor((ms - 2200) / 700)));
+  const working = ms >= 2200 && done < STAGES.length ? done : -1;
+  const rows = STAGES.map((title, i): StageRow => ({
+    n: i + 1,
+    title,
+    ...(i < done ? { tone: "ok", word: "Done", icon: "checkCircle" } : i === working ? { tone: "neutral", word: "Working", icon: "refresh" } : { tone: "neutral", word: "Waiting", icon: "clock" }),
+  }));
+  const backup = done >= 3;
+  const writing = done >= 5 && done < STAGES.length;
+  const guards: { label: string; value: string; tone: Tone; icon: string }[] = [
+    { label: "Writing", value: writing ? "On for this module only" : "Off", tone: writing ? "warn" : "ok", icon: "lock" },
+    { label: "Backup", value: backup ? "Saved and checked" : "Not yet made", tone: backup ? "ok" : "neutral", icon: "backup" },
+    { label: "Put-back", value: backup ? "Ready" : "Needs the backup", tone: backup ? "ok" : "neutral", icon: "refresh" },
+    { label: "Other modules", value: "Read only", tone: "ok", icon: "eye" },
+  ];
+  return { module: typed("Body module", ms, 200), change: typed("Daytime lights", ms, 900), value: ms >= 1800 ? "Off to On" : "", rows, guards, done: done === STAGES.length };
+}
+
+export function overviewAt(ms: number) {
+  const answered = Math.max(0, Math.min(MODULES.length, Math.floor((ms - 1300) / 400) + 1));
+  return {
+    car: typed("2017 BMW F30", ms, 200),
+    answered,
+    asking: ms >= 900 && answered < MODULES.length ? answered : -1,
+    faults: Math.max(0, Math.min(FAULTS.length, Math.floor((ms - 4700) / 500) + 1)),
+    history: Math.max(0, Math.min(HISTORY.length, Math.floor((ms - 5700) / 400) + 1)),
+  };
+}
+
+/** How long a screen stays, for people who read it: the sequence plus the hold. */
+export const screenMs = (id: ShowcaseId): number => SEQUENCE_MS[id] + HOLD_MS;
 
 /** The tab to move to for a key press, or undefined when the key is not one the tab list handles. */
 export function tabForKey(key: string, current: number, count: number): number | undefined {
@@ -67,32 +123,14 @@ export function tabForKey(key: string, current: number, count: number): number |
   return undefined;
 }
 
-/** Whether the showcase should move to the next screen by itself: not while the pointer or keyboard is inside, not after Pause, never under reduced motion. */
-export const shouldAdvance = (s: { held: boolean; paused: boolean; reduced: boolean }): boolean => !s.held && !s.paused && !s.reduced;
-
-/** How long to wait before the next screen: longer right after a hand pick, so the pick is not undone at once. */
-export const advanceDelay = (justPicked: boolean): number => (justPicked ? RESUME_MS : ADVANCE_MS);
-
 /** The screen after this one. */
 export const nextFrame = (current: number, count: number): number => (current + 1) % count;
 
 /** Battery voltage over about a minute: a steady line with one dip that stays above the limit. Fixed numbers. */
 export const TRACE: readonly number[] = [12.7, 12.7, 12.6, 12.6, 12.5, 12.4, 12.3, 12.3, 12.4, 12.5, 12.6, 12.6, 12.7, 12.7, 12.6, 12.6, 12.5, 12.5, 12.6, 12.6, 12.7];
 export const TRACE_LIMIT = 12.0;
-export const TRACE_MIN = 11.8;
-export const TRACE_MAX = 12.9;
-export const TRACE_W = 200;
-export const TRACE_H = 80;
-
-const y = (v: number): number => Math.round(((TRACE_MAX - v) / (TRACE_MAX - TRACE_MIN)) * TRACE_H * 10) / 10;
-
-/** The trace as an SVG path, inside TRACE_W by TRACE_H. */
-export function tracePath(values: readonly number[] = TRACE): string {
-  const step = TRACE_W / (values.length - 1);
-  return values.map((v, i) => `${i === 0 ? "M" : "L"}${Math.round(i * step * 10) / 10} ${y(v)}`).join(" ");
-}
-export const limitY = (): number => y(TRACE_LIMIT);
-/** Whether the trace stays at or above the limit. The frame's result line is drawn from this, not typed in. */
+export const LIMIT_TEXT = "Battery above 12.0 V";
+/** Whether the recording stays at or above the limit. The result line is worked out from this, not typed in. */
 export const tracePassed = (values: readonly number[] = TRACE): boolean => values.every((v) => v >= TRACE_LIMIT);
 
 export const PROFILES: readonly { name: string; what: string; icon: string }[] = [
@@ -106,30 +144,23 @@ export const RESULTS: readonly { test: string; tone: Tone; word: string; note: s
   { test: "Coolant stays below 105 °C", tone: "ok", word: "Passed", note: "Highest 91 °C" },
   { test: "Idle speed between 650 and 900 rpm", tone: "ok", word: "Passed", note: "Range 742 to 861" },
   { test: "Fuel trim within 10 %", tone: "warn", word: "Close", note: "Peak 7.4 %" },
-  { test: "Intake air below 60 °C", tone: "neutral", word: "No data", note: "Not in profile" },
 ];
 
 export type Tone = "ok" | "warn" | "alert" | "neutral";
 
-/** The nine stages as the Pro window lists them, with one frozen moment: five done, the sixth working. */
-export const STAGE_ROWS: readonly { n: number; title: string; tone: Tone; word: string; icon: string }[] = [
-  { n: 1, title: "Connect and identify", tone: "ok", word: "Done", icon: "checkCircle" },
-  { n: 2, title: "Pre-flight checks", tone: "ok", word: "Done", icon: "checkCircle" },
-  { n: 3, title: "Save and double-check the backup", tone: "ok", word: "Done", icon: "checkCircle" },
-  { n: 4, title: "Dry run on a copy", tone: "ok", word: "Done", icon: "checkCircle" },
-  { n: 5, title: "Arm writing, for this job only", tone: "ok", word: "Done", icon: "checkCircle" },
-  { n: 6, title: "Canary write", tone: "neutral", word: "Working", icon: "refresh" },
-  { n: 7, title: "Real write", tone: "neutral", word: "Waiting", icon: "clock" },
-  { n: 8, title: "Post-flight checks", tone: "neutral", word: "Waiting", icon: "clock" },
-  { n: 9, title: "Switch writing off and report", tone: "neutral", word: "Waiting", icon: "clock" },
+/** The nine stages as the Pro window lists them. */
+export const STAGES: readonly string[] = [
+  "Connect and identify",
+  "Pre-flight checks",
+  "Save and double-check the backup",
+  "Dry run on a copy",
+  "Arm writing, for this job only",
+  "Canary write",
+  "Real write",
+  "Post-flight checks",
+  "Switch writing off and report",
 ];
-
-export const GUARDS: readonly { label: string; value: string; tone: Tone; icon: string }[] = [
-  { label: "Writing", value: "On for this module only", tone: "warn", icon: "lock" },
-  { label: "Backup", value: "Saved and checked", tone: "ok", icon: "backup" },
-  { label: "Put-back", value: "Ready, runs by itself", tone: "ok", icon: "refresh" },
-  { label: "Other modules", value: "Read only", tone: "ok", icon: "eye" },
-];
+export interface StageRow { n: number; title: string; tone: Tone; word: string; icon: string }
 
 export const MODULES: readonly { name: string; what: string; tone: Tone; word: string }[] = [
   { name: "DME", what: "Engine", tone: "ok", word: "No faults" },
