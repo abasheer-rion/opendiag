@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 128 requirements.
-- tested: 109
+- 130 requirements.
+- tested: 111
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1503,3 +1503,26 @@ The app shall: The Rust port of the encrypted backup file and the history chain 
   - `packages/core/test/rust-backup.test.ts::[SR-201] the app does not use the Rust port`
   - `packages/core/test/rust-backup.test.ts::[SR-201] the Rust port pins its crypto crates`
   - `packages/core/test/rust-backup.test.ts::[SR-201] a change to the TypeScript the Rust port copies`
+
+### SR-139 (rust-shadow, tested)
+
+The app shall: While the Rust ceiling is in shadow, checkFrame shall return the TypeScript answer whatever the second implementation answers or does, shall hand it copies of the frame and of the permission, and no product code, setting or environment variable shall turn the shadow on.
+
+- Controls hazards: H-080
+- Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/ceiling-shadow.ts`
+- Tests: 
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] the shadow is off`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] whatever the second implementation`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] no product code`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-139] a second implementation that changes the permission`
+
+### SR-140 (rust-shadow, tested)
+
+The app shall: Every difference between the TypeScript and the Rust ceiling (accept or refuse, reason, sentence, or a throw) shall be counted and logged, and the shadow check shall fail on any difference and on a part that compared nothing.
+
+- Controls hazards: H-080
+- Code: `packages/core/src/pro/ceiling.ts`, `packages/core/src/pro/ceiling-shadow.ts`, `scripts/rs-shadow.ts`, `scripts/rust-ci.sh`
+- Tests: 
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a different verdict`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-140] only ten differences`
+  - `packages/core/test/ceiling-shadow.test.ts::[SR-140] a throw of something`

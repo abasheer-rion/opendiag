@@ -14,6 +14,21 @@
   },
   {
    "class": "A",
+   "glob": "packages/core/src/pro/ceiling-shadow.ts",
+   "why": "the switch that runs the Rust ceiling beside the hard ceiling"
+  },
+  {
+   "class": "A",
+   "glob": "packages/core-rs/**",
+   "why": "the Rust ceiling and its wrapper (docs/design/rust-core.md section 8)"
+  },
+  {
+   "class": "A",
+   "glob": "scripts/rs-shadow.ts",
+   "why": "the check that fails on any difference between the two ceilings"
+  },
+  {
+   "class": "A",
    "glob": "packages/core/src/pro/safe-link.ts",
    "why": "read-only link, armed link, link kind"
   },

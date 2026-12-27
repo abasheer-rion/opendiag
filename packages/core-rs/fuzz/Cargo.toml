@@ -45,3 +45,10 @@ path = "fuzz_targets/framing_streams.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "spec_builders"
+path = "fuzz_targets/spec_builders.rs"
+test = false
+doc = false
+bench = false

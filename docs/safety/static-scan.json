@@ -483,6 +483,10 @@
     {
      "file": "scripts/rs-wasm-check.ts",
      "why": "Rust spike test tool (not shipped, no link, no socket): loads the generated WASM wrapper with createRequire from a folder named on the command line"
+    },
+    {
+      "file": "scripts/rs-shadow.ts",
+      "why": "Rust shadow check (not shipped, no link of its own): loads the generated WASM wrapper with createRequire from a folder named on the command line"
     }
    ]
   },
@@ -820,6 +824,10 @@
     {
      "file": "scripts/rs-backup-diff.ts",
      "why": "backup differential test tool (not shipped, sends nothing): hex text to and from the Rust test tool; no diagnostic frame is built"
+     },
+     {
+      "file": "scripts/rs-shadow.ts",
+      "why": "Rust shadow check (not shipped, sends nothing): reads recorded frames and block copies from hex, only to hand them to checkFrame and the Rust ceiling"
     }
    ]
   },

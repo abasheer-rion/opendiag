@@ -1,6 +1,6 @@
 # Moving the safety core to Rust
 
-Status: design and plan only. No Rust code exists. Owner decision of 2026-12-25: yes to a Rust core, decide now, speed up the process first, then start the rewrite. Open owner decisions are in [rust-core-open-questions.md](rust-core-open-questions.md). Binding rules for any change to the files named here: [../safety/PROTOCOLS.md](../safety/PROTOCOLS.md).
+Status: phase 0 (spike) done. Phase 1 status (2026-12-26): the Rust ceiling runs in shadow beside the TypeScript one in tests and the simulator, no differences found; TypeScript decides everything; not merged until reviewed ([rust-core-phase1.md](rust-core-phase1.md)). Owner decision of 2026-12-25: yes to a Rust core, decide now, speed up the process first, then start the rewrite. Open owner decisions are in [rust-core-open-questions.md](rust-core-open-questions.md). Binding rules for any change to the files named here: [../safety/PROTOCOLS.md](../safety/PROTOCOLS.md).
 
 ## 1. What this is, in one paragraph
 

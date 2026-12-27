@@ -1,7 +1,7 @@
 //! The hard ceiling, ported from `packages/core/src/pro/ceiling.ts` (`checkFrame`).
 //!
 //! One narrow question: may this frame reach the car? The only public decision function is [`decide`].
-//! There is no function here that sends anything, no clock (time is an argument), no allocation and no
+//! There is no function here that sends anything, no clock (time is an argument), no allocation in the decision and no
 //! setting that loosens a check. Every refusal carries a stable [`Reason`] and the same plain sentence
 //! the TypeScript gives ([`Refusal::write_plain`]).
 //!
@@ -10,10 +10,14 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+extern crate alloc;
+
 mod class;
+mod spec;
 mod text;
 
 pub use class::{frame_class, is_never_on_wire, FrameClass};
+pub use spec::{ceiling_check, OwnedDid, OwnedGrant, Spec, SpecError};
 pub use text::Refusal;
 use text::Text;
 
