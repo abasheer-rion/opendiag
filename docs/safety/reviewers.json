@@ -180,6 +180,14 @@
     "independent-review-agent-rust-vault",
     "independent review agent rust vault"
    ]
+  },
+  {
+   "id": "independent-review-agent-windows-build",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-windows-build",
+    "independent review agent windows build"
+   ]
   }
  ]
 }
