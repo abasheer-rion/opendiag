@@ -55,6 +55,8 @@ Written plainly. Passing the gate means the rules held on the simulator and in t
 
 - A runtime never-list at the lowest transport (a last refusal of the dangerous service ids even if every layer above is wrong). Not built: the transports are in several packages and each needs its own review.
 - Branch rule audit has never run against GitHub.
+- On a push to main, two pull requests that change different files are each reviewed alone; nothing reviews the two together.
+- After a forced push that rewinds main, the gate sees no change and passes, if the old head can still be fetched. Only branch protection stops a forced push.
 - Actions pinned by SHA need a person to bump them.
 
 ## Link security (guesses, nothing measured on a car)

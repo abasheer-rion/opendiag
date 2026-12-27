@@ -54,8 +54,12 @@ export interface PushStep {
   commit: string;
   /** reviewNames are the review records this commit added or changed. */
   ctx: Ctx;
-  /** The critical_files_sha256 of every review record that already existed before this commit. */
+  /** The critical_files_sha256 of every review record in the history before this commit, deleted and overwritten ones included. */
   usedHashes: readonly string[];
+  /** How many parents the commit has. */
+  parents: number;
+  /** For a merge of two parents: the changed paths whose content is not what git's own merge of those parents gives. */
+  handMerged: readonly string[];
 }
 
 export const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -310,6 +314,16 @@ export function realCtx(root: string, env: Readonly<Record<string, string | unde
   };
 }
 
+/** The hash a record carries, read as JSON so that an escaped key counts too. Empty when the text is not a record. */
+function recordHash(text: string): string {
+  try {
+    const v = (JSON.parse(text) as { critical_files_sha256?: unknown } | null)?.critical_files_sha256;
+    return typeof v === "string" ? v : "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * The pushed range `before..HEAD` split into its first-parent commits, everything read from git objects. Gives nothing, so no step
  * can pass, unless the working tree is clean and the first-parent line of HEAD goes back exactly to `before` (not after a forced push,
@@ -329,7 +343,28 @@ function pushSteps(root: string, before: string, env: Readonly<Record<string, st
   };
   const list = (sha: string): string[] => z(["ls-tree", "-r", "-z", "--name-only", sha]);
   const isRecord = (p: string): boolean => p.startsWith(REVIEW_DIR) && /^[A-Za-z0-9._-]+\.json$/.test(p.slice(REVIEW_DIR.length)) && p !== `${REVIEW_DIR}_template.json`;
-  return chain.map(([commit, parent]) => {
+  // Every version of every record that was ever there, so that deleting or overwriting one does not make its hash new again.
+  const blobHash = new Map<string, string>();
+  const hashesBefore = (up: string): string[] => {
+    const raw = git(root, ["log", "--full-history", "-m", "--no-renames", "--no-abbrev", "--raw", "--format=", up, "--", REVIEW_DIR]);
+    return [...raw.matchAll(/^:\d+ \d+ [0-9a-f]+ ([0-9a-f]+) [AMT]\t(.+)$/gm)].filter((m) => isRecord(m[2] as string)).map((m) => {
+      const id = m[1] as string;
+      let v = blobHash.get(id);
+      if (v === undefined) blobHash.set(id, (v = recordHash(git(root, ["cat-file", "blob", id]))));
+      return v;
+    });
+  };
+  // Git's own merge of the two parents, as a tree. It exits 1 on a conflict and still names the tree (with the conflict marks in it).
+  const autoMerge = (a: string, b: string): string => {
+    try {
+      return git(root, ["merge-tree", "--write-tree", "--no-messages", a, b]).split("\n")[0] as string;
+    } catch (e) {
+      const x = e as { status?: number; stdout?: string };
+      if (x.status !== 1 || !x.stdout) throw e;
+      return x.stdout.split("\n")[0] as string;
+    }
+  };
+  return chain.map(([commit, parent, second, ...more]) => {
     const sha = commit as string;
     const up = parent as string;
     const files = list(sha);
@@ -344,7 +379,13 @@ function pushSteps(root: string, before: string, env: Readonly<Record<string, st
       if (st === "R") changed.push({ status: "R", path: parts[i++] as string, oldPath: a });
       else changed.push({ status: st === "D" || st === "A" ? st : "M", path: a });
     }
-    const usedHashes = baseFiles.filter(isRecord).map((p) => /"critical_files_sha256"\s*:\s*"([0-9a-f]{64})"/.exec(show(up, p))?.[1] ?? "");
+    const usedHashes = hashesBefore(up);
+    const parents = second === undefined ? 1 : 2 + more.length;
+    let handMerged: string[] = [];
+    if (parents === 2) {
+      const differs = new Set(z(["diff", "--name-only", "--no-renames", "-z", autoMerge(up, second as string), sha]));
+      handMerged = changed.flatMap((c) => (c.oldPath === undefined ? [c.path] : [c.oldPath, c.path])).filter((p) => differs.has(p));
+    }
     const ctx: Ctx = {
       files,
       read: (p) => {
@@ -361,7 +402,7 @@ function pushSteps(root: string, before: string, env: Readonly<Record<string, st
       readBase: (p) => (atBase.has(p) ? show(up, p) : undefined),
       baseFiles,
     };
-    return { commit: sha, ctx, usedHashes };
+    return { commit: sha, ctx, usedHashes, parents, handMerged };
   });
 }
 

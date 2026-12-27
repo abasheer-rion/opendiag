@@ -607,7 +607,7 @@ test("[SR-070] a record for other content, or edited into the merge commit's cha
   assert.match(r.judged(r.start).join(), /does not match the files/);
   const s = pushRepo(t);
   s.pr("one", "export const closed = 2;", { atMerge: () => s.write(GUARD, "export const open = true;\nexport const closed = 66;\n") });
-  assert.match(s.judged(s.start).join(), /does not match the files/);
+  assert.match(s.judged(s.start).join(), /differs from the automatic merge/);
 });
 
 test("[SR-070] an old review cannot be used again: not left in place, not touched, not copied", (t) => {
@@ -658,4 +658,52 @@ test("[SR-070] a push whose first-parent line does not lead back to the old main
   s.pr("one", "export const closed = 2;");
   s.write("untracked.txt", "x");
   assert.match(s.judged(s.start).join(), /no review record/);
+});
+
+test("[SR-070] a merge that was edited by hand to undo what main had gained does not pass on the branch's own review", (t) => {
+  const r = pushRepo(t);
+  r.git(["checkout", "-qb", "late"]);
+  r.write(GUARD, "export const open = true;\nexport const closed = 3;\n");
+  r.addRecord("late", r.start);
+  r.commit();
+  r.git(["checkout", "-q", "main"]);
+  r.pr("one", "export const closed = 2;");
+  const before = r.git(["rev-parse", "HEAD"]);
+  r.git(["merge", "-q", "--no-ff", "--no-commit", "-X", "theirs", "late"]);
+  r.commit();
+  assert.match(r.judged(before).join(), /differs from the automatic merge/);
+});
+
+test("[SR-070] a merge of more than two parents is not accepted for a guard change", (t) => {
+  const r = pushRepo(t);
+  r.git(["checkout", "-qb", "extra"]);
+  r.write("notes.txt", "x");
+  r.commit();
+  r.git(["checkout", "-qb", "work", r.start]);
+  r.write(GUARD, "export const open = true;\nexport const closed = 2;\n");
+  r.addRecord("work", r.start);
+  r.commit();
+  r.git(["checkout", "-q", "main"]);
+  r.write("other.txt", "y");
+  const before = r.commit();
+  r.git(["merge", "-q", "--no-ff", "work", "extra", "-m", "m"]);
+  assert.match(r.judged(before).join(), /more than two parents/);
+});
+
+test("[SR-070] an old review cannot be brought back after it was deleted or overwritten", (t) => {
+  for (const gone of ["deleted", "overwritten"]) {
+    const r = pushRepo(t);
+    r.pr("one", "export const closed = 2;");
+    const path = "docs/safety/reviews/one.json";
+    const old = readFileSync(join(r.dir, path), "utf8");
+    if (gone === "deleted") rmSync(join(r.dir, path));
+    else r.write(path, "{}\n");
+    r.commit();
+    r.write(GUARD, "export const open = true;\nexport const closed = 1;\n");
+    const before = r.commit();
+    r.write(GUARD, "export const open = true;\nexport const closed = 2;\n");
+    r.write(path, old);
+    r.commit();
+    assert.match(r.judged(before).join(), /cannot be used again/, gone);
+  }
 });

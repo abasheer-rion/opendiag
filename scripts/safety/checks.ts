@@ -7,7 +7,7 @@
  */
 import { callsOf, checkArming, checkOwners, checkTracked, checkLoosening, checkReviewer, checkTestQuality, checkWorkflows, reachableText, withGuardedTests } from "./hardening.ts";
 import { mask, maskKeep } from "./lex.ts";
-import { REVIEW_DIR, classifyChange, dayNumber, isSource, isTestFile, parseJson, sha256, tagsOf, testTitles } from "./lib.ts";
+import { REVIEW_DIR, classify, classifyChange, dayNumber, isSource, isTestFile, parseJson, sha256, tagsOf, testTitles } from "./lib.ts";
 import type { Ctx, CriticalPaths, Finding, PushStep } from "./lib.ts";
 
 const f = (check: string, message: string): Finding => ({ check, message });
@@ -238,7 +238,10 @@ export function checkCriticalChange(ctx: Ctx): Finding[] {
 }
 
 /** One commit of a push: one of the records it added or changed must pass, and must be a new review, not one an earlier commit already had. */
-function judgeStep({ ctx, usedHashes }: PushStep): Finding[] {
+function judgeStep(step: PushStep): Finding[] {
+  const { ctx, usedHashes } = step;
+  const unmerged = judgeMerge(step);
+  if (unmerged.length > 0) return unmerged;
   let first: Finding[] | undefined;
   for (const name of ctx.reviewNames) {
     const found = judgeChange({ ...ctx, reviewNames: [name] });
@@ -249,6 +252,16 @@ function judgeStep({ ctx, usedHashes }: PushStep): Finding[] {
     first ??= found;
   }
   return first ?? judgeChange(ctx);
+}
+
+/** A merge can carry edits that no pull request showed. A record bound to file contents cannot see all of them, so git's own merge is compared. */
+function judgeMerge({ ctx, parents, handMerged }: PushStep): Finding[] {
+  if (parents < 2) return [];
+  const reg = loadRegisters(ctx, []);
+  if (!reg) return [];
+  const critical = (p: string): boolean => classify(reg.crit, p) !== "C";
+  if (parents > 2 && classifyChange(reg.crit, ctx.changed).cls !== "C") return [f("CRIT", "a merge of more than two parents changes a critical file and cannot be checked. Merge one branch at a time")];
+  return handMerged.filter(critical).map((p) => f("CRIT", `${p}: the merge commit differs from the automatic merge of its parents. Resolve the conflict on the branch, where it is reviewed`));
 }
 
 function judgeChange(ctx: Ctx): Finding[] {
