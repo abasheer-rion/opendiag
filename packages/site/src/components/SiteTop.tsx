@@ -7,6 +7,8 @@ import { AccountButton } from "./AccountButton.tsx";
 const LINKS: NavNode[] = [
   { id: "coder", label: "Web app", href: "/coder/" },
   { id: "download", label: "Mac app", href: "/download/" },
+  { id: "roadmap", label: "Roadmap", href: "/roadmap/" },
+  { id: "why", label: "Why", href: "/why/" },
   { id: "blog", label: "Blog", href: "/blog/" },
 ];
 

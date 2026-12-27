@@ -28,10 +28,7 @@
 .nr-card :is(h2, h3) { margin: var(--space-3) 0 var(--space-2); font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .nr-card p { margin: 0 0 var(--space-3); color: var(--text-2); }
 .nr-card a:hover :is(h2, h3), .nr-feature:hover h2 { text-decoration: underline; text-underline-offset: 3px; }
-.nr-meta, .nr-label { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; color: var(--muted); font-size: var(--fs-xs); }
-.nr-stance { display: inline-block; padding: 0 var(--space-2); border: 1px solid currentColor; border-radius: var(--radius-sm); color: var(--ok); font-size: var(--fs-xs); line-height: var(--lh-xs); }
-.nr-stance[data-stance="Analysis"] { color: var(--link); }
-.nr-stance[data-stance="Opinion"] { color: var(--warn); }
+.nr-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; color: var(--muted); font-size: var(--fs-xs); }
 .nr-pager { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-8); }
 .nr-pager a, .nr-feeds a { display: inline-flex; align-items: center; min-height: 44px; }
 .nr-feeds a { text-decoration: underline; text-underline-offset: 3px; }
@@ -41,12 +38,10 @@
 .nr-banner { max-width: 720px; margin: 0 auto var(--space-5); padding: var(--space-3) var(--space-4); border: 1px dashed var(--warn); border-radius: var(--radius-lg); }
 .nr-head, .nr-body, .nr-end, .nr-adjacent { max-width: 720px; margin-inline: auto; }
 .nr-head h1 { font-size: clamp(var(--fs-2xl), 5.4vw, 48px); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
-.nr-label { margin: 0 0 var(--space-3); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .nr-byline { margin: 0; font-size: var(--fs-sm); }
 .nr-dek { margin: var(--space-3) 0 var(--space-4); color: var(--text-2); font-size: var(--fs-xl); line-height: var(--lh-xl); }
-.nr-label a, .nr-byline a, .nr-end li a { text-decoration: underline; text-underline-offset: 3px; }
+.nr-end li a { text-decoration: underline; text-underline-offset: 3px; }
 .nr-byline { color: var(--muted); }
-.nr-byline a { color: var(--text); }
 .nr-hero { max-width: 960px; margin: var(--space-6) auto var(--space-8); }
 .nr-hero img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-xl); }
 .nr-hero figcaption { margin-top: var(--space-2); color: var(--muted); font-size: var(--fs-sm); }
