@@ -55,7 +55,7 @@ test("reading: posts, legal pages and the download page carry breadcrumbs; no in
   const crumbs = read("src/components/Crumbs.tsx");
   assert.match(blog, /<Crumbs trail=\{\[\{ label: "Home", href: "\/" \}, \{ label: "Blog", href: "\/blog\/" \}, \{ label: post\.title \}\]\} \/>/);
   assert.match(legal, /<Crumbs trail=/);
-  for (const k of ["privacy", "terms", "accessibility", "changelog", "support", "download"]) assert.match(legal, new RegExp(`${k}: "`), k);
+  for (const k of ["privacy", "terms", "accessibility", "changelog", "support", "download", "roadmap", "why"]) assert.match(legal, new RegExp(`${k}: "`), k);
   assert.match(crumbs, /aria-label="Breadcrumb"/);
   assert.match(crumbs, /aria-current=/);
   for (const t of [blog, legal, crumbs]) assert.doesNotMatch(t, /\sstyle=\{/);

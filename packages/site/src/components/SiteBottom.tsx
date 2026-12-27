@@ -2,8 +2,8 @@ import { Logo, SiteFooter } from "@opendiag/ui";
 import { BLOB, REPO } from "../data/content.ts";
 
 const COLUMNS = [
-  { title: "Product", links: [["Mac app", "/download/"], ["Cars", "/#cars"], ["FAQ", "/#faq"], ["Patch notes", "/changelog/"]] },
-  { title: "Project", links: [["Blog", "/blog/"], ["Support", "/support/"], ["GitHub", REPO], ["Licence", `${BLOB}/LICENSE`]] },
+  { title: "Product", links: [["Mac app", "/download/"], ["Cars", "/#cars"], ["FAQ", "/#faq"], ["Roadmap", "/roadmap/"], ["Patch notes", "/changelog/"]] },
+  { title: "Project", links: [["Why", "/why/"], ["Blog", "/blog/"], ["Support", "/support/"], ["GitHub", REPO], ["Licence", `${BLOB}/LICENSE`]] },
   { title: "Legal", links: [["Privacy", "/privacy/"], ["Terms", "/terms/"], ["Accessibility", "/accessibility/"], ["Photo credits", "/credits/"], ["Notices", "/THIRD_PARTY_NOTICES.txt"]] },
 ];
 
