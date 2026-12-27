@@ -54,7 +54,7 @@ process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
 cpSync(join(desktop, "dist-pro"), join(stage, "dist-pro"), { recursive: true });
 writeFileSync(
   join(stage, "package.json"),
-  JSON.stringify({ name: "opendiag-pro", productName: APP_NAME, version: pkg.version, description: "OpenDiag Pro: simulator first, Real car mode behind an owner switch.", main: "dist-pro/desktop/src/pro/main.js", type: "module", license: pkg.license }, null, 2) + "\n",
+  JSON.stringify({ name: "opendiag-pro", productName: APP_NAME, version: pkg.version, description: "OpenDiag Pro: simulator first, Real car mode behind an owner switch.", main: "dist-pro/desktop/src/pro/main.js", type: "module", license: pkg.license, ...(mac ? {} : { author: APP_NAME }) }, null, 2) + "\n",
 );
 
 // 2. Pack. No signing identity here, on purpose.
