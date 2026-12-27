@@ -211,7 +211,6 @@ main:focus { outline: none; }
 .home-sec { padding-top: 96px; }
 .home-sec h2 { margin: 0 0 var(--space-6); font-size: var(--fs-2xl); line-height: var(--lh-2xl); font-weight: var(--fw-display); letter-spacing: -0.03em; }
 .home-lead { margin: calc(-1 * var(--space-4)) 0 var(--space-6); color: var(--text-2); }
-@media (prefers-reduced-motion: reduce) { @media (max-width: 700px) { 
 
 /* Privacy, terms, accessibility and the 404 page. */
 .legal { padding-top: 56px; }

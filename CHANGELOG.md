@@ -5,6 +5,8 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 ## 27 December 2026
 
 - Website scan results are easier to read: each computer now says what it looks after (for example brakes or airbags) where the public list agrees, computers with codes come first, and whether the engine warning light is on is shown at the top. Not yet tried on a real car.
+- The top bar now stays in view while you scroll, and the signed-in circle has more room.
+- Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.
 
 ## 26 December 2026
 
