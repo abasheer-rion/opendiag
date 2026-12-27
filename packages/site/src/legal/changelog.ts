@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "27 December 2026", notes: [
+    "After a scan of a BMW, a code from one of its other computers now shows a short note when a public service bulletin names that exact code in that computer (171 such notes, unreviewed, and a bulletin may be for another BMW model). A standard engine code with no description now says which area it belongs to. Anything else still says there is no help. Not yet tried on a real car.",
     "The top bar now stays in view while you scroll, and the signed-in circle has more room.",
     "Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.",
   ] },

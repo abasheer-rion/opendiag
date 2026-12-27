@@ -8,7 +8,7 @@ import { download } from "../../lib/download.ts";
 import { usePrefs } from "../settings/prefs.ts";
 import { canReport, carReportPage } from "../report/car-report.ts";
 import {
-  count, engineText, exactCode, faultText, meaning, moduleCodes, moduleText, MODULES_NOTE, NO_HELP, NOT_REPORTED,
+  count, engineText, exactCode, faultText, makerLine, meaning, moduleCodes, moduleText, MODULES_NOTE, noLine, NOT_REPORTED,
   odometerText, OUTCOME, readingText, scanDate, scanText, type CodeText,
 } from "./results.ts";
 import { useCodeText } from "./useCarState.ts";
@@ -39,13 +39,15 @@ function Records({ name, records }: { name: string; records: FaultRecords<{ reco
   );
 }
 
-export function Fault({ d, table }: { d: DtcDetail | ModuleFault; table: CodeText }) {
+export function Fault({ d, table, vin }: { d: DtcDetail | ModuleFault; table: CodeText; vin?: string | null }) {
   const text = meaning(d, table);
+  const maker = makerLine(d, table, vin);
   return (
     <details className="coder-fault">
-      <summary><Bubble icon="alert" size="sm" /><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? "No description"}</span></summary>
+      <summary><Bubble icon="alert" size="sm" /><span className="coder-code">{exactCode(d)}</span><span className="coder-fault-text">{text ?? (maker ? `BMW note (unreviewed): ${maker.title}` : "No description")}</span></summary>
       <div className="coder-scan-block">
-        <p>{text ?? NO_HELP}</p>
+        <p>{text ?? maker?.text ?? noLine(d)}</p>
+        {maker?.ref && <p className="ui-label"><a href={maker.ref} target="_blank" rel="noreferrer">Public bulletin it comes from</a></p>}
         <dl className="coder-kv">
           <div><dt>Bytes</dt><dd><code>{d.rawHex}</code></dd></div>
           {d.udsHex && <div><dt>First two bytes as a standard code</dt><dd><code>{d.code}</code></dd></div>}
@@ -66,15 +68,15 @@ export function Fault({ d, table }: { d: DtcDetail | ModuleFault; table: CodeTex
           <Records name="Extended data" records={d.extended} />
         </>
       )}
-      <div className="coder-links coder-scan-block"><Button size="sm" onClick={() => copy(faultText(d, table))}>Copy code</Button></div>
+      <div className="coder-links coder-scan-block"><Button size="sm" onClick={() => copy(faultText(d, table, vin))}>Copy code</Button></div>
     </details>
   );
 }
 
-export function Faults({ list, table, none = "No codes." }: { list: readonly DtcDetail[] | null; table: CodeText; none?: string }) {
+export function Faults({ list, table, vin, none = "No codes." }: { list: readonly DtcDetail[] | null; table: CodeText; vin?: string | null; none?: string }) {
   if (!list) return <p className="ui-label">{NOT_REPORTED}</p>;
   if (!list.length) return <p className="ui-label">{none}</p>;
-  return <div className="coder-list">{list.map((d, i) => <Fault key={`${exactCode(d)}-${i}`} d={d} table={table} />)}</div>;
+  return <div className="coder-list">{list.map((d, i) => <Fault key={`${exactCode(d)}-${i}`} d={d} table={table} vin={vin} />)}</div>;
 }
 
 export function Freeze({ record }: { record: ScanRecord }) {
@@ -130,7 +132,7 @@ function Engine({ record, table }: { record: ScanRecord; table: CodeText }) {
   );
 }
 
-function Module({ m, table }: { m: ModuleRead; table: CodeText }) {
+function Module({ m, table, vin }: { m: ModuleRead; table: CodeText; vin: string | null }) {
   return (
     <details className="coder-module">
       <summary>
@@ -143,10 +145,10 @@ function Module({ m, table }: { m: ModuleRead; table: CodeText }) {
           {!m.identification.length && <div><dt>Identification</dt><dd>{NOT_REPORTED}</dd></div>}
           {m.identification.map((i) => <div key={i.did}><dt>{i.name}</dt><dd>{i.text ?? <code>{i.hex}</code>}</dd></div>)}
         </dl>
-        <Faults list={m.faults} table={table} />
+        <Faults list={m.faults} table={table} vin={vin} />
         {m.notRun.length > 0 && <p className="ui-label">Checks not yet run, not counted as faults: <code>{m.notRun.map(exactCode).join(", ")}</code></p>}
         {m.errors.map((e, i) => <p key={i} className="ui-label">{e}</p>)}
-        <div className="coder-links"><Button size="sm" onClick={() => copy(moduleText(m, table))}>Copy this computer</Button></div>
+        <div className="coder-links"><Button size="sm" onClick={() => copy(moduleText(m, table, vin))}>Copy this computer</Button></div>
       </div>
     </details>
   );
@@ -196,7 +198,7 @@ export function ScanResults({ record }: { record: ScanRecord }) {
       )}
       <div className="coder-list">
         <Engine record={record} table={table} />
-        {record.modules.list.map((m) => <Module key={m.address} m={m} table={table} />)}
+        {record.modules.list.map((m) => <Module key={m.address} m={m} table={table} vin={record.vin} />)}
       </div>
     </div>
   );

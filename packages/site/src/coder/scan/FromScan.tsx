@@ -31,7 +31,7 @@ export function ScanFaults({ group, record }: { group: GroupId; record: ScanReco
           {record.modules.list.map((m) => (
             <section key={m.address} className="coder-stack">
               <h3 className="coder-scan-title">{m.label}</h3>
-              <Faults list={m.faults} table={table} />
+              <Faults list={m.faults} table={table} vin={record.vin} />
             </section>
           ))}
         </>
