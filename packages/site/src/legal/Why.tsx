@@ -10,7 +10,7 @@ export function Why() {
       <p>AI is now easy to get. We want to use it with our own car&rsquo;s data, to understand how to repair things ourselves as the world gets more expensive.</p>
 
       <h2>What we are aiming for</h2>
-      <p>A tool everyone could use, or connect to their own AI tools through MCP, a common way to plug AI into other software. We also want it to help people work out what is wrong with other people&rsquo;s cars.</p>
+      <p>A tool everyone could use, or connect to their own AI tools through MCP, a common way to plug AI into other software. We also want it to help others work out what is wrong with their cars.</p>
 
       <h2>Where we are</h2>
       <p>We are early. Nothing has been tried on a real car, and there is no MCP connection yet.</p>
