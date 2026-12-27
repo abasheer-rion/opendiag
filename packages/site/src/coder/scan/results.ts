@@ -1,6 +1,7 @@
 // What the Scan and Sensors pages show and export, worked out from a scan record. No React here.
 import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
 import { decodeVin } from "../../../../core/src/vin.ts";
+import type { ModuleRow } from "../../../../core/src/vehicles.ts";
 import type { LiveRow } from "../car/live.ts";
 import type { ModuleFault, ModuleRead, ScanRecord } from "../car/scan.ts";
 import { convert, formatDistance, type Units } from "../settings/units.ts";
@@ -95,6 +96,35 @@ export function moduleCodes(r: ScanRecord): string {
   return read === r.modules.list.length ? String(moduleFaults(r)) : `${moduleFaults(r)} (${read} of ${r.modules.list.length} computers answered)`;
 }
 
+/** The computer's short name, without the address and marks the label carries. */
+export const moduleShort = (m: ModuleRead): string => m.label.replace(" [safety-critical]", "").replace(/ \(0x[0-9A-F]+(, low confidence)?\)/, "");
+
+/** What this computer looks after, from the name table. Nothing unless every matching entry says the same: never a guess. */
+export function moduleJob(m: ModuleRead, rows: readonly ModuleRow[]): string | undefined {
+  const names = m.name;
+  if (!names) return undefined;
+  const jobs = new Set(rows.filter((r) => r.address === names.address && names.candidates.some((c) => c.short === r.short && c.families.some((f) => r.families.includes(f)))).map((r) => r.function));
+  return jobs.size === 1 ? [...jobs][0] : undefined;
+}
+
+/** The small line under a computer's name. The VIN it repeats is left out: it is already at the top of the scan. */
+export function moduleLine(m: ModuleRead, job: string | undefined): string {
+  const said = m.identification.find((i) => i.text && i.name !== "vin")?.text;
+  return [job && moduleShort(m), `Address ${m.address.toString(16).toUpperCase().padStart(2, "0")}`, said].filter(Boolean).join(" · ");
+}
+
+/** Computers with codes first (most first), then those that gave no list, then those with none. Ties keep address order. */
+export const codesFirst = (list: readonly ModuleRead[]): ModuleRead[] => {
+  const rank = (m: ModuleRead) => (m.faults === null ? 0.5 : m.faults.length);
+  return [...list].sort((a, b) => rank(b) - rank(a));
+};
+
+/** The warning lamp the engine computer says it is asking for. Not answered is not "off". */
+export const lampText = (r: ScanRecord): string => {
+  const ready = r.engine.readiness?.sinceClear;
+  return ready ? (ready.lampOn ? "On" : "Off") : NOT_REPORTED;
+};
+
 /** All codes read in one scan, marked when some list is missing. */
 export function codeTotal(r: ScanRecord): string {
   const { stored } = r.engine;
@@ -146,9 +176,11 @@ export function faultText(d: DtcDetail | ModuleFault, table: CodeText, vin?: str
   return lines.join("\n");
 }
 
-export function moduleText(m: ModuleRead, table: CodeText, vin?: string | null): string {
+export function moduleText(m: ModuleRead, table: CodeText, vin?: string | null, rows: readonly ModuleRow[] = []): string {
+  const job = moduleJob(m, rows);
   return [
     `${m.label}, address ${m.address.toString(16).toUpperCase().padStart(2, "0")}`,
+    ...(job ? [`Looks after: ${job}`] : []),
     ...m.identification.map((i) => `${i.name}: ${i.text ?? i.hex}`),
     `Codes: ${count(m.faults)}`,
     ...(m.faults ?? []).map((f) => faultText(f, table, vin)),
@@ -170,17 +202,18 @@ export function engineText(r: ScanRecord, table: CodeText, u?: Units): string {
   return out.join("\n");
 }
 
-export function scanText(r: ScanRecord, table: CodeText, u?: Units): string {
+export function scanText(r: ScanRecord, table: CodeText, u?: Units, rows: readonly ModuleRow[] = []): string {
   return [
     r.simulated ? "SIMULATED CAR. Not read from a real one." : "OpenDiag scan",
     `Date: ${scanDate(r)} (${OUTCOME[r.outcome]})`,
     `VIN: ${r.vin ?? NOT_REPORTED}`,
     `Odometer: ${odometerText(r, u)}`,
+    `Engine warning light: ${lampText(r)}`,
     "",
     engineText(r, table, u),
     "",
     `Other computers: ${r.modules.list.length}. ${MODULES_NOTE[r.modules.status]}`,
-    ...r.modules.list.flatMap((m) => ["", moduleText(m, table, r.vin)]),
+    ...codesFirst(r.modules.list).flatMap((m) => ["", moduleText(m, table, r.vin, rows)]),
     ...(r.errors.length ? ["", ...r.errors.map((e) => `Error: ${e}`)] : []),
     "",
   ].join("\n");

@@ -626,7 +626,11 @@
   {"class":"A","glob":"packages/core-rs/job/src/**","why":"Rust shadow of the job engine and the assisted job"},
   {"class":"B","glob":"packages/core-rs/job/tests/**","why":"proves the Rust job: replay, properties"},
   {"class":"B","glob":"packages/core/test/rust-job.test.ts","why":"holds the Rust job to the TypeScript"},
-  {"class":"B","glob":"packages/core/test/rs-job-record.ts","why":"writes what the Rust job is held to"}
+  {"class":"B","glob":"packages/core/test/rs-job-record.ts","why":"writes what the Rust job is held to"},
+  {"class":"A","glob":"packages/core-rs/vault/src/**","why":"Rust shadow of the backup vault and checksum"},
+  {"class":"B","glob":"packages/core-rs/vault/tests/**","why":"proves the Rust vault: replay, properties"},
+  {"class":"B","glob":"packages/core/test/rust-vault.test.ts","why":"holds the Rust vault to the TypeScript"},
+  {"class":"B","glob":"packages/core/test/rs-vault-record.ts","why":"writes what the Rust vault is held to"}
  ],
  "default_class": "C",
  "unknown_rule": "A path that cannot be matched, or a change that deletes or renames a class A or B file, is class A."

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@opendiag/ui";
 import manifest from "../data/car-photos.json";
+import { CarFloor } from "./CarFloor.tsx";
 import { pictureFor, shapeFor, type CarPicture, type Shape } from "../lib/carphoto.ts";
 
 export const PICTURES = manifest as Readonly<Record<string, CarPicture>>;
@@ -57,7 +58,7 @@ function Light({ src }: { src: string }) {
 const mirrored = (code: string): boolean => pictureFor(PICTURES, code)?.faces === "left";
 
 /** The car floating on a dark stage, or small in a table. `own` is the reader's own photo and wins. */
-export function CarImage({ code, models, own, onOwnError, thumb = false, faceRight = false }: { code: string; models: readonly string[]; own?: string; onOwnError?: () => void; thumb?: boolean; faceRight?: boolean }) {
+export function CarImage({ code, models, own, onOwnError, thumb = false, faceRight = false, floor = false }: { code: string; models: readonly string[]; own?: string; onOwnError?: () => void; thumb?: boolean; faceRight?: boolean; floor?: boolean }) {
   const [failed, setFailed] = useState<string>();
   const picture = pictureFor(PICTURES, code);
   const src = own ?? (picture && failed !== code ? `/${picture.file}` : undefined);
@@ -74,9 +75,13 @@ export function CarImage({ code, models, own, onOwnError, thumb = false, faceRig
     />
   );
   if (thumb) return <span className="car-thumb">{img || <Shadow shape={shapeFor(models)} />}</span>;
+  const mirror = faceRight && mirrored(code) && !own;
+  // Only under a cut-out or the outline: the reader's own photo brings its own ground.
+  const stand = floor && !own;
   return (
-    <div className={`car-stage ${own ? "own" : ""} ${faceRight && mirrored(code) && !own ? "mirror" : ""}`.trim()}>
+    <div className={["car-stage", own && "own", mirror && "mirror", stand && "grounded"].filter(Boolean).join(" ")}>
       <div className="car-float">
+        {stand && <CarFloor src={src || undefined} mirror={mirror} />}
         {img || <Shadow shape={shapeFor(models)} />}
         {src && !own && <Light src={src} />}
       </div>

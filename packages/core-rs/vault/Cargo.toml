@@ -1,0 +1,19 @@
+[package]
+name = "opendiag-vault"
+description = "The backup vault (hash-chained files) and the coding-backup checksum, ported from TypeScript. Sans-IO: the host owns storage, the clock and the ids. Shadow only; the TypeScript stays authoritative."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Only for the text JavaScript prints for a number and the number it reads from text.
+opendiag-link = { path = "../link" }
+# The same SHA-256 crate and version the backup crate uses (docs/ops/rust-tools.md).
+sha2 = { version = "=0.10.9", default-features = false }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

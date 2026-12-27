@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-27",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-windows-build",
+ "verdict": "approve",
+ "critical_files_sha256": "cc77db0fc2a5ec08b570c5b3dd4ce657d1251c0af861604e265bcd93f101cd5e",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame the product sends is changed",
+  "soak": "n/a: no product job, link or session code is changed"
+ },
+ "not_run": "Anything on Windows or Linux; only the pull request's CI run can show the Windows build and start work. Full test suite run here in three parts (225 + 1911 + 29, no failures) on a Mac.",
+ "attack_classes": {
+  "AC-01": "attacked: no packages/*/src file changed; the start check calls only the window's existing read calls on the demo car.",
+  "AC-02": "n/a: no service id, session or frame is added anywhere in this change",
+  "AC-03": "n/a: no grant, plan or module target is touched by a build and start check",
+  "AC-04": "n/a: no saved copy, plan or lock is read or written; a throw-away data folder is used",
+  "AC-05": "n/a: the read-only app has no write permission to go stale and it is unchanged",
+  "AC-06": "n/a: no write, cancel or second window is involved in the start check",
+  "AC-07": "n/a: nothing is written to any module, so there is no write to interrupt",
+  "AC-08": "n/a: no write is sent, so none can be sent twice",
+  "AC-09": "attacked: fed the pass rule an empty, cut-short and missing scan and a missing VIN; all fail.",
+  "AC-10": "n/a: no adapter is used; the check connects only to the built-in demo car",
+  "AC-11": "n/a: no voltage or vehicle state is read or relied on",
+  "AC-12": "n/a: no restore path exists in the read-only app or this change",
+  "AC-13": "attacked: the only disk use is a fresh temp profile that is removed; a failed removal is ignored on purpose.",
+  "AC-14": "n/a: no module is written or cleared by this change",
+  "AC-15": "n/a: no security access code is added",
+  "AC-16": "n/a: the check names the demo adapter only; link kind code is unchanged",
+  "AC-17": "n/a: Real car mode is Pro only and this change does not touch Pro",
+  "AC-18": "n/a: the car lock is not touched",
+  "AC-19": "attacked: the first version claimed a scan passed while never checking it (R-1, fixed); the roadmap line says the Windows build is not yet proven.",
+  "AC-20": "attacked: preload, channels and main process unchanged; a fetch from the window was injected and the check failed on the CSP refusal.",
+  "AC-21": "attacked: the debug port is opened only by the check's own command line, on 127.0.0.1 with a random port, while the demo car runs; the shipped app code adds no listener.",
+  "AC-22": "n/a: no secret is read; the CI job uses none and has a read-only token",
+  "AC-23": "n/a: no data pack is added or changed",
+  "AC-24": "attacked: the gate lists three new scan allowances and one new workflow; each allowance is for one file only, no rule, limit or test is weakened.",
+  "AC-25": "attacked: six hand mutations of the pass rule each turned the new test red; console.error and a blocked fetch injected into the real window each failed the built app's check on a Mac.",
+  "AC-26": "attacked: origin/main merged state is the base, no other commit on main since; no hazard or requirement id is added.",
+  "AC-27": "n/a: the simulator is not changed",
+  "AC-28": "attacked: build.ts and roadmap text compared with the code; no user-facing change, so no changelog entry.",
+  "AC-29": "attacked: the gate's scans caught spawn, fetch and socket send in the new script before any allowance; the in-window probe is a string and calls only read channels.",
+  "AC-30": "attacked: the new tests import node:test, call the real pass rule and the real demo-car dispatcher, and are not skipped.",
+  "AC-31": "attacked: every widening is named under loosenings below.",
+  "AC-32": "attacked: ci.yml and ci-contract unchanged; the new workflow has contents: read, no secrets, actions pinned to the same commits, no upload, and is not a required check.",
+  "AC-33": "attacked: this reviewer is registered in an earlier commit of this same branch and authored none under that name; the gate cannot prove who ran, the code owner approval is the independent check.",
+  "AC-34": "n/a: nothing under packages/site is changed",
+  "AC-35": "attacked: app exiting early, missing build and unanswered calls end in bounded failures; the stderr pipe is closed after kill so helpers cannot keep the script alive."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-windows-build": "A separate agent run that did not build this change, registered to sign this one record.",
+  "scan-allow-added:capability_rules:C-NETWORK-IMPORT:packages/desktop/scripts/app-smoke.ts": "The start check must launch the app it just built; test script only, never shipped.",
+  "scan-allow-added:capability_rules:C-FETCH-CALL:packages/desktop/scripts/app-smoke.ts": "Asks the launched app's own debug port on 127.0.0.1 for the window address.",
+  "scan-allow-added:send_sites:packages/desktop/scripts/app-smoke.ts": "Sends DevTools messages to the launched window over 127.0.0.1; no car or adapter.",
+  "workflow-changed:.github/workflows/desktop-windows.yml": "New optional job: builds and starts the unsigned Windows app, read-only token, publishes nothing."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The start check said it passes only if the demo car answered a scan, but never looked at the scan, so an empty or cut-short scan passed.",
+   "regression_test": "packages/desktop/test/app-smoke-verdict.test.ts::the start check fails on a blank page"
+  }
+ ]
+}

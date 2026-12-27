@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { loadPosts } from "../blog.plugin.ts";
 import { HOST, feed, pageHtml, pages, readPost, renderMarkdown, route } from "../src/lib/newsroom.ts";
 
@@ -55,4 +55,28 @@ test("blog: built pages get their own address, and the feeds list every post", (
   assert.ok(html.includes(`<link rel="canonical" href="${HOST}${page.path}">`));
   assert.ok(html.includes('content="article"'));
   for (const kind of ["rss", "atom"] as const) for (const p of posts) assert.ok(feed(kind, posts).includes(`${HOST}/blog/${p.slug}/`), `${kind} ${p.slug}`);
+});
+
+test("blog: every post has a picture of ours that is really there", () => {
+  for (const p of posts) {
+    assert.ok(p.hero, p.slug);
+    assert.match(p.hero.credit, /OpenDiag/, p.slug);
+    assert.ok(existsSync(new URL(`../public${p.hero.src}`, import.meta.url)), p.hero.src);
+  }
+});
+
+test("blog: no label badges and no doors to the author or tag pages; an opinion says so itself", () => {
+  const src = read("src/Blog.tsx");
+  const [list, article] = [src.slice(0, src.indexOf("function Article")), src.slice(src.indexOf("function Article"), src.indexOf("export function Blog"))];
+  for (const t of [list, article]) assert.doesNotMatch(t, /nr-stance|STANCE|href=["{`]+\/(authors|tags)\//);
+  assert.match(src, /feed\.xml[\s\S]*atom\.xml/);
+  for (const p of posts.filter((x) => x.stance === "Opinion")) assert.match(p.html, /This is an opinion piece/, p.slug);
+});
+
+test("footer: every link kept, the year, and the not-affiliated line", () => {
+  const foot = read("src/components/SiteBottom.tsx");
+  for (const href of ["REPO", "/#cars", "/#faq", "/blog/", "/download/", "/changelog/", "/support/", "/LICENSE", "/credits/", "/THIRD_PARTY_NOTICES.txt", "/privacy/", "/terms/", "/accessibility/"]) assert.ok(foot.includes(href), href);
+  assert.match(foot, /<Logo /);
+  assert.match(foot, /EST\. 2026/);
+  assert.match(foot, /Not affiliated with BMW, Mercedes-Benz, Toyota or Lexus\. Use at your own risk\./);
 });

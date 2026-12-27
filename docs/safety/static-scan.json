@@ -222,6 +222,10 @@
   {
    "file": "packages/core/src/discovery.ts",
    "why": "UDP identify broadcast on the local network. Not a diagnostic request to a module"
+  },
+  {
+   "file": "packages/desktop/scripts/app-smoke.ts",
+   "why": "launch check: sends DevTools messages to the window of the app it started, over 127.0.0.1, to read the simulator's demo car. No car or adapter"
   }
  ],
  "arm_sites": [
@@ -503,6 +507,10 @@
    "text": "keep",
    "pattern": "(?:from|import)\\s*\\(?\\s*[\"'](?:node:)?(?:net|dgram|http|https|http2|tls|child_process|worker_threads|vm|cluster|dns|serialport|@serialport\\/[\\w-]+|@abandonware\\/noble|@stoprocent\\/noble|noble|ws|usb|node-hid)[\"']",
    "allow": [
+    {
+     "file": "packages/desktop/scripts/app-smoke.ts",
+     "why": "launch check: starts the built read-only app with a throw-away data folder and reads the simulator through it; no car access"
+    },
     {
      "file": "packages/core/src/discovery.ts",
      "why": "UDP identify broadcast on the local network, no diagnostic request"
@@ -864,6 +872,10 @@
    "text": "mask",
    "pattern": "(?<![\\w$.])fetch\\s*\\(",
    "allow": [
+    {
+     "file": "packages/desktop/scripts/app-smoke.ts",
+     "why": "launch check: asks the debug port of the app it started, on 127.0.0.1 only, for the window's address; no car access"
+    },
     {
      "file": "packages/cli/src/main.ts",
      "why": "command line tool: hands fetch to the online VIN decoder lookup, redirects refused; not part of the Pro app and sends no frame"

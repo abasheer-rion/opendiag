@@ -1,42 +1,64 @@
-// The live dashboard picture in the home page hero. Every value comes from a small seeded simulation (lib/sim.ts):
-// the same time always gives the same numbers, nothing is random and nothing comes from a car. The picture says so.
+// The dashboard story in the home page hero, as a pure function of time: log, a fault appears, the cause is put right by hand,
+// the code is cleared in the Mac app, the scan confirms it, and logging goes on. Every number is made up (lib/sim.ts):
+// the same time always gives the same picture, nothing is random and nothing comes from a car. The picture says so.
 import { makeSim } from "./sim.ts";
 
 export const DASH_SEED = 7;
-/** The recording clock starts here, so the first paint (and the static picture under reduced motion) reads 00:42. */
-export const DASH_START = 42;
-/** Values change once a second. */
-export const TICK_MS = 1000;
-/** The trace moves about 30 times a second. */
-export const FRAME_MS = 33;
+/** One whole story, then it starts again. Every page load starts at 0. */
+export const CYCLE_MS = 18000;
+/** The picture is redrawn this often, and the values change this often. */
+export const FRAME_MS = 50;
+export const VALUE_MS = 200;
+/** The made-up engine runs this many times faster than real time, so there is something to watch. */
+const SIM_SPEED = 2.5;
+const SIM_FROM = 42;
 export const DASH_W = 600;
 export const DASH_H = 110;
-export const WINDOW_S = 60;
-export const PPS = DASH_W / WINDOW_S;
-const STEP_S = 0.5;
 export const LIMIT_V = 12.0;
+
+export type Phase = "logging" | "fault" | "repair" | "clearing" | "cleared" | "resumed";
+/** When each part of the story begins, in ms. */
+export const PHASES: readonly { phase: Phase; at: number }[] = [
+  { phase: "logging", at: 0 },
+  { phase: "fault", at: 4500 },
+  { phase: "repair", at: 7500 },
+  { phase: "clearing", at: 9000 },
+  { phase: "cleared", at: 12000 },
+  { phase: "resumed", at: 14500 },
+];
+const startOf = (p: Phase): number => PHASES.find((x) => x.phase === p)!.at;
+export const phaseAt = (ms: number): Phase => PHASES.reduce<Phase>((found, p) => (ms >= p.at ? p.phase : found), "logging");
+/** The finished picture, shown without any movement when motion is reduced. */
+export const STILL_MS = CYCLE_MS - 1;
 
 const sim = makeSim(DASH_SEED);
 
 export interface DashSample {
+  volts: number;
   rpm: number;
   coolant: number;
-  volts: number;
+  cabin: number;
   boost: number;
   trim: number;
   intake: number;
+  oil: number;
 }
 
-export function dashAt(t: number): DashSample {
+/** The values `ms` into the story. The cabin sensor reads nothing (-40) from the fault until its plug is put right. */
+export function dashAt(ms: number): DashSample {
+  const t = SIM_FROM + (ms / 1000) * SIM_SPEED;
   const s = sim(t);
   const load = Math.max(0, s.rpm - 780) / 1500;
+  const lost = ms >= startOf("fault") && ms < startOf("repair");
   return {
+    volts: s.volts,
     rpm: s.rpm,
     coolant: s.coolant,
-    volts: s.volts,
+    cabin: lost ? -40 : 21.5 + Math.sin(t * 0.3) * 0.6,
     boost: load * 0.32 + Math.sin(t * 1.3) * 0.006,
     trim: Math.sin(t * 0.5 + 1) * 2.2 + Math.sin(t * 1.9) * 0.8,
     intake: 24 + 3 * (1 - Math.exp(-t / 90)) + Math.sin(t * 0.7) * 0.3,
+    oil: 58 + 30 * (1 - Math.exp(-t / 60)) + Math.sin(t * 0.2) * 0.4,
   };
 }
 
@@ -54,9 +76,11 @@ export const TILES: readonly TileSpec[] = [
   { key: "volts", label: "Battery", unit: "V", digits: 1, tone: (v) => (v < LIMIT_V ? "alert" : v < 12.4 ? "warn" : "ok") },
   { key: "rpm", label: "Engine speed", unit: "rpm", digits: 0, tone: () => "ok" },
   { key: "coolant", label: "Coolant temp", unit: "°C", digits: 0, tone: (v) => (v > 110 ? "alert" : v > 100 ? "warn" : "ok") },
+  { key: "cabin", label: "Cabin temp", unit: "°C", digits: 0, tone: (v) => (v <= -40 ? "alert" : "ok") },
   { key: "boost", label: "Boost", unit: "bar", digits: 2, tone: () => "ok" },
   { key: "trim", label: "Fuel trim", unit: "%", digits: 1, tone: (v) => (Math.abs(v) > 10 ? "alert" : Math.abs(v) > 5 ? "warn" : "ok") },
   { key: "intake", label: "Intake air", unit: "°C", digits: 0, tone: () => "ok" },
+  { key: "oil", label: "Oil temp", unit: "°C", digits: 0, tone: (v) => (v > 130 ? "alert" : "ok") },
 ];
 
 export function formatTile(spec: Pick<TileSpec, "digits">, v: number): string {
@@ -71,57 +95,94 @@ export function clockText(sec: number): string {
 }
 
 export interface TraceSpec {
-  key: "rpm" | "volts";
+  key: "rpm" | "volts" | "cabin";
   label: string;
   lo: number;
   hi: number;
 }
 export const TRACES: readonly TraceSpec[] = [
-  { key: "rpm", label: "Engine speed", lo: 500, hi: 2600 },
-  { key: "volts", label: "Battery", lo: 13.5, hi: 14.5 },
+  { key: "rpm", label: "Engine speed", lo: -300, hi: 2600 },
+  { key: "volts", label: "Battery", lo: 13.3, hi: 14.5 },
+  { key: "cabin", label: "Cabin temp", lo: -45, hi: 70 },
 ];
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
+export const xAt = (ms: number): number => r1((Math.min(Math.max(ms, 0), CYCLE_MS) / CYCLE_MS) * DASH_W);
 
-/**
- * One trace as an SVG path, from WINDOW_S seconds before `tick` to two seconds after it.
- * x = 0 is the left edge of the picture at the moment `tick` starts. The part after `tick` waits off the right edge and slides in.
- */
-export function tracePathAt(spec: TraceSpec, tick: number): string {
-  const from = tick - WINDOW_S;
+/** One trace as an SVG path from the start of the story up to `ms`. It grows to the right and starts over with the story. */
+export function tracePathAt(spec: TraceSpec, ms: number): string {
   const out: string[] = [];
-  for (let s = from; s <= tick + 2 + 1e-9; s += STEP_S) {
-    const v = dashAt(s)[spec.key];
-    const y = DASH_H - ((v - spec.lo) / (spec.hi - spec.lo)) * DASH_H * 0.8 - DASH_H * 0.1;
-    out.push(`${out.length === 0 ? "M" : "L"}${r1((s - from) * PPS)} ${r1(y)}`);
+  for (let at = 0; at <= ms; at += VALUE_MS) {
+    const y = DASH_H - ((dashAt(at)[spec.key] - spec.lo) / (spec.hi - spec.lo)) * DASH_H * 0.8 - DASH_H * 0.1;
+    out.push(`${out.length === 0 ? "M" : "L"}${xAt(at)} ${r1(y)}`);
   }
   return out.join(" ");
 }
 
-/** The lowest battery voltage in the last WINDOW_S seconds up to `tick`. */
-export function lowestVolts(tick: number): number {
+/** The lowest battery voltage recorded from the start of the story up to `ms`. */
+export function lowestVolts(ms: number): number {
   let low = Infinity;
-  for (let s = Math.max(0, tick - WINDOW_S); s <= tick + 1e-9; s += STEP_S) low = Math.min(low, dashAt(s).volts);
+  for (let at = 0; at <= ms; at += VALUE_MS) low = Math.min(low, dashAt(at).volts);
   return low;
 }
-export const testPassed = (tick: number): boolean => lowestVolts(tick) >= LIMIT_V;
+export const testPassed = (ms: number): boolean => lowestVolts(ms) >= LIMIT_V;
 
-export interface Frame {
-  tick: number;
-  /** 0 up to just under 1: how far into the current second we are. */
-  frac: number;
+export const CLEAR_STEPS = ["Copy saved", "Clearing", "Scanning again"] as const;
+
+export interface Story {
+  phase: Phase;
+  /** The values on the tiles. They step every VALUE_MS. */
+  values: DashSample;
+  seconds: number;
+  readings: number;
+  /** A code is stored in the car: from the fault until the scan after clearing no longer finds it. */
+  stored: boolean;
+  /** How many of CLEAR_STEPS have started. */
+  clearStep: number;
+  /** The one line under the chart, and the smaller line under it. */
+  tone: Tone;
+  icon: string;
+  title: string;
+  note: string;
 }
-export const frameAt = (elapsedMs: number): Frame => {
-  const e = Math.max(0, elapsedMs) / TICK_MS;
-  const whole = Math.floor(e);
-  return { tick: DASH_START + whole, frac: e - whole };
-};
+
+export function storyAt(ms: number): Story {
+  const at = Math.min(Math.max(ms, 0), CYCLE_MS - 1);
+  const q = at - (at % VALUE_MS);
+  const phase = phaseAt(at);
+  const clearStep = at < startOf("clearing") ? 0 : Math.min(CLEAR_STEPS.length, 1 + Math.floor((at - startOf("clearing")) / 1000));
+  const pass = testPassed(q);
+  const test = { tone: pass ? "ok" : "alert", icon: pass ? "checkCircle" : "alert" } as const;
+  const battery = `Battery above ${LIMIT_V.toFixed(1)} V: ${pass ? "Passed" : "Failed"}`;
+  const low = `Lowest ${lowestVolts(q).toFixed(1)} V`;
+  const line: Pick<Story, "tone" | "icon" | "title" | "note"> = {
+    logging: { ...test, title: battery, note: low },
+    fault: { tone: "alert", icon: "alert", title: "Fault: cabin temperature sensor, no signal", note: "Climate module, sample code" },
+    repair: { tone: "warn", icon: "wrench", title: "Sensor plug put back by hand", note: "The code stays stored until it is cleared" },
+    clearing: { tone: "warn", icon: "refresh", title: "Clearing in OpenDiag Pro, the Mac app", note: "The web app only reads" },
+    cleared: { tone: "ok", icon: "checkCircle", title: "Confirmed cleared: not found on a new scan", note: "A fault still there would come back" },
+    resumed: { ...test, title: battery, note: `Logging again. ${low}` },
+  }[phase] as Pick<Story, "tone" | "icon" | "title" | "note">;
+  return {
+    phase,
+    values: dashAt(q),
+    seconds: Math.floor(at / 1000),
+    readings: (q / VALUE_MS) * TILES.length,
+    stored: at >= startOf("fault") && at < startOf("cleared"),
+    clearStep,
+    ...line,
+  };
+}
+
+/** Where the fault and the confirmed clear sit on the chart, once the story has reached them. */
+export const marksAt = (ms: number): { key: "fault" | "cleared"; x: number }[] =>
+  ([["fault", startOf("fault")], ["cleared", startOf("cleared")]] as const).filter(([, at]) => ms >= at).map(([key, at]) => ({ key, x: xAt(at) }));
 
 /**
- * A clock that can pause. While running it calls `onFrame` about every FRAME_MS. Time spent paused does not count,
- * so the picture carries on from where it stopped.
+ * A clock that can pause. While running it calls `onTime` about every FRAME_MS with the time spent running.
+ * Time spent paused does not count, so the story carries on from where it stopped.
  */
-export function createDashClock(onFrame: (f: Frame) => void) {
+export function createDashClock(onTime: (elapsedMs: number) => void) {
   let base = 0;
   let since = 0;
   let id: ReturnType<typeof setInterval> | undefined;
@@ -129,7 +190,7 @@ export function createDashClock(onFrame: (f: Frame) => void) {
     start() {
       if (id !== undefined) return;
       since = Date.now();
-      id = setInterval(() => onFrame(frameAt(base + Date.now() - since)), FRAME_MS);
+      id = setInterval(() => onTime(base + Date.now() - since), FRAME_MS);
     },
     stop() {
       if (id === undefined) return;
@@ -140,10 +201,5 @@ export function createDashClock(onFrame: (f: Frame) => void) {
   };
 }
 
-export const FAULT_SUMMARY = [
-  { module: "ACSM", what: "Airbag", count: "1 fault", tone: "alert" },
-  { module: "FEM", what: "Body", count: "1 note", tone: "warn" },
-] as const;
-
 export const DASH_ALT =
-  "A sample of the OpenDiag dashboard in practice mode: six live value tiles for battery, engine speed, coolant, boost, fuel trim and intake air, a moving trace that is being recorded, a result line saying the battery test passed, and a short fault summary. Sample data, not from a car.";
+  "A moving sample of the OpenDiag dashboard in practice mode. Eight live values and a growing data log run. Then a climate sensor fault appears, the sensor plug is put back by hand, the code is cleared in the Mac app, a new scan confirms it, and logging goes on. Sample data, not from a car.";
