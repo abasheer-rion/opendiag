@@ -2,6 +2,18 @@
 export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
+  { date: "27 December 2026", notes: [
+    "Website scan results are easier to read: each computer now says what it looks after (for example brakes or airbags) where the public list agrees, computers with codes come first, and whether the engine warning light is on is shown at the top. Not yet tried on a real car.",
+    "After a scan of a BMW, a code from one of its other computers now shows a short note when a public service bulletin names that exact code in that computer (171 such notes, unreviewed, and a bulletin may be for another BMW model). A standard engine code with no description now says which area it belongs to. Anything else still says there is no help. Not yet tried on a real car.",
+    "Every blog post has a picture again, posts no longer show label badges or author and tag links, and the foot of each page now has our logo with the links in columns.",
+    "A new Roadmap page shows what is done, what we are working on, what comes next and where we want to be.",
+    "A new Why page says why we are starting OpenDiag.",
+    "The car on the Overview now stands on a low stand with shadows under its tyres instead of floating.",
+    "The Overview service tile shows three items, most urgent first, each green, yellow or red with a word. For your own car it uses only what you logged, judged against usual intervals.",
+    "The Overview lists the last faults and steps through them one row at a time. It stops when you point at it, and stands still if you turned motion off.",
+    "The top bar now stays in view while you scroll, and the signed-in circle has more room.",
+    "Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.",
+  ] },
   { date: "26 December 2026", notes: [
     "Download OpenDiag Pro 0.1.0-beta.3 for Apple silicon. It adds sensor recording with replay and threshold tests, a secured car link (the app remembers your adapter and car and refuses strangers), retries and clear error messages when a request fails (tried with simulated failures), and a printable car report. Still an unsigned beta that has not been tried on a real car. beta.2 stays on the download page as the previous version.",
     "Download OpenDiag Pro 0.1.0-beta.2 for Apple silicon. It adds History (a record of each car's scans, codes and reported mileage) and Backup (one file of your saved copies, locked with your passphrase), plus a mechanic guide on the website, in the Library under How to (it is not inside the Mac app). Still an unsigned beta that has not been tried on a real car. beta.1 stays on the download page as the previous version.",

@@ -41,7 +41,6 @@ export function App() {
 
         <section id="limits" className="home-sec wrap" aria-labelledby="limits-h">
           <h2 id="limits-h">What it can and cannot do</h2>
-          <p className="home-lead">Written plainly, so you know before you plug anything in.</p>
           <div className="can-grid">
             <div className="can-col">
               <h3>It can</h3>
@@ -55,7 +54,7 @@ export function App() {
               </ul>
             </div>
             <div className="can-col">
-              <h3>It cannot, or will not</h3>
+              <h3>It cannot</h3>
               <ul className="can-list">
                 {CANNOT.map((c) => (
                   <li key={c.title}>

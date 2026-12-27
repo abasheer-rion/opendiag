@@ -64,7 +64,7 @@ test("home words: no banned words, no wording about AI, a mission under 120 word
   const src = ["../src/App.tsx", "../src/data/content.ts", "../src/lib/showcase.ts", "../src/components/Showcase.tsx"].map(read).join("\n");
   assert.doesNotMatch(src, /\bAI\b|assistant|machine learning/i, "no AI wording in the source of the page");
   for (const must of ["flash", "mileage", "emissions", "airbag", "real car", "Wi-Fi", "ENET", "other brands", "guard"]) assert.match(text, new RegExp(must, "i"), `says ${must}`);
-  assert.ok(CAN.length >= 8 && CANNOT.length >= 7);
+  assert.ok(CAN.length >= 5 && CANNOT.length >= 4);
   assert.ok(CANNOT.some((c) => "warn" in c && /not/i.test(c.say)), "the last line says nothing has run on a real car");
 });
 
@@ -179,17 +179,18 @@ test("showcase css: tokens only, a fixed shape, opacity and transform only, 300m
   assert.ok(app.indexOf("<Showcase") > app.indexOf('id="look"') && app.includes("What it looks like"), "the showcase is its own section below the hero");
 });
 
-test("header: logo mark, spaced wordmark, three links, a quiet Sign in and one filled button, as floating groups", async () => {
+test("header: logo mark, spaced wordmark, five links, a quiet Sign in and one filled button, as floating groups", async () => {
   const html = await ssr("/src/components/SiteTop.tsx", (m) => renderToStaticMarkup(createElement(m.SiteTop as () => null)));
   assert.match(html, /ui-org-mark/);
-  assert.equal([...html.matchAll(/<nav class="ui-site-links"[^>]*>([\s\S]*?)<\/nav>/g)][0]![1]!.match(/<a /g)!.length, 3);
+  assert.equal([...html.matchAll(/<nav class="ui-site-links"[^>]*>([\s\S]*?)<\/nav>/g)][0]![1]!.match(/<a /g)!.length, 5);
   assert.equal(html.match(/ui-btn-cta/g)?.length, 1);
   assert.match(html, /ui-btn-quiet[^>]*>(<span>)?Sign in/);
   assert.match(html, /ui-corner ui-corner-logo/);
   assert.match(html, /ui-corner ui-corner-nav/);
   const ui = read("../../ui/src/ui.css");
   assert.match(ui, /\.ui-site-head \.ui-org-name \{[^}]*letter-spacing: \.16em; text-transform: uppercase/);
-  assert.match(ui, /\.ui-corner\.away \{ opacity: 0; pointer-events: none; transform: translateY\(-8px\); \}/);
+  assert.doesNotMatch(ui, /\.ui-corner\.away/, "the top bar stays in view while scrolling");
+  assert.match(ui, /\.ui-site-end \{ margin-left: var\(--space-3\); \}/);
 });
 
 test("buttons: every state clears AA (4.5:1 for text, 3:1 for outlines and the focus ring)", () => {

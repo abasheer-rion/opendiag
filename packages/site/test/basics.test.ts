@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const HOST = "https://opendiag.endyland.com";
-const PAGES = ["", "coder/", "blog/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "ui/"];
+const PAGES = ["", "coder/", "blog/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "roadmap/", "why/", "ui/"];
 
 test("basics: security.txt has a private contact and has not run out", () => {
   const t = read("public/.well-known/security.txt");
@@ -39,4 +39,18 @@ test("basics: every page describes itself and says when JavaScript is off", () =
 
 test("basics: every page has an error screen", () => {
   for (const f of ["main", "coder-main", "blog-main", "legal-main", "credits-main", "ui-main"]) assert.match(read(`src/${f}.tsx`), /<Crash>/, f);
+});
+
+// A missing closing brace once put every later rule inside a phones-only block, unnoticed by every test.
+test("basics: every stylesheet closes the blocks it opens", async () => {
+  const { readdirSync } = await import("node:fs");
+  const root = new URL("../../", import.meta.url);
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css") && !/node_modules|dist/.test(f));
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    const css = readFileSync(new URL(f, root), "utf8").replace(/\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, "");
+    let depth = 0;
+    for (const c of css) { depth += c === "{" ? 1 : c === "}" ? -1 : 0; assert.ok(depth >= 0, `${f} closes a block it never opened`); }
+    assert.equal(depth, 0, `${f} leaves ${depth} block(s) open`);
+  }
 });
