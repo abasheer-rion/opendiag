@@ -7,7 +7,8 @@ Status: built and run on the simulator only. Written 2026-12-24. Nothing here ha
 | Piece | What it does | Where |
 |---|---|---|
 | `pnpm --filter @opendiag/desktop pro:package` | Builds the Pro window and main process, packs `OpenDiag Pro.app` for Apple Silicon (arm64) with `@electron/packager`, asar on, signed ad hoc only. Same input gives the same `app.asar` hash. | `packages/desktop/scripts/pro-package.ts` |
-| `pro:package -- --arch x64` | The same for Intel Macs. Not run here: it needs Electron's x64 download. | same |
+| `pro:package -- --arch x64` | The same for Intel Macs. | same |
+| `pro:package -- --platform win32` | A Windows x64 folder with `OpenDiag Pro.exe`, the same switches, unsigned, no installer, default icon. Default on Windows. The `OpenDiag Pro on Windows` workflow builds it, runs the launch check and keeps it as a workflow artifact. | same, `.github/workflows/desktop-pro-windows.yml` |
 | `pnpm --filter @opendiag/desktop pro:smoke` | Launches the packaged app with a hidden `--opendiag-smoke` flag (throw-away data folder, hidden window, simulator). Passes only if the window drew, the simulator answered, no console error appeared, the app exited 0 and no network socket was open in the app or any helper. | `packages/desktop/scripts/pro-smoke.ts`, `src/pro/main.ts` |
 | Check for updates | A button in Settings (Simple) and Settings (Expert). Manual only. | `src/pro/update.ts`, `pro-ui/src/expert/update-check.tsx` |
 | Owner-run release scripts | Sign, notarize, staple, DMG, checksum; make the release key; sign the update file. | `scripts/pro-sign-notarize.sh`, `pro-release-keygen.ts`, `pro-release-manifest.ts`; steps in [ops/pro-release.md](../ops/pro-release.md) |
@@ -59,5 +60,6 @@ Decided with the owner:
 - The real release key does not exist, so in this build the button answers "Update checks are not set up in this build yet" and sends nothing.
 - The update file is not hosted yet. Nothing has been fetched from the live site.
 - Ad-hoc signed only: macOS will warn on first open. Signing and notarization have never been run (no certificate).
-- The packaged app was launched and smoke-checked on one Mac (arm64). The Intel build has not been made.
+- The packaged app was launched and smoke-checked on one Mac: arm64 natively, and the Intel build under Rosetta. It has not run on an Intel Mac.
+- Windows: a build counts as working only after the workflow's launch check passes on a Windows runner. No installer, not signed, never used with a car or adapter on Windows.
 - A stolen release key could sign a bad update file; the owner would still choose to install, and guards change only through a reviewed release.

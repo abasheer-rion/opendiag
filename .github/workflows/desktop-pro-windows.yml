@@ -1,0 +1,42 @@
+# Builds OpenDiag Pro for Windows x64 (unsigned app folder, no installer), checks that it starts on the simulator, and keeps the
+# folder as a workflow artifact. Not a required check and not part of the "CI" workflow: it runs when the desktop package changes,
+# or by hand. It releases nothing. Run it by hand after changes to packages/core or packages/app that could affect Windows.
+name: OpenDiag Pro on Windows
+
+on:
+  pull_request:
+    paths:
+      - "packages/desktop/**"
+      - ".github/workflows/desktop-pro-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-pro-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pro-windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      # Keep line endings as committed, so the Windows build is made from the same bytes as the others.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: corepack enable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - name: Build the unsigned app (downloads Electron for Windows)
+        run: pnpm --filter @opendiag/desktop pro:package
+      - name: The app starts on the simulator and opens no socket
+        run: pnpm --filter @opendiag/desktop pro:smoke
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: OpenDiag-Pro-windows-x64-unsigned
+          path: packages/desktop/release-pro/
+          if-no-files-found: error
+          retention-days: 14

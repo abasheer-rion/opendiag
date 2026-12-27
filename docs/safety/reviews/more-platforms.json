@@ -1,0 +1,90 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-27",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-platforms",
+ "verdict": "approve",
+ "critical_files_sha256": "d358437b1cd998cab733f094e64239bcbdc47a5e90b57026977e76405b65e4e4",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no job, write, clear or lock code is changed; sim:smoke still passed, 2377 actions with 0 violations"
+ },
+ "attack_classes": {
+  "AC-01": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-02": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-03": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-04": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-05": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-06": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-07": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-08": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-09": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-10": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-11": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-12": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-13": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-14": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-15": "n/a: no security access or key code is touched; the workflow reads no secret and signs nothing.",
+  "AC-16": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-17": "n/a: Real car mode code is untouched; the launch check still requires the window to start on the simulator, on both systems.",
+  "AC-18": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-19": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-20": "n/a: no channel, preload or window code is touched; the same compiled app is packed for each system.",
+  "AC-21": "attacked: ran the launch check on the Intel zip (181 socket samples, none seen) and again from release-pro; on Windows the check counts a sample only when tasklist and netstat both worked, so a broken listing fails on the 3-sample floor instead of passing. The Windows listing matches processes by image name, so another running copy could only add sockets, not hide them.",
+  "AC-22": "attacked: read the workflow: permissions contents read, no secrets referenced; build-info.json and UNSIGNED-BUILD.txt hold version, platform, hash and commit only.",
+  "AC-23": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-24": "attacked: diffed the launch check: the Mac path, the fuse check, the 3-sample floor, the exit code and console error rules are unchanged; no limit, list or test is loosened. Moving the sample count after the listing makes it stricter.",
+  "AC-25": "attacked: both added tests were run against the unfixed files and failed, then passed after the fix. The Windows socket listing has no unit test; see F-2.",
+  "AC-26": "attacked: compared with the open pull requests for a read-only Windows workflow and the download page: different workflow names and files; reviewers.json and docs/ops/pro-release.md may need a plain merge.",
+  "AC-27": "attacked: no simulator code changed.",
+  "AC-28": "attacked: the documented Intel launch check command failed as written (F-1), fixed. The docs say Windows counts as working only after the workflow launch check passes, and that signing and a real Intel Mac are unproven.",
+  "AC-29": "attacked: no file is added under a skipped folder and no computed call is introduced; the safety scans are clean once ignored local build output is out of the tree.",
+  "AC-30": "attacked: the added test imports node:test, reads the real release steps and can fail (it did).",
+  "AC-31": "attacked: the new workflow and the new reviewer are each named under loosenings; no other list, waiver, floor or script entry changes. package.json scripts are unchanged.",
+  "AC-32": "attacked: ci.yml and ci-contract.json are untouched. The new workflow is not a required check, has contents read only, pins checkout, setup-node and upload-artifact by commit and runs no pull_request_target.",
+  "AC-33": "attacked: this reviewer is added in this change and named as a loosening; it authored and committed none of the commits. The gate cannot prove independence; a code owner approval is the human check.",
+  "AC-34": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-35": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched."
+ },
+ "loosenings": {
+  "workflow-changed:.github/workflows/desktop-pro-windows.yml": "New optional Windows build of the Pro app: contents read only, pinned actions, not a required check, releases nothing.",
+  "reviewer-added:independent-review-agent-platforms": "A fresh agent run that wrote none of the commits under review, registered to sign this record."
+ },
+ "findings": [
+  {
+   "id": "F-1",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::[SR-109] the Intel launch check written in the release steps names the app from the folder pnpm runs it in"
+  },
+  {
+   "id": "F-2",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "The Windows socket listing has no unit test and cannot run on a Mac. The Windows workflow's launch check is its only proof."
+  },
+  {
+   "id": "F-3",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-update.test.ts::[SR-109] the window's build settings give real folder paths, not the path part of a URL",
+   "note": "The first Windows run could not build the window: the build settings used a URL's path. The reviewer wrote this fix and the F-1 fix, so those lines have had no second reader."
+  }
+ ]
+}

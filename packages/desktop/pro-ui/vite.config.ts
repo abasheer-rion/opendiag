@@ -1,10 +1,14 @@
 // Builds the Pro window. It reuses the React and UI copies the plain app already installs, so no new
 // dependency is needed. Plain object, no "vite" import: the config is read from a folder with no node_modules.
-const nm = new URL("../../app/node_modules/", import.meta.url).pathname;
-const ui = new URL("../../ui/src/", import.meta.url).pathname;
+import { fileURLToPath } from "node:url";
+
+// A real file path, not a URL's path: on Windows that is "/D:/..." and the build finds nothing, and a space becomes "%20".
+const at = (path: string): string => fileURLToPath(new URL(path, import.meta.url)).replaceAll("\\", "/");
+const nm = at("../../app/node_modules/");
+const ui = at("../../ui/src/");
 
 export default {
-  root: new URL(".", import.meta.url).pathname,
+  root: at("."),
   base: "./",
   resolve: {
     alias: [

@@ -2,30 +2,32 @@
  * Launch check for OpenDiag Pro.
  *
  *   node scripts/pro-smoke.ts                 launch the packaged app (release-pro/), or Electron on dist-pro if there is none
- *   node scripts/pro-smoke.ts --app <path>    launch this .app
+ *   node scripts/pro-smoke.ts --app <path>    launch this .app (on Windows: this .exe)
  *   node scripts/pro-smoke.ts --dev           launch Electron on dist-pro even if a packaged app exists
  *
  * The app is started with its hidden --opendiag-smoke flag: a throw-away data folder, a hidden window, the simulator. It must report
  * that the window drew and the simulator answered, with no console errors. While it runs this script lists every network socket
- * of the app and all its helper processes (lsof). The run passes only if the app reports ready, exits 0, and no network socket
+ * of the app and all its helper processes (lsof; on Windows tasklist and netstat). The run passes only if the app reports ready, exits 0, and no network socket
  * was ever open. For a packaged app it also reads the Electron switches (run-as-node, NODE_OPTIONS, inspect off; archive check on)
  * and starts it once more with ELECTRON_RUN_AS_NODE=1 to prove that variable is ignored. It touches no car, no vault and no saved copy.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FRAMEWORK_BINARY, fuseProblems } from "./pro-fuses.ts";
 
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const arch = process.arch === "x64" ? "x64" : "arm64";
-const packaged = join(desktop, "release-pro", `OpenDiag Pro-darwin-${arch}`, "OpenDiag Pro.app");
+const windows = process.platform === "win32";
+const packaged = join(desktop, "release-pro", `OpenDiag Pro-${windows ? "win32" : "darwin"}-${arch}`, windows ? "OpenDiag Pro.exe" : "OpenDiag Pro.app");
 const appPath = args.includes("--app") ? (args[args.indexOf("--app") + 1] ?? "") : args.includes("--dev") ? "" : existsSync(packaged) ? packaged : "";
 
+const electron = join(desktop, "node_modules", "electron", "dist", ...(windows ? ["electron.exe"] : ["Electron.app", "Contents", "MacOS", "Electron"]));
 const [cmd, cmdArgs] = appPath
-  ? [join(appPath, "Contents", "MacOS", "OpenDiag Pro"), ["--opendiag-smoke"]]
-  : [join(desktop, "node_modules", "electron", "dist", "Electron.app", "Contents", "MacOS", "Electron"), [join(desktop, "dist-pro", "desktop", "src", "pro", "main.js"), "--opendiag-smoke"]];
+  ? [windows ? appPath : join(appPath, "Contents", "MacOS", "OpenDiag Pro"), ["--opendiag-smoke"]]
+  : [electron, [join(desktop, "dist-pro", "desktop", "src", "pro", "main.js"), "--opendiag-smoke"]];
 if (!existsSync(cmd)) throw new Error(`nothing to launch at ${cmd}. Run pro:package first, or use --dev after Electron is installed.`);
 console.log(`launching ${appPath || "Electron on dist-pro (dev)"}`);
 
@@ -38,6 +40,17 @@ function family(root: number): number[] {
     for (const [pid, ppid] of rows) if (found.has(ppid) && !found.has(pid)) (found.add(pid), (grew = true));
   }
   return [...found];
+}
+/**
+ * The same on Windows. The app's helper processes all carry the app's own image name, so they are found by name (close any
+ * other copy of the app first). tasklist or netstat failing throws, and then no sample is counted.
+ */
+function windowsSockets(image: string): string[] {
+  const list = execFileSync("tasklist", ["/FI", `IMAGENAME eq ${image}`, "/FO", "CSV", "/NH"], { encoding: "utf8" });
+  const pids = new Set([...list.matchAll(/^"[^"]*","(\d+)"/gm)].map((m) => m[1]));
+  if (pids.size === 0) throw new Error("the app is not running");
+  const net = execFileSync("netstat", ["-ano"], { encoding: "utf8" });
+  return net.split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter((l) => /^(?:TCP|UDP) /.test(l) && pids.has(l.split(" ").at(-1)));
 }
 /** Internet sockets (TCP, UDP, listening or not) of these processes. */
 function sockets(pids: number[]): string[] {
@@ -58,9 +71,9 @@ const seen = new Set<string>();
 let samples = 0;
 const timer = setInterval(() => {
   if (child.pid === undefined) return;
-  samples++;
   try {
-    for (const s of sockets(family(child.pid))) seen.add(s);
+    for (const s of windows ? windowsSockets(basename(cmd)) : sockets(family(child.pid))) seen.add(s);
+    samples++; // only a listing that worked counts
   } catch {
     // the app has gone
   }
@@ -71,7 +84,7 @@ const killer = setTimeout(() => child.kill("SIGKILL"), 60_000);
 const extra: string[] = [];
 if (appPath) {
   try {
-    extra.push(...fuseProblems(readFileSync(join(appPath, ...FRAMEWORK_BINARY))));
+    extra.push(...fuseProblems(readFileSync(windows ? appPath : join(appPath, ...FRAMEWORK_BINARY))));
   } catch (e) {
     extra.push(`could not read the Electron switches: ${e instanceof Error ? e.message : String(e)}`);
   }
