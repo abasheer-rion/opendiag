@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { explainCode } from "../../core/src/dtc-text.ts";
 import { detailFromObd, detailFromUds } from "../../core/src/dtc-detail.ts";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
 import { createCarLink, createScanStore } from "../src/coder/car/index.ts";
 import { createSource } from "../src/coder/scan/car-ui.ts";
 import { FEATURES, GROUPS } from "../src/coder/coding/catalogue.ts";
-import { exactCode, isGeneric, lastScan, codeTotal, liveCsv, meaning, moduleCodes, rawHex, readSelection, scanText, type CodeText } from "../src/coder/scan/results.ts";
+import { codesFirst, lampText, moduleJob, moduleLine, exactCode, isGeneric, lastScan, codeTotal, liveCsv, meaning, moduleCodes, rawHex, readSelection, scanText, type CodeText } from "../src/coder/scan/results.ts";
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -139,4 +143,47 @@ test("raw replies keep their leading zero bytes, on screen and in the CSV", () =
   assert.equal(rawHex(0x12, 2), "0x0012");
   const csv = liveCsv([{ at: 0, values: { 1: 18 } }], [{ pid: 1, name: "x", unit: "raw", size: 2 }], false);
   assert.match(csv, /,0x0012\n/);
+});
+
+test("scan pages: computers say what they look after, codes come first, and the warning light is shown", async () => {
+  const rows = JSON.parse(readFileSync(new URL("../../core/data/vehicles/bmw-modules.json", import.meta.url), "utf8"));
+  const car = make();
+  await car.connectSimulated();
+  const record = (await car.scan({ addresses: [0x01, 0x12, 0x29], rows, family: "F" }))!;
+  await car.disconnect();
+  const [airbag, engine] = record.modules.list;
+  assert.equal(moduleJob(engine!, rows), "Engine computer");
+  assert.match(moduleJob(airbag!, rows)!, /airbags/);
+  // No table, or names that disagree: no job is guessed.
+  assert.equal(moduleJob({ ...airbag!, name: undefined }, rows), undefined);
+  const both = { ...airbag!, name: { address: "0x01", safetyCritical: true, label: "", candidates: [{ short: "MRS", families: ["E" as const], lowConfidence: true, safetyCritical: true }, { short: "ACSM", families: ["F" as const], lowConfidence: true, safetyCritical: true }] } };
+  assert.equal(moduleJob(both, rows), undefined);
+  assert.doesNotMatch(moduleLine(airbag!, "x"), new RegExp(record.vin!));
+  assert.deepEqual(codesFirst(record.modules.list).map((m) => m.faults!.length), [3, 1, 0]);
+  const unread = { ...airbag!, address: 0x99, faults: null };
+  assert.deepEqual(codesFirst([airbag!, unread, engine!]).map((m) => m.address), [0x12, 0x99, 0x01]);
+  assert.equal(lampText(record), record.engine.readiness!.sinceClear.lampOn ? "On" : "Off");
+  assert.equal(lampText({ ...record, engine: { ...record.engine, readiness: null } }), "Not reported");
+  const text = scanText(record, {}, undefined, rows);
+  assert.match(text, /Engine warning light: (On|Off)/);
+  assert.match(text, /Looks after: Engine computer/);
+  assert.ok(text.indexOf("Looks after: Engine computer") < text.indexOf("Looks after: Crash"));
+});
+
+test("scan pages: the other computers' page says the names are unverified and groups the ones with no codes", async () => {
+  const rows = JSON.parse(readFileSync(new URL("../../core/data/vehicles/bmw-modules.json", import.meta.url), "utf8"));
+  const car = make();
+  await car.connectSimulated();
+  const record = (await car.scan({ addresses: [0x01, 0x12, 0x29], rows, family: "F" }))!;
+  await car.disconnect();
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const server = await createServer({ root, configFile: `${root}vite.config.ts`, logLevel: "silent", server: { middlewareMode: true }, appType: "custom", ssr: { external: ["react", "react-dom"] } });
+  try {
+    const { ScanFaults } = await server.ssrLoadModule("/src/coder/scan/FromScan.tsx");
+    const html = renderToStaticMarkup(createElement(ScanFaults, { group: "info", record }));
+    assert.match(html, /names come from public lists and are not verified on a car/);
+    assert.match(html, /No codes in: (<!-- -->)?Crash sensing[^<]*\(ACSM\)/);
+  } finally {
+    await server.close();
+  }
 });

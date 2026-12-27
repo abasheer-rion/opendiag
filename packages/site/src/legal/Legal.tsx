@@ -9,8 +9,10 @@ import { Accessibility } from "./Accessibility.tsx";
 import { Changelog } from "./Changelog.tsx";
 import { Download } from "./Download.tsx";
 import { Privacy } from "./Privacy.tsx";
+import { Roadmap } from "./Roadmap.tsx";
 import { Support } from "./Support.tsx";
 import { Terms } from "./Terms.tsx";
+import { Why } from "./Why.tsx";
 
 export const UPDATED = "13 December 2026";
 export const ISSUES = `${REPO}/issues`;
@@ -27,9 +29,9 @@ function Missing() {
   );
 }
 
-export const TITLES: Record<string, string> = { privacy: "Privacy policy", terms: "Terms", accessibility: "Accessibility", changelog: "Patch notes", support: "Support", download: "Download" };
+export const TITLES: Record<string, string> = { privacy: "Privacy policy", terms: "Terms", accessibility: "Accessibility", changelog: "Patch notes", support: "Support", download: "Download", roadmap: "Roadmap", why: "Why" };
 
-const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support, download: Download };
+const PAGES: Record<string, () => JSX.Element> = { privacy: Privacy, terms: Terms, accessibility: Accessibility, changelog: Changelog, support: Support, download: Download, roadmap: Roadmap, why: Why };
 
 export function Legal({ page }: { page: string | undefined }) {
   const Body = PAGES[page ?? ""] ?? Missing;

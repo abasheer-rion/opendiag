@@ -179,10 +179,10 @@ test("showcase css: tokens only, a fixed shape, opacity and transform only, 300m
   assert.ok(app.indexOf("<Showcase") > app.indexOf('id="look"') && app.includes("What it looks like"), "the showcase is its own section below the hero");
 });
 
-test("header: logo mark, spaced wordmark, three links, a quiet Sign in and one filled button, as floating groups", async () => {
+test("header: logo mark, spaced wordmark, five links, a quiet Sign in and one filled button, as floating groups", async () => {
   const html = await ssr("/src/components/SiteTop.tsx", (m) => renderToStaticMarkup(createElement(m.SiteTop as () => null)));
   assert.match(html, /ui-org-mark/);
-  assert.equal([...html.matchAll(/<nav class="ui-site-links"[^>]*>([\s\S]*?)<\/nav>/g)][0]![1]!.match(/<a /g)!.length, 3);
+  assert.equal([...html.matchAll(/<nav class="ui-site-links"[^>]*>([\s\S]*?)<\/nav>/g)][0]![1]!.match(/<a /g)!.length, 5);
   assert.equal(html.match(/ui-btn-cta/g)?.length, 1);
   assert.match(html, /ui-btn-quiet[^>]*>(<span>)?Sign in/);
   assert.match(html, /ui-corner ui-corner-logo/);

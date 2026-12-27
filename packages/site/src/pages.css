@@ -1,0 +1,27 @@
+/* The Why and Roadmap pages. Tokens only; they sit inside the reading column. */
+.page-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
+.legal .page-actions a.ui-btn { text-decoration: none; }
+
+.legal .road-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+.legal .road-strip li { margin: 0; }
+.legal .road-strip a:not(.ui-btn) { display: grid; justify-items: center; gap: 2px; padding: var(--space-3) var(--space-2); border: 1px solid var(--border); border-top: 3px solid var(--border-2); border-radius: var(--radius-lg); background: var(--surface); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); text-decoration: none; }
+.legal .road-strip a:not(.ui-btn):hover { background: var(--hover); color: var(--text); }
+.road-strip b { color: var(--text); font-size: var(--fs-2xl); line-height: var(--lh-2xl); font-weight: var(--fw-medium); }
+.legal .road-strip .road-done a:not(.ui-btn) { border-top-color: var(--text); }
+.legal .road-strip .road-now a:not(.ui-btn) { border-top-color: var(--brand-accent); }
+
+.road-stage { margin-top: var(--space-8); }
+.road-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3); }
+.legal .road-head h2 { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-xl); }
+.legal .road-head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.road-ico { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text-2); }
+.road-now .road-ico { color: var(--brand-accent); }
+
+.legal .road-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.legal .road-list li { margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.road-area { display: block; color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.legal .road-list h3 { margin: 2px 0; font-size: var(--fs-md); line-height: var(--lh-md); }
+.legal .road-list p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
+.road-later .road-list li { border-style: dashed; }
+
+@media (max-width: 560px) { .legal .road-list { grid-template-columns: minmax(0, 1fr); } }

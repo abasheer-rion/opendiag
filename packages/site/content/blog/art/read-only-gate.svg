@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<!-- Drawn for the OpenDiag website. Apache-2.0, like the rest of the project. -->
+<rect width="1280" height="720" fill="#181818"/>
+<rect x="120" y="116" width="280" height="68" rx="16" fill="#222222" stroke="#3d3d3d" stroke-width="3" />
+<path d="M160 150h150" fill="none" stroke="#5c5c5c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M430 150H880" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M854 130l26 20l-26 20" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="120" y="221" width="280" height="68" rx="16" fill="#222222" stroke="#3d3d3d" stroke-width="3" />
+<path d="M160 255h190" fill="none" stroke="#5c5c5c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M430 255H560" fill="none" stroke="#5c5c5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 20"/>
+<path d="M588 235l40 40M628 235l-40 40" fill="none" stroke="#5c5c5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="120" y="326" width="280" height="68" rx="16" fill="#222222" stroke="#3d3d3d" stroke-width="3" />
+<path d="M160 360h120" fill="none" stroke="#5c5c5c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M430 360H880" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M854 340l26 20l-26 20" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="120" y="431" width="280" height="68" rx="16" fill="#222222" stroke="#3d3d3d" stroke-width="3" />
+<path d="M160 465h170" fill="none" stroke="#5c5c5c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M430 465H880" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M854 445l26 20l-26 20" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="120" y="536" width="280" height="68" rx="16" fill="#222222" stroke="#3d3d3d" stroke-width="3" />
+<path d="M160 570h140" fill="none" stroke="#5c5c5c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M430 570H560" fill="none" stroke="#5c5c5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 20"/>
+<path d="M588 550l40 40M628 550l-40 40" fill="none" stroke="#5c5c5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="660" y="80" width="40" height="560" rx="20" fill="#222222" stroke="#f5a00a" stroke-width="3" />
+<rect x="654" y="126" width="52" height="48" fill="#181818"/>
+<path d="M660 150h40" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="654" y="336" width="52" height="48" fill="#181818"/>
+<path d="M660 360h40" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="654" y="441" width="52" height="48" fill="#181818"/>
+<path d="M660 465h40" fill="none" stroke="#f5a00a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="920" y="110" width="240" height="500" rx="28" fill="#222222" stroke="#3d3d3d" stroke-width="3" />
+<path d="M966 408l22-62q8-20 30-20h44q22 0 30 20l22 62v46H966z" fill="none" stroke="#f5f5f5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M990 454v24M1090 454v24" fill="none" stroke="#f5f5f5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1002 420h8M1070 420h8" fill="none" stroke="#f5a00a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

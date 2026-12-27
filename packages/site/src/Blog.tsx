@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, SearchInput } from "@opendiag/ui";
 import { POSTS } from "virtual:opendiag-blog";
 import { followHash } from "./lib/focus.ts";
-import { AUTHORS, BLOG_LEDE, DISCLOSURE, HOST, PAGE_SIZE, STANCE_NOTES, TYPES, fmtDate, pages, postPath, route, typeSlug, type BuiltPost, type Route } from "./lib/newsroom.ts";
+import { AUTHORS, BLOG_LEDE, DISCLOSURE, HOST, PAGE_SIZE, TYPES, fmtDate, pages, postPath, route, typeSlug, type BuiltPost, type Route } from "./lib/newsroom.ts";
 import { SiteBottom } from "./components/SiteBottom.tsx";
 import { SiteTop } from "./components/SiteTop.tsx";
 import { Crumbs } from "./components/Crumbs.tsx";
@@ -11,15 +11,9 @@ import "./blog.css";
 
 const names = (p: BuiltPost) => p.authors.map((a) => AUTHORS[a]!.name).join(" and ");
 
-function Stance({ post }: { post: BuiltPost }) {
-  return <span className="nr-stance" data-stance={post.stance}>{post.stance}</span>;
-}
-
 function Meta({ post }: { post: BuiltPost }) {
   return (
     <span className="nr-meta">
-      <Stance post={post} />
-      {post.type !== post.stance && <span>{post.type}</span>}
       <span>{names(post)}</span>
       <time dateTime={post.date}>{fmtDate(post.date)}</time>
       <span>{post.minutes} min read</span>
@@ -94,7 +88,7 @@ function List({ at }: { at: Extract<Route, { kind: "list" }> }) {
           )}
         </>
       )}
-      <p className="nr-feeds">Follow the blog: <a href="/blog/feed.xml">RSS</a> <a href="/blog/atom.xml">Atom</a> <a href="/authors/">Authors</a> <a href="/tags/">Tags</a></p>
+      <p className="nr-feeds">Follow the blog: <a href="/blog/feed.xml">RSS</a> <a href="/blog/atom.xml">Atom</a></p>
     </>
   );
 }
@@ -139,9 +133,8 @@ function Article({ post }: { post: BuiltPost }) {
         <header className="nr-head">
           <h1>{post.title}</h1>
           <p className="nr-dek">{post.dek}</p>
-          <p className="nr-label"><Stance post={post} /><a href={`/blog/category/${typeSlug(post.type)}/`}>{post.type}</a><span>{STANCE_NOTES[post.stance]}</span></p>
           <p className="nr-byline">
-            By {post.authors.map((a) => <a key={a} href={`/authors/${a}/`}>{AUTHORS[a]!.name}</a>)} &middot; <time dateTime={post.date}>{fmtDate(post.date)}</time>
+            By {names(post)} &middot; <time dateTime={post.date}>{fmtDate(post.date)}</time>
             {post.updated && post.updated !== post.date && <> &middot; Updated <time dateTime={post.updated}>{fmtDate(post.updated)}</time></>} &middot; {post.minutes} min read
           </p>
         </header>
@@ -167,7 +160,6 @@ function Article({ post }: { post: BuiltPost }) {
             </>
           )}
           <p className="nr-disclosure">{DISCLOSURE}</p>
-          {post.tags.length > 0 && <ul className="nr-tags" aria-label="Tags">{post.tags.map((t) => <li key={t}><a href={`/tags/${t}/`}>{t.replace(/-/g, " ")}</a></li>)}</ul>}
           <div className="nr-share">
             <span>Share</span>
             <Button size="sm" href={`https://x.com/intent/post?url=${u}&text=${title}`}>X</Button>
