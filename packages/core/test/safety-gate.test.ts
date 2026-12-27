@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -526,4 +527,183 @@ test("[SR-070] pnpm safety, the nightly workflow and the pull request template a
   const owners = readFileSync(join(root, ".github/CODEOWNERS"), "utf8");
   assert.match(owners, /docs\/safety\//);
   assert.match(owners, /packages\/core\/src\//);
+});
+
+// ---------- a push to main is covered commit by commit ----------
+
+const who = { GIT_AUTHOR_NAME: "Builder One", GIT_AUTHOR_EMAIL: "b@example.test", GIT_COMMITTER_NAME: "Builder One", GIT_COMMITTER_EMAIL: "b@example.test", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+
+/** A real git repository on main holding the made-up files. */
+function pushRepo(t: { after(fn: () => void): void }) {
+  const dir = mkdtempSync(join(tmpdir(), "gate-push-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (args: string[], env: Record<string, string> = {}): string => execFileSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, ...who, ...env }, stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const write = (p: string, text: string): void => {
+    mkdirSync(dirname(join(dir, p)), { recursive: true });
+    writeFileSync(join(dir, p), text);
+  };
+  const commit = (env: Record<string, string> = {}): string => {
+    git(["add", "-A"]);
+    git(["commit", "-qm", "c", "--allow-empty"], env);
+    return git(["rev-parse", "HEAD"]);
+  };
+  git(["init", "-q", "-b", "main"]);
+  for (const [p, text] of Object.entries(repo())) write(p, text);
+  const start = commit();
+  /** The record a pull request would carry for the change now in the working tree against `from`. */
+  const addRecord = (name: string, from: string, over: Record<string, unknown> = {}): void => {
+    const real = realCtx(dir, {}, { base: from, today: "2026-12-24" });
+    const reg = loadRegisters(real, [])!;
+    const text = record(repo(), changedGuard, { class: classifyChange(reg.crit, real.changed).cls, critical_files_sha256: criticalHash(real, reg.crit), ...over });
+    write(`docs/safety/reviews/${name}.json`, text);
+  };
+  /** A branch that sets the guard file, merged into main with a merge commit. */
+  const pr = (name: string, line: string, o: { record?: boolean; over?: Record<string, unknown>; mergeEnv?: Record<string, string>; atMerge?: () => void } = {}): void => {
+    const from = git(["rev-parse", "HEAD"]);
+    git(["checkout", "-qb", name]);
+    write(GUARD, `export const open = true;\n${line}\n`);
+    if (o.record !== false) addRecord(name, from, o.over);
+    commit();
+    git(["checkout", "-q", "main"]);
+    git(["merge", "-q", "--no-ff", "--no-commit", name]);
+    o.atMerge?.();
+    commit(o.mergeEnv);
+  };
+  const judged = (before: string, env: Record<string, string> = {}): string[] =>
+    check(checkCriticalChange, realCtx(dir, { GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main", SAFETY_BASE: before, ...env }, { today: "2026-12-24" }));
+  return { dir, git, write, commit, start, addRecord, pr, judged };
+}
+
+test("[SR-070] a push to main passes when each merged pull request in it has its own record, and only for a push to main", (t) => {
+  const r = pushRepo(t);
+  r.pr("one", "export const closed = 2;");
+  assert.deepEqual(r.judged(r.start), []);
+  r.pr("two", "export const closed = 3;");
+  assert.deepEqual(r.judged(r.start), [], "two pull requests in one push, on the same file");
+  assert.match(r.judged(r.start, { GITHUB_REF: "refs/heads/other" }).join(), /no review record/);
+  assert.match(r.judged(r.start, { GITHUB_EVENT_NAME: "pull_request" }).join(), /no review record/);
+});
+
+test("[SR-070] a push to main with a guard change and no record of its own fails, direct or merged", (t) => {
+  const r = pushRepo(t);
+  r.pr("one", "export const closed = 2;");
+  r.write(GUARD, "export const open = true;\nexport const closed = 9;\n");
+  r.commit();
+  assert.match(r.judged(r.start).join(), /^commit \w{7}: .*no review record/);
+});
+
+test("[SR-070] in a push of several pull requests one without a record fails the push", (t) => {
+  const r = pushRepo(t);
+  r.pr("one", "export const closed = 2;", { record: false });
+  r.pr("two", "export const closed = 3;");
+  const m = r.judged(r.start);
+  assert.equal(m.length, 1);
+  assert.match(m[0]!, /no review record/);
+});
+
+test("[SR-070] a record for other content, or edited into the merge commit's change, does not cover the push", (t) => {
+  const r = pushRepo(t);
+  r.pr("one", "export const closed = 2;", { over: { critical_files_sha256: sha256("something else") } });
+  assert.match(r.judged(r.start).join(), /does not match the files/);
+  const s = pushRepo(t);
+  s.pr("one", "export const closed = 2;", { atMerge: () => s.write(GUARD, "export const open = true;\nexport const closed = 66;\n") });
+  assert.match(s.judged(s.start).join(), /differs from the automatic merge/);
+});
+
+test("[SR-070] an old review cannot be used again: not left in place, not touched, not copied", (t) => {
+  const r = pushRepo(t);
+  r.pr("one", "export const closed = 2;");
+  r.write(GUARD, "export const open = true;\nexport const closed = 1;\n");
+  const before = r.commit();
+  const old = readFileSync(join(r.dir, "docs/safety/reviews/one.json"), "utf8");
+  const again = (path?: string, text = old): string => {
+    r.git(["reset", "-q", "--hard", before]);
+    r.write(GUARD, "export const open = true;\nexport const closed = 2;\n");
+    if (path) r.write(path, text);
+    r.commit();
+    return r.judged(before).join();
+  };
+  assert.match(again(), /no review record/);
+  assert.match(again("docs/safety/reviews/one.json", `${old}\n`), /cannot be used again/);
+  assert.match(again("docs/safety/reviews/copy.json"), /cannot be used again/);
+});
+
+test("[SR-070] on a push the reviewer must still be registered, not a committer of the merge, and loosenings named", (t) => {
+  const r = pushRepo(t);
+  r.pr("one", "export const closed = 2;", { mergeEnv: { GIT_COMMITTER_NAME: "Reviewer Two" } });
+  assert.match(r.judged(r.start).join(), /authored a commit|also authored or committed/);
+  const s = pushRepo(t);
+  s.pr("one", "export const closed = 2;", { over: { reviewer: "Nobody Known" } });
+  assert.match(s.judged(s.start).join(), /is not in docs\/safety\/reviewers\.json/);
+  const u = pushRepo(t);
+  u.pr("one", "export const closed = 2;", { atMerge: () => u.write("package.json", json({ scripts: { test: "true" } })) });
+  assert.match(u.judged(u.start).join(), /package-json-changed/);
+});
+
+test("[SR-070] a push whose first-parent line does not lead back to the old main, or a dirty tree, is not split into commits", (t) => {
+  const r = pushRepo(t);
+  r.git(["checkout", "-qb", "side"]);
+  r.git(["checkout", "-q", "main"]);
+  r.write("notes.txt", "x");
+  const before = r.commit();
+  r.git(["checkout", "-q", "side"]);
+  r.write(GUARD, "export const open = true;\nexport const closed = 2;\n");
+  r.addRecord("side", r.start);
+  r.commit();
+  r.git(["merge", "-q", "--no-ff", "main", "-m", "m"]);
+  r.git(["branch", "-qf", "main", "HEAD"]);
+  r.git(["checkout", "-q", "main"]);
+  assert.match(r.judged(before).join(), /no review record/);
+  const s = pushRepo(t);
+  s.pr("one", "export const closed = 2;");
+  s.write("untracked.txt", "x");
+  assert.match(s.judged(s.start).join(), /no review record/);
+});
+
+test("[SR-070] a merge that was edited by hand to undo what main had gained does not pass on the branch's own review", (t) => {
+  const r = pushRepo(t);
+  r.git(["checkout", "-qb", "late"]);
+  r.write(GUARD, "export const open = true;\nexport const closed = 3;\n");
+  r.addRecord("late", r.start);
+  r.commit();
+  r.git(["checkout", "-q", "main"]);
+  r.pr("one", "export const closed = 2;");
+  const before = r.git(["rev-parse", "HEAD"]);
+  r.git(["merge", "-q", "--no-ff", "--no-commit", "-X", "theirs", "late"]);
+  r.commit();
+  assert.match(r.judged(before).join(), /differs from the automatic merge/);
+});
+
+test("[SR-070] a merge of more than two parents is not accepted for a guard change", (t) => {
+  const r = pushRepo(t);
+  r.git(["checkout", "-qb", "extra"]);
+  r.write("notes.txt", "x");
+  r.commit();
+  r.git(["checkout", "-qb", "work", r.start]);
+  r.write(GUARD, "export const open = true;\nexport const closed = 2;\n");
+  r.addRecord("work", r.start);
+  r.commit();
+  r.git(["checkout", "-q", "main"]);
+  r.write("other.txt", "y");
+  const before = r.commit();
+  r.git(["merge", "-q", "--no-ff", "work", "extra", "-m", "m"]);
+  assert.match(r.judged(before).join(), /more than two parents/);
+});
+
+test("[SR-070] an old review cannot be brought back after it was deleted or overwritten", (t) => {
+  for (const gone of ["deleted", "overwritten"]) {
+    const r = pushRepo(t);
+    r.pr("one", "export const closed = 2;");
+    const path = "docs/safety/reviews/one.json";
+    const old = readFileSync(join(r.dir, path), "utf8");
+    if (gone === "deleted") rmSync(join(r.dir, path));
+    else r.write(path, "{}\n");
+    r.commit();
+    r.write(GUARD, "export const open = true;\nexport const closed = 1;\n");
+    const before = r.commit();
+    r.write(GUARD, "export const open = true;\nexport const closed = 2;\n");
+    r.write(path, old);
+    r.commit();
+    assert.match(r.judged(before).join(), /cannot be used again/, gone);
+  }
 });
