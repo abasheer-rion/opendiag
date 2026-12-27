@@ -671,7 +671,7 @@ export function checkReviewer(ctx: Ctx, builder: string, reviewer: string, bad: 
 function badValue(v: string): string | undefined {
   if (v.startsWith('"')) return /^"(?:[^"\\]|\\["\\ntr/])*"(?: +#.*)?$/.test(v) ? undefined : "the double-quoted value is not closed, has text after it or has an unusual escape";
   if (v.startsWith("'")) return /^'(?:[^']|'')*'(?: +#.*)?$/.test(v) ? undefined : "the single-quoted value is not closed or has text after it";
-  if (v.startsWith("[")) return /^\[ *(?:[\w./-]+(?: *, *[\w./-]+)*)? *\](?: +#.*)?$/.test(v) ? undefined : "only a one-line list of plain words may be written in [ ]";
+  if (v.startsWith("[")) return /^\[ *(?:\w[\w./-]*(?: *, *\w[\w./-]*)*)? *\](?: +#.*)?$/.test(v) ? undefined : "only a one-line list of plain words may be written in [ ]";
   const plain = v.replace(/(?:^| +)#.*$/, "");
   if (/^(?:[`@&*!%,[\]{}|>]|[-?:](?: |$))/.test(plain)) return "the value starts with a character YAML reserves. Put it in quotes";
   if (/:(?: |$)/.test(plain)) return 'the value holds ": ", which YAML reads as a second key. Put the whole value in quotes';
@@ -687,16 +687,21 @@ export function yamlProblems(text: string): { line: number; message: string }[] 
   const out: { line: number; message: string }[] = [];
   const levels: { at: number; list: boolean; keys: Set<string> }[] = [];
   let opens = true; // the line before may have something nested under it
-  let block: { parent: number; at?: number } | undefined;
-  const lines = text.split(/\r?\n/);
+  let block: { parent: number; at?: number; blank: number } | undefined;
+  const lines = text.split(/\r\n|\r|\n/); // a lone carriage return ends a line in YAML too
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n] as string;
     const bad = (message: string): void => void out.push({ line: n + 1, message });
     const indent = line.length - line.replace(/^ +/, "").length;
     let rest = line.slice(indent);
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\ufffe\uffff]/.test(line)) bad("a control character or an unusual line break");
     if (block) {
-      if (rest === "") continue;
+      if (rest === "") {
+        if (block.at === undefined) block.blank = Math.max(block.blank, indent);
+        continue;
+      }
       if (indent > block.parent) {
+        if (block.at === undefined && indent < block.blank) bad("a blank line at the top of a | or > block is indented more than its first line");
         block.at ??= indent;
         if (indent < block.at) bad("this line of a | or > block is indented less than the block's first line");
         continue;
@@ -704,8 +709,8 @@ export function yamlProblems(text: string): { line: number; message: string }[] 
       block = undefined;
     }
     if (rest === "" || rest.startsWith("#")) continue;
-    if (rest.startsWith("\t")) {
-      bad("a tab in the indentation");
+    if (rest.includes("\t")) {
+      bad("a tab outside a comment or a | or > block");
       continue;
     }
     /** Moves to the map or list that starts at this column. */
@@ -720,7 +725,7 @@ export function yamlProblems(text: string): { line: number; message: string }[] 
         if (here?.at !== at) bad("the indentation matches no line above");
         else if (here.list !== list) bad("list items and keys are mixed at one indentation");
       }
-      return (levels.at(-1) as { keys: Set<string> }).keys;
+      return levels.at(-1)?.keys ?? new Set(); // nothing left when a line is indented less than the first one
     };
     let at = indent;
     const item = /^-(?: |$)/.test(rest);
@@ -749,7 +754,7 @@ export function yamlProblems(text: string): { line: number; message: string }[] 
       continue;
     }
     opens = entry !== null && (value === "" || value.startsWith("#"));
-    if (/^[|>][+-]?(?: +#.*)?$/.test(value)) block = { parent: at };
+    if (/^[|>][+-]?(?: +#.*)?$/.test(value)) block = { parent: at, blank: 0 };
     else if (value !== "") {
       const why = badValue(value);
       if (why) bad(why);

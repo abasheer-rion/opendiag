@@ -40,8 +40,16 @@ test("[SR-099] anything the check cannot read one way only is refused", () => {
     "tab": "      - name: a\n\trun: b",
     "stray indentation": "      - name: a\n       run: b",
     "short block line": "      - run: |\n            a\n          b",
+    "tab after a colon": "      - name: a:\tb",
+    "tab after a dash": "      - name: -\tx",
+    "lone carriage return": "      - name: a\r          b: c",
+    "control character in a comment": "      # c\u0000",
+    "over-indented blank line opening a block": "      - run: |\n            \n          b",
+    "dash in a list": "      - needs: [-]",
+    "indented less than the first line": "      - run: a\n - b",
   };
   for (const [what, step] of Object.entries(bad)) assert.notDeepEqual(yamlProblems(wrap(step)), [], what);
+  assert.notDeepEqual(yamlProblems("  on:\n    push:\njobs:\n  a: b"), [], "outdented past the first line: a finding, not a crash");
 });
 
 test("[SR-099] what the workflows are written in is accepted", () => {
