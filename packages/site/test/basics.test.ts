@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const HOST = "https://opendiag.endyland.com";
-const PAGES = ["", "coder/", "blog/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "ui/"];
+const PAGES = ["", "coder/", "blog/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "roadmap/", "why/", "ui/"];
 
 test("basics: security.txt has a private contact and has not run out", () => {
   const t = read("public/.well-known/security.txt");

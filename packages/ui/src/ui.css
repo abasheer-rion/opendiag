@@ -335,8 +335,8 @@ button { font: inherit; color: inherit; }
 .ui-site-head .ui-org-button { width: auto; gap: 10px; padding: 6px 10px 6px 8px; border-radius: var(--radius-md); }
 .ui-site-head .ui-org-name { font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: .16em; text-transform: uppercase; }
 .ui-site-links { display: flex; gap: var(--space-1); }
-.ui-site-links a, .ui-site-drawer a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: var(--radius-md); color: var(--text-2); font-size: var(--fs-nav); font-weight: var(--fw-button); }
-.ui-site-links a:hover, .ui-site-drawer a:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+.ui-site-links a, .ui-site-drawer a:where(:not(.ui-btn)) { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: var(--radius-md); color: var(--text-2); font-size: var(--fs-nav); font-weight: var(--fw-button); }
+.ui-site-links a:hover, .ui-site-drawer a:where(:not(.ui-btn)):hover { background: var(--hover); color: var(--text); text-decoration: none; }
 /* Measured against the reference header at 1280 and 390: links and actions 34px tall, 14px sides, 9px corners, weight 500. */
 .ui-site-head .ui-org-button { height: 34px; padding-block: 0; border-radius: 9px; }
 .ui-site-links a, .ui-site-drawer a, .ui-site-actions .ui-btn { border-radius: 9px; font-weight: 500; }
@@ -463,7 +463,7 @@ button { font: inherit; color: inherit; }
   .ui-site-links, .ui-site-gap, .ui-site-actions .ui-btn-quiet { display: none; }
   .ui-site-menu { display: inline-grid; width: 44px; height: 44px; }
   .ui-site-drawer { --ui-origin: top right; display: flex; position: fixed; z-index: 49; left: var(--space-4); right: var(--space-4); top: var(--site-head-h); flex-direction: column; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--border-2); border-radius: var(--radius-xl); background: var(--surface-solid); box-shadow: var(--shadow-3); }
-  .ui-site-drawer a { min-height: 44px; font-size: var(--fs-md); }
+  .ui-site-drawer a:where(:not(.ui-btn)) { min-height: 44px; font-size: var(--fs-md); }
   .ui-site-drawer-actions { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-1) var(--space-1); border-top: 1px solid var(--border); }
   .ui-site-drawer-actions .ui-btn { width: 100%; }
   .ui-hero { padding-top: var(--space-10); }

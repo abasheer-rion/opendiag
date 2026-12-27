@@ -10,6 +10,14 @@ authors = ["ayan"]
 tags = ["open-source"]
 related = ["what-works-today"]
 
+[hero]
+src = "/art/open-source.jpg"
+alt = "Drawing of a car between code brackets, under an open padlock."
+caption = "Open code that anyone can read."
+credit = "Drawing: OpenDiag, made for this site."
+width = 1280
+height = 720
+
 [[sources]]
 id = "licence"
 title = "OpenDiag licence (Apache-2.0)"

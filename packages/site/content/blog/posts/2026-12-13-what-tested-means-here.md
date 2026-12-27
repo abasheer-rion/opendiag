@@ -10,6 +10,14 @@ authors = ["ayan"]
 tags = ["testing"]
 related = ["what-works-today"]
 
+[hero]
+src = "/art/tested-columns.jpg"
+alt = "Drawing of four columns: the first two are ticked, the last two are still empty."
+caption = "Code tests and simulator ticked, real adapter and real car not yet."
+credit = "Drawing: OpenDiag, made for this site."
+width = 1280
+height = 720
+
 [[sources]]
 id = "tested"
 title = "What was really tested"

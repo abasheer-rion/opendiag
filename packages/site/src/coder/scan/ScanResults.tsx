@@ -1,19 +1,22 @@
 // One scan, shown in full. Every value is what the car sent; what it did not send says so.
 import { useState } from "react";
 import { Badge, Button, Panel, toast, Bubble } from "@opendiag/ui";
+import { modules } from "virtual:opendiag-data";
 import { MAX_REPORT_NOTES, carReportFileName } from "../../../../core/src/car-report.ts";
 import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
+import type { ModuleRow } from "../../../../core/src/vehicles.ts";
 import type { FaultRecords, ModuleFault, ModuleRead, ScanRecord } from "../car/scan.ts";
 import { download } from "../../lib/download.ts";
 import { usePrefs } from "../settings/prefs.ts";
 import { canReport, carReportPage } from "../report/car-report.ts";
 import {
-  count, engineText, exactCode, faultText, makerLine, meaning, moduleCodes, moduleText, MODULES_NOTE, noLine, NOT_REPORTED,
-  odometerText, OUTCOME, readingText, scanDate, scanText, type CodeText,
+  codesFirst, count, engineText, exactCode, faultText, lampText, makerLine, meaning, moduleCodes, moduleJob, moduleLine, moduleShort, moduleText,
+  MODULES_NOTE, noLine, NOT_REPORTED, odometerText, OUTCOME, readingText, scanDate, scanText, type CodeText,
 } from "./results.ts";
 import { useCodeText } from "./useCarState.ts";
 
 const hexByte = (n: number) => n.toString(16).toUpperCase().padStart(2, "0");
+export const moduleRows = modules as unknown as readonly ModuleRow[];
 
 export function copy(text: string) {
   if (!navigator.clipboard) return toast("This browser cannot copy. Use the download.");
@@ -117,7 +120,6 @@ function Engine({ record, table }: { record: ScanRecord; table: CodeText }) {
           {!ready && <p className="ui-label">{NOT_REPORTED}</p>}
           {ready && (
             <dl className="coder-kv">
-              <div><dt>Warning lamp</dt><dd>{ready.lampOn ? "On" : "Off"}</dd></div>
               {ready.monitors.filter((m) => m.available).map((m, i) => <div key={i}><dt>{m.name}</dt><dd>{m.complete ? "Finished" : "Not finished"}</dd></div>)}
             </dl>
           )}
@@ -133,11 +135,12 @@ function Engine({ record, table }: { record: ScanRecord; table: CodeText }) {
 }
 
 function Module({ m, table, vin }: { m: ModuleRead; table: CodeText; vin: string | null }) {
+  const job = moduleJob(m, moduleRows);
   return (
     <details className="coder-module">
       <summary>
         <Bubble icon="chip" size="sm" />
-        <span className="coder-module-name">{m.label.replace(" [safety-critical]", "").replace(/ \(0x[0-9A-F]+(, low confidence)?\)/, "")}<small>Address {hexByte(m.address)} · {m.identification.find((i) => i.text)?.text ?? "No identification"}</small></span>
+        <span className="coder-module-name">{job ?? moduleShort(m)}<small>{moduleLine(m, job)}</small></span>
         <span className="coder-module-count">{m.faults ? `${m.faults.length} ${m.faults.length === 1 ? "code" : "codes"}` : NOT_REPORTED}</span>
       </summary>
       <div className="coder-module-body">
@@ -148,7 +151,7 @@ function Module({ m, table, vin }: { m: ModuleRead; table: CodeText; vin: string
         <Faults list={m.faults} table={table} vin={vin} />
         {m.notRun.length > 0 && <p className="ui-label">Checks not yet run, not counted as faults: <code>{m.notRun.map(exactCode).join(", ")}</code></p>}
         {m.errors.map((e, i) => <p key={i} className="ui-label">{e}</p>)}
-        <div className="coder-links"><Button size="sm" onClick={() => copy(moduleText(m, table, vin))}>Copy this computer</Button></div>
+        <div className="coder-links"><Button size="sm" onClick={() => copy(moduleText(m, table, vin, moduleRows))}>Copy this computer</Button></div>
       </div>
     </details>
   );
@@ -169,6 +172,7 @@ export function ScanResults({ record }: { record: ScanRecord }) {
         <dl className="coder-kv">
           <div><dt>VIN</dt><dd>{record.vin ?? NOT_REPORTED}</dd></div>
           <div><dt>Odometer</dt><dd>{odometerText(record, units)}</dd></div>
+          <div><dt>Engine warning light</dt><dd>{lampText(record)}</dd></div>
           <div><dt>Result</dt><dd>{OUTCOME[record.outcome]}</dd></div>
           <div><dt>Engine codes (stored, pending, permanent)</dt><dd>{count(record.engine.stored)}, {count(record.engine.pending)}, {count(record.engine.permanent)}</dd></div>
           <div><dt>Other computers found</dt><dd>{record.modules.list.length}</dd></div>
@@ -177,8 +181,8 @@ export function ScanResults({ record }: { record: ScanRecord }) {
         <p className="ui-label">{MODULES_NOTE[record.modules.status]} Computer names come from public lists and are not verified on a car.</p>
         {record.errors.map((e, i) => <p key={i} className="ui-label">{e}</p>)}
         <div className="coder-links">
-          <Button size="sm" onClick={() => copy(scanText(record, table, units))}>Copy all</Button>
-          <Button size="sm" icon="download" onClick={() => download(`${name}.txt`, scanText(record, table, units), "text/plain")}>Text</Button>
+          <Button size="sm" onClick={() => copy(scanText(record, table, units, moduleRows))}>Copy all</Button>
+          <Button size="sm" icon="download" onClick={() => download(`${name}.txt`, scanText(record, table, units, moduleRows), "text/plain")}>Text</Button>
           <Button size="sm" icon="download" onClick={() => download(`${name}.json`, JSON.stringify(record, null, 2), "application/json")}>Data (JSON)</Button>
         </div>
       </Panel>
@@ -198,7 +202,7 @@ export function ScanResults({ record }: { record: ScanRecord }) {
       )}
       <div className="coder-list">
         <Engine record={record} table={table} />
-        {record.modules.list.map((m) => <Module key={m.address} m={m} table={table} vin={record.vin} />)}
+        {codesFirst(record.modules.list).map((m) => <Module key={m.address} m={m} table={table} vin={record.vin} />)}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 /* Reading pages: blog posts, legal pages, the download page and the guides share one feel.
    Measures follow what was read on a live news-style site: a 720px column, 18px text on a 1.7 line, quiet breadcrumbs,
-   26px section headings, underlined links, readable code and tables, a footer in the header's type.
+   26px section headings, underlined links, readable code and tables.
    Tokens only. Links get a quiet underline; only transform and opacity ever move. */
 
 .crumbs { margin: 0 0 var(--space-5); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
@@ -32,8 +32,3 @@
 :is(.nr-body, .legal) tbody tr:last-child :is(td, th) { border-bottom: 0; }
 :is(.nr-body, .legal) .nr-table { margin: var(--space-5) 0; overflow-x: auto; overscroll-behavior-x: none; border: 1px solid var(--border); border-radius: var(--radius-lg); }
 @media (max-width: 760px) { :is(.nr-body, .legal) { font-size: var(--fs-md); } :is(.nr-body, .legal) h2 { font-size: var(--fs-xl); line-height: var(--lh-xl); } }
-
-/* The footer reads like the header: same column, same link type, a hairline above. */
-.ui-site-foot { max-width: 1120px; }
-.foot-links a { justify-content: flex-start; min-width: 0; color: var(--text-2); font-size: var(--fs-nav); font-weight: var(--fw-button); text-decoration: none; }
-.foot-links a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

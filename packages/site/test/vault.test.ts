@@ -88,8 +88,8 @@ test("log: CSV cells cannot start a formula", () => {
 
 test("service: countdown, overdue and the reviewed line", () => {
   const car = stockValues();
-  assert.deepEqual(serviceState(oil, car, TODAY), { kmLeft: 1800, due: "2027-02-10", daysLeft: 60, level: "soon", text: "Due soon: 1,800 km left · by 10 Feb 2027" });
-  assert.equal(serviceState(oil, car, dayNumber("2027-03-01")).level, "overdue");
+  assert.deepEqual(serviceState(oil, car, TODAY), { kmLeft: 1800, due: "2027-08-10", daysLeft: 241, level: "soon", text: "Due soon: 1,800 km left · by 10 Aug 2027" });
+  assert.equal(serviceState(oil, car, dayNumber("2027-09-01")).level, "overdue");
   const lines = changeLines(car, resetChanges(oil.id, TODAY), TODAY);
   assert.equal(lines.length, 1);
   assert.equal(lines[0]!.name, "Engine oil");

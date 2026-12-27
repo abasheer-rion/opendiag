@@ -1,5 +1,5 @@
 import { Button, Select, Tile } from "@opendiag/ui";
-import { exactCode, NOT_REPORTED, odometerText } from "../scan/results.ts";
+import { NOT_REPORTED, odometerText } from "../scan/results.ts";
 import { QuickActions } from "./QuickActions.tsx";
 import { chassis } from "virtual:opendiag-data";
 import { CarPhoto } from "./CarPhoto.tsx";
@@ -9,9 +9,20 @@ import { Recalls } from "./Recalls.tsx";
 import { FUELS, TUNES, type Garage } from "./garage.ts";
 import { noteRows, usePrefs } from "../settings/prefs.ts";
 import { carName } from "./vin.ts";
+import { FaultTile, ServiceTile } from "./ListTiles.tsx";
+import { ownService, scanFaults } from "./glance.ts";
+import { useCodeText } from "../scan/useCarState.ts";
+import { useRecords } from "../records/useRecords.ts";
+import { readEntry } from "../service/log.ts";
 
-export function Overview({ garage, last, link, onPick, onRemove }: { garage: Garage; last: ScanRecord | undefined; link: "disconnected" | "connecting" | "connected"; onPick: (id: string) => void; onRemove: () => void }) {
+/** The code descriptions are large, so this is drawn, and they load, only when a scan read some codes. */
+function ScanFaultTile({ scan, label }: { scan: ScanRecord; label: string }) {
+  return <FaultTile faults={scanFaults(scan, useCodeText())} label={label} href="#engine" />;
+}
+
+export function Overview({ garage, last, scans, link, onPick, onRemove }: { garage: Garage; last: ScanRecord | undefined; scans: readonly ScanRecord[]; link: "disconnected" | "connecting" | "connected"; onPick: (id: string) => void; onRemove: () => void }) {
   const prefs = usePrefs();
+  const log = useRecords("log", readEntry);
   const v = garage.cars.find((c) => c.id === garage.current);
   const linked = link === "connected";
   const linkWord = <span className={`coder-link ${linked ? "on" : "off"}`}>{linked ? "Connected" : "Not connected"}</span>;
@@ -42,8 +53,10 @@ export function Overview({ garage, last, link, onPick, onRemove }: { garage: Gar
   const models = chassis.find((c) => c.code === v.code)?.models ?? [];
   const label = (list: readonly (readonly [string, string])[], id: string) => list.find(([k]) => k === id)![1];
   const stored = last?.engine.stored;
-  const fault = !last ? "No scan yet" : !stored ? NOT_REPORTED : stored.length ? exactCode(stored[0]!) : "None stored";
+  const fault = !last ? "No scan yet" : !stored ? NOT_REPORTED : "None stored";
   const sim = last?.simulated ? " · simulated" : "";
+  const hasFaults = scanFaults(last, {}).length > 0;
+  const service = ownService(v, garage.cars.length, log.items, scans);
   const notes = noteRows(prefs.cars[v.id]);
   const noteIcons = ["sliders", "chip"];
 
@@ -64,8 +77,8 @@ export function Overview({ garage, last, link, onPick, onRemove }: { garage: Gar
             {garage.cars.length > 1 && <Select label="Car" value={v.id} onChange={onPick} options={garage.cars.map((c) => [c.id, `${carName(c)} (${c.code})`] as const)} />}
           </div>
         </section>
-        <Tile wide icon="engine" label="Last fault" href={last ? "#engine" : "#scan"} warn={!!stored?.length}>{fault}{stored?.length ? sim : ""}</Tile>
-        <Tile wide icon="calendar" label="Service" href="#service">Service log</Tile>
+        {hasFaults ? <ScanFaultTile scan={last!} label={`Last faults${sim}`} /> : <Tile wide icon="engine" label="Last fault" href={last ? "#engine" : "#scan"}>{fault}</Tile>}
+        <ServiceTile rows={service} label={service.some((r) => r.level) ? "Service · usual intervals" : "Service"} />
         <Tile icon="battery" label="12 V battery" href="#battery">Not read</Tile>
         <Tile icon="road" label="Mileage" href="#scan">{last ? `${odometerText(last, prefs.units)}${sim}` : "Not read"}</Tile>
         <Tile icon="fuel" label="Fuel">{label(FUELS, v.fuel)}</Tile>
