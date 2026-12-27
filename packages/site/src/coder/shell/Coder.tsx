@@ -214,7 +214,7 @@ export function Coder() {
 
         {!searching && group === "scan" && <ScanPage source={realCar} code={current?.code} open={route.part} />}
         {!searching && group === "sensors" && <Sensors source={realCar} />}
-        {overview && <Overview last={last} link={car.link.status} garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
+        {overview && <Overview last={last} scans={car.scans} link={car.link.status} garage={garage} onPick={(id) => keepGarage({ ...garage, current: id })} onRemove={() => void removeCar()} />}
         {!searching && group === "logs" && needCar}
         {!searching && group === "report" && (current ? <ReportPage report={buildReport(current, undefined, prefs.cars[current.id])} /> : <Panel><a href={ADD_HASH}>Add your car</a> to make a report.</Panel>)}
         {!searching && group === "battery" ? <Battery key={garage.current} car={garage.current} /> : reading && (last && SCAN_PAGES.includes(group) ? <ScanFaults group={group} record={last} /> : needCar)}
