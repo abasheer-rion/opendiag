@@ -1576,6 +1576,7 @@
     "residual_risk": "Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.",
     "status": "mitigated-unproven",
     "open_gaps": "Shadow only. Needs the independent review record before merge. See docs/design/rust-core-vault.md."
-  }
+  },
+  {"id": "H-230", "title": "A fault code with no description is shown with an area it does not belong to", "severity": "S3", "description": "The owner is told a code is about one system when it is about another, and looks for the fault in the wrong place.", "causes": ["the P0 grouping by third character applied to P2 codes", "a maker's own code explained from its shape"], "controls": ["SR-330"], "residual_risk": "Areas for P0 and network codes are the public grouping and are not checked code by code. Description lines are unreviewed. No car has run this.", "status": "mitigated-tested", "open_gaps": "The website keeps its own copy of the grouping; its P2 case is held by its own test."}
  ]
 }

@@ -188,6 +188,14 @@
     "independent-review-agent-windows-build",
     "independent review agent windows build"
    ]
+  },
+  {
+   "id": "independent-review-agent-p2-wording",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-p2-wording",
+    "independent review agent p2 wording"
+   ]
   }
  ]
 }
