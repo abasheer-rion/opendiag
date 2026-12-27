@@ -5,7 +5,8 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-14",
  "verdict": "approve",
- "critical_files_sha256": "183c095c8e08b249872a158728864e5365aab6ac6ec1e391553d994180b9f57b",
+ "critical_files_sha256": "9d8a1d833fb8bda02502895622cc6ec8a6080edbe441458fd0bcb514647bee2f",
+ "hash_refresh": "Hash refreshed 2026-12-26 after merging origin/main (pull request 102, the CI file fix) into this branch. The only conflict was the mutant list, resolved by keeping both entries (M-214 from main, M-300 from this branch). No framing code or guard rule was changed by the merge. This covers the merge only, not a new review.",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
