@@ -46,7 +46,7 @@
   "AC-20": "n/a: no window, preload or IPC channel",
   "AC-21": "n/a: no listener or network code",
   "AC-22": "n/a: no secret is read or written",
-  "AC-23": "n/a: no data pack",
+  "AC-23": "n/a: no data pack is added, changed or read",
   "AC-24": "attacked: diff against main only adds a code owner line, paths, one hazard, two requirements, CI checks and one reviewer; the raised lockfile floor is stricter.",
   "AC-25": "attacked: the new latch test failed before the fix; found R-2 and R-3 (corpus blind to the step limit and to rare paths, 13 hand mutants of TypeScript survived); now 2 survive, both unable to change behaviour.",
   "AC-26": "attacked: no local or remote branch seen reuses H-210, SR-310 or SR-311; register and reviewer lines may still conflict textually when parallel branches merge.",
