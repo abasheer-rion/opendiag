@@ -172,6 +172,14 @@
     "independent-review-agent-rust-job",
     "independent review agent rust job"
    ]
+  },
+  {
+   "id": "independent-review-agent-windows-build",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-windows-build",
+    "independent review agent windows build"
+   ]
   }
  ]
 }
