@@ -15,9 +15,9 @@ Sans-IO: the host calls `submit` or `tick`, gets a `Step` (sleep, read battery, 
 | Check | Result |
 |---|---|
 | Property tests | 200,000 cases each: unarmed never writes, expiry disarms, one lock holder |
-| cargo-fuzz | 859,559 runs, no crash |
+| cargo-fuzz | 859,559 runs (builder), 650,796 with a new seed (review), no crash |
 | Kani | 5 of 5 proofs, on the decision pieces only, not the whole state machines |
-| cargo-mutants (`proofs.rs` excluded) | 759: 708 caught, 40 unbuildable, 8 timed out, 3 missed. The 3 change `<` to `<=` where the two cannot differ |
+| cargo-mutants (`proofs.rs` excluded), after review | 776: 722 caught, 40 unbuildable, 11 timed out, 3 missed. The 3 change `<` to `<=` where the two cannot differ. Run it without `CARGO_TARGET_DIR`: a shared target folder gives false results |
 
 ## Known differences and gaps
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CarLock, LockBusy, MemoryLeaseStorage } from "../src/pro/lock.ts";
 import { COMMITTED, record } from "./rs-link-record.ts";
 
 // Shadow guards for the Rust link gate and lease lock (packages/core-rs/link). No Rust toolchain needed: the TypeScript is run again and
@@ -40,4 +41,15 @@ test("[SR-301] the Rust link has one place that asks the host to send a job's fr
     }
     for (const f of files.filter((f) => /\.tsx?$/.test(f))) assert.doesNotMatch(read(join("packages", pkg, "src", f)), /core-rs\/link|(from |require\()["']opendiag[-_]link/, `${pkg}/src/${f} uses the shadow crate`);
   }
+});
+
+test("[SR-300] a lease nested past what the Rust parser reads keeps its live holder, in the TypeScript and in the Rust", () => {
+  const storage = new MemoryLeaseStorage(() => 0);
+  const lease = `{"schema":1,"car":"WBA","session":"foreign-session","pid":99,"started":1,"adapter":"cable","beat":1,"expires":2,"x":${"[".repeat(600)}${"]".repeat(600)}}`;
+  storage.create("lock-WBA.lease", lease);
+  const lock = new CarLock({ storage, car: "WBA", adapter: "cable", pid: 11, pidAlive: () => true, now: () => 1.7e12, session: "session-mine" });
+  assert.throws(() => lock.acquire(), LockBusy);
+  assert.equal(storage.read("lock-WBA.lease"), lease);
+  // No toolchain here: the Rust behaviour is run by link/tests/rules.rs; this holds its one condition in place.
+  assert.match(read("packages/core-rs/link/src/lock.rs"), /if age >= self\.ttl_ms && !too_deep\(text\) \{/);
 });
