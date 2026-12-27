@@ -5,7 +5,7 @@
  "builder": "Ayan Basheer",
  "reviewer": "independent-review-agent-platforms",
  "verdict": "approve",
- "critical_files_sha256": "f501758cd9a62a4c958b03092ca1efcce41e49a1ea332cd2c8902326749f41f6",
+ "critical_files_sha256": "d358437b1cd998cab733f094e64239bcbdc47a5e90b57026977e76405b65e4e4",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
@@ -47,7 +47,7 @@
   "AC-22": "attacked: read the workflow: permissions contents read, no secrets referenced; build-info.json and UNSIGNED-BUILD.txt hold version, platform, hash and commit only.",
   "AC-23": "n/a: the diff changes only two packaging scripts, two docs, one workflow and one test; no link, frame, job, plan, lock or saved-copy code is touched.",
   "AC-24": "attacked: diffed the launch check: the Mac path, the fuse check, the 3-sample floor, the exit code and console error rules are unchanged; no limit, list or test is loosened. Moving the sample count after the listing makes it stricter.",
-  "AC-25": "attacked: the added test was run against the unfixed release steps and failed, then passed after the fix. The Windows socket listing has no unit test; see F-2.",
+  "AC-25": "attacked: both added tests were run against the unfixed files and failed, then passed after the fix. The Windows socket listing has no unit test; see F-2.",
   "AC-26": "attacked: compared with the open pull requests for a read-only Windows workflow and the download page: different workflow names and files; reviewers.json and docs/ops/pro-release.md may need a plain merge.",
   "AC-27": "attacked: no simulator code changed.",
   "AC-28": "attacked: the documented Intel launch check command failed as written (F-1), fixed. The docs say Windows counts as working only after the workflow launch check passes, and that signing and a real Intel Mac are unproven.",
@@ -77,6 +77,14 @@
    "severity": "S3",
    "status": "accepted",
    "note": "The Windows socket listing has no unit test and cannot run on a Mac. The Windows workflow's launch check is its only proof."
+  },
+  {
+   "id": "F-3",
+   "class": "AC-32",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "[SR-109] the window's build settings give real folder paths, not the path part of a URL",
+   "note": "The first Windows run could not build the window: the build settings used a URL's path. The reviewer wrote this fix and the F-1 fix, so those lines have had no second reader."
   }
  ]
 }

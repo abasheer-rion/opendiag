@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { SimTransport } from "../../core/src/index.ts";
 import { proCar } from "../../core/src/pro/index.ts";
 import { PRO_ALLOWED, PRO_CHANNELS, PRO_FORBIDDEN_WORDS } from "../src/pro/contract.ts";
@@ -456,6 +457,17 @@ test("[SR-109] the Intel launch check written in the release steps names the app
   // `pnpm --filter @opendiag/desktop` runs in packages/desktop, so a path from the repo root finds nothing there.
   const doc = readFileSync(join(here, "..", "..", "..", "docs", "ops", "pro-release.md"), "utf8");
   assert.equal(/pro:smoke -- --app "([^"]+)"/.exec(doc)?.[1], "release-pro/OpenDiag Pro-darwin-x64/OpenDiag Pro.app");
+});
+
+test("[SR-109] the window's build settings give real folder paths, not the path part of a URL", async () => {
+  // A URL's path keeps "%20" for a space (and "/D:/..." on Windows), so the build finds nothing. A folder with a space shows it.
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "opendiag vite ")));
+  dirs.push(dir);
+  const copy = join(dir, "vite.config.ts");
+  writeFileSync(copy, readFileSync(join(here, "..", "pro-ui", "vite.config.ts")));
+  const { default: config } = (await import(pathToFileURL(copy).href)) as { default: { root: string; resolve: { alias: { replacement: string }[] } } };
+  assert.equal(join(config.root, "."), dir);
+  for (const a of config.resolve.alias) assert.ok(!a.replacement.includes("%20") && !a.replacement.includes("\\"), a.replacement);
 });
 
 test("[SR-109] the owner-run signing scripts print no secret, need the Keychain items, make no key and sign every loose binary", () => {
