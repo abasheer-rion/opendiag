@@ -12,9 +12,9 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 84 hazards: 38 S1, 41 S2, 5 S3.
+- 85 hazards: 38 S1, 42 S2, 5 S3.
 - mitigated-tested: 29
-- mitigated-unproven: 46
+- mitigated-unproven: 47
 - open: 7
 - accepted: 2
 
@@ -113,6 +113,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-080 | S1 | mitigated-unproven | The second (Rust) implementation changes what reaches the car, or disagrees and nobody notices | SR-139, SR-140 |
 | H-200 | S2 | mitigated-unproven | The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted | SR-300, SR-301 |
 | H-210 | S2 | mitigated-unproven | The Rust copy of the job engine or assisted job answers differently from the TypeScript and is later trusted | SR-310, SR-311 |
+| H-220 | S2 | mitigated-unproven | The Rust copy of the backup vault or checksum answers differently from the TypeScript and is later trusted | SR-320, SR-321 |
 
 ## Entries
 
@@ -841,3 +842,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-310, SR-311 (see REQUIREMENTS.md).
 - Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
 - Open gap: Shadow only. Needs the independent review record before merge. See docs/ops/rust-tools.md.
+
+### H-220 The Rust copy of the backup vault or checksum answers differently from the TypeScript and is later trusted
+
+- Severity: S2. Status: mitigated-unproven.
+- What goes wrong: The shadow loads a damaged or changed backup as good, refuses a good one, or overwrites a saved file.
+- Cause paths: a rule ported wrongly; the TypeScript changed and the Rust did not; the shadow crate wired into the product before it is proven.
+- Controls: SR-320, SR-321 (see REQUIREMENTS.md).
+- Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
+- Open gap: Shadow only. Needs the independent review record before merge. See docs/design/rust-core-vault.md.
