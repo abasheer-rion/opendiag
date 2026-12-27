@@ -7,7 +7,7 @@ Owner direction (2026-12-06): Mac app first, then Windows, then a phone app (And
 | # | Platform | What it is | State |
 |---|---|---|---|
 | 1 | Mac | Electron wrapper over the plain React app, read-only | Built, unsigned. Screens being wired to the car. |
-| 2 | Windows | Same Electron app, built for Windows | Not started |
+| 2 | Windows | Same Electron app, built for Windows | CI build and start check added, not yet proven. No installer. |
 | 3 | Android | Same React app in Capacitor, native Bluetooth and Wi-Fi pieces | Not started |
 | 4 | iPhone | Same as Android, Bluetooth Low Energy adapters only | Not started, needs a fee decision |
 
@@ -17,6 +17,7 @@ Owner direction (2026-12-06): Mac app first, then Windows, then a phone app (And
 - ENET over Wi-Fi should work as is. Bluetooth depends on the native add-on building on Windows (untested).
 - Cannot be run on the owner's Macs. Needs a Windows machine or the CI runner; treat as untested until someone launches it.
 - Unsigned installers trigger SmartScreen warnings. Signing needs a paid certificate; later, not now.
+- So far: `.github/workflows/desktop-windows.yml` builds an unsigned app folder (not an installer) and runs `packages/desktop/scripts/app-smoke.ts`, which starts it and reads the demo car. It runs when `packages/desktop` changes or by hand, and is not a required check. Only a passing run on the Windows runner shows that it works.
 - Done when: CI builds an installer on a Windows runner and the app starts there with the simulator.
 
 ## Phone (Android first, iPhone after)

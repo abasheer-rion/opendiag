@@ -100,6 +100,6 @@ ditto -c -k --sequesterRsrc --keepParent "packages/desktop/release-pro/OpenDiag 
 node scripts/update-download-page.ts ~/opendiag-release/OpenDiag-Pro-0.1.0-beta.1-mac-arm64.zip   # rewrites packages/site/src/data/download.ts
 ```
 
-Upload that exact zip to a pre-release tagged `pro-v<version>` in `abasheer-rion/opendiag`, then publish the site. Rebuilding makes a new zip with a new hash (zip timestamps), so re-run the script after every rebuild and never upload a different zip than the one hashed. `node scripts/update-download-page.ts <zip> --check` says whether the page matches.
+Upload that exact zip to a pre-release tagged `pro-v<version>` in `abasheer-rion/opendiag`, then publish the site. Rebuilding makes a new zip with a new hash (zip timestamps), so re-run the script after every rebuild and never upload a different zip than the one hashed. Add the version to `packages/site/src/data/app-notes.ts` too (a test fails until you do). `node scripts/update-download-page.ts <zip> --check` says whether the page matches.
 
 What macOS does with it (the app is ad-hoc signed: `spctl --assess` says `rejected`, with or without the download mark): a file downloaded in a browser carries `com.apple.quarantine`, so first launch shows a block message. Works on current macOS: System Settings, Privacy & Security, Open Anyway. Control-click, Open works on macOS 13 and 14 only. `xattr -dr com.apple.quarantine` is the user's own choice. The block message itself was not seen on screen by the agent that wrote this.

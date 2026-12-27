@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<!-- Drawn for the OpenDiag website. Apache-2.0, like the rest of the project. -->
+<rect width="1280" height="720" fill="#181818"/>
+<path d="M300 200L140 360l160 160M980 200l160 160l-160 160" fill="none" stroke="#5c5c5c" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M390 500l52-130q18-42 66-42h264q48 0 66 42l52 130v80H390z" fill="none" stroke="#f5f5f5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M440 580v36M840 580v36" fill="none" stroke="#f5f5f5" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M448 420h384" fill="none" stroke="#3d3d3d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M462 500h46M772 500h46" fill="none" stroke="#f5a00a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="575" y="160" width="130" height="110" rx="18" fill="#f5a00a" stroke="#f5a00a" stroke-width="3" />
+<path d="M602 160v-36a38 38 0 0 1 76 0v8" fill="none" stroke="#f5a00a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M640 202v28" fill="none" stroke="#181818" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -10,6 +10,14 @@ authors = ["ayan"]
 tags = ["read-only", "adapters"]
 related = ["what-tested-means-here"]
 
+[hero]
+src = "/art/read-only-gate.jpg"
+alt = "Drawing of request lines meeting a gate: some pass through to a car, the others stop."
+caption = "Only listed requests get through."
+credit = "Drawing: OpenDiag, made for this site."
+width = 1280
+height = 720
+
 [[sources]]
 id = "gate"
 title = "The list of allowed requests (gate.ts)"

@@ -242,19 +242,19 @@ export function route(pathname: string): Route {
 
 export interface Page { path: string; title: string; description: string; post?: BuiltPost }
 
-const LEDE = "Explainers, project updates and opinion about OpenDiag. Every post carries a label: fact-based reporting, analysis or opinion.";
+const LEDE = "Explainers, project updates and opinion about OpenDiag.";
 export const BLOG_LEDE = LEDE;
 
 /** Every address the blog answers, for the built pages and the sitemap. */
 export function pages(posts: readonly BuiltPost[]): Page[] {
-  const list: Page[] = [{ path: "/blog/", title: "OpenDiag blog - open-source car diagnostics", description: LEDE }];
-  for (const p of posts) list.push({ path: postPath(p.slug), title: `${p.title} - OpenDiag`, description: p.dek, post: p });
-  for (let n = 2; n <= Math.ceil((posts.length - 1) / PAGE_SIZE); n++) list.push({ path: `/blog/page/${n}/`, title: `Blog, page ${n} - OpenDiag`, description: LEDE });
-  for (const t of TYPES) if (posts.some((p) => p.type === t)) list.push({ path: `/blog/category/${typeSlug(t)}/`, title: `${t} posts - OpenDiag`, description: LEDE });
-  list.push({ path: "/authors/", title: "Authors - OpenDiag", description: "Who writes the OpenDiag blog." });
-  for (const [id, a] of Object.entries(AUTHORS)) list.push({ path: `/authors/${id}/`, title: `${a.name} - OpenDiag`, description: `Posts by ${a.name}.` });
-  list.push({ path: "/tags/", title: "Tags - OpenDiag", description: "OpenDiag blog posts by tag." });
-  for (const t of [...new Set(posts.flatMap((p) => p.tags))].sort()) list.push({ path: `/tags/${t}/`, title: `Posts tagged ${t} - OpenDiag`, description: `OpenDiag blog posts tagged ${t}.` });
+  const list: Page[] = [{ path: "/blog/", title: "OpenDiag blog", description: LEDE }];
+  for (const p of posts) list.push({ path: postPath(p.slug), title: `${p.title} — OpenDiag`, description: p.dek, post: p });
+  for (let n = 2; n <= Math.ceil((posts.length - 1) / PAGE_SIZE); n++) list.push({ path: `/blog/page/${n}/`, title: `Blog, page ${n} — OpenDiag`, description: LEDE });
+  for (const t of TYPES) if (posts.some((p) => p.type === t)) list.push({ path: `/blog/category/${typeSlug(t)}/`, title: `${t} posts — OpenDiag`, description: LEDE });
+  list.push({ path: "/authors/", title: "Authors — OpenDiag", description: "Who writes the OpenDiag blog." });
+  for (const [id, a] of Object.entries(AUTHORS)) list.push({ path: `/authors/${id}/`, title: `${a.name} — OpenDiag`, description: `Posts by ${a.name}.` });
+  list.push({ path: "/tags/", title: "Tags — OpenDiag", description: "OpenDiag blog posts by tag." });
+  for (const t of [...new Set(posts.flatMap((p) => p.tags))].sort()) list.push({ path: `/tags/${t}/`, title: `Posts tagged ${t} — OpenDiag`, description: `OpenDiag blog posts tagged ${t}.` });
   return list;
 }
 
@@ -267,7 +267,6 @@ export function pageHtml(shell: string, page: Page): string {
   const article = p
     ? `<meta property="article:published_time" content="${p.date}">\n<meta property="article:modified_time" content="${p.updated ?? p.date}">\n<meta property="article:section" content="${p.type}">\n`
     : "";
-  const image = p?.hero ? `${HOST}${p.hero.src}` : undefined;
   let html = shell
     .replace(/<title>.*?<\/title>/, () => `<title>${t}</title>`)
     .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, (_, a: string) => a + d)
@@ -276,7 +275,13 @@ export function pageHtml(shell: string, page: Page): string {
     .replace(/(<link rel="canonical" href=")[^"]*/, (_, a: string) => a + url)
     .replace("</head>", () => `${article}</head>`);
   if (p) html = html.replace('property="og:type" content="website"', 'property="og:type" content="article"');
-  if (image) html = html.replace(/(<meta property="og:image" content=")[^"]*/, (_, a: string) => a + image);
+  // A post with its own picture names that one, with its size and words.
+  const h = p?.hero;
+  if (h) {
+    for (const [tag, value] of [["og:image", `${HOST}${h.src}`], ["og:image:width", `${h.width}`], ["og:image:height", `${h.height}`], ["og:image:alt", escapeHtml(h.alt)]]) {
+      html = html.replace(new RegExp(`(<meta property="${tag}" content=")[^"]*`), (_, a: string) => a + value);
+    }
+  }
   return html;
 }
 

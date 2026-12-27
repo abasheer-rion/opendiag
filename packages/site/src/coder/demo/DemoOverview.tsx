@@ -4,22 +4,22 @@ import { chassis } from "virtual:opendiag-data";
 import type { Backup } from "../coding/backups.ts";
 import { CarPhoto } from "../garage/CarPhoto.tsx";
 import { stockValues, type Values } from "../coding/catalogue.ts";
-import { chargeEstimate, ENGINE_MEMORY } from "./faults.ts";
+import { chargeEstimate, ENGINE_MEMORY, INFO_MEMORY, PENDING } from "./faults.ts";
+import { FaultTile, ServiceTile } from "../garage/ListTiles.tsx";
+import { demoService } from "../garage/glance.ts";
 import { SimCar } from "../coding/car.ts";
 import { Recalls } from "../garage/Recalls.tsx";
 import { FUELS, TUNES, type Vehicle } from "../garage/garage.ts";
 import { usePrefs } from "../settings/prefs.ts";
 import { formatDistance } from "../settings/units.ts";
-import { isServiceKey, SERVICE_ITEMS, serviceState, SIM_KM } from "../service/service.ts";
+import { isServiceKey, SIM_KM } from "../service/service.ts";
 import { carName } from "../garage/vin.ts";
 
 interface Detail {
   name: string;
   icon: string;
-  wide?: boolean;
   value: string;
   href?: string;
-  warn?: boolean;
 }
 
 export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle; car: Values; lastBackup: Backup | undefined }) {
@@ -30,15 +30,12 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
   // The website cannot reach a car: readings exist for the demo car only, and are made up.
   const stock = stockValues();
   const changed = Object.keys(stock).filter((k) => !isServiceKey(k) && car[k] !== stock[k]).length;
-  const due = SERVICE_ITEMS.map((item) => ({ item, state: serviceState(item, car, undefined, units) })).sort((a, b) => rank(a.state.level) - rank(b.state.level))[0]!;
-  const fault = ENGINE_MEMORY[0]!;
+  const faults = [...ENGINE_MEMORY, ...PENDING, ...INFO_MEMORY].map((f) => ({ key: f.code, code: f.code, text: f.text }));
   const volts = new SimCar().volts();
   const plugIn = v.fuel === "hybrid" || v.fuel === "electric";
 
-  // What needs attention first, then the rest.
+  // Faults and service come first, then the rest.
   const tiles: Detail[] = [
-    { name: "Last fault", icon: "engine", wide: true, value: `${fault.code} ${fault.text}`, href: "#engine", warn: true },
-    { name: "Service", icon: "calendar", wide: true, value: `${due.item.name}: ${due.state.text}`, href: "#service", warn: due.state.level !== "ok" },
     ...(plugIn ? [{ name: "High-voltage charge", icon: "bolt", value: "Connect to read" }] : []),
     { name: "12 V battery", icon: "battery", value: `${volts.toFixed(1)} V · about ${chargeEstimate(volts)}%`, href: "#battery" },
     { name: "Mileage", icon: "road", value: formatDistance(SIM_KM, units) },
@@ -58,7 +55,9 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
           </header>
           <CarPhoto key={v.code} code={v.code} models={models} />
         </section>
-        {tiles.map((t) => <Tile key={t.name} icon={t.icon} label={t.name} href={t.href} warn={t.warn} wide={t.wide}>{t.value}</Tile>)}
+        <FaultTile faults={faults} label="Last faults" href="#engine" />
+        <ServiceTile rows={demoService(car)} />
+        {tiles.map((t) => <Tile key={t.name} icon={t.icon} label={t.name} href={t.href}>{t.value}</Tile>)}
         <QuickActions />
       </div>
       {/* Last on the page: the list arrives late and grows, and nothing is below it to be pushed. */}
@@ -66,5 +65,3 @@ export function DemoOverview({ vehicle: v, car, lastBackup }: { vehicle: Vehicle
     </div>
   );
 }
-
-const rank = (level: "ok" | "soon" | "overdue") => (level === "overdue" ? 0 : level === "soon" ? 1 : 2);

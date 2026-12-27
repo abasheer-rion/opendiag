@@ -7,6 +7,8 @@
 - [Web demo](https://opendiag.endyland.com/coder/#demo)
 - [Blog](https://opendiag.endyland.com/blog/)
 - [Changelog](https://opendiag.endyland.com/changelog/)
+- [Roadmap](https://opendiag.endyland.com/roadmap/)
+- [Why we started](https://opendiag.endyland.com/why/)
 - [Source code](https://github.com/abasheer-rion/opendiag)
 
 ## Learn

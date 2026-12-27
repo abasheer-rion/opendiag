@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-27",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-rust-vault",
+ "verdict": "approve",
+ "critical_files_sha256": "bc12edf3b47c8e5969378635a695c62a538491b83e942216d76d5213da8e5957",
+ "hash_refresh": "Hash refreshed 2026-12-27 after merging main (pull requests 116 and 117, the site motion and the Windows build) into this branch, by a separate agent run that built neither. The one conflict was the reviewer list: both entries are kept and no id repeats. For every file that differs from main, the added and removed lines are the same as the branch showed before the merge, except the reviewer list, where the Windows entry is now part of main. No file the branch changed, other than that list, differs from the branch before the merge, so the loosenings named here are unchanged. Re-run on the merged tree (arm64, Node 26): typecheck, the gate, the trace (787 tests) and the ordinary tests (2179 passed, none skipped). Not re-run: cargo tests, fuzz, mutation, the hand mutants, rust-ci.sh, the simulator, CI and Node 24; cargo is not installed in this worktree. This is a check of the merge, not a new review of the vault code.",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": "n/a: no frame the product sends is changed",
+  "soak": "n/a: no product job, link or session code is changed"
+ },
+ "not_run": "CI, Linux x64 and Node 24 (the recording is byte for byte the same on Node 22 and 26, arm64); rust-ci.sh setup and differential stages; the Rust live beside the TypeScript.",
+ "attack_classes": {
+  "AC-01": "attacked: no packages/*/src file changed; the crate has no send path and returns values and one file to write; SR-321 and no dependent crate.",
+  "AC-02": "n/a: the crate names no service id or session and builds no frame",
+  "AC-03": "n/a: the crate has no grant, plan or module target",
+  "AC-04": "n/a: no car identity or lock is checked here; the car number is stored text, compared byte for byte",
+  "AC-05": "n/a: the crate has no job, Stop or permission state",
+  "AC-06": "n/a: pure functions over the files the host read; no timers, no shared state",
+  "AC-07": "attacked: a cut-short and a lost write are replayed; check_saved refuses both, as the TypeScript does.",
+  "AC-08": "attacked: a taken name is refused before writing; fuzz asserts no planned name is already in the folder; mutants of the check fail.",
+  "AC-09": "n/a: no reply from a car is read",
+  "AC-10": "n/a: no adapter or transport code",
+  "AC-11": "n/a: no voltage or state reading",
+  "AC-12": "attacked: changed, forged and re-hashed entries and zero-length, odd and huge-length DIDs: about 180,000 new folders and backups matched the TypeScript. A hex length or number past 2^53 was rounded differently (R-1), fixed.",
+  "AC-13": "attacked: damaged, truncated, non-JSON, deep, hand-made folders in replay and fuzz (about 900,000 runs). The fuzz target stopped on a hand-made non-number seq (R-2): TypeScript behaviour copied faithfully, the target's claim was wrong.",
+  "AC-14": "n/a: no module list is in this change",
+  "AC-15": "n/a: no security access code",
+  "AC-16": "n/a: the crate does not know the link kind and is used by no product code",
+  "AC-17": "n/a: Real car mode is not ported",
+  "AC-18": "n/a: the car lock is not ported here; the only link change is how long hex, octal and binary numbers are rounded",
+  "AC-19": "attacked: list, health, load and save sentences compared byte for byte; no damaged entry was given as good on any recording.",
+  "AC-20": "n/a: no window, preload or IPC channel",
+  "AC-21": "n/a: no listener or network code",
+  "AC-22": "n/a: no secret is read or written; every value in the recorder is made up",
+  "AC-23": "n/a: no data pack is added, changed or read",
+  "AC-24": "attacked: diff against rust-core-job adds a code owner line, paths, one hazard, two requirements, CI checks and one reviewer; no existing test or limit removed.",
+  "AC-25": "attacked: cargo-mutants on the vault (270: 3 survivors, all unable to change behaviour) and on the new rounding code (1 equivalent survivor after adding tie tests); 21 hand mutants of the TypeScript against the committed scenarios, survivors equivalent except empty text under an unlisted name.",
+  "AC-26": "attacked: no local branch other than this one seen using H-220, SR-320 or SR-321; register and reviewer lines may still conflict textually when parallel branches merge.",
+  "AC-27": "n/a: the simulator is not changed",
+  "AC-28": "attacked: docs/design/rust-core-vault.md was missing two differences (a non-array dids, a non-number seq); added.",
+  "AC-29": "attacked: SR-321 test reads the manifest, build script, dependency tables, std imports, other crates and product sources; no dependency or feature added by this review.",
+  "AC-30": "attacked: both tagged tests import node:test and read the committed file; the Rust replay demands a minimum number of cases.",
+  "AC-31": "attacked: the CODEOWNERS line only adds an owner; the reviewer list grows by one; both named below.",
+  "AC-32": "attacked: scripts/rust-ci.sh only gains format, deny and audit lines for vault/fuzz; workflows and ci-contract unchanged. A change to only vault.ts or backup.ts skips the Rust job, but the drift test in the ordinary tests fails.",
+  "AC-33": "attacked: this reviewer is registered by this same review, not before it, and authored no commit under that name. The gate cannot prove who ran; the code owner approval on the pull request is the independent check.",
+  "AC-34": "n/a: nothing under packages/site",
+  "AC-35": "attacked: save is two halves and the folder is read again between them; good, short and lost writes replayed. A file changed by another writer between plan and write is the host's concern, as in TypeScript."
+ },
+ "loosenings": {
+  "codeowners-changed": "Adds the owner as code owner of the new Rust vault folder; no existing line is changed.",
+  "reviewer-added:independent-review-agent-rust-vault": "A separate agent run that did not build this change, registered to sign this one record."
+ },
+ "findings": [
+  {
+   "id": "R-1",
+   "class": "AC-12",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "A hex, octal or binary text number longer than 53 bits was rounded at every digit by the shared Rust reader, so the Rust could write another file number or length than the TypeScript.",
+   "regression_test": "packages/core-rs/link/tests/numbers.rs::a_long_hex_octal_or_binary_number_is_rounded_once_as_javascript_does"
+  },
+  {
+   "id": "R-2",
+   "class": "AC-25",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "The fuzz target claimed every planned save reads back; a hand-made entry whose seq is not a whole number breaks that in both languages. The claim was narrowed and the behaviour written down.",
+   "regression_test": "packages/core-rs/vault/fuzz/fuzz_targets/vault_files.rs::fuzz_target"
+  }
+ ]
+}

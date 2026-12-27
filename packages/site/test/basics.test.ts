@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const HOST = "https://opendiag.endyland.com";
-const PAGES = ["", "coder/", "blog/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "ui/"];
+const PAGES = ["", "coder/", "blog/", "credits/", "privacy/", "terms/", "accessibility/", "changelog/", "support/", "roadmap/", "why/", "ui/"];
 
 test("basics: security.txt has a private contact and has not run out", () => {
   const t = read("public/.well-known/security.txt");
@@ -53,4 +53,29 @@ test("basics: every stylesheet closes the blocks it opens", async () => {
     for (const c of css) { depth += c === "{" ? 1 : c === "}" ? -1 : 0; assert.ok(depth >= 0, `${f} closes a block it never opened`); }
     assert.equal(depth, 0, `${f} leaves ${depth} block(s) open`);
   }
+});
+
+test("basics: every page shares the same card, with its size and words, and short lines", () => {
+  const png = readFileSync(new URL("../public/opendiag-share-card.png", import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300_000);
+  for (const p of [...PAGES, "download/"]) {
+    const h = read(`${p}index.html`);
+    const meta = (key: string) => h.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`))?.[1];
+    assert.equal(meta("og:image"), `${HOST}/opendiag-share-card.png`, p);
+    assert.deepEqual([meta("og:image:width"), meta("og:image:height"), meta("twitter:card")], ["1200", "630", "summary_large_image"], p);
+    assert.ok(meta("og:image:alt"), p);
+    const title = h.match(/<title>(.*?)<\/title>/)![1]!;
+    assert.equal(meta("og:title"), title, p);
+    assert.equal(meta("og:description"), meta("description"), p);
+    assert.ok(title.length <= 45 && meta("description")!.length <= 80, p);
+  }
+});
+
+test("basics: the share card draws the real mark and takes its colours from the tokens", () => {
+  const card = read("content/share/share-card.html");
+  const paths = [...readFileSync(new URL("../../ui/src/logo.tsx", import.meta.url), "utf8").matchAll(/ d="([^"]+)"/g)].map((m) => m[1]!);
+  assert.equal(paths.length, 2);
+  for (const d of paths) assert.ok(card.includes(`d="${d}"`), d);
+  assert.doesNotMatch(card, /#[0-9a-f]{3,8}\b/i);
 });

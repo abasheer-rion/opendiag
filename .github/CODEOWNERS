@@ -45,3 +45,4 @@
 /scripts/rs-backup-diff.ts                       @abasheer-rion
 /packages/core-rs/link/                         @abasheer-rion
 /packages/core-rs/job/                            @abasheer-rion
+/packages/core-rs/vault/                         @abasheer-rion
