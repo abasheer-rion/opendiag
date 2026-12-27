@@ -5,6 +5,7 @@ Version 0.1.0 is the first numbered version. Nothing has been tried on a real ad
 ## 27 December 2026
 
 - The home page picture now plays a short story from the start each time: faster live values and a growing data log, a sample fault, clearing it in the Mac app, a scan that confirms it, and logging again. The screens under What it looks like fill themselves in and move on by themselves. Both have a Pause button and stay still with reduced motion. It is all sample data.
+- The top bar now stays in view while you scroll, and the signed-in circle has more room.
 - Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.
 
 ## 26 December 2026
