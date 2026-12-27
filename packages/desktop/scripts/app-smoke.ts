@@ -36,6 +36,9 @@ async function until<T>(what: string, get: () => Promise<T | undefined> | T | un
   throw new Error(`timed out waiting for ${what}`);
 }
 
+/** The parts of a debug port reply this script reads. */
+interface Evaluated { result: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string } } }
+
 /** Runs in the window. */
 const PROBE = `(async () => {
   const car = window.opendiag;
@@ -56,7 +59,7 @@ async function check(): Promise<void> {
   const ws = new WebSocket(url);
   await new Promise((res, rej) => ((ws.onopen = res), (ws.onerror = () => rej(new Error("could not reach the window")))));
   const errors: string[] = [];
-  const waiting = new Map<number, (m: { result?: any; error?: unknown }) => void>();
+  const waiting = new Map<number, (m: { result: Evaluated; error?: unknown }) => void>();
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data));
     if (m.id !== undefined) waiting.get(m.id)?.(m);
@@ -65,7 +68,7 @@ async function check(): Promise<void> {
     else if (m.method === "Log.entryAdded" && m.params.entry.level === "error") errors.push(m.params.entry.text);
   };
   let next = 0;
-  const send = (method: string, params: object = {}): Promise<any> =>
+  const send = (method: string, params: object = {}): Promise<Evaluated> =>
     new Promise((res, rej) => {
       const id = ++next;
       const timer = setTimeout(() => rej(new Error(`${method} got no answer`)), 60_000);
