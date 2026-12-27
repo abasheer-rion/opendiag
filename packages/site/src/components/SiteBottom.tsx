@@ -10,6 +10,8 @@ export function SiteBottom() {
         <li><a href="/#faq">FAQ</a></li>
         <li><a href="/blog/">Blog</a></li>
         <li><a href="/download/">Mac app</a></li>
+        <li><a href="/roadmap/">Roadmap</a></li>
+        <li><a href="/why/">Why</a></li>
         <li><a href="/changelog/">Patch notes</a></li>
         <li><a href="/support/">Support</a></li>
         <li><a href={`${BLOB}/LICENSE`}>Licence</a></li>

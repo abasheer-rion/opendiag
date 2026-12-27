@@ -3,6 +3,8 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "27 December 2026", notes: [
+    "A new Roadmap page shows what is done, what we are working on, what comes next and where we want to be.",
+    "A new Why page says why we are starting OpenDiag.",
     "The top bar now stays in view while you scroll, and the signed-in circle has more room.",
     "Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.",
   ] },
