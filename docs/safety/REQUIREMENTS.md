@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 126 requirements.
-- tested: 107
+- 127 requirements.
+- tested: 108
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1481,3 +1481,13 @@ The app shall: Every call from the Pro window shall run inside one protocol runn
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a watch that never answers`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] a budget of zero`
   - `packages/core/test/pro-reliability-redteam.test.ts::[SR-138] once an operation is stopped`
+
+### SR-200 (harness, tested)
+
+The app shall: The Rust framing shall give the same result, error class and message as the TypeScript on the committed cases, which shall be what the TypeScript answers today, and no product code shall load it while it is in shadow.
+
+- Controls hazards: H-100
+- Code: `packages/core-rs/framing/src/isotp.rs`, `packages/core-rs/framing/src/hsfz.rs`, `packages/core-rs/framing/src/doip.rs`, `packages/core-rs/framing/src/uds.rs`, `scripts/rs-record-framing.ts`
+- Tests: 
+  - `packages/core/test/rust-framing.test.ts::[SR-200] the committed framing cases`
+  - `packages/core/test/rust-framing.test.ts::[SR-200] the Rust framing is shadow only`
