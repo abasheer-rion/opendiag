@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-27",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent-p2-wording",
+ "verdict": "approve",
+ "critical_files_sha256": "e49fec39d6043a218bbf431ffdac9997386fa67241846d61ef7ec8f2f150b0e6",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job, link, lock or assist code is changed"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: read the diff and listed callers of the changed function (command line, agent tools, Pro fault rows); none sends a frame and no request call site is added.",
+  "AC-02": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-03": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-04": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-05": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-06": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-07": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-08": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-09": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-10": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-11": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-12": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-13": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-14": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-15": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-16": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-17": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-18": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-19": "attacked: compared the core and website area for all 65536 two-byte codes: no difference. P0 and network areas unchanged; a P2 code with no line now claims less, never more.",
+  "AC-20": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-21": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-22": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-23": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-24": "attacked: diff of tests and registers only adds; the one test edit is a requirement tag on the new title. No limit, list or check is loosened.",
+  "AC-25": "attacked: by hand restored the old condition, inverted it, removed the P0 area and excluded only P2A; the tests in dtc-detail.test.ts went red for each.",
+  "AC-26": "attacked: branch sits on current origin/main. Merged main brought in H-220 and SR-320 from the vault change, so this one takes H-230 and SR-330; both sets of records and changelog lines were kept.",
+  "AC-27": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-28": "attacked: both changelog copies match and name only the command line tool and Pro, which call this function; searched docs and Rust code for the old wording and found no copy.",
+  "AC-29": "attacked: with the record in place, edited the core file after the hash, added an untracked core file and named the builder as reviewer; the gate failed each time.",
+  "AC-30": "attacked: the tagged test uses node:test, calls the production function and failed with the old condition; it is not skipped.",
+  "AC-31": "attacked: the gate's loosening check reports only the reviewer registration, named below.",
+  "AC-32": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-33": "attacked: the reviewer id is new and authored no commit in this change.",
+  "AC-34": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched.",
+  "AC-35": "n/a: the only production change is the wording of an offline fault-code description; no frame, job, link, lock, vault, window or pack code is touched."
+ },
+ "loosenings": {
+  "reviewer-added:independent-review-agent-p2-wording": "A separate agent run that did not write the fix; registered to review it."
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "summary": "No requirement cited the changed file (protocol step 2). H-230 and SR-330 were added and the new test tagged. These register entries were written by the reviewer.",
+   "regression_test": "packages/core/test/dtc-detail.test.ts::[SR-330] a P2 code gets no area"
+  }
+ ]
+}

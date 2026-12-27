@@ -13,8 +13,8 @@ Numbering is grouped (0xx guards, 03x power, 04x lock and unlock, 05x clears, 06
 
 ## Summary
 
-- 136 requirements.
-- tested: 117
+- 137 requirements.
+- tested: 118
 - partial: 11
 - untested: 2
 - manual: 6
@@ -1582,3 +1582,12 @@ The app shall: The Rust vault crate shall have no dependency beyond the number t
 - Code: `packages/core-rs/vault/src/lib.rs`
 - Tests: 
   - `packages/core/test/rust-vault.test.ts::[SR-321] the Rust vault crate`
+
+### SR-330 (fault-text, tested)
+
+The app shall: A standard code with no description of its own shall be given no area from its third character unless it is a P0 code, so a P2 code is never called hybrid drive.
+
+- Controls hazards: H-230
+- Code: `packages/core/src/dtc-text.ts`
+- Tests: 
+  - `packages/core/test/dtc-detail.test.ts::[SR-330] a P2 code gets no area`

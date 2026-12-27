@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "27 December 2026", notes: [
+    "The command line tool and Pro no longer guess an area for a standard engine code that starts with P2 and has no description (an oxygen sensor code could be called hybrid drive). The website already did this.",
     "A shared link to the website now shows the OpenDiag logo and the words Open-source car diagnostic tool, in place of a screenshot, with shorter page titles and descriptions.",
     "The download page is redone: full width, one card each for Mac with Apple silicon, Mac with Intel and Windows, your own system marked, shorter opening steps and patch notes beside them, with a little motion (off with reduced motion). Only the Apple silicon build exists; Intel and Windows say Not ready yet.",
     "The home page picture now plays a short story from the start each time: faster live values and a growing data log, a sample fault, clearing it in the Mac app, a scan that confirms it, and logging again. The screens under What it looks like fill themselves in and move on by themselves. Both have a Pause button and stay still with reduced motion. It is all sample data.",

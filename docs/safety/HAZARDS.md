@@ -12,8 +12,8 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 
 ## Summary
 
-- 85 hazards: 38 S1, 42 S2, 5 S3.
-- mitigated-tested: 29
+- 86 hazards: 38 S1, 42 S2, 6 S3.
+- mitigated-tested: 30
 - mitigated-unproven: 47
 - open: 7
 - accepted: 2
@@ -114,6 +114,7 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 | H-200 | S2 | mitigated-unproven | The Rust copy of the link gate or lock answers differently from the TypeScript and is later trusted | SR-300, SR-301 |
 | H-210 | S2 | mitigated-unproven | The Rust copy of the job engine or assisted job answers differently from the TypeScript and is later trusted | SR-310, SR-311 |
 | H-220 | S2 | mitigated-unproven | The Rust copy of the backup vault or checksum answers differently from the TypeScript and is later trusted | SR-320, SR-321 |
+| H-230 | S3 | mitigated-tested | A fault code with no description is shown with an area it does not belong to | SR-330 |
 
 ## Entries
 
@@ -851,3 +852,12 @@ A lightweight FMEA/STPA style log for OpenDiag Pro. **No real car has run any of
 - Controls: SR-320, SR-321 (see REQUIREMENTS.md).
 - Residual risk: Equal only on the generated scenarios, and the TypeScript being right is not shown. The crate is in shadow and ships nowhere. No car has run either.
 - Open gap: Shadow only. Needs the independent review record before merge. See docs/design/rust-core-vault.md.
+
+### H-230 A fault code with no description is shown with an area it does not belong to
+
+- Severity: S3. Status: mitigated-tested.
+- What goes wrong: The owner is told a code is about one system when it is about another, and looks for the fault in the wrong place.
+- Cause paths: the P0 grouping by third character applied to P2 codes; a maker's own code explained from its shape.
+- Controls: SR-330 (see REQUIREMENTS.md).
+- Residual risk: Areas for P0 and network codes are the public grouping and are not checked code by code. Description lines are unreviewed. No car has run this.
+- Open gap: The website keeps its own copy of the grouping; its P2 case is held by its own test.

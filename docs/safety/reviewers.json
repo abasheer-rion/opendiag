@@ -190,6 +190,14 @@
    ]
   },
   {
+   "id": "independent-review-agent-p2-wording",
+   "kind": "agent",
+   "names": [
+    "independent-review-agent-p2-wording",
+    "independent review agent p2 wording"
+   ]
+  },
+  {
    "id": "independent-review-agent-platforms",
    "kind": "agent",
    "names": [
