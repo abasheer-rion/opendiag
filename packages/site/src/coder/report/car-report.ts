@@ -3,15 +3,15 @@
 import { buildCarReport, carReportHtml, type CarReportFault, type CarReportInput, type CarReportModule } from "../../../../core/src/car-report.ts";
 import type { DtcDetail } from "../../../../core/src/dtc-detail.ts";
 import type { ModuleFault, ScanRecord } from "../car/scan.ts";
-import { exactCode, meaning, type CodeText } from "../scan/results.ts";
+import { exactCode, makerLine, meaning, type CodeText } from "../scan/results.ts";
 
 /** Where the standard OBD questions go for the engine computer. */
 const ENGINE_ADDRESS = 0x7e0;
 const ODOMETER_SOURCE = "standard mileage value (mode 01, A6) from the engine computer";
 
-const fault = (d: DtcDetail | ModuleFault, table: CodeText): CarReportFault => ({
+const fault = (d: DtcDetail | ModuleFault, table: CodeText, vin: string | null): CarReportFault => ({
   code: exactCode(d),
-  text: meaning(d, table) ?? "",
+  text: meaning(d, table) ?? makerLine(d, table, vin)?.text ?? "",
   ...(d.status !== undefined ? { status: d.status } : {}),
   ...(d.listedAs ? { list: d.listedAs } : {}),
   ...(d.listedAs === "permanent" ? { permanent: true } : {}),
@@ -33,7 +33,7 @@ export function carReportInput(r: ScanRecord, table: CodeText, o: { made: string
       name: "Engine computer (OBD)",
       answered: true,
       faultsRead: true,
-      faults: engineLists.flatMap(([, l]) => (l ?? []).map((d) => fault(d, table))),
+      faults: engineLists.flatMap(([, l]) => (l ?? []).map((d) => fault(d, table, r.vin))),
     });
   }
   for (const m of r.modules.list) {
@@ -45,7 +45,7 @@ export function carReportInput(r: ScanRecord, table: CodeText, o: { made: string
       answered: true,
       faultsRead: m.faults !== null,
       // Checks that have not run yet are listed too: nothing the module gave is left out.
-      faults: [...(m.faults ?? []), ...m.notRun].map((d) => fault(d, table)),
+      faults: [...(m.faults ?? []), ...m.notRun].map((d) => fault(d, table, r.vin)),
       ...(part ? { partNumber: part.text ?? part.hex } : {}),
       ...(sw ? { software: sw.text ?? sw.hex } : {}),
     });

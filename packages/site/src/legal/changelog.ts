@@ -4,6 +4,7 @@ export interface Release { date: string; notes: readonly string[] }
 export const CHANGES: readonly Release[] = [
   { date: "27 December 2026", notes: [
     "The home page picture now plays a short story from the start each time: faster live values and a growing data log, a sample fault, clearing it in the Mac app, a scan that confirms it, and logging again. The screens under What it looks like fill themselves in and move on by themselves. Both have a Pause button and stay still with reduced motion. It is all sample data.",
+    "After a scan of a BMW, a code from one of its other computers now shows a short note when a public service bulletin names that exact code in that computer (171 such notes, unreviewed, and a bulletin may be for another BMW model). A standard engine code with no description now says which area it belongs to. Anything else still says there is no help. Not yet tried on a real car.",
     "The top bar now stays in view while you scroll, and the signed-in circle has more room.",
     "Fixed the website layout: the cards under What it can and cannot do, the download, legal and error pages, and the signed-in button had lost their styling on most screens. The can and cannot list is shorter.",
   ] },
