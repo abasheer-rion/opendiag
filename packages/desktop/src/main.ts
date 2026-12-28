@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, session } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, nativeTheme, session } from "electron";
 import type { IpcMainInvokeEvent } from "electron";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
@@ -11,6 +11,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 /** build.ts copies the built web app here. */
 const APP_ROOT = join(here, "..", "..", "app");
 const PRELOAD = join(here, "preload.cjs");
+
+// The app is always dark, so the title bar and system dialogs are too, even on a light system.
+nativeTheme.themeSource = "dark";
 
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 

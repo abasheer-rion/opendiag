@@ -2,6 +2,9 @@
 export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
+  { date: "28 December 2026", notes: [
+    "The Mac and Windows apps now have a dark title bar, even when your computer is set to light.",
+  ] },
   { date: "27 December 2026", notes: [
     "The command line tool and Pro no longer guess an area for a standard engine code that starts with P2 and has no description (an oxygen sensor code could be called hybrid drive). The website already did this.",
     "A shared link to the website now shows the OpenDiag logo and the words Open-source car diagnostic tool, in place of a screenshot, with shorter page titles and descriptions.",
