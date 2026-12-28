@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, session, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, protocol, nativeTheme, session, shell } from "electron";
 import type { IpcMainInvokeEvent } from "electron";
 import { mkdtempSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -24,6 +24,9 @@ const PRELOAD = join(here, "preload.cjs");
  */
 const SMOKE = process.argv.includes("--opendiag-smoke");
 if (SMOKE) app.setPath("userData", mkdtempSync(join(tmpdir(), "opendiag-pro-smoke-")));
+
+// The app is always dark, so the title bar and system dialogs are too, even on a light system.
+nativeTheme.themeSource = "dark";
 
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
