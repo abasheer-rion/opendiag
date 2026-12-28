@@ -3,17 +3,17 @@
  "class": "A",
  "date": "2026-12-28",
  "builder": "Ayan Basheer",
- "reviewer": "",
- "verdict": "pending",
+ "reviewer": "independent-review-agent",
+ "verdict": "approve",
  "critical_files_sha256": "160a61810669bab3d1fd2910f462b40ab470d15f7c41e9de9b5c1f347161307a",
  "checklist": {
   "classified": true,
   "hazards_and_requirements_named": true,
   "failing_test_first": true,
-  "no_guard_loosened": false,
-  "independent_review_done": false,
-  "findings_fixed_and_rechecked": false,
-  "full_gate_green": false,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
   "docs_and_registers_updated": true
  },
  "evidence": {
@@ -22,14 +22,65 @@
   "golden_wire": true,
   "soak": "n/a: no write, clear, job or lock code changed in this change."
  },
- "attack_classes": {},
+ "attack_classes": {
+  "AC-01": "n/a: the diff against main has no source file under packages/*/src except the patch note text; no frame or request call site is added.",
+  "AC-02": "n/a: no service id, session type, routine or reset is added; the diff is a version string, patch notes and one test.",
+  "AC-03": "n/a: no grant, plan or module target code is in the diff (version string, patch notes, one test).",
+  "AC-04": "n/a: no saved copy, plan or lock code is in the diff (version string, patch notes, one test).",
+  "AC-05": "n/a: no permission or job code is in the diff (version string, patch notes, one test).",
+  "AC-06": "n/a: no control, timer or window code is in the diff (version string, patch notes, one test).",
+  "AC-07": "n/a: no write path is in the diff (version string, patch notes, one test).",
+  "AC-08": "n/a: no write, retry or replay code is in the diff (version string, patch notes, one test).",
+  "AC-09": "attacked: the only logic near replies is the update version compare; its tests, with the new version string, passed on this tree.",
+  "AC-10": "n/a: no adapter code is in the diff.",
+  "AC-11": "n/a: no battery, ignition or speed code is in the diff.",
+  "AC-12": "n/a: no restore code is in the diff.",
+  "AC-13": "n/a: no vault or disk code is in the diff.",
+  "AC-14": "n/a: no module can be written or cleared by anything in the diff.",
+  "AC-15": "n/a: no security access code is in the diff.",
+  "AC-16": "n/a: no link kind code is in the diff.",
+  "AC-17": "n/a: Real car mode code is not in the diff.",
+  "AC-18": "n/a: the car lock code is not in the diff.",
+  "AC-19": "attacked: compared the beta.4 patch note with what was built and tried; it did not say that no person has used the Windows build (F-1, fixed).",
+  "AC-20": "attacked: packaged the merged tree for arm64 and x64 and ran the launch check: simulator reached, 0 console errors, 0 network sockets.",
+  "AC-21": "attacked: the same launch checks sampled every socket of the app and its helpers and saw none; no listener code is in the diff.",
+  "AC-22": "n/a: no log, report or error text code is in the diff, and no secret is used to build an unsigned app.",
+  "AC-23": "n/a: no data pack is in the diff.",
+  "AC-24": "attacked: the download test now allows app beta.4 with page beta.3, that exact pair only; any other mismatch still fails (F-2).",
+  "AC-25": "attacked: read both edited tests; each still calls production code or reads the real files and fails on any other version.",
+  "AC-26": "attacked: merged origin/main (dark title bar), resolved the two patch note files, then re-ran the tests, packaging and launch checks.",
+  "AC-27": "n/a: the simulator is not in the diff.",
+  "AC-28": "attacked: the note announces files that do not exist yet; safe only while the site is not deployed before the release (F-3). Unsigned, simulator only, Rosetta and no real car are all stated.",
+  "AC-29": "n/a: no call, frame or switch is added, and no file is added under a skipped folder.",
+  "AC-30": "attacked: the two edited tests are tagged node:test cases that run in the suite and can fail; none is skipped.",
+  "AC-31": "attacked: no list, waiver, floor, reviewer, script or workflow changes in this diff; the one test relaxation is F-2.",
+  "AC-32": "n/a: no workflow, CI contract or package script is in the diff.",
+  "AC-33": "attacked: independent-review-agent is registered on main already and authored no commit under that name; the gate cannot prove who ran.",
+  "AC-34": "n/a: nothing under packages/site/src/coder is in the diff.",
+  "AC-35": "n/a: no control action is new or changed in the diff."
+ },
  "loosenings": {},
  "findings": [
   {
    "id": "F-1",
+   "class": "AC-19",
    "severity": "S3",
-   "text": "Draft by the builder, not a review. A separate reviewer must answer the attack classes, check the temporary page/app version exception in packages/site/test/download.test.ts, then set reviewer, verdict and checklist. Builder ran on 2026-12-28: tests 2187/2187, typecheck, golden wire PASS, quick mutation 227/227 killed, packaged arm64 and x64 smoke OK.",
-   "status": "open"
+   "status": "fixed",
+   "note": "The patch note now says these are the first Intel and Windows builds, that no person has used the Windows one, and that Intel ran only under Rosetta."
+  },
+  {
+   "id": "F-2",
+   "class": "AC-24",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "Temporary page/app version exception in packages/site/test/download.test.ts. The page update for beta.4 restores plain equality."
+  },
+  {
+   "id": "F-3",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "accepted",
+   "note": "Do not deploy the site until the beta.4 release files exist."
   }
  ]
 }
