@@ -2,6 +2,10 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 28 December 2026
+
+- The Mac and Windows apps now have a dark title bar, even when your computer is set to light.
+
 ## 27 December 2026
 
 - The command line tool and Pro no longer guess an area for a standard engine code that starts with P2 and has no description (an oxygen sensor code could be called hybrid drive). The website already did this.
