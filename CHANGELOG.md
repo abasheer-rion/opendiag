@@ -2,6 +2,10 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 28 December 2026
+
+- OpenDiag Pro 0.1.0-beta.4 is built for Mac with Apple silicon, Mac with Intel and 64-bit Windows, all unsigned. The first Intel and Windows builds have only been started on the simulator (the Intel one under Rosetta on an Apple silicon Mac), and nothing has been tried on a real car. It has the fix for guessed areas on P2 engine codes.
+
 ## 27 December 2026
 
 - The command line tool and Pro no longer guess an area for a standard engine code that starts with P2 and has no description (an oxygen sensor code could be called hybrid drive). The website already did this.
