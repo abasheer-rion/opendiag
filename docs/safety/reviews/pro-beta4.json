@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "class": "A",
+ "date": "2026-12-28",
+ "builder": "Ayan Basheer",
+ "reviewer": "",
+ "verdict": "pending",
+ "critical_files_sha256": "160a61810669bab3d1fd2910f462b40ab470d15f7c41e9de9b5c1f347161307a",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": false,
+  "independent_review_done": false,
+  "findings_fixed_and_rechecked": false,
+  "full_gate_green": false,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": true,
+  "fuzz": true,
+  "golden_wire": true,
+  "soak": "n/a: no write, clear, job or lock code changed in this change."
+ },
+ "attack_classes": {},
+ "loosenings": {},
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "S3",
+   "text": "Draft by the builder, not a review. A separate reviewer must answer the attack classes, check the temporary page/app version exception in packages/site/test/download.test.ts, then set reviewer, verdict and checklist. Builder ran on 2026-12-28: tests 2187/2187, typecheck, golden wire PASS, quick mutation 227/227 killed, packaged arm64 and x64 smoke OK.",
+   "status": "open"
+  }
+ ]
+}
