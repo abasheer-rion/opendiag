@@ -41,3 +41,33 @@ export function sectionOf(id: string | undefined): Section | undefined {
 
 /** The module an open tab belongs to, as its tree id such as `mod:40`. */
 export const moduleOfTab = (id: string | undefined): string | undefined => (id && addressOfId(id) !== undefined ? id.split(":").slice(0, 2).join(":") : undefined);
+
+export interface Heading {
+  title: string;
+  about: string;
+}
+
+const HEADINGS: Record<string, Heading> = {
+  faults: { title: "Faults", about: "The fault codes this module has stored. Reading them clears nothing. Select a code for details." },
+  live: { title: "Live values", about: "What this module reports right now. Press r to read the list." },
+  coding: { title: "Coding", about: "This module's settings, byte by byte. Look only: a draft made here is never sent to the car." },
+  raw: { title: "Raw frames", about: "Ask this module one read request and see the exact bytes it sends back." },
+  identity: { title: "Module identity", about: "What this module is and whether it answered." },
+  srs: { title: "Airbag investigation", about: "Reads the airbag module's codes and explains them. Look only." },
+  module: { title: "Module overview", about: "A summary of this module. Open a tab above to look closer." },
+  "modules:scan": { title: "Module scan", about: "Which of the car's computers answered. No answer does not mean no faults." },
+  "link:profile": { title: "Connection", about: "How this window reaches the car, and whether the link is healthy." },
+  "link:trace": { title: "Frame log details", about: "How many messages are kept, and whether the record is intact." },
+  "car:identity": { title: "This car", about: "VIN, adapter, battery and how many modules were found." },
+  "work:jobs": { title: "Jobs", about: "What is running now. Jobs are started from Simple, not from here." },
+  "work:backups": { title: "Backups", about: "Saved copies made before changes, and whether each still checks out." },
+  "work:history": { title: "History", about: "Earlier scans of this car, from files on this computer." },
+  "work:sources": { title: "Data sources", about: "Where the names and fault texts come from, and how far to trust them." },
+  "work:rules": { title: "Rules", about: "Tidy this window: hide rows you do not care about, or stop asking the car for them." },
+};
+
+/** The plain heading and one line drawn above a pane. None for a node with nothing built. */
+export function headingFor(id: string): Heading | undefined {
+  if (addressOfId(id) === undefined) return HEADINGS[id];
+  return HEADINGS[id.split(":")[2] ?? "module"];
+}

@@ -22,3 +22,22 @@ export function writeMode(s: Store | undefined, m: Mode): void {
     // A full or blocked store only means the choice is not remembered.
   }
 }
+
+/** Whether German names are shown beside the plain ones. Hidden unless the owner switched them on. Search matches them either way. */
+export const GERMAN_KEY = "opendiag.pro.german";
+
+export function readGerman(s: Store | undefined): boolean {
+  try {
+    return s?.getItem(GERMAN_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+export function writeGerman(s: Store | undefined, on: boolean): void {
+  try {
+    s?.setItem(GERMAN_KEY, on ? "on" : "off");
+  } catch {
+    // A full or blocked store only means the choice is not remembered.
+  }
+}

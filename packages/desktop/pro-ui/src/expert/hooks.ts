@@ -11,6 +11,8 @@ import type { TNode } from "./model.ts";
 import { initial, reconcile, reduce } from "./state.ts";
 import type { Action, ExState } from "./state.ts";
 import { join } from "./log.ts";
+import { readGerman, writeGerman } from "./mode.ts";
+import type { Store } from "./mode.ts";
 
 /**
  * The Verbau scan, kept above the mode switch so a trip to Simple does not lose it. It runs only when asked, and starts
@@ -44,11 +46,13 @@ export function useScan(api: ProApi, resetKey: string): ScanState {
   return { reply, rows, running, error, run };
 }
 
-export function useExpertState(vehicle: Vehicle | undefined, scan?: readonly ScanRow[], hidden?: ReadonlySet<number>): { tree: TNode[]; state: ExState; dispatch: (a: Action) => void } {
+export function useExpertState(vehicle: Vehicle | undefined, scan?: readonly ScanRow[], hidden?: ReadonlySet<number>, store?: Store): { tree: TNode[]; state: ExState; dispatch: (a: Action) => void } {
   const tree = useMemo(() => buildTree(vehicle, scan && scan.length ? scan : undefined, hidden), [vehicle, scan, hidden]);
   const treeRef = useRef(tree);
   treeRef.current = tree;
-  const [state, setState] = useState<ExState>(initial);
+  const [state, setState] = useState<ExState>(() => ({ ...initial(), ...(readGerman(store) ? { lang: "both" as const } : {}) }));
+  // The L key and the Settings switch both end up here, so the choice is remembered either way.
+  useEffect(() => writeGerman(store, state.lang !== "en"), [store, state.lang]);
   const dispatch = useCallback((a: Action) => setState((s) => reduce(s, a, treeRef.current)), []);
   // A new scan can remove a module. Its tab closes instead of showing a stale one.
   useEffect(() => setState((s) => reconcile(s, tree)), [tree]);

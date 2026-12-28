@@ -38,73 +38,81 @@ export function RulesPane({ rules }: { rules: RulesState }) {
       setNote("");
     }
   };
-  const fieldHint = what === "module" ? "code or id" : what === "fault" ? "fault code, e.g. 480A01 (made up)" : "identifier, e.g. F190";
+  const fieldHint = what === "fault" ? "Fault code, e.g. 480A01 (made up)" : "Identifier, e.g. F190";
+  const draft = make();
+  const preview = !module.trim() && !value.trim() ? "Fill in the boxes to see what the rule will do." : draft.ok ? `This rule will ${ruleWords(draft.rule)}.` : `Not ready: ${draft.why}`;
 
   return (
     <div className="ru">
-      <p className="ex-line fl-head">
-        <span>rules</span>
-        <span>{rules.list.length} of {MAX_RULES}</span>
-        <span className="ex-dim">car {rules.vin || "none yet"}</span>
-        <span className="ex-dim">view filters and read-skip only</span>
+      <p className="ex-line ex-dim">
+        {rules.list.length} of {MAX_RULES} rules, car {rules.vin || "none yet"}
       </p>
-      <p className="ex-line ex-dim">A hide rule leaves a row out of this window and the data is still read. A skip rule does not ask for it. Neither touches the checks, Simple, snapshots, reports or exports. Emissions are never hidden or skipped.</p>
+      <dl className="ru-what">
+        <div><dt>Hide</dt><dd>Left out of this window. The car is still asked.</dd></div>
+        <div><dt>Skip</dt><dd>The car is not asked for it.</dd></div>
+      </dl>
+      <p className="ex-line ex-dim">Neither one touches the checks, Simple, snapshots, reports or exports. Emissions and airbag faults are never hidden or skipped.</p>
       {rules.error && <p className="ex-line t-alert">FAIL  {rules.error}</p>}
       {rules.dropped > 0 && <p className="ex-line t-warn">{rules.dropped} entr{rules.dropped === 1 ? "y" : "ies"} of the saved file did not pass the checks and {rules.dropped === 1 ? "was" : "were"} dropped.</p>}
+      <h2 className="fl-h2">New rule</h2>
       <form
-        className="ex-line fl-tools ru-form"
+        className="ru-form"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <label className="fl-find">
-          <span className="ex-dim">kind</span>
+        <label>
+          <span>Do what</span>
           <select className="lk-in" value={kind} onChange={(e) => setKind(e.target.value as RuleKind)} aria-label="Kind of rule">
-            <option value="hide">hide (A)</option>
-            <option value="skip">skip reading</option>
+            <option value="hide">Hide it (still read)</option>
+            <option value="skip">Skip reading it</option>
           </select>
         </label>
-        <label className="fl-find">
-          <span className="ex-dim">of</span>
+        <label>
+          <span>To what</span>
           <select className="lk-in" value={what} onChange={(e) => setWhat(e.target.value as RuleWhat)} aria-label="What the rule is about">
             {WHATS.map((w) => (
               <option key={w} value={w}>
-                {w === "did" ? "identifier" : w === "fault" ? "fault code" : "module"}
+                {w === "did" ? "One data value" : w === "fault" ? "One fault code" : "A whole module"}
               </option>
             ))}
           </select>
         </label>
-        <label className="fl-find">
-          <span className="ex-dim">module</span>
-          <input className="lk-in lk-in-s" value={module} onChange={(e) => setModule(e.target.value)} placeholder="40" maxLength={4} spellCheck={false} autoComplete="off" aria-label="Module address, hex" />
+        <label>
+          <span>Module address{what === "did" ? " (optional)" : ""}</span>
+          <input className="lk-in" value={module} onChange={(e) => setModule(e.target.value)} placeholder="e.g. 40" maxLength={4} spellCheck={false} autoComplete="off" aria-label="Module address, hex" />
         </label>
-        <label className="fl-find">
-          <span className="ex-dim">{fieldHint}</span>
-          <input className="lk-in lk-in-s" value={value} disabled={what === "module"} onChange={(e) => setValue(e.target.value)} maxLength={8} spellCheck={false} autoComplete="off" aria-label="Fault code or identifier, hex" />
-        </label>
-        <label className="fl-find">
-          <span className="ex-dim">note</span>
+        {what !== "module" && (
+          <label>
+            <span>{fieldHint}</span>
+            <input className="lk-in" value={value} onChange={(e) => setValue(e.target.value)} maxLength={8} spellCheck={false} autoComplete="off" aria-label="Fault code or identifier, hex" />
+          </label>
+        )}
+        <label>
+          <span>Note (optional)</span>
           <input className="lk-in" value={note} onChange={(e) => setNote(e.target.value)} maxLength={MAX_NOTE} spellCheck={false} autoComplete="off" aria-label="A note of your own" />
         </label>
         <Button size="xs" type="submit">
-          add rule
+          Add rule
         </Button>
       </form>
+      <p className="ex-line ru-preview">{preview}</p>
       <p className={`ex-line ${msg === "rule added" || msg === "rule removed" ? "t-ok" : msg ? "t-warn" : "ex-dim"}`} role="status">
         {msg || "\u00a0"}
       </p>
+      <h2 className="fl-h2">Your rules</h2>
       {rules.list.length === 0 ? (
-        <p className="ex-line ex-dim">no rules. Everything is shown and read.</p>
+        <p className="ex-line ex-dim">No rules yet. Everything is shown and read.</p>
       ) : (
         <table className="ex-table ru-table" aria-label="Rules">
           <thead>
             <tr>
               <th>#</th>
-              <th>kind</th>
-              <th>rule</th>
-              <th>matches now</th>
-              <th>note</th>
+              <th>Action</th>
+              <th>Rule</th>
+              <th>Matches now</th>
+              <th>Note</th>
               <th />
             </tr>
           </thead>
@@ -114,13 +122,13 @@ export function RulesPane({ rules }: { rules: RulesState }) {
               return (
                 <tr key={`${r.kind}-${r.what}-${r.module ?? "x"}-${r.code ?? r.did ?? "m"}`}>
                   <td className="ex-dim">{i + 1}</td>
-                  <td title={kindWord(r.kind)}>{r.kind === "hide" ? "A hide" : "skip"}</td>
+                  <td title={kindWord(r.kind)}>{r.kind === "hide" ? "Hide" : "Skip"}</td>
                   <td className="ex-hex">{ruleWords(r)}</td>
                   <td className="ex-dim">{c.seen === 0 ? "nothing read yet" : `${c.matches} of ${c.seen} seen`}</td>
                   <td className="ex-dim">{r.note ?? ""}</td>
                   <td>
                     <Button size="xs" aria-label={`Remove rule ${i + 1}`} onClick={() => void rules.remove(i).then(setMsg)}>
-                      remove
+                      Remove
                     </Button>
                   </td>
                 </tr>
@@ -131,7 +139,7 @@ export function RulesPane({ rules }: { rules: RulesState }) {
       )}
       <p className="ex-line">
         <Button size="xs" aria-expanded={shown} onClick={() => setShown(!shown)}>
-          {shown ? "hide the text" : "show as text"}
+          {shown ? "Hide the text" : "Show as text"}
         </Button>
       </p>
       {shown && <textarea className="ru-text" readOnly rows={Math.min(12, rules.list.length + 3)} value={exportText(rules.list, rules.vin)} aria-label="The rules as text" />}

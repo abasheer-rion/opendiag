@@ -2,6 +2,10 @@
 
 Version 0.1.0 is the first numbered version. Nothing has been tried on a real adapter or car ([what was tested](docs/tested.md)).
 
+## 28 December 2026
+
+- The Pro Expert window is easier to read. German names are now hidden unless you switch on Show German names under Settings, and search and jump still find German words. Each screen has a plain heading and one line saying what it is for, the Rules form says what a rule will do before you add it, and the frame log starts folded (Show frame log, or Ctrl+J). Nothing it can do has changed. Not yet tried on a real car.
+
 ## 27 December 2026
 
 - The command line tool and Pro no longer guess an area for a standard engine code that starts with P2 and has no description (an oxygen sensor code could be called hybrid drive). The website already did this.

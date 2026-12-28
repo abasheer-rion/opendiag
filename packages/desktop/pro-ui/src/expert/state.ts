@@ -2,8 +2,8 @@
 // small input modes (`g` jump, `/` filter). No React, no clock, no bridge, so every rule is tested on plain Node.
 import { addressOfId, findNode, moduleId, pathTo, visibleRows } from "./model.ts";
 import type { Lang, TNode } from "./model.ts";
-import { candidates } from "./palette-rules.ts";
-import type { Cmd } from "./palette-rules.ts";
+import { candidates, MAX_CANDIDATES } from "./palette-rules.ts";
+import type { Candidate, Cmd } from "./palette-rules.ts";
 import type { Rule } from "./rules-rules.ts";
 import { SECTIONS } from "./sections.ts";
 
@@ -41,7 +41,7 @@ export interface ExState {
   hint?: Hint;
 }
 
-export const initial = (): ExState => ({ open: ["modules"], sel: "modules", tabs: [], active: -1, input: { kind: "none" }, filter: "", help: false, log: true, insp: true, lang: "both", msg: "" });
+export const initial = (): ExState => ({ open: ["modules"], sel: "modules", tabs: [], active: -1, input: { kind: "none" }, filter: "", help: false, log: false, insp: true, lang: "en", msg: "" });
 
 export type Action =
   | { t: "down" }
@@ -60,6 +60,7 @@ export type Action =
   | { t: "insp" }
   | { t: "section"; n: number }
   | { t: "lang" }
+  | { t: "german"; on: boolean }
   | { t: "tab"; n: number }
   | { t: "closeTab"; n?: number }
   | { t: "fn"; n: number }
@@ -116,7 +117,39 @@ export function moduleAddresses(tree: readonly TNode[]): number[] {
 /** What the palette would offer for this line, in this tree, with this row chosen. The window draws it, the reducer runs it. */
 export function paletteList(s: Pick<ExState, "sel">, tree: readonly TNode[], buf: string) {
   const m = chosenModule(s, tree);
-  return candidates(buf, { modules: moduleAddresses(tree), chosen: m === undefined ? undefined : addressOfId(m) });
+  const list = candidates(buf, { modules: moduleAddresses(tree), chosen: m === undefined ? undefined : addressOfId(m) });
+  // Nothing else understood the line: it may be the name of a screen or a module, in English or German.
+  if (list.some((c) => !c.why)) return list;
+  const named = namedCandidates(buf, tree, m);
+  return named.length ? named : list;
+}
+
+/** Screens and modules whose name starts like the line. Matches German whether or not German names are shown. */
+function namedCandidates(buf: string, tree: readonly TNode[], mod: string | undefined): Candidate[] {
+  const q = buf.trim().toLowerCase();
+  if (q.length < 3) return [];
+  const hit = (n: TNode) => n.de.toLowerCase().startsWith(q) || n.en.toLowerCase().startsWith(q);
+  const out: Candidate[] = [];
+  const walk = (n: TNode) => {
+    const a = addressOfId(n.id);
+    const module = a !== undefined && !n.id.includes(":", 4);
+    // A module's screens are offered once, for the chosen module only.
+    if (a !== undefined && !module) return;
+    if (out.length < MAX_CANDIDATES && hit(n)) {
+      if (module) out.push({ text: `open module ${n.hex}  ${n.en}`, complete: n.de, why: "", cmd: { c: "module", address: a } });
+      else if (!n.children) out.push({ text: `open  ${n.en}`, complete: n.en, why: "", cmd: { c: "node", id: n.id } });
+    }
+    n.children?.forEach(walk);
+  };
+  tree.forEach(walk);
+  const chosen = mod === undefined ? undefined : findNode(tree, mod);
+  // With no module chosen, its screens are still listed, dimmed, with what to do first.
+  const leaves = chosen?.children ?? tree.find((n) => n.id === "modules")?.children?.find((n) => n.children && addressOfId(n.id) !== undefined)?.children ?? [];
+  for (const n of leaves) {
+    if (out.length >= MAX_CANDIDATES || !hit(n)) continue;
+    out.push({ text: chosen ? `open  ${n.en} of ${chosen.hex}` : `open  ${n.en}`, complete: n.en, why: chosen ? "" : `${n.en}: choose a module first, or type its address`, cmd: chosen ? { c: "node", id: n.id } : { c: "none" } });
+  }
+  return out;
 }
 
 function runCmd(s: ExState, tree: readonly TNode[], cmd: Cmd): ExState {
@@ -277,6 +310,8 @@ export function reduce(prev: ExState, a: Action, tree: readonly TNode[]): ExStat
     }
     case "lang":
       return { ...s, lang: LANGS[(LANGS.indexOf(s.lang) + 1) % LANGS.length] as Lang };
+    case "german":
+      return { ...s, lang: a.on ? "both" : "en" };
     case "tab": {
       const id = s.tabs[a.n - 1];
       return id === undefined ? s : { ...s, sel: id, active: a.n - 1, open: reveal(s, tree, id) };

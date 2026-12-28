@@ -100,7 +100,7 @@ export function SourcesPane({ api, now, resetKey }: { api: ProApi; now: number; 
       <p className="ex-line">
         confidence <Tallies rows={r.dtcText.byConfidence} />
       </p>
-      <p className="ex-line ex-dim">A line is shown only for an engine computer code (SAE layout). No German text is held.</p>
+      <p className="ex-line ex-dim">A line is shown only for an engine computer code (SAE layout).</p>
       <h2 className="fl-h2">module names</h2>
       <p className="ex-line">
         {r.modules.entries} rows  {r.modules.singleSource} from a single source

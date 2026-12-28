@@ -154,7 +154,7 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
   const mod = address === undefined ? undefined : v?.modules.find((m) => m.address === address);
   const sub = id.split(":")[2];
 
-  if (id === "link:profile") return <LinkScreen api={ctx.api} {...(s ? { status: s } : {})} entries={ctx.entries} now={ctx.now} onChanged={ctx.onConnected} />;
+  if (id === "link:profile") return <LinkScreen lang={ctx.lang} api={ctx.api} {...(s ? { status: s } : {})} entries={ctx.entries} now={ctx.now} onChanged={ctx.onConnected} />;
 
   if (id === "modules:scan") return <ScanPane scan={ctx.scan} now={ctx.now} />;
 
@@ -170,7 +170,7 @@ export function Pane({ node, ctx }: { node: TNode | undefined; ctx: PaneCtx }) {
             ["not logged", "the first read and scan while an ENET link is opened"],
           ]}
         />
-        <p className="ex-line ex-dim">The log pane at the bottom shows the frames as they happen. Ctrl+J hides it.</p>
+        <p className="ex-line ex-dim">Open Show frame log at the bottom (Ctrl+J) to watch the frames as they happen.</p>
         <Src src="pro:log-read" at={ctx.log ? ctx.now : 0} now={ctx.now} />
       </>
     );

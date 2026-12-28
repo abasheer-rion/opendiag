@@ -18,6 +18,8 @@ export interface TNode {
   risk?: Risk;
   /** False when the pane for it is not in this build. The tree still shows it so the depth is visible. */
   built: boolean;
+  /** `de` is the maker's short name (DME, FEM), not German: it shows whatever the language setting. */
+  code?: boolean;
   /** One word of reason when it is not built, or a fact about the node. */
   note?: string;
   children?: TNode[];
@@ -42,6 +44,7 @@ function moduleNode(m: Vehicle["modules"][number]): TNode {
     id,
     de: m.name,
     en: m.function,
+    code: true,
     hex: `0x${hex2(m.address)}`,
     risk: prot ? "X" : "R",
     built: true,
@@ -62,7 +65,7 @@ function moduleNode(m: Vehicle["modules"][number]): TNode {
 
 /** A module the table knows that did not answer: a node with no children, so `g` and Enter still reach it and say why it is silent. */
 function silentNode(r: ScanRow): TNode {
-  return { id: moduleId(r.address), de: r.short, en: r.long, hex: r.hex, risk: r.protected ? "X" : "R", built: true, note: r.status === "FAIL" ? "expected, silent" : "silent" };
+  return { id: moduleId(r.address), de: r.short, en: r.long, code: true, hex: r.hex, risk: r.protected ? "X" : "R", built: true, note: r.status === "FAIL" ? "expected, silent" : "silent" };
 }
 
 /**
@@ -133,9 +136,9 @@ export function label(n: Pick<TNode, "de" | "en">, lang: Lang): string {
 }
 
 /** Plain name first, the other language second and small. Used by the tree and the tabs. `label` above keeps the old one line form. */
-export function labelParts(n: Pick<TNode, "de" | "en">, lang: Lang): { main: string; sub: string } {
+export function labelParts(n: Pick<TNode, "de" | "en" | "code">, lang: Lang): { main: string; sub: string } {
   if (lang === "orig") return { main: n.de, sub: "" };
-  if (lang === "en") return { main: n.en, sub: "" };
+  if (lang === "en") return { main: n.en, sub: n.code && n.de !== n.en ? n.de : "" };
   return { main: n.en, sub: n.de === n.en ? "" : n.de };
 }
 
@@ -182,7 +185,7 @@ export const RISK_WORD: Record<Risk, string> = {
 };
 
 /** A short plain word for the access a node has, shown in the tree and the details. R says nothing in the tree: looking is the normal case. */
-export const RISK_SHORT: Record<Risk, string> = { R: "look only", W: "option", B: "copy first", X: "protected" };
+export const RISK_SHORT: Record<Risk, string> = { R: "look only", W: "job only", B: "copy first", X: "protected" };
 
 /** Short tab title: the module address and the leaf, e.g. `0x40 Faults`. */
 export function tabTitle(tree: readonly TNode[], id: string, lang: Lang): string {
