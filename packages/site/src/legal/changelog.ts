@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "28 December 2026", notes: [
+    "OpenDiag Pro 0.1.0-beta.4 is built for Mac with Apple silicon, Mac with Intel and 64-bit Windows, all unsigned. These are the first Intel and Windows builds. The Intel one has only been started on the simulator, under Rosetta on an Apple silicon Mac. No person has used the Windows one: an automatic check only starts it on the simulator. Nothing has been tried on a real car. This version has the fix for guessed areas on P2 engine codes.",
     "The Mac and Windows apps now have a dark title bar, even when your computer is set to light.",
   ] },
   { date: "27 December 2026", notes: [
