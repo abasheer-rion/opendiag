@@ -15,6 +15,9 @@ import { SECTIONS, moduleOfTab, sectionOf } from "../pro-ui/src/expert/sections.
 import { ageWord, stripFields, volts, writeWord } from "../pro-ui/src/expert/strip.ts";
 import { KEEP, chainLine, clock, join as joinLog, rowTone } from "../pro-ui/src/expert/log.ts";
 import { MODE_KEY, readGerman, readMode, writeGerman, writeMode } from "../pro-ui/src/expert/mode.ts";
+import type { ScanRow } from "../pro-ui/src/expert/scan-rules.ts";
+import { paletteList } from "../pro-ui/src/expert/state.ts";
+import { paneHints } from "../pro-ui/src/expert/palette-rules.ts";
 import type { LogEntry, SafeMode, Status, Vehicle } from "../pro-ui/src/bridge.ts";
 
 const ui = join(import.meta.dirname, "..", "pro-ui", "src");
@@ -263,11 +266,24 @@ test("search and jump find German words while German names are hidden", () => {
     assert.equal(done.tabs.length, 1, q);
     assert.match(done.tabs[0]!, /^mod:40:(faults|coding|live)$/, q);
   }
-  assert.deepEqual(run(type(run(initial(), { t: "palette" }), "verbindung"), { t: "commit" }).tabs, [], "a group is not a screen");
+  assert.deepEqual(run(type(run(initial(), { t: "palette" }), "verbindung"), { t: "commit" }).tabs, ["link:profile"], "the Link tab opens by its German name");
   assert.deepEqual(run(type(run(initial(), { t: "palette" }), "sicherung"), { t: "commit" }).tabs, ["work:backups"]);
   const none = run(type(run(initial(), { t: "palette" }), "fehler"), { t: "commit" });
   assert.match(none.msg, /choose a module first/);
   assert.equal(none.tabs.length, 0);
+});
+
+test("a silent module never offers another module's screens under its own address", () => {
+  const silent: ScanRow = { address: 0x60, hex: "0x60", short: "KOMBI", long: "instrument cluster", status: "SILENT", protected: false } as ScanRow;
+  const t = buildTree(vehicle(), [silent]);
+  const list = paletteList({ sel: "mod:60" }, t, "fehler");
+  assert.deepEqual(list.map((c) => c.cmd.c), ["none"]);
+  assert.match(list[0]!.why, /0x60 did not answer/);
+});
+
+test("the hint under the scan table names the key the table listens for", () => {
+  const key = src("expert/scan-pane.tsx").match(/e\.key !== "(\w)"/)![1];
+  assert.match(paneHints("modules:scan"), new RegExp(`^${key}: scan again`));
 });
 
 test("language and log keys cycle and toggle", () => {

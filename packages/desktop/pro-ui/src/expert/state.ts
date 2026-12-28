@@ -5,7 +5,7 @@ import type { Lang, TNode } from "./model.ts";
 import { candidates, MAX_CANDIDATES } from "./palette-rules.ts";
 import type { Candidate, Cmd } from "./palette-rules.ts";
 import type { Rule } from "./rules-rules.ts";
-import { SECTIONS } from "./sections.ts";
+import { SECTIONS, sectionOf } from "./sections.ts";
 
 export type Input = { kind: "none" } | { kind: "goto"; buf: string } | { kind: "filter"; buf: string } | { kind: "palette"; buf: string; sel: number };
 
@@ -128,7 +128,12 @@ export function paletteList(s: Pick<ExState, "sel">, tree: readonly TNode[], buf
 function namedCandidates(buf: string, tree: readonly TNode[], mod: string | undefined): Candidate[] {
   const q = buf.trim().toLowerCase();
   if (q.length < 3) return [];
-  const hit = (n: TNode) => n.de.toLowerCase().startsWith(q) || n.en.toLowerCase().startsWith(q);
+  // A screen also answers to the name on its tab: the Link tab opens a node called Profile.
+  const hit = (n: TNode) => {
+    const tab = sectionOf(n.id);
+    return [n.de, n.en, tab?.de, tab?.word].some((x) => x?.toLowerCase().startsWith(q));
+  };
+  const word = (n: TNode) => sectionOf(n.id)?.word ?? n.en;
   const out: Candidate[] = [];
   const walk = (n: TNode) => {
     const a = addressOfId(n.id);
@@ -137,17 +142,20 @@ function namedCandidates(buf: string, tree: readonly TNode[], mod: string | unde
     if (a !== undefined && !module) return;
     if (out.length < MAX_CANDIDATES && hit(n)) {
       if (module) out.push({ text: `open module ${n.hex}  ${n.en}`, complete: n.de, why: "", cmd: { c: "module", address: a } });
-      else if (!n.children) out.push({ text: `open  ${n.en}`, complete: n.en, why: "", cmd: { c: "node", id: n.id } });
+      else if (!n.children) out.push({ text: `open  ${word(n)}`, complete: word(n), why: "", cmd: { c: "node", id: n.id } });
     }
     n.children?.forEach(walk);
   };
   tree.forEach(walk);
   const chosen = mod === undefined ? undefined : findNode(tree, mod);
-  // With no module chosen, its screens are still listed, dimmed, with what to do first.
-  const leaves = chosen?.children ?? tree.find((n) => n.id === "modules")?.children?.find((n) => n.children && addressOfId(n.id) !== undefined)?.children ?? [];
-  for (const n of leaves) {
+  // With no module chosen, its screens are still listed, dimmed, with what to do first. A silent module has none of its
+  // own, and never borrows another's: the line would name one module and open a different one.
+  const anyModule = tree.find((n) => n.id === "modules")?.children?.find((n) => n.children && addressOfId(n.id) !== undefined);
+  const silent = chosen !== undefined && !chosen.children;
+  for (const n of (chosen && !silent ? chosen : anyModule)?.children ?? []) {
     if (out.length >= MAX_CANDIDATES || !hit(n)) continue;
-    out.push({ text: chosen ? `open  ${n.en} of ${chosen.hex}` : `open  ${n.en}`, complete: n.en, why: chosen ? "" : `${n.en}: choose a module first, or type its address`, cmd: chosen ? { c: "node", id: n.id } : { c: "none" } });
+    const why = !chosen ? `${word(n)}: choose a module first, or type its address` : silent ? `${word(n)}: ${chosen.hex} did not answer, so it has no screens` : "";
+    out.push({ text: chosen ? `open  ${word(n)} of ${chosen.hex}` : `open  ${word(n)}`, complete: word(n), why, cmd: why ? { c: "none" } : { c: "node", id: n.id } });
   }
   return out;
 }

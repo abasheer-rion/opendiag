@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "class": "B",
+ "date": "2026-12-28",
+ "builder": "Ayan Basheer",
+ "reviewer": "independent-review-agent",
+ "verdict": "approve",
+ "critical_files_sha256": "3f0e5e1699af6f7abb75819a9620c3085c49c713e0556dd79f86c973aa710110",
+ "checklist": {
+  "classified": true,
+  "hazards_and_requirements_named": true,
+  "failing_test_first": true,
+  "no_guard_loosened": true,
+  "independent_review_done": true,
+  "findings_fixed_and_rechecked": true,
+  "full_gate_green": true,
+  "docs_and_registers_updated": true
+ },
+ "evidence": {
+  "mutation": "n/a: no guard is changed; the new wrong-module check was proven by its test failing without the fix",
+  "fuzz": true,
+  "golden_wire": "n/a: no frame is added or changed",
+  "soak": "n/a: no job, write, clear or lock code is changed; sim:smoke passed, 2377 actions with 0 violations"
+ },
+ "attack_classes": {
+  "AC-01": "attacked: searched the diff for request and send calls; none added. The new command box entries only run the existing 'node' and 'module' commands, which open a tab or select a row.",
+  "AC-02": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-03": "attacked: chose a silent module (0x60) and typed 'faults' in the command box: it offered 'Faults of 0x60' and opened module 0x40's faults (F-1). Fixed and rechecked.",
+  "AC-04": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-05": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-06": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-07": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-08": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-09": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-10": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-11": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-12": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-13": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-14": "attacked: the new screen names on a protected module only open the same look screens the tree opens. The Rules text claim that airbag and emissions are never hidden or skipped was checked against the rule matchers: true.",
+  "AC-15": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-16": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-17": "attacked: diffed the window: Real car mode and safe mode controls are unchanged; the German setting only changes the display language and is stored apart from every safety setting.",
+  "AC-18": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-19": "attacked: read every new heading and label against the pane it sits on; the shortened record line shows only when the hash chain is intact, else the full chain line.",
+  "AC-20": "attacked: no channel or preload change; the update check moved into an overlay and still runs only on its button.",
+  "AC-21": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-22": "n/a: the only new stored value is the word on or off for German names.",
+  "AC-23": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-24": "attacked: the two changed tests follow the new defaults (log folded, English only) and one replaced line now expects 'verbindung' to open the Link screen (F-2); no guard, limit, list or wording check is loosened.",
+  "AC-25": "attacked: the silent module test and the Link name assertion fail on aa08e1d and pass after the fix.",
+  "AC-26": "attacked: origin/main has no commit the branch lacks.",
+  "AC-27": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-28": "attacked: ran the simulator window and compared headings, hints and changelog with behaviour. The Scan hint named r while the key is s (F-3); the changelog did not mention opening screens by name (F-4). Both fixed.",
+  "AC-29": "attacked: no computed call, new folder or file outside the scanned paths; the scans pass once the local window build output is out of the tree.",
+  "AC-30": "attacked: the changed tests import node:test, call production code and failed on the unfixed files.",
+  "AC-31": "attacked: no list, waiver, floor, script, workflow or reviewer entry changes.",
+  "AC-32": "attacked: ci.yml and ci-contract.json are untouched.",
+  "AC-33": "attacked: this reviewer id is already registered and authored none of the commits.",
+  "AC-34": "n/a: the diff changes only Expert window screens, their styles, two desktop tests and two changelogs; no link, frame, job, plan, lock or saved-copy code is touched.",
+  "AC-35": "attacked: toggled German names by setting, by the L key and by reload; the choice held. A new scan that drops a module still closes its tab (existing test)."
+ },
+ "loosenings": {},
+ "findings": [
+  {
+   "id": "F-1",
+   "class": "AC-03",
+   "severity": "S2",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-expert.test.ts::a silent module never offers another module's screens under its own address",
+   "note": "The reviewer wrote this fix and the other three, so those lines have had no second reader."
+  },
+  {
+   "id": "F-2",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-expert.test.ts::search and jump find German words while German names are hidden"
+  },
+  {
+   "id": "F-3",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "regression_test": "packages/desktop/test/pro-expert.test.ts::the hint under the scan table names the key the table listens for"
+  },
+  {
+   "id": "F-4",
+   "class": "AC-28",
+   "severity": "S3",
+   "status": "fixed",
+   "note": "Changelog wording only."
+  }
+ ]
+}

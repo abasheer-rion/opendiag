@@ -200,7 +200,7 @@ export const FKEYS: readonly FKey[] = [
 export function paneHints(id: string | undefined): string {
   if (!id) return "Pick a module in the tree, then a tab";
   if (id === "work:rules") return "Tab: next field   Enter: add the rule";
-  if (id === "modules:scan") return "r: scan again   Up Down: pick a row";
+  if (id === "modules:scan") return "s: scan again   Up Down: pick a row";
   switch (id.split(":")[2]) {
     case "faults": return "Up Down: row   Enter: details   f: filter   a: active only   r: read";
     case "live": return "r: read list   d: one value   p: probe   x: stop   Up Down: row";
