@@ -1,7 +1,7 @@
 // The Expert window: status strip on top, tree on the left, tabs and a pane in the middle, an inspector on the right,
 // the frame log along the bottom. Look only. It reads through the Pro bridge and starts nothing.
 import type { ComponentProps, KeyboardEvent as RKeyEvent, ReactNode } from "react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Icon, toast } from "@opendiag/ui";
 import type { LogEntry, LogReply, ProApi, Status, Vehicle } from "../bridge.ts";
 import { isStopKey, safeModeStrip, STOP_KEYS } from "../safe-mode.ts";
@@ -17,7 +17,7 @@ import type { ScanState } from "./scan-pane.tsx";
 import { chosenModule, filterOf, paletteList } from "./state.ts";
 import type { Action, ExState } from "./state.ts";
 import { shownValue, stripFields } from "./strip.ts";
-import { moduleOfTab, SECTIONS, sectionOf } from "./sections.ts";
+import { headingFor, moduleOfTab, SECTIONS, sectionOf } from "./sections.ts";
 import type { Section } from "./sections.ts";
 import { ModeSwitch, switchOff } from "./mode-switch.tsx";
 import { UpdateCheck } from "./update-check.tsx";
@@ -119,10 +119,11 @@ function LogPane({ entries, meta, error, open, onToggle }: { entries: LogEntry[]
       <header className="ex-log-h">
         <button type="button" className="ex-fold" onClick={onToggle} aria-expanded={open} aria-controls="ex-log-body" title="Show or hide the frame log (Ctrl+J)">
           <Icon name={open ? "chevronDown" : "chevronRight"} size={12} />
-          <b>Frame log</b>
+          <b>{open ? "Hide frame log" : "Show frame log"}</b>
           <i>every message to and from the car</i>
+          <kbd>Ctrl+J</kbd>
         </button>
-        <span className={meta ? (meta.chainOk ? "t-ok" : "t-alert") : "ex-dim"}>{error ? `Failed: ${error}` : meta ? chainLine(meta) : "Waiting"}</span>
+        <span className={meta ? (meta.chainOk ? "t-ok" : "t-alert") : "ex-dim"} title={meta ? chainLine(meta) : undefined}>{error ? `Failed: ${error}` : meta ? (meta.chainOk ? `Record intact, ${meta.count} messages` : chainLine(meta)) : "Waiting"}</span>
       </header>
       {open && (
         <ul
@@ -217,6 +218,8 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
   const [showUpdates, setShowUpdates] = useState(false);
   const intro = !introGone && state.tabs.length === 0;
   const firstEnabled = Math.max(0, SECTIONS.findIndex((x) => !x.needsModule || hasModule));
+  const german = state.lang !== "en";
+  const head = activeId ? headingFor(activeId) : undefined;
   const panelOwner = activeSec ? `ex-tab-${activeSec.id}` : activeId ? `ex-tab-x-${activeId}` : undefined;
 
   return (
@@ -234,12 +237,19 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
         <Button size="xs" onClick={() => dispatch({ t: "help" })} aria-keyshortcuts="?" title="Every key (?)">
           Keys
         </Button>
-        <Button size="xs" aria-expanded={showUpdates} aria-controls="ex-updates" onClick={() => setShowUpdates((v) => !v)} title="Settings: check for updates">
+        <Button size="xs" aria-expanded={showUpdates} aria-controls="ex-updates" onClick={() => setShowUpdates((v) => !v)} title="Settings: German names and updates">
           Settings
         </Button>
       </header>
       {showUpdates && (
-        <section id="ex-updates" className="ex-update" aria-label="Updates">
+        <section id="ex-updates" className="ex-update" aria-label="Settings">
+          <label className="ex-opt">
+            <input type="checkbox" checked={german} onChange={(e) => dispatch({ t: "german", on: e.target.checked })} />
+            <span>
+              <b>Show German names</b>
+              <i>Adds the German term beside each plain name. Search and jump find German words either way. Key: L</i>
+            </span>
+          </label>
           <UpdateCheck api={api} onError={(e) => toast(e instanceof Error ? e.message : "Something went wrong.")} />
         </section>
       )}
@@ -259,25 +269,27 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
             const off = sec.needsModule && !hasModule;
             const on = activeSec?.id === sec.id;
             return (
+              <Fragment key={sec.id}>
+              {(i === 0 || i === 4) && <span className={`ex-group${i ? " is-gap" : ""}`} aria-hidden="true">{i ? "Whole car" : "One module"}</span>}
               <button
-                key={sec.id}
                 id={`ex-tab-${sec.id}`}
                 type="button"
                 role="tab"
-                className={`ex-tab${on ? " is-on" : ""}${off ? " is-off" : ""}${i === 4 ? " is-gap" : ""}`}
+                className={`ex-tab${on ? " is-on" : ""}${off ? " is-off" : ""}${german ? " is-two" : ""}`}
                 aria-selected={on}
                 aria-controls="ex-panel"
                 aria-disabled={off}
                 tabIndex={on || (!activeSec && i === firstEnabled) ? 0 : -1}
-                title={off ? `${sec.de}. Choose a module first, then open this tab.` : `${sec.de}. ${sec.about}.`}
+                title={`${german ? `${sec.de}. ` : ""}${off ? "Choose a module first, then open this tab." : `${sec.about}.`}`}
                 onClick={() => dispatch({ t: "section", n: i + 1 })}
               >
                 <span className="ex-tile"><Icon name={SECTION_ICON[sec.id]} size={14} /></span>
                 <span className="ex-tab-t">
                   <b>{sec.word}</b>
-                  <i>{sec.de}</i>
+                  {german && <i>{sec.de}</i>}
                 </span>
               </button>
+              </Fragment>
             );
           })}
           {extras.map(({ id, i }) => (
@@ -334,14 +346,14 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
         <section className="ex-ws" aria-label="Workspace">
           <div className="ex-ctx">
             {ctxNode && ctxParts ? (
-              <span className="ex-chip" title="The module the first four tabs act on. Press g to change it.">
+              <span className="ex-chip" title="The module the One module tabs act on. Press g to change it.">
                 <span className="ex-tile"><Icon name="module" size={12} /></span>
                 <span className="ex-hex">{ctxNode.hex}</span>
                 <b>{ctxParts.main}</b>
                 {ctxParts.sub && <i>{ctxParts.sub}</i>}
               </span>
             ) : (
-              <span className="ex-chip is-none">No module chosen</span>
+              <span className="ex-chip is-none">No module chosen: pick one on the left</span>
             )}
             <span className={`ex-ctx-msg${state.msg ? " t-warn" : " ex-dim"}`} role="status">
               {state.msg || (intro ? "Pick a module on the left, then a tab." : "")}
@@ -356,11 +368,17 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
                 <Icon name="info" size={12} /> Details
               </button>
               <button type="button" className="ex-tg" aria-pressed={state.log} aria-keyshortcuts="Control+J" title="Show or hide the frame log (Ctrl+J)" onClick={() => dispatch({ t: "log" })}>
-                <Icon name="list" size={12} /> Log
+                <Icon name="list" size={12} /> Frame log
               </button>
             </span>
           </div>
           <div className="ex-pane" id="ex-panel" role="tabpanel" {...(panelOwner && !state.help ? { "aria-labelledby": panelOwner } : { "aria-label": state.help ? "Key help" : "Start" })}>
+            {head && !state.help && (
+              <header className="ex-head">
+                <h1>{head.title}</h1>
+                <p>{head.about}</p>
+              </header>
+            )}
             {state.help ? (
               <section className="ex-helpbox" aria-label="Key help">
                 <h2>Keys</h2>
@@ -412,13 +430,13 @@ export function ExpertApp({ api, status, vehicle, statusAt, vehicleAt, error, tr
             </header>
             {node ? (
               <dl className="ex-kv">
-                <div className="ex-kv-row"><dt>Name</dt><dd>{labelParts(node, "en").main}</dd></div>
-                {node.de !== node.en && <div className="ex-kv-row"><dt>German</dt><dd>{node.de}</dd></div>}
+                <div className="ex-kv-row"><dt>Name</dt><dd>{node.en}</dd></div>
+                {node.de !== node.en && (node.code || german) && <div className="ex-kv-row"><dt>{node.code ? "Short" : "German"}</dt><dd>{node.de}</dd></div>}
                 {node.hex && <div className="ex-kv-row"><dt>Address</dt><dd className="ex-hex">{node.hex}</dd></div>}
                 {node.risk && <div className="ex-kv-row"><dt>Access</dt><dd>{RISK_SHORT[node.risk]}. {RISK_WORD[node.risk]}</dd></div>}
                 <div className="ex-kv-row"><dt>Screen</dt><dd>{node.built ? "available" : (node.note ?? "not in this build")}</dd></div>
-                <div className="ex-kv-row"><dt>Id</dt><dd className="ex-hex">{node.id}</dd></div>
-                <div className="ex-kv-row"><dt>Names</dt><dd>{state.lang === "both" ? "English, then German" : state.lang === "orig" ? "German only" : "English only"} (L)</dd></div>
+                <div className="ex-kv-row"><dt>Tree id</dt><dd className="ex-hex">{node.id}</dd></div>
+                {german && <div className="ex-kv-row"><dt>Names</dt><dd>{state.lang === "both" ? "English, then German" : "German only"} (L)</dd></div>}
               </dl>
             ) : (
               <p className="ex-dim">Nothing chosen. Pick a row in the tree.</p>

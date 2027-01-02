@@ -14,7 +14,10 @@ import { HELP_KEYS, ignoreTarget, mapKey } from "../pro-ui/src/expert/keys.ts";
 import { SECTIONS, moduleOfTab, sectionOf } from "../pro-ui/src/expert/sections.ts";
 import { ageWord, stripFields, volts, writeWord } from "../pro-ui/src/expert/strip.ts";
 import { KEEP, chainLine, clock, join as joinLog, rowTone } from "../pro-ui/src/expert/log.ts";
-import { MODE_KEY, readMode, writeMode } from "../pro-ui/src/expert/mode.ts";
+import { MODE_KEY, readGerman, readMode, writeGerman, writeMode } from "../pro-ui/src/expert/mode.ts";
+import type { ScanRow } from "../pro-ui/src/expert/scan-rules.ts";
+import { paletteList } from "../pro-ui/src/expert/state.ts";
+import { paneHints } from "../pro-ui/src/expert/palette-rules.ts";
 import type { LogEntry, SafeMode, Status, Vehicle } from "../pro-ui/src/bridge.ts";
 
 const ui = join(import.meta.dirname, "..", "pro-ui", "src");
@@ -235,13 +238,57 @@ test("F keys only choose where to look: F4 opens the faults of the chosen module
   assert.equal(run(s, { t: "fn", n: 4 }).tabs.length, 1);
   assert.deepEqual(run(s, { t: "fn", n: 3 }).tabs.at(-1), "modules:scan", "F3 opens the scan table");
   assert.deepEqual(run(initial(), { t: "fn", n: 2 }).tabs, ["link:profile"]);
-  assert.equal(run(initial(), { t: "fn", n: 7 }).log, false);
+  assert.equal(run(initial(), { t: "fn", n: 7 }).log, true, "the log starts folded, F7 opens it");
   assert.equal(run(initial(), { t: "fn", n: 9 }).tabs.length, 0);
 });
 
+test("German names: hidden to start with, a setting brings them back, the maker's short module name always shows", () => {
+  const s = initial();
+  assert.deepEqual([s.lang, s.log], ["en", false]);
+  assert.equal(run(s, { t: "german", on: true }).lang, "both");
+  assert.equal(run(s, { t: "german", on: true }, { t: "german", on: false }).lang, "en");
+  assert.deepEqual(labelParts(findNode(tree(), "mod:40:faults")!, "en"), { main: "Faults", sub: "" });
+  assert.deepEqual(labelParts(findNode(tree(), "mod:40")!, "en"), { main: "function 64", sub: "MOD40" });
+  const store = new Map<string, string>();
+  const kept = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+  assert.equal(readGerman(kept), false);
+  writeGerman(kept, true);
+  assert.equal(readGerman(kept), true);
+});
+
+test("search and jump find German words while German names are hidden", () => {
+  const rows = visibleRows(tree(), ["modules"], "fehler").map((r) => r.node.id);
+  assert.ok(rows.includes("mod:40:faults"));
+  // With a module chosen, its screen opens by either name.
+  const at = run(initial(), { t: "goto" }, { t: "char", ch: "4" }, { t: "char", ch: "0" });
+  for (const q of ["fehler", "codierung", "live val"]) {
+    const done = run(type(run(at, { t: "palette" }), q), { t: "commit" });
+    assert.equal(done.tabs.length, 1, q);
+    assert.match(done.tabs[0]!, /^mod:40:(faults|coding|live)$/, q);
+  }
+  assert.deepEqual(run(type(run(initial(), { t: "palette" }), "verbindung"), { t: "commit" }).tabs, ["link:profile"], "the Link tab opens by its German name");
+  assert.deepEqual(run(type(run(initial(), { t: "palette" }), "sicherung"), { t: "commit" }).tabs, ["work:backups"]);
+  const none = run(type(run(initial(), { t: "palette" }), "fehler"), { t: "commit" });
+  assert.match(none.msg, /choose a module first/);
+  assert.equal(none.tabs.length, 0);
+});
+
+test("a silent module never offers another module's screens under its own address", () => {
+  const silent: ScanRow = { address: 0x60, hex: "0x60", short: "KOMBI", long: "instrument cluster", status: "SILENT", protected: false } as ScanRow;
+  const t = buildTree(vehicle(), [silent]);
+  const list = paletteList({ sel: "mod:60" }, t, "fehler");
+  assert.deepEqual(list.map((c) => c.cmd.c), ["none"]);
+  assert.match(list[0]!.why, /0x60 did not answer/);
+});
+
+test("the hint under the scan table names the key the table listens for", () => {
+  const key = src("expert/scan-pane.tsx").match(/e\.key !== "(\w)"/)![1];
+  assert.match(paneHints("modules:scan"), new RegExp(`^${key}: scan again`));
+});
+
 test("language and log keys cycle and toggle", () => {
-  assert.deepEqual([1, 2, 3].map((n) => [...Array(n)].reduce((x: ExState) => run(x, { t: "lang" }), initial()).lang), ["orig", "en", "both"]);
-  assert.equal(run(initial(), { t: "log" }).log, false);
+  assert.deepEqual([1, 2, 3].map((n) => [...Array(n)].reduce((x: ExState) => run(x, { t: "lang" }), initial()).lang), ["both", "orig", "en"]);
+  assert.equal(run(initial(), { t: "log" }).log, true);
 });
 
 test("a new scan that loses a module closes its tab and moves the choice, and a scan that changes nothing changes nothing", () => {

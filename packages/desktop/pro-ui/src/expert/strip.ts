@@ -33,7 +33,7 @@ export function stripFields(status: Status | undefined, vehicle: Vehicle | undef
   const lock = LOCK[status.carLock.state] ?? LOCK["free"]!;
   const w = writeWord(status.safeMode);
   return [
-    { key: "car", label: "Car", value: status.vin || vehicle?.vin || "-", tone: "neutral" },
+    { key: "car", label: "VIN", value: status.vin || vehicle?.vin || "-", tone: "neutral" },
     { key: "link", label: "Link", value: sim ? "SIM" : status.connected ? status.adapter.id.toUpperCase() : "none", tone: failed ? "alert" : sim ? "info" : status.connected ? "ok" : "alert" },
     { key: "bat", label: "Battery", value: bat === null ? "?" : `${bat.toFixed(1)}V`, tone: bat === null ? "warn" : bat < 12 ? "alert" : bat < 12.4 ? "warn" : "ok" },
     // The ignition is only known for the pretend car. A real car's ignition is read by the checklist, not shown here yet.

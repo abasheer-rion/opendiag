@@ -58,7 +58,7 @@
 .ex-prompt.is-live { color: var(--text); background: var(--surface); }
 
 .ex-ws { display: grid; grid-template-rows: 40px minmax(0, 1fr); min-width: 0; min-height: 0; }
-/* The tab bar: seven fixed tabs, then any other open screen. A plain name on top, the German term under it. */
+/* The tab bar: seven fixed tabs, then any other open screen. The German term sits under the name only when switched on. */
 .ex-tabs-row { border-bottom: 1px solid var(--border); background: var(--surface); }
 .ex-tabs { display: flex; align-items: stretch; gap: var(--space-1); padding: var(--space-2) var(--space-2) 0; overflow-x: auto; scrollbar-width: thin; }
 .ex-tab { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: var(--space-2); flex: none; height: 46px; padding: 0 var(--space-3); border-radius: var(--radius-md) var(--radius-md) 0 0; color: var(--text-2); cursor: pointer; white-space: nowrap; }
@@ -68,8 +68,10 @@
 .ex-tab.is-on .ex-tile { color: var(--focus); border-color: var(--focus); }
 .ex-tab.is-off { color: var(--muted); cursor: default; }
 .ex-tab.is-off .ex-tile { color: var(--muted); }
-.ex-tab.is-gap { margin-left: var(--space-4); }
-.ex-tab.is-gap::before { content: ""; position: absolute; left: calc(-1 * var(--space-2) - 1px); top: 12px; bottom: 12px; width: 1px; background: var(--border-2); }
+/* Which tabs act on one module and which on the whole car. */
+.ex-group { flex: none; align-self: center; max-width: 6ch; font-size: var(--fs-xs); line-height: 14px; color: var(--muted); white-space: normal; padding-right: var(--space-1); }
+.ex-group.is-gap { margin-left: var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border-2); }
+.ex-tab:not(.is-two) .ex-tab-t { line-height: 22px; }
 .ex-tab-t { display: grid; line-height: 18px; text-align: left; }
 .ex-tab-t b { font-weight: var(--fw-medium); font-size: var(--fs-nav); }
 .ex-tab-t i { font-style: normal; font-size: var(--fs-xs); color: var(--muted); line-height: 16px; }
@@ -120,6 +122,7 @@
 .ex-fold { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--text-2); }
 .ex-fold b { font-weight: var(--fw-medium); color: var(--text); }
 .ex-fold i { font-style: normal; color: var(--muted); }
+.ex-fold kbd { font: inherit; color: var(--muted); border: 1px solid var(--border-2); border-radius: var(--radius-sm); padding: 0 var(--space-1); line-height: 18px; }
 .ex-fold:hover { background: var(--hover); }
 .ex-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ex-log-b { list-style: none; margin: 0; padding: 0; overflow: auto; background: var(--bg); }
@@ -187,13 +190,13 @@
 .sc-head { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; }
 .sc-table { table-layout: fixed; }
 .sc-table td, .sc-table th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-table th:nth-child(1) { width: 6ch; }
-.sc-table th:nth-child(2) { width: 8ch; }
+.sc-table th:nth-child(1) { width: 9ch; }
+.sc-table th:nth-child(2) { width: 9ch; }
 .sc-table th:nth-child(4) { width: 9ch; }
-.sc-table th:nth-child(5) { width: 7ch; }
+.sc-table th:nth-child(5) { width: 10ch; }
 .sc-table th:nth-child(6), .sc-table th:nth-child(7) { width: 14ch; }
-.sc-table th:nth-child(8) { width: 5ch; }
-.sc-table th:nth-child(9) { width: 5ch; }
+.sc-table th:nth-child(8) { width: 10ch; }
+.sc-table th:nth-child(9) { width: 8ch; }
 .sc-skip td { color: var(--muted); }
 .sc-silent td:not(:nth-child(4)) { color: var(--text-2); }
 
@@ -213,7 +216,7 @@
 .fl-table td, .fl-table th, .dd-table td, .dd-table th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fl-table th:nth-child(1) { width: 12ch; }
 .fl-table th:nth-child(2) { width: 7ch; }
-.fl-table th:nth-child(3) { width: 4ch; }
+.fl-table th:nth-child(3) { width: 7ch; }
 .fl-table th:nth-child(4) { width: 18ch; }
 .fl-table th:nth-child(5) { width: 32ch; }
 .fl-table th:nth-child(6) { width: 7ch; }
@@ -235,9 +238,9 @@
 .fl-raw { margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: auto; white-space: pre; min-height: 22px; font-family: var(--font-mono); font-size: inherit; line-height: 22px; }
 .dd-table th:nth-child(1) { width: 9ch; }
 .dd-table th:nth-child(2) { width: 24ch; }
-.dd-table th:nth-child(3) { width: 4ch; }
+.dd-table th:nth-child(3) { width: 9ch; }
 .dd-table th:nth-child(4) { width: 36ch; }
-.dd-table th:nth-child(6) { width: 9ch; }
+.dd-table th:nth-child(6) { width: 10ch; }
 .dd-table th:nth-child(7) { width: 7ch; }
 .dd-table th:nth-child(8) { width: 6ch; }
 .dd-detail { padding: var(--space-2) var(--space-3); }
@@ -303,12 +306,11 @@
 .ex-start:disabled { color: var(--muted); cursor: default; }
 .ex-start:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* narrower windows: the German line leaves the tabs (it stays in the tooltip), the details column goes, then the tree narrows */
-@media (max-width: 1180px) { .ex-tab-t i { display: none; } .ex-tab { height: 38px; } }
+/* narrower windows: the group words and German line leave the tabs (it stays in the tooltip), the details column goes, then the tree narrows */
+@media (max-width: 1180px) { .ex-tab-t i { display: none; } .ex-tab { height: 38px; } .ex-group { display: none; } .ex-group.is-gap { display: block; width: 1px; height: 22px; padding: 0; overflow: hidden; } }
 @media (max-width: 1000px) { .ex-main { grid-template-columns: 280px minmax(0, 1fr); } .ex-insp, .ex-tg-insp { display: none; } }
 @media (max-width: 720px) {
   .ex-tab .ex-tile { display: none; }
-  .ex-tab.is-gap { margin-left: var(--space-3); }
   .ex-main { grid-template-columns: 180px minmax(0, 1fr); }
   .ex-lr { grid-template-columns: 12ch 4ch 3ch minmax(0, 1fr); }
   .ex-lr .c-m, .ex-lr .c-x { display: none; }
@@ -361,8 +363,28 @@
 .ex-pal-l li.is-sel { background: var(--hover); color: var(--text); }
 .ex-pal-l li.is-off { color: var(--muted); }
 .ex-pal-f { margin: var(--space-2) 0 0; padding: 0 var(--space-2); min-height: 22px; }
-.ru-form { flex-wrap: wrap; }
+.ru-what { display: grid; gap: 2px; margin: var(--space-2) 0; }
+.ru-what div { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: var(--space-2); }
+.ru-what dt { color: var(--text); font-weight: var(--fw-medium); }
+.ru-what dd { margin: 0; color: var(--text-2); }
+.ru-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.ru-form label { display: grid; gap: 2px; }
+.ru-form label > span { color: var(--muted); }
+.ru-form .lk-in { width: 26ch; height: 28px; }
+.ru-preview { color: var(--text); }
 .ru-table td { vertical-align: middle; }
 .ru-text { width: 100%; max-width: 900px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; padding: var(--space-2); resize: none; }
 
-.ex-update { padding: var(--space-3); border-bottom: 1px solid var(--border); }
+/* Out of the window's grid, so opening it moves nothing underneath. */
+.ex-update { position: absolute; top: 50px; right: var(--space-2); z-index: 30; width: min(440px, calc(100vw - 16px)); max-height: calc(100vh - 64px); overflow: auto; padding: var(--space-3); background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-md); white-space: normal; }
+.ex-opt { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); cursor: pointer; font-family: var(--font-text); white-space: normal; }
+.ex-opt input { accent-color: var(--focus); margin-top: 5px; }
+.ex-opt input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ex-opt span { display: grid; }
+.ex-opt b { font-weight: var(--fw-medium); color: var(--text); }
+.ex-opt i { font-style: normal; color: var(--muted); }
+
+/* the plain heading and one line above every pane */
+.ex-head { margin: 0 0 var(--space-4); font-family: var(--font-text); white-space: normal; }
+.ex-head h1 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--text); line-height: 28px; }
+.ex-head p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }

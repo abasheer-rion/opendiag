@@ -69,7 +69,7 @@ export function App() {
   const carKey = `${status?.adapter.id ?? ""}|${status?.vin ?? ""}|${connects}`;
   const scan = useScan(api, carKey);
   const rules = useRules(api, carKey);
-  const ex = useExpertState(vehicle, scan.rows, rules.hidden);
+  const ex = useExpertState(vehicle, scan.rows, rules.hidden, typeof localStorage === "undefined" ? undefined : localStorage);
   const [error, setError] = useState<string>();
 
   const refresh = useCallback(async () => {

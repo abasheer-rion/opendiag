@@ -3,6 +3,7 @@ export interface Release { date: string; notes: readonly string[] }
 
 export const CHANGES: readonly Release[] = [
   { date: "28 December 2026", notes: [
+    "The Pro Expert window is easier to read. German names are now hidden unless you switch on Show German names under Settings, and search and jump still find German words. Each screen has a plain heading and one line saying what it is for, the Rules form says what a rule will do before you add it, and the frame log starts folded (Show frame log, or Ctrl+J). The command box also opens a screen or a module by its English or German name, and the hint under the Scan screen now names the right key (s). Nothing it can do to a car has changed. Not yet tried on a real car.",
     "The Mac and Windows apps now have a dark title bar, even when your computer is set to light.",
   ] },
   { date: "27 December 2026", notes: [

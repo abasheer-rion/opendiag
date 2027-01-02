@@ -38,6 +38,7 @@ import {
   whyNothing,
 } from "./link-rules.ts";
 import type { DiscoverReply, Found, LinkInfo, Profile, Timing } from "./link-rules.ts";
+import type { Lang } from "./model.ts";
 
 /** Polls the link about twice a second while the screen is open and the window is visible. Look only. */
 export function useLinkInfo(api: ProApi, on: boolean): { info: LinkInfo; error: string; at: number } {
@@ -117,7 +118,7 @@ function Live({ info, err, entries, now }: { info: LinkInfo; err: string; entrie
   const peak = Math.max(1, ...hist.map((b) => b.n));
   return (
     <section className="lk-col" aria-label="Live link">
-      <h2>live</h2>
+      <h2>Link status</h2>
       <p className={`lk-verdict ${TONE[v.tone] ?? ""}`} role="status" aria-live="polite">
         {v.line}
       </p>
@@ -205,7 +206,7 @@ function Live({ info, err, entries, now }: { info: LinkInfo; err: string; entrie
           {lat.n > 0 && <p className="ex-dim">{lat.n} answers in the last 60 s  mean {lat.mean} ms</p>}
         </>
       ) : (
-        info.kind === "sim" && <p className="ex-line ex-dim">The pretend car has no socket, so no counters. The log below still shows every frame.</p>
+        info.kind === "sim" && <p className="ex-line ex-dim">The pretend car has no socket, so no counters. The frame log (Ctrl+J) still shows every frame.</p>
       )}
     </section>
   );
@@ -236,7 +237,11 @@ function timingOf(tx: DraftT): { t: Timing; bad: Set<string> } {
   return { t, bad };
 }
 
-export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProApi; status?: Status; entries: readonly LogEntry[]; now: number; onChanged: () => void }) {
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** One way in, in the chosen language: the plain name, the other one after it only when both are asked for. */
+const named = (w: { de: string; en: string }, lang: Lang): string => (lang === "orig" ? w.de : lang === "both" && w.de.toLowerCase() !== w.en.toLowerCase() ? `${cap(w.en)}  ${w.de}` : cap(w.en));
+
+export function LinkScreen({ api, status, entries, now, onChanged, lang }: { lang: Lang; api: ProApi; status?: Status; entries: readonly LogEntry[]; now: number; onChanged: () => void }) {
   const { info, error } = useLinkInfo(api, true);
   const [way, setWay] = useState(status?.stage === "car" ? "enet-hsfz" : "sim");
   const [host, setHost] = useState("");
@@ -383,7 +388,7 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
   return (
     <div className="lk">
       <section className="lk-col" aria-label="Ways in">
-        <h2>ways in</h2>
+        <h2>How to connect</h2>
         <ul
           className="lk-ways"
           role="radiogroup"
@@ -403,7 +408,7 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
             <li key={x.id}>
               <button type="button" className={`lk-way${x.id === way ? " is-on" : ""}${x.supported ? "" : " is-off"}`} role="radio" aria-checked={x.id === way} data-way={x.id} tabIndex={x.id === way ? 0 : -1} aria-label={`${x.en}${x.supported ? "" : ", not in this build"}`} onClick={() => setWay(x.id)}>
                 <span className="lk-n ex-hex">{x.rank}</span>
-                <span className="lk-wl">{x.de}</span>
+                <span className="lk-wl">{named(x, lang)}</span>
                 <span className="lk-tag">{x.tag}</span>
                 <span className={`lk-st${x.supported ? " t-ok" : ""}`}>{x.supported ? "ON" : "--"}</span>
               </button>
@@ -421,7 +426,7 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
         <p className="ex-line ex-dim">{w.supported ? w.why : `not in this build: ${w.why}`}</p>
         {w.id === "enet-hsfz" && <p className="ex-line t-warn">{BRIDGE_WARNING}</p>}
 
-        <h2>discovery</h2>
+        <h2>Find the car on the network</h2>
         <p className="ex-line">
           <Button size="xs" disabled={busy !== "" || locked} onClick={() => void search()}>
             {busy === "find" ? "WAIT  searching" : "search"}
@@ -489,7 +494,7 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
       </section>
 
       <section className="lk-col" aria-label="Profile and timing">
-        <h2>profile</h2>
+        <h2>Connection details</h2>
         <Field label="host" reason={hostWarn}>
           <input
             ref={hostEl}
@@ -534,7 +539,7 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
         </p>
         {!w.supported && <p className="ex-line t-warn">{w.en}: not supported, so connect is off</p>}
 
-        <h2>timing{locked ? "  LOCKED, a job or scan is running" : ""}</h2>
+        <h2>Timing (advanced){locked ? "  LOCKED, a job or scan is running" : ""}</h2>
         <table className="ex-table lk-timing">
           <thead>
             <tr>
@@ -551,8 +556,8 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
               return (
                 <tr key={f.key}>
                   <td title={f.note}>
-                    {f.de}
-                    <i className="ex-dim"> {f.en}</i>
+                    {cap(lang === "orig" ? f.de : f.en)}
+                    {lang === "both" && f.de.toLowerCase() !== f.en.toLowerCase() && <i className="ex-dim"> {f.de}</i>}
                     {!f.wired && <span className="ex-dim lk-ref"> not used by the link</span>}
                   </td>
                   <td>
@@ -580,7 +585,7 @@ export function LinkScreen({ api, status, entries, now, onChanged }: { api: ProA
         {clampedNow.length > 0 && <p className="ex-line t-alert">{clampedNow.length} value{clampedNow.length === 1 ? "" : "s"} outside the allowed range. Connect pulls them in.</p>}
         {roPreview.length > 0 ? <p className="ex-line t-warn">this connection will be read only: {roPreview.join("; ")}</p> : <p className="ex-line ex-dim">default way in: Real car mode can still be offered after the gateway answers. Read only is checked again on every connect.</p>}
 
-        <h2>profiles</h2>
+        <h2>Saved profiles</h2>
         <Field label="name">
           <input className="lk-in" value={name} spellCheck={false} onChange={(e) => setName(e.target.value)} />
         </Field>

@@ -302,7 +302,7 @@ test("keyboard walk: jump, panes by F key, palette, rules screen, help, escape, 
   s = keys(s, "Escape");
   assert.equal(s.help, false);
   s = keys(s, "F7");
-  assert.equal(s.log, false);
+  assert.equal(s.log, true);
 });
 
 test("palette in the reducer: Enter on a candidate that cannot run says why and stays open; Down is clamped; Backspace edits", () => {

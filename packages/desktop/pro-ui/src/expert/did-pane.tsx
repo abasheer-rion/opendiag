@@ -267,14 +267,14 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
       <table className="ex-table dd-table" aria-label={`Data identifiers of ${title}`}>
         <thead>
           <tr>
-            <th>id</th>
-            <th>{lang === "orig" ? "Name" : "name"}</th>
-            <th>len</th>
-            <th>bytes</th>
-            <th>reading</th>
-            <th>src</th>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Length</th>
+            <th>Bytes</th>
+            <th>Reading</th>
+            <th>Source</th>
             <th>ms</th>
-            <th>age</th>
+            <th>Age</th>
           </tr>
         </thead>
         <tbody ref={body} data-own-arrows onKeyDown={move}>
@@ -282,7 +282,9 @@ export function DidPane({ api, address, title, protectedModule, realCar, vin, la
             const r = h?.read;
             const std = STANDARD_DIDS.find((s) => s.did === did);
             const hex = r?.ok ? r.hex : "";
-            const dec = r?.ok ? decodeDid(did, hex, r.pack ?? known.get(did)) : undefined;
+            const read = r?.ok ? decodeDid(did, hex, r.pack ?? known.get(did)) : undefined;
+            // The diagnostic session is the one reading worded in both languages. With German hidden, only the English word.
+            const dec = read && lang === "en" && did === 0xf186 ? { ...read, value: read.value.split("  ")[0] ?? "" } : read;
             const isOpen = open === did;
             const nm = dec ? nameCell(dec, lang) : std ? (lang === "orig" ? std.de : lang === "en" ? std.en : `${std.de}  ${std.en}`) : known.get(did)?.label ?? "unknown";
             return (

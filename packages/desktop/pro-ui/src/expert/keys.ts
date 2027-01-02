@@ -99,7 +99,7 @@ export const HELP_KEYS: readonly (readonly [string, string])[] = [
   ["Ctrl+W", "close the open tab"],
   ["Ctrl+J", "frame log on or off"],
   ["i", "details column on or off"],
-  ["L", "language: English first, German only, English only"],
+  ["L", "German names: show beside English, German only, hide"],
   ["F2 F3 F4 F5 F6 F8 F9", "shortcuts for the same tabs (F8 is Rules, F9 is Raw frames). F7 is the log"],
   ["Alt+Shift+S", "stop writing now, when armed"],
   ["?", "this help"],

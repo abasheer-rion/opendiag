@@ -41,15 +41,15 @@ export function ScanPane({ scan, now }: { scan: ScanState; now: number }) {
         <table className="ex-table sc-table">
           <thead>
             <tr>
-              <th>addr</th>
-              <th>short</th>
-              <th>long</th>
-              <th>st</th>
-              <th>ms</th>
-              <th>sw</th>
-              <th>hw</th>
-              <th title="what the order says">exp</th>
-              <th>acc</th>
+              <th>Address</th>
+              <th>Short</th>
+              <th>What it looks after</th>
+              <th>Status</th>
+              <th>Reply ms</th>
+              <th>Software</th>
+              <th>Hardware</th>
+              <th title="what the order says">Expected</th>
+              <th>Access</th>
             </tr>
           </thead>
           <tbody>

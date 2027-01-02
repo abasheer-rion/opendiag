@@ -188,7 +188,7 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
       </p>
       <p className="ex-line fl-tools">
         <label className="fl-find">
-          <span className="ex-dim">filter  f</span>
+          <span className="ex-dim">Filter  (f)</span>
           <input ref={filterEl} className="lk-in" value={text} onChange={(e) => setText(e.target.value)} placeholder="9C4A  P0420  active" spellCheck={false} autoComplete="off" aria-keyshortcuts="f" />
         </label>
         <label className="fl-chk">
@@ -198,7 +198,7 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
         <Button size="xs" onClick={reload} aria-keyshortcuts="r">
           read again  r
         </Button>
-        <span className="ex-dim">{pick(lang, "language L", "Sprache L")}</span>
+        {lang !== "en" && <span className="ex-dim">{pick(lang, "language L", "Sprache L")}</span>}
       </p>
       {onInvestigate && (
         <p className="ex-line">
@@ -218,13 +218,13 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
         <table className="ex-table fl-table" aria-label={`Faults of ${title}`}>
           <thead>
             <tr>
-              <th>{hd(lang, "code", "Code")}</th>
-              <th>sae</th>
-              <th>st</th>
+              <th>{hd(lang, "Code", "Code")}</th>
+              <th>SAE</th>
+              <th title="status byte, hex">Byte</th>
               <th title="bit 7 to bit 0">76543210</th>
-              <th>{hd(lang, "state", "Status")}</th>
-              <th>seen</th>
-              <th>{hd(lang, "text", "Text")}</th>
+              <th>{hd(lang, "State", "Status")}</th>
+              <th>Seen</th>
+              <th>{hd(lang, "Description", "Text")}</th>
             </tr>
           </thead>
           <tbody ref={body} data-own-arrows onKeyDown={move}>
@@ -274,7 +274,7 @@ export function FaultPane({ api, address, title, lang, now, resetKey, vin, rules
         {rawReplyLines(reply.rawHex ?? "").join("\n") || "none"}
       </pre>
       <p className="ex-src">
-        Read from the car {at ? ageWord(now - at) : "just now"}. Status bits per ISO 14229, wording ours. No German fault text is held: German shows the status words only.
+        Read from the car {at ? ageWord(now - at) : "just now"}. Status bits per ISO 14229, wording ours.{lang === "en" ? "" : " No German fault text is held: German shows the status words only."}
       </p>
     </>
   );
